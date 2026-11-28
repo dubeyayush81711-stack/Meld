@@ -218,14 +218,14 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
             val chat = page == "agent" || page == "support"
-            if (meta != null && pc != null && tab != 2 && !chat && page != "party" && !PartyState.active) MiniPlayer(pc) { full = true }
+            if (meta != null && pc != null && tab != 2 && !chat && page != "party") MiniPlayer(pc) { full = true }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
 if (!chat && page != "party") NavBar(tab, haze, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it }
         }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
-        if (PartyState.active && page != "party" && !full) { RoomPill { page = "party"; full = false }; Box(Modifier.size(0.dp)) { PartyScreen(pc) { page = null } } }
+        if (PartyState.active && page != "party" && !full) { Box(Modifier.size(0.dp)) { PartyScreen(pc) { page = null } } }
         AnimatedVisibility(full && pc != null, enter = slideInVertically(androidx.compose.animation.core.spring(0.86f, 380f)) { it } + fadeIn(tween(200)),
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))) {
             if (pc != null) PlayerScreen(pc) { full = false }
