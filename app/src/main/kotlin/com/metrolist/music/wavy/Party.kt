@@ -499,12 +499,13 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             PRow(m.optString("name"), when { !m.optBoolean("can_control") -> "Listen only"; m.optBoolean("muted") -> "Chat muted"; else -> "Can control" }, {
                                 Box {
                                     Icon(painterResource(R.drawable.more_vert), null, Modifier.size(28.dp), tint = Color.White)
-                                    DropdownMenu(menu, { menu = false }) {
+                                    if (menu) androidx.compose.ui.window.Dialog({ menu = false }) { Column(Modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xF01B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(22.dp)).padding(vertical = 6.dp)) {
                                         listOf(if (m.optBoolean("can_control")) "listen_only" to "Listen only" else "allow_control" to "Allow control", if (m.optBoolean("muted")) "unmute" to "Unmute chat" else "mute" to "Mute chat", "remove" to "Remove").forEach { (a, l) ->
-                                            DropdownMenuItem(text = { Text(l) }, onClick = { menu = false; scope.launch { try { call("party_member_action", "p_party" to pid, "p_user" to uid, "p_action" to a); tick++ } catch (e: Exception) { } } }) }
+                                            PMenuItem(text = { Text(l) }, onClick = { menu = false; scope.launch { try { call("party_member_action", "p_party" to pid, "p_user" to uid, "p_action" to a); tick++ } catch (e: Exception) { } } }) }
                                         val gr = lockInfo?.optJSONObject("members")?.optJSONArray(uid)
                                         val has = (0 until (gr?.length() ?: 0)).any { gr!!.optString(it) == "add" }
-                                        DropdownMenuItem(text = { Text(if (has) "Take back song adding" else "Let add songs") }, onClick = { menu = false; scope.launch { try { call("party_grant", "p_party" to pid, "p_user" to uid, "p_feature" to "add", "p_on" to !has); tick++ } catch (e: Exception) { } } })
+                                        PMenuItem(text = { Text(if (has) "Take back song adding" else "Let add songs") }, onClick = { menu = false; scope.launch { try { call("party_grant", "p_party" to pid, "p_user" to uid, "p_feature" to "add", "p_on" to !has); tick++ } catch (e: Exception) { } } })
+                                    }
                                     }
                                 }
                             }) { menu = true }
@@ -648,4 +649,9 @@ fun PRow(title: String, desc: String, trailing: @Composable () -> Unit, onClick:
         Column(Modifier.weight(1f).padding(end = 12.dp)) { Text(title, style = ts(17, FontWeight.Medium)); if (desc.isNotEmpty()) Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
         trailing()
     }
+}
+
+@Composable
+fun PMenuItem(text: @Composable () -> Unit, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x1AFFFFFF)).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp)) { ProvideTextStyle(ts(17, FontWeight.Medium)) { text() } }
 }

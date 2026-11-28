@@ -629,7 +629,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onPlay: () -> Unit) {
                 androidx.compose.ui.window.Dialog(onDismissRequest = { menu = false; pick = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
                     val sdM = rememberSheetDrag { menu = false; pick = false }
                     Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { menu = false; pick = false }) {
-                        Column(Modifier.align(Alignment.BottomCenter).then(sdM.mod).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(viceOr(Color(0xF2121018))).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 12.dp)) {
+                        Column(Modifier.align(Alignment.BottomCenter).then(sdM.mod).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(viceOr(Color(0xD91A1424))).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 12.dp)) {
                             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
                             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Cover(t.cover, 56.dp, 10)
@@ -639,9 +639,9 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onPlay: () -> Unit) {
                                 }
                             }
                             @Composable fun R2(icon: Int, title: String, sub: String?, red: Boolean = false, go: () -> Unit) {
-                                Row(Modifier.fillMaxWidth().clickable(onClick = go).padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(painterResource(icon), null, Modifier.size(24.dp), tint = if (red) Color(0xFFFF6B8A) else Color(0xFFE9E4EE))
-                                    Column(Modifier.padding(start = 20.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(16.dp)).clickable(onClick = go).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.size(36.dp).clip(CircleShape).background(if (red) Color(0x33FF6B8A) else Color(0x22FFFFFF)), contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(20.dp), tint = if (red) Color(0xFFFF6B8A) else Color(0xFFE9E4EE)) }
+                                    Column(Modifier.padding(start = 14.dp)) {
                                         Text(title, style = ts(16, FontWeight.Medium, if (red) Color(0xFFFF6B8A) else Color.White))
                                         if (sub != null) Text(sub, style = ts(12, color = Color(0xFF9F98AB)))
                                     }
