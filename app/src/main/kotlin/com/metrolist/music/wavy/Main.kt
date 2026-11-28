@@ -128,6 +128,13 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             if (cur < 0 || cur >= pl.mediaItemCount || !LangGuard.ok(tr(cur))) return@LaunchedEffect
             var i = minOf(cur + 12, pl.mediaItemCount - 1)
             while (i > cur) { if (!LangGuard.ok(tr(i))) pl.removeMediaItem(i); i-- }
+            // up next follows what is playing: if the song now playing is clearly one language (script or known artist words), upcoming songs clearly in ANOTHER language are dropped. Skipped if fewer than 3 upcoming songs would stay, so autoplay never runs dry.
+            run {
+                val cl = LangGuard.lang(tr(cur)) ?: return@run
+                val up = (cur + 1 until pl.mediaItemCount).filter { it <= cur + 12 }
+                val off = up.filter { val l = LangGuard.lang(tr(it)); l != null && l != cl }
+                if (off.isNotEmpty() && up.size - off.size >= 3) for (k in off.reversed()) pl.removeMediaItem(k)
+            }
             // mood continuity (keyword rule on title and artist, not a classifier): after a devotional song only devotional songs follow. Skipped if fewer than 2 upcoming songs would stay, so autoplay never runs dry.
             if (Devotion.isDevotional(tr(cur))) {
                 val up = (cur + 1 until pl.mediaItemCount).filter { it <= cur + 12 }
