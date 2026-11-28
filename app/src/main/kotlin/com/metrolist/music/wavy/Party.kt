@@ -583,8 +583,13 @@ fun RoomPill(onGo: () -> Unit) {
 @Composable
 fun PartyLive(onParty: () -> Unit) {
     var nm by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        nm = try { val a = call("party_mine") as? JSONArray; if (a != null && a.length() > 0 && a.getJSONObject(0).optString("status") == "active") a.getJSONObject(0).optString("name").ifBlank { "Your party" } else null } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+    val act = PartyState.active
+    LaunchedEffect(act) {
+        if (!act) nm = null
+        while (true) {
+            nm = try { val a = call("party_mine") as? JSONArray; if (a != null && a.length() > 0 && a.getJSONObject(0).optString("status") == "active") a.getJSONObject(0).optString("name").ifBlank { "Your party" } else null } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { nm }
+            kotlinx.coroutines.delay(15000)
+        }
     }
     val n = nm ?: return
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(16.dp)).background(W.Pink.copy(alpha = 0.22f)).clickable(onClick = onParty).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
