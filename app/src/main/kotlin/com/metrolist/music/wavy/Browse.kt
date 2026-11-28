@@ -431,7 +431,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Recent.load() } }
                 val rl = Recent.list
                 val tl = if (chip == "Top 50") rl.filter { PlayCount.of(it.id) > 0 }.sortedByDescending { PlayCount.of(it.id) }.take(50) else rl
-                if (tl.isEmpty()) Text("Nothing here yet. Play some songs and they show up.", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
+                if (tl.isEmpty()) EmptyCard("Nothing here yet. Play some songs and they show up.")
                 else {
                     Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${tl.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
@@ -441,7 +441,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 }
             } else if (chip == "Following") col {
                 val fl = followedArtistIds().map { Triple(it, S.s("fname_$it"), S.s("fthumb_$it").ifBlank { null }) }.filter { it.second.isNotBlank() }
-                if (fl.isEmpty()) Text("Artists you follow show here. Open an artist and tap Follow. Their popular songs get extra weight in your picks.", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
+                if (fl.isEmpty()) EmptyCard("Artists you follow show here. Open an artist and tap Follow. Their popular songs get extra weight in your picks.")
                 else fl.forEach { (id, nm, th) -> Row(Modifier.fillMaxWidth().clickable { ArtistNav.open?.invoke(id, nm) }.padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(th, 64.dp, 32)
                     Column(Modifier.padding(start = 16.dp)) { Text(nm, style = ts(17, FontWeight.SemiBold), maxLines = 1); Text("Following", style = ts(14, color = W.Dim)) } } }
@@ -449,7 +449,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 val dls by (WDl.util?.downloads ?: kotlinx.coroutines.flow.MutableStateFlow(emptyMap())).collectAsState()
                 val ids = WDl.doneIds(dls)
                 val tl by produceState(emptyList<Track>(), ids) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ids.mapNotNull { WDl.toTrack(it) } } }
-                if (tl.isEmpty()) Text("Open a song in the player, tap the tune icon and choose Download. Downloaded songs play offline.", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
+                if (tl.isEmpty()) EmptyCard("Open a song in the player, tap the tune icon and choose Download. Downloaded songs play offline.")
                 else {
                     Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${tl.size} downloaded", Modifier.weight(1f), style = ts(14, color = W.Dim))
@@ -613,3 +613,6 @@ fun LangListScreen(title: String, code: String, pc: PlayerConnection?, onBack: (
         }
     }
 }
+
+@Composable
+fun EmptyCard(text: String) = Text(text, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x14FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), style = ts(15, color = W.Dim))
