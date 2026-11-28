@@ -249,11 +249,17 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 Icon(painterResource(R.drawable.arrow_back), null, Modifier.size(26.dp).clickable(onClick = onBack), tint = Color.White)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(s.optString("name"), style = ts(20, FontWeight.Bold), maxLines = 1)
-                    Text("Code ${s.optString("code")}  ·  ${members.length()} listening", style = ts(13, color = Color(0xFFCFC8D9))) }
-                Icon(painterResource(R.drawable.content_copy), null, Modifier.size(24.dp).clickable { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", s.optString("code"))); Toast.makeText(ctx, "Code copied", Toast.LENGTH_SHORT).show() }, tint = Color.White)
-                Spacer(Modifier.width(16.dp))
-                Icon(painterResource(R.drawable.share), null, Modifier.size(24.dp).clickable { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Join my Wavy party. Code: ${s.optString("code")}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, tint = Color.White)
+                    Text(if (admin) "You are the host  ·  ${members.length()} listening" else "${members.length()} listening", style = ts(13, color = Color(0xFFCFC8D9))) }
                 if (admin) { Spacer(Modifier.width(16.dp)); Icon(painterResource(R.drawable.settings), null, Modifier.size(24.dp).clickable { settings = true }, tint = Color.White) }
+            }
+            Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Room code", style = ts(12, color = Color(0xFFCFC8D9)))
+                    Text(s.optString("code"), style = ts(28, FontWeight.Bold, W.Pink), maxLines = 1)
+                }
+                Box(Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", s.optString("code"))); Toast.makeText(ctx, "Code copied", Toast.LENGTH_SHORT).show() }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Copy", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Join my Wavy party. Code: ${s.optString("code")}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Invite", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
             }
             // now playing
             Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(RoundedCornerShape(16.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -386,15 +392,6 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
                 else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
                     item {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x14FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Room code", style = ts(13, color = Color(0xFFCFC8D9)))
-                            Text(s.optString("code"), Modifier.padding(vertical = 6.dp), style = ts(34, FontWeight.Bold, W.Pink))
-                            Text(if (admin) "You are the host" else "You are in this room", style = ts(13, color = Color(0xFFCFC8D9)))
-                            Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", s.optString("code"))); Toast.makeText(ctx, "Code copied", Toast.LENGTH_SHORT).show() }, contentAlignment = Alignment.Center) { Text("Copy code", style = ts(15, FontWeight.SemiBold), maxLines = 1) }
-                                Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Join my Wavy party. Code: ${s.optString("code")}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, contentAlignment = Alignment.Center) { Text("Share invite", style = ts(15, FontWeight.SemiBold), maxLines = 1) }
-                            }
-                        }
                         Text("Listening (${members.length()})", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 2.dp), style = ts(18, FontWeight.Bold))
                     }
                     items((0 until members.length()).map { members.getJSONObject(it) }) { m ->
@@ -423,16 +420,6 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp).height(52.dp).clip(RoundedCornerShape(50)).background(Color(0xFFE5354F)).clickable { if (admin) confirmEnd = true else scope.launch { try { call("party_leave", "p_party" to pid); leaveRoom() } catch (e: Exception) { } } }, contentAlignment = Alignment.Center) { Text(if (admin) "End party" else "Leave room", style = ts(16, FontWeight.SemiBold)) }
                     }
                 }
-            }
-            if (tab != 1) Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                @Composable fun Ctl(icon: Int, label: String, on: Boolean = false, red: Boolean = false, click: () -> Unit) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(54.dp).clip(CircleShape).background(if (red) Color(0xFFE5354F) else if (on) W.Pink else Color(0x33FFFFFF)).clickable(onClick = click), contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(26.dp), tint = Color.White) }
-                    Text(label, Modifier.padding(top = 4.dp), style = ts(11, color = Color(0xFFCFC8D9))) }
-                Ctl(R.drawable.queue_music, "Queue", tab == 0) { tab = 0 }
-                Ctl(R.drawable.chat_bubble, "Chat", tab == 1) { tab = 1 }
-                Ctl(R.drawable.group, "People", tab == 2) { tab = 2 }
-                Ctl(R.drawable.share, "Invite") { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Join my Wavy party. Code: ${s.optString("code")}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                Ctl(R.drawable.close, if (admin) "End" else "Leave", red = true) { if (admin) confirmEnd = true else scope.launch { try { call("party_leave", "p_party" to pid); leaveRoom() } catch (e: Exception) { } } }
             }
         }
         if (confirmEnd) AlertDialog(onDismissRequest = { confirmEnd = false }, title = { Text("End party for everyone?") }, text = { Text("Everyone in the room is removed and the room closes.") },
