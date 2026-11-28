@@ -162,7 +162,7 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
             // Radio
             pg.artist.radioEndpoint?.let { rep -> col {
                 Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(RoundedCornerShape(22.dp)).clickable {
-                    scope.launch { val l = withContext(Dispatchers.IO) { try { YouTube.next(rep).getOrNull()?.items?.map { it.toTrack() } ?: emptyList() } catch (e: Exception) { emptyList() } }
+                    scope.launch { val l = withContext(Dispatchers.IO) { try { LangGuard.filterKeep(YouTube.next(rep).getOrNull()?.items?.map { it.toTrack() } ?: emptyList()) } catch (e: Exception) { emptyList() } }
                         if (l.isNotEmpty()) playTracks(pc, l, 0, "$aName radio") }
                 }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.radio), null, Modifier.size(26.dp), tint = Color.White)

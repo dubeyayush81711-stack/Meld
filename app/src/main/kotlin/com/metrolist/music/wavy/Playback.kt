@@ -39,7 +39,7 @@ class RadioTailQueue(val title: String?, val items: List<MediaItem>, val startIn
             val r = YouTube.next(ep, cont).getOrThrow()
             ep = r.endpoint; cont = r.continuation; pages++
             if (cont == null) pages = 99
-            r.items.map { it.toMediaItem() }.filter { have.add(it.mediaId) }
+            QueueGate.filter(r.items.map { it.toMediaItem() }.filter { have.add(it.mediaId) })
         } catch (e: Exception) { pages += 2; emptyList() }
     }
 }

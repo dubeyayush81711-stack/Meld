@@ -51,4 +51,6 @@ object LangGuard {
     fun ok(t: Track): Boolean { if (!quality(t)) return false; return lang_ok(t) }
     private fun lang_ok(t: Track): Boolean { val a = allow() ?: return true; val l = lang(t) ?: return true; return l in a }
     fun filter(l: List<Track>): List<Track> = l.filter { ok(it) }
+    /** Like filter, but never returns nothing: if every song is outside the chosen languages the list is kept, so a tapped radio still plays. */
+    fun filterKeep(l: List<Track>): List<Track> = filter(l).ifEmpty { l }
 }
