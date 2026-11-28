@@ -464,6 +464,12 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             }
                         }
                     }
+                    if (admin) item {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(20.dp)).clickable { settings = true }.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.settings), null, Modifier.size(24.dp), tint = W.Pink)
+                            Column(Modifier.weight(1f).padding(start = 14.dp)) { Text("Room rules", style = ts(16, FontWeight.SemiBold)); Text("Who can control, add songs, skip, chat, send voice clips, and who joins", style = ts(12, color = Color(0xFFCFC8D9))) }
+                        }
+                    }
                     item {
                         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp).height(52.dp).clip(RoundedCornerShape(50)).background(Color(0xFFE5354F)).clickable { if (admin) confirmEnd = true else scope.launch { try { call("party_leave", "p_party" to pid); leaveRoom() } catch (e: Exception) { } } }, contentAlignment = Alignment.Center) { Text(if (admin) "End party" else "Leave room", style = ts(16, FontWeight.SemiBold)) }
                     }
