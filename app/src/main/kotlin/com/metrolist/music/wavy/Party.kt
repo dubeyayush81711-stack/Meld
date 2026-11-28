@@ -159,6 +159,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var driftMs by remember { mutableIntStateOf(0) }
     var showLog by remember { mutableStateOf(false) }
     var showBlocked by remember { mutableStateOf(false) }
+    var showPeople by remember { mutableStateOf(false) }
     var showQr by remember { mutableStateOf(false) }
     var nameDlg by remember { mutableStateOf(false) }
     var nameText by remember { mutableStateOf("") }
@@ -453,13 +454,6 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             if (uid != Api.uid) FollowChip(uid)
                             if (admin && m.optString("role") != "admin") Box {
                                 if (m.optString("status") == "pending") Row { listOf("approve" to "Approve", "reject" to "Reject").forEach { (a, l) -> Text(l, Modifier.padding(start = 12.dp).clickable { scope.launch { try { call("party_member_action", "p_party" to pid, "p_user" to uid, "p_action" to a); tick++ } catch (e: Exception) { } } }, style = ts(14, FontWeight.SemiBold, if (a == "approve") W.Pink else Color.White)) } }
-                                else { Icon(painterResource(R.drawable.more_vert), null, Modifier.size(28.dp).clickable { menu = true }, tint = Color.White)
-                                    DropdownMenu(menu, { menu = false }) {
-                                        listOf(if (m.optBoolean("can_control")) "listen_only" to "Listen only" else "allow_control" to "Allow control", if (m.optBoolean("muted")) "unmute" to "Unmute chat" else "mute" to "Mute chat", "remove" to "Remove").forEach { (a, l) ->
-                                            DropdownMenuItem(text = { Text(l) }, onClick = { menu = false; scope.launch { try { call("party_member_action", "p_party" to pid, "p_user" to uid, "p_action" to a); tick++ } catch (e: Exception) { } } }) }
-                                        val gr = lockInfo?.optJSONObject("members")?.optJSONArray(uid)
-                                        val has = (0 until (gr?.length() ?: 0)).any { gr!!.optString(it) == "add" }
-                                        DropdownMenuItem(text = { Text(if (has) "Take back song adding" else "Let add songs") }, onClick = { menu = false; scope.launch { try { call("party_grant", "p_party" to pid, "p_user" to uid, "p_feature" to "add", "p_on" to !has); tick++ } catch (e: Exception) { } } }) } }
                             }
                         }
                     }
@@ -506,6 +500,26 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         if ((blocked?.length() ?: 0) == 0) Text("Nobody is blocked. People you remove or reject can't rejoin until you unblock them.", style = ts(11, color = Color(0xFFB9B2C4)))
                         for (i in 0 until (blocked?.length() ?: 0)) { val b = blocked!!.getJSONObject(i)
                             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(b.optString("name"), Modifier.weight(1f)); Text("Unblock", Modifier.clickable { scope.launch { try { call("party_unblock", "p_party" to pid, "p_user" to b.optString("user_id")); tick++ } catch (e: Exception) { } } }, color = W.Pink) } }
+                    }
+                    Text("People and permissions", Modifier.padding(top = 10.dp).clickable { showPeople = !showPeople }, color = W.Pink)
+                    if (showPeople) {
+                        val others = (0 until members.length()).map { members.getJSONObject(it) }.filter { it.optString("role") != "admin" && it.optString("status") == "active" }
+                        if (others.isEmpty()) Text("Nobody else is here yet.", style = ts(11, color = Color(0xFFB9B2C4)))
+                        others.forEach { m ->
+                            val uid = m.optString("user_id"); var menu by remember(uid) { mutableStateOf(false) }
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) { Text(m.optString("name")); Text(when { !m.optBoolean("can_control") -> "Listen only"; m.optBoolean("muted") -> "Muted"; else -> "Can control" }, style = ts(11, color = Color(0xFFB9B2C4))) }
+                                Box {
+                                    Icon(painterResource(R.drawable.more_vert), null, Modifier.size(28.dp).clickable { menu = true }, tint = Color.White)
+                                    DropdownMenu(menu, { menu = false }) {
+                                        listOf(if (m.optBoolean("can_control")) "listen_only" to "Listen only" else "allow_control" to "Allow control", if (m.optBoolean("muted")) "unmute" to "Unmute chat" else "mute" to "Mute chat", "remove" to "Remove").forEach { (a, l) ->
+                                            DropdownMenuItem(text = { Text(l) }, onClick = { menu = false; scope.launch { try { call("party_member_action", "p_party" to pid, "p_user" to uid, "p_action" to a); tick++ } catch (e: Exception) { } } }) }
+                                        val gr = lockInfo?.optJSONObject("members")?.optJSONArray(uid)
+                                        val has = (0 until (gr?.length() ?: 0)).any { gr!!.optString(it) == "add" }
+                                        DropdownMenuItem(text = { Text(if (has) "Take back song adding" else "Let add songs") }, onClick = { menu = false; scope.launch { try { call("party_grant", "p_party" to pid, "p_user" to uid, "p_feature" to "add", "p_on" to !has); tick++ } catch (e: Exception) { } } }) }
+                                }
+                            }
+                        }
                     }
                     Text(if (showLog) "Hide logs" else "View logs", Modifier.padding(top = 10.dp).clickable { showLog = !showLog }, color = W.Pink)
                     if (showLog) Column(Modifier.padding(top = 6.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {

@@ -93,7 +93,7 @@ fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
     DisposableEffect(Unit) { onDispose { try { provider?.unbindAll() } catch (e: Exception) { }; exec.shutdown() } }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            if (granted) AndroidView(Modifier.fillMaxSize(), factory = { c ->
+            if (granted) AndroidView(modifier = Modifier.fillMaxSize(), factory = { c ->
                 val pv = PreviewView(c)
                 val fut = ProcessCameraProvider.getInstance(c)
                 fut.addListener({
