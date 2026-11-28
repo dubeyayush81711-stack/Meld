@@ -471,8 +471,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         if (confirmEnd) AlertDialog(onDismissRequest = { confirmEnd = false }, title = { Text("End party for everyone?") }, text = { Text("Everyone in the room is removed and the room closes.") },
             confirmButton = { Text("End party", Modifier.clickable { confirmEnd = false; scope.launch { try { Api.storageClear("party-voice", pid.toString()); call("party_end", "p_party" to pid); leaveRoom() } catch (e: Exception) { } } }.padding(12.dp), color = Color(0xFFFF6B8A)) },
             dismissButton = { Text("Cancel", Modifier.clickable { confirmEnd = false }.padding(12.dp), color = Color.White) })
-        if (settings && !admin) AlertDialog(onDismissRequest = { settings = false }, confirmButton = { Text("Done", Modifier.clickable { settings = false }.padding(12.dp), color = W.Pink) }, title = { Text("Room settings") }, text = {
-            Column {
+        if (settings && !admin) AlertDialog(onDismissRequest = { settings = false }, containerColor = Color(0xF21B1626), shape = RoundedCornerShape(28.dp), titleContentColor = Color.White, textContentColor = Color.White, confirmButton = { Text("Done", Modifier.clickable { settings = false }.padding(12.dp), color = W.Pink) }, title = { Text("Room settings", style = ts(26, FontWeight.Bold)) }, text = {
+            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
                 Text("Your name in this room: ${(0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("user_id") == Api.uid }?.optString("name") ?: ""}  ·  Change", Modifier.padding(bottom = 8.dp).clickable { nameText = ""; nameDlg = true }, color = W.Pink)
                 Text(if (showLog) "Hide logs" else "View logs", Modifier.padding(top = 6.dp).clickable { showLog = !showLog }, color = W.Pink)
                 if (showLog) Column(Modifier.padding(top = 6.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
@@ -483,8 +483,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         })
         if (settings && admin) {
             val set = s.getJSONObject("settings")
-            AlertDialog(onDismissRequest = { settings = false }, confirmButton = { Text("Done", Modifier.clickable { settings = false }.padding(12.dp), color = W.Pink) }, title = { Text("Room settings") }, text = {
-                Column {
+            AlertDialog(onDismissRequest = { settings = false }, containerColor = Color(0xF21B1626), shape = RoundedCornerShape(28.dp), titleContentColor = Color.White, textContentColor = Color.White, confirmButton = { Text("Done", Modifier.clickable { settings = false }.padding(12.dp), color = W.Pink) }, title = { Text("Room settings", style = ts(26, FontWeight.Bold)) }, text = {
+                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
                     Text("Your name in this room: ${(0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("user_id") == Api.uid }?.optString("name") ?: ""}  ·  Change", Modifier.padding(bottom = 8.dp).clickable { nameText = ""; nameDlg = true }, color = W.Pink)
                     listOf(Triple("invite_locked", "Lock invite code", set.optBoolean("invite_locked")), Triple("default_can_control", "Everyone can control playback", set.optBoolean("default_can_control"))).forEach { (k, l, v) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Text(l, Modifier.weight(1f)); WSwitch(v, { nv -> scope.launch { try { call("party_settings", "p_party" to pid, "p_" + k to nv); tick++ } catch (e: Exception) { } } }) } }
