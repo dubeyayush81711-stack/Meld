@@ -153,6 +153,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var tab by remember { mutableIntStateOf(0) }
     val syncT = remember { longArrayOf(0L, 0L) }  // [0] round trip ms of the last poll, [1] when it arrived
     var driftMs by remember { mutableIntStateOf(0) }
+    var showLog by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf("") }; var q by remember { mutableStateOf("") }
     var found by remember { mutableStateOf<List<Track>>(emptyList()) }
     var tick by remember { mutableIntStateOf(0) }
@@ -162,7 +163,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     LaunchedEffect(pid, tick) { try { lockInfo = call("party_locks", "p_party" to pid) as? JSONObject } catch (e: Exception) { } }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PartyState.full = false } }
     val partyLife = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(pid, tick) { partyLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { try { val t0 = android.os.SystemClock.elapsedRealtime(); val r = call("party_state", "p_party" to pid) as? JSONObject; val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; st = r } catch (e: Exception) { }; delay(if (PartyState.foreground) 900L else 4500L) } } }
+    LaunchedEffect(pid, tick) { partyLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { try { val t0 = android.os.SystemClock.elapsedRealtime(); val r = call("party_state", "p_party" to pid) as? JSONObject; val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; st = r; if (t1 - t0 > 800) PartyLog.add("slow poll ${t1 - t0} ms") } catch (e: Exception) { PartyLog.add("poll failed: ${e.javaClass.simpleName}") }; delay(if (PartyState.foreground) 900L else 4500L) } } }
     LaunchedEffect(q) { if (q.length < 2) { found = emptyList(); return@LaunchedEffect }; delay(350)
         try { found = ((Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", 20)) as? JSONObject)?.optJSONArray("tracks")).tracks() } catch (e: Exception) { }
         if (found.isEmpty()) found = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.metrolist.innertube.YouTube.search(q, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items?.mapNotNull { it.asTrack() } ?: emptyList() } } catch (e: Exception) { emptyList() } }
@@ -185,7 +186,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val drift = (p.currentPosition - expected).toInt()
         driftMs = drift
         val a = kotlin.math.abs(drift)
-        if (a > 1500) { p.seekTo(expected); p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f)) }
+        if (a > 1500) { PartyLog.add("hard seek, was $drift ms off"); p.seekTo(expected); p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f)) }
         else if (a > 50) p.setPlaybackSpeed(1f - (drift / 1500f).coerceIn(-0.04f, 0.04f))
         else p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f))
     }
@@ -201,7 +202,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val i = p.currentMediaItemIndex
         if (nextTr != null && p.mediaItemCount > i + 1 && p.getMediaItemAt(i + 1).mediaId == nextTr.id && p.mediaItemCount == i + 2) return@LaunchedEffect
         if (p.mediaItemCount > i + 1) p.removeMediaItems(i + 1, p.mediaItemCount)
-        if (nextTr != null) p.addMediaItem(nextTr.toMeta().toMediaItem())
+        if (nextTr != null) { p.addMediaItem(nextTr.toMeta().toMediaItem()); PartyLog.add("preloaded next: ${nextTr.title}") }
     }
     // the phone that controls the room moves it on as soon as this phone has rolled into the preloaded song
     LaunchedEffect((s?.optBoolean("my_can_control") == true), nextTr?.id, roomTr?.id) {
@@ -429,12 +430,18 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             val set = s.getJSONObject("settings")
             AlertDialog(onDismissRequest = { settings = false }, confirmButton = { Text("Done", Modifier.clickable { settings = false }.padding(12.dp), color = W.Pink) }, title = { Text("Room settings") }, text = {
                 Column {
-                    listOf(Triple("invite_locked", "Lock invite code", set.optBoolean("invite_locked")), Triple("require_approval", "Approve people before they join", set.optBoolean("require_approval")), Triple("default_can_control", "Everyone can control playback", set.optBoolean("default_can_control"))).forEach { (k, l, v) ->
+                    listOf(Triple("invite_locked", "Lock invite code", set.optBoolean("invite_locked")), Triple("default_can_control", "Everyone can control playback", set.optBoolean("default_can_control"))).forEach { (k, l, v) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Text(l, Modifier.weight(1f)); WSwitch(v, { nv -> scope.launch { try { call("party_settings", "p_party" to pid, "p_" + k to nv); tick++ } catch (e: Exception) { } } }) } }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Text("Auto-approve join requests", Modifier.weight(1f)); WSwitch(!set.optBoolean("require_approval"), { nv -> scope.launch { try { call("party_settings", "p_party" to pid, "p_require_approval" to !nv); tick++ } catch (e: Exception) { } } }) }
                     val lk = lockInfo?.optJSONObject("locks")
                     Text("Lock for members (you can still allow people one by one)", Modifier.padding(top = 10.dp, bottom = 2.dp), style = ts(12, color = Color(0xFFB9B2C4)))
                     listOf("add" to "Adding songs", "skip" to "Skip votes", "chat" to "Chat", "voice" to "Voice clips").forEach { (k, l) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(l, Modifier.weight(1f)); WSwitch(lk?.optBoolean(k) == true, { nv -> scope.launch { try { call("party_set_lock", "p_party" to pid, "p_feature" to k, "p_locked" to nv); tick++ } catch (e: Exception) { Toast.makeText(ctx, "Could not change this", Toast.LENGTH_SHORT).show() } } }) } }
+                    Text(if (showLog) "Hide logs" else "View logs", Modifier.padding(top = 10.dp).clickable { showLog = !showLog }, color = W.Pink)
+                    if (showLog) Column(Modifier.padding(top = 6.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                        if (PartyLog.lines.isEmpty()) Text("No events yet.", style = ts(11, color = Color(0xFFB9B2C4)))
+                        PartyLog.lines.takeLast(40).reversed().forEach { Text(it, style = ts(11, color = Color(0xFFB9B2C4))) }
+                    }
                     Text("Room background", Modifier.padding(top = 10.dp, bottom = 6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("Choose photo", Modifier.clickable { pickBg.launch("image/*") }, color = W.Pink)
@@ -506,3 +513,9 @@ fun PartyLive(onParty: () -> Unit) {
 
 @Composable
 private fun WSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = Switch(checked, onChange, colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = W.Pink, checkedBorderColor = W.Pink))
+
+/** Real events of this phone's room connection, newest last, kept in memory only. */
+object PartyLog {
+    val lines = androidx.compose.runtime.mutableStateListOf<String>()
+    fun add(msg: String) { val t = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date()); lines.add("$t  $msg"); while (lines.size > 200) lines.removeAt(0) }
+}
