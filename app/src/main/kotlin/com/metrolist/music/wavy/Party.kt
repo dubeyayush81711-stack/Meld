@@ -154,6 +154,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     val syncT = remember { longArrayOf(0L, 0L) }  // [0] round trip ms of the last poll, [1] when it arrived
     var driftMs by remember { mutableIntStateOf(0) }
     var showLog by remember { mutableStateOf(false) }
+    var showBlocked by remember { mutableStateOf(false) }
+    var nameDlg by remember { mutableStateOf(false) }
+    var nameText by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }; var q by remember { mutableStateOf("") }
     var found by remember { mutableStateOf<List<Track>>(emptyList()) }
     var tick by remember { mutableIntStateOf(0) }
@@ -193,6 +196,42 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     // gapless: keep the room's next song loaded right behind the current one on every phone, so the change needs no new load
     val nextTr = s?.optJSONArray("queue")?.optJSONObject(0)?.optJSONObject("track")?.toTrack()
     val roomTr = s?.optJSONObject("playback")?.optJSONObject("track")?.toTrack()
+    // the host's volume, sent through the room, when the host turned "Sync host volume" on
+    val amg = remember { ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
+    val isHost = s?.optString("my_role") == "admin"
+    val syncVol = s?.optJSONObject("settings")?.optBoolean("sync_host_volume") == true
+    val hostVol = if (s?.isNull("host_volume") == false) s.optInt("host_volume", -1) else -1
+    LaunchedEffect(isHost, syncVol) {
+        var last = -1
+        while (isHost && syncVol) {
+            val v = amg.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100 / amg.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            if (v != last) { try { call("party_set_host_volume", "p_party" to pid, "p_vol" to v); last = v; PartyLog.add("host volume $v%") } catch (e: Exception) { } }
+            delay(2000)
+        }
+    }
+    LaunchedEffect(isHost, syncVol, hostVol) {
+        if (!isHost && syncVol && hostVol >= 0) {
+            val max = amg.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+            val target = Math.round(hostVol * max / 100.0).toInt()
+            if (amg.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) != target) { amg.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, target, 0); PartyLog.add("volume set to host's $hostVol%") }
+        }
+    }
+    // host phone adds guests' song suggestions by itself when "Auto-approve song suggestions" is on (only suggestions sent after it was turned on)
+    val autoSug = s?.optJSONObject("settings")?.optBoolean("auto_approve_suggestions") == true
+    LaunchedEffect(isHost, autoSug, s?.optJSONArray("messages")?.length()) {
+        if (!isHost || !autoSug) return@LaunchedEffect
+        val arr = s?.optJSONArray("messages") ?: return@LaunchedEffect
+        val key = "party_auto_$pid"
+        var maxId = 0L; for (i in 0 until arr.length()) maxId = maxOf(maxId, arr.getJSONObject(i).optLong("id"))
+        val last = S.s(key).toLongOrNull()
+        if (last == null) { S.put(key, maxId.toString()); return@LaunchedEffect }
+        val fresh = (0 until arr.length()).map { arr.getJSONObject(it) }.filter { it.optLong("id") > last && it.optString("body").startsWith("\u266AREQ|") }.sortedBy { it.optLong("id") }
+        for (m in fresh) {
+            val f = m.optString("body").split("|")
+            try { call("party_add_external_song", "p_party" to pid, "p_video_id" to (f.getOrNull(1) ?: ""), "p_title" to (f.getOrNull(2) ?: ""), "p_artist" to (f.getOrNull(3) ?: ""), "p_cover" to "https://i.ytimg.com/vi/${f.getOrNull(1) ?: ""}/mqdefault.jpg", "p_dur" to (f.getOrNull(4)?.toIntOrNull() ?: 0)); PartyLog.add("auto-added ${f.getOrNull(2)}") } catch (e: Exception) { PartyLog.add("auto-add failed") }
+        }
+        S.put(key, maxOf(maxId, last).toString())
+    }
     LaunchedEffect(nextTr?.id, roomTr?.id) {
         val p = pc?.player ?: return@LaunchedEffect
         if (roomTr == null) return@LaunchedEffect
@@ -394,6 +433,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
                     item {
                         Text("Listening (${members.length()})", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 2.dp), style = ts(18, FontWeight.Bold))
+                        Text("Your name in this room: ${(0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("user_id") == Api.uid }?.optString("name") ?: ""}  ·  Change", Modifier.padding(start = 20.dp, bottom = 6.dp).clickable { nameText = ""; nameDlg = true }, style = ts(12, color = W.Pink))
                     }
                     items((0 until members.length()).map { members.getJSONObject(it) }) { m ->
                         val uid = m.optString("user_id"); var menu by remember { mutableStateOf(false) }
@@ -423,6 +463,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
             }
         }
+        if (nameDlg) AlertDialog(onDismissRequest = { nameDlg = false }, title = { Text("Your name in this room") }, text = { androidx.compose.material3.OutlinedTextField(nameText, { nameText = it.take(24) }, singleLine = true, placeholder = { Text("Leave empty for your profile name") }) },
+            confirmButton = { Text("Save", Modifier.clickable { nameDlg = false; scope.launch { try { call("party_set_name", "p_party" to pid, "p_name" to nameText); tick++ } catch (e: Exception) { } } }.padding(12.dp), color = W.Pink) },
+            dismissButton = { Text("Cancel", Modifier.clickable { nameDlg = false }.padding(12.dp), color = Color.White) })
         if (confirmEnd) AlertDialog(onDismissRequest = { confirmEnd = false }, title = { Text("End party for everyone?") }, text = { Text("Everyone in the room is removed and the room closes.") },
             confirmButton = { Text("End party", Modifier.clickable { confirmEnd = false; scope.launch { try { Api.storageClear("party-voice", pid.toString()); call("party_end", "p_party" to pid); leaveRoom() } catch (e: Exception) { } } }.padding(12.dp), color = Color(0xFFFF6B8A)) },
             dismissButton = { Text("Cancel", Modifier.clickable { confirmEnd = false }.padding(12.dp), color = Color.White) })
@@ -437,6 +480,15 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     Text("Lock for members (you can still allow people one by one)", Modifier.padding(top = 10.dp, bottom = 2.dp), style = ts(12, color = Color(0xFFB9B2C4)))
                     listOf("add" to "Adding songs", "skip" to "Skip votes", "chat" to "Chat", "voice" to "Voice clips").forEach { (k, l) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(l, Modifier.weight(1f)); WSwitch(lk?.optBoolean(k) == true, { nv -> scope.launch { try { call("party_set_lock", "p_party" to pid, "p_feature" to k, "p_locked" to nv); tick++ } catch (e: Exception) { Toast.makeText(ctx, "Could not change this", Toast.LENGTH_SHORT).show() } } }) } }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Auto-approve song suggestions"); Text("Guests' suggestions join the queue by themselves", style = ts(11, color = Color(0xFFB9B2C4))) }; WSwitch(set.optBoolean("auto_approve_suggestions"), { nv -> scope.launch { try { call("party_set_flags", "p_party" to pid, "p_auto_approve_suggestions" to nv); tick++ } catch (e: Exception) { } } }) }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Sync host volume"); Text("Guests' phones follow your volume", style = ts(11, color = Color(0xFFB9B2C4))) }; WSwitch(set.optBoolean("sync_host_volume"), { nv -> scope.launch { try { call("party_set_flags", "p_party" to pid, "p_sync_host_volume" to nv); tick++ } catch (e: Exception) { } } }) }
+                    val blocked = s.optJSONArray("blocked")
+                    Text("Blocked people (${blocked?.length() ?: 0})", Modifier.padding(top = 10.dp).clickable { showBlocked = !showBlocked }, color = W.Pink)
+                    if (showBlocked) {
+                        if ((blocked?.length() ?: 0) == 0) Text("Nobody is blocked. People you remove or reject can't rejoin until you unblock them.", style = ts(11, color = Color(0xFFB9B2C4)))
+                        for (i in 0 until (blocked?.length() ?: 0)) { val b = blocked!!.getJSONObject(i)
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(b.optString("name"), Modifier.weight(1f)); Text("Unblock", Modifier.clickable { scope.launch { try { call("party_unblock", "p_party" to pid, "p_user" to b.optString("user_id")); tick++ } catch (e: Exception) { } } }, color = W.Pink) } }
+                    }
                     Text(if (showLog) "Hide logs" else "View logs", Modifier.padding(top = 10.dp).clickable { showLog = !showLog }, color = W.Pink)
                     if (showLog) Column(Modifier.padding(top = 6.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
                         if (PartyLog.lines.isEmpty()) Text("No events yet.", style = ts(11, color = Color(0xFFB9B2C4)))
