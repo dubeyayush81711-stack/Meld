@@ -385,6 +385,18 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     } else Text("You are muted by the host.", Modifier.padding(16.dp), style = ts(13, color = W.Dim))
                 }
                 else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
+                    item {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x14FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Room code", style = ts(13, color = Color(0xFFCFC8D9)))
+                            Text(s.optString("code"), Modifier.padding(vertical = 6.dp), style = ts(34, FontWeight.Bold, W.Pink))
+                            Text(if (admin) "You are the host" else "You are in this room", style = ts(13, color = Color(0xFFCFC8D9)))
+                            Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", s.optString("code"))); Toast.makeText(ctx, "Code copied", Toast.LENGTH_SHORT).show() }, contentAlignment = Alignment.Center) { Text("Copy code", style = ts(15, FontWeight.SemiBold), maxLines = 1) }
+                                Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Join my Wavy party. Code: ${s.optString("code")}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, contentAlignment = Alignment.Center) { Text("Share invite", style = ts(15, FontWeight.SemiBold), maxLines = 1) }
+                            }
+                        }
+                        Text("Listening (${members.length()})", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 2.dp), style = ts(18, FontWeight.Bold))
+                    }
                     items((0 until members.length()).map { members.getJSONObject(it) }) { m ->
                         val uid = m.optString("user_id"); var menu by remember { mutableStateOf(false) }
                         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -406,6 +418,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                         DropdownMenuItem(text = { Text(if (has) "Take back song adding" else "Let add songs") }, onClick = { menu = false; scope.launch { try { call("party_grant", "p_party" to pid, "p_user" to uid, "p_feature" to "add", "p_on" to !has); tick++ } catch (e: Exception) { } } }) } }
                             }
                         }
+                    }
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp).height(52.dp).clip(RoundedCornerShape(50)).background(Color(0xFFE5354F)).clickable { if (admin) confirmEnd = true else scope.launch { try { call("party_leave", "p_party" to pid); leaveRoom() } catch (e: Exception) { } } }, contentAlignment = Alignment.Center) { Text(if (admin) "End party" else "Leave room", style = ts(16, FontWeight.SemiBold)) }
                     }
                 }
             }
