@@ -471,74 +471,70 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         if (confirmEnd) AlertDialog(onDismissRequest = { confirmEnd = false }, title = { Text("End party for everyone?") }, text = { Text("Everyone in the room is removed and the room closes.") },
             confirmButton = { Text("End party", Modifier.clickable { confirmEnd = false; scope.launch { try { Api.storageClear("party-voice", pid.toString()); call("party_end", "p_party" to pid); leaveRoom() } catch (e: Exception) { } } }.padding(12.dp), color = Color(0xFFFF6B8A)) },
             dismissButton = { Text("Cancel", Modifier.clickable { confirmEnd = false }.padding(12.dp), color = Color.White) })
-        if (settings && !admin) AlertDialog(onDismissRequest = { settings = false }, containerColor = Color(0xF21B1626), shape = RoundedCornerShape(28.dp), titleContentColor = Color.White, textContentColor = Color.White, confirmButton = { Text("Done", Modifier.clickable { settings = false }.padding(12.dp), color = W.Pink) }, title = { Text("Room settings", style = ts(26, FontWeight.Bold)) }, text = {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                Text("Your name in this room: ${(0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("user_id") == Api.uid }?.optString("name") ?: ""}  ·  Change", Modifier.padding(bottom = 8.dp).clickable { nameText = ""; nameDlg = true }, color = W.Pink)
-                Text(if (showLog) "Hide logs" else "View logs", Modifier.padding(top = 6.dp).clickable { showLog = !showLog }, color = W.Pink)
-                if (showLog) Column(Modifier.padding(top = 6.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
-                    if (PartyLog.lines.isEmpty()) Text("No events yet.", style = ts(11, color = Color(0xFFB9B2C4)))
-                    PartyLog.lines.takeLast(40).reversed().forEach { Text(it, style = ts(11, color = Color(0xFFB9B2C4))) }
+        if (settings) {
+            val set = s.getJSONObject("settings"); val lk = lockInfo?.optJSONObject("locks")
+            val myName = (0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("user_id") == Api.uid }?.optString("name") ?: ""
+            PSheet("Room settings", { settings = false }) {
+                PGroup("You") {
+                    PRow("Your name in this room", myName, { Text("Change", color = W.Pink) }) { nameText = ""; nameDlg = true }
                 }
-            }
-        })
-        if (settings && admin) {
-            val set = s.getJSONObject("settings")
-            AlertDialog(onDismissRequest = { settings = false }, containerColor = Color(0xF21B1626), shape = RoundedCornerShape(28.dp), titleContentColor = Color.White, textContentColor = Color.White, confirmButton = { Text("Done", Modifier.clickable { settings = false }.padding(12.dp), color = W.Pink) }, title = { Text("Room settings", style = ts(26, FontWeight.Bold)) }, text = {
-                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                    Text("Your name in this room: ${(0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("user_id") == Api.uid }?.optString("name") ?: ""}  ·  Change", Modifier.padding(bottom = 8.dp).clickable { nameText = ""; nameDlg = true }, color = W.Pink)
-                    listOf(Triple("invite_locked", "Lock invite code", set.optBoolean("invite_locked")), Triple("default_can_control", "Everyone can control playback", set.optBoolean("default_can_control"))).forEach { (k, l, v) ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Text(l, Modifier.weight(1f)); WSwitch(v, { nv -> scope.launch { try { call("party_settings", "p_party" to pid, "p_" + k to nv); tick++ } catch (e: Exception) { } } }) } }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Text("Auto-approve join requests", Modifier.weight(1f)); WSwitch(!set.optBoolean("require_approval"), { nv -> scope.launch { try { call("party_settings", "p_party" to pid, "p_require_approval" to !nv); tick++ } catch (e: Exception) { } } }) }
-                    val lk = lockInfo?.optJSONObject("locks")
-                    Text("Lock for members (you can still allow people one by one)", Modifier.padding(top = 10.dp, bottom = 2.dp), style = ts(12, color = Color(0xFFB9B2C4)))
-                    listOf("add" to "Adding songs", "skip" to "Skip votes", "chat" to "Chat", "voice" to "Voice clips").forEach { (k, l) ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(l, Modifier.weight(1f)); WSwitch(lk?.optBoolean(k) == true, { nv -> scope.launch { try { call("party_set_lock", "p_party" to pid, "p_feature" to k, "p_locked" to nv); tick++ } catch (e: Exception) { Toast.makeText(ctx, "Could not change this", Toast.LENGTH_SHORT).show() } } }) } }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Auto-approve song suggestions"); Text("Guests' suggestions join the queue by themselves", style = ts(11, color = Color(0xFFB9B2C4))) }; WSwitch(set.optBoolean("auto_approve_suggestions"), { nv -> scope.launch { try { call("party_set_flags", "p_party" to pid, "p_auto_approve_suggestions" to nv); tick++ } catch (e: Exception) { } } }) }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Sync host volume"); Text("Guests' phones follow your volume", style = ts(11, color = Color(0xFFB9B2C4))) }; WSwitch(set.optBoolean("sync_host_volume"), { nv -> scope.launch { try { call("party_set_flags", "p_party" to pid, "p_sync_host_volume" to nv); tick++ } catch (e: Exception) { } } }) }
-                    val blocked = s.optJSONArray("blocked")
-                    Text("Blocked people (${blocked?.length() ?: 0})", Modifier.padding(top = 10.dp).clickable { showBlocked = !showBlocked }, color = W.Pink)
-                    if (showBlocked) {
-                        if ((blocked?.length() ?: 0) == 0) Text("Nobody is blocked. People you remove or reject can't rejoin until you unblock them.", style = ts(11, color = Color(0xFFB9B2C4)))
-                        for (i in 0 until (blocked?.length() ?: 0)) { val b = blocked!!.getJSONObject(i)
-                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(b.optString("name"), Modifier.weight(1f)); Text("Unblock", Modifier.clickable { scope.launch { try { call("party_unblock", "p_party" to pid, "p_user" to b.optString("user_id")); tick++ } catch (e: Exception) { } } }, color = W.Pink) } }
+                if (admin) {
+                    PGroup("Room") {
+                        PRow("Lock invite code", "Nobody new can join with the code", { WSwitch(set.optBoolean("invite_locked"), { nv -> scope.launch { try { call("party_settings", "p_party" to pid, "p_invite_locked" to nv); tick++ } catch (e: Exception) { } } }) })
+                        PRow("Everyone can control playback", "Play, pause, skip and seek", { WSwitch(set.optBoolean("default_can_control"), { nv -> scope.launch { try { call("party_settings", "p_party" to pid, "p_default_can_control" to nv); tick++ } catch (e: Exception) { } } }) })
+                        PRow("Auto-approve join requests", "People get in without waiting for you", { WSwitch(!set.optBoolean("require_approval"), { nv -> scope.launch { try { call("party_settings", "p_party" to pid, "p_require_approval" to !nv); tick++ } catch (e: Exception) { } } }) })
+                        PRow("Auto-approve song suggestions", "Guests' suggestions join the queue by themselves", { WSwitch(set.optBoolean("auto_approve_suggestions"), { nv -> scope.launch { try { call("party_set_flags", "p_party" to pid, "p_auto_approve_suggestions" to nv); tick++ } catch (e: Exception) { } } }) })
+                        PRow("Sync host volume", "Guests' phones follow your volume", { WSwitch(set.optBoolean("sync_host_volume"), { nv -> scope.launch { try { call("party_set_flags", "p_party" to pid, "p_sync_host_volume" to nv); tick++ } catch (e: Exception) { } } }) })
                     }
-                    Text("People and permissions", Modifier.padding(top = 10.dp).clickable { showPeople = !showPeople }, color = W.Pink)
-                    if (showPeople) {
+                    PGroup("Lock for members (you can still allow people one by one)") {
+                        listOf(Triple("add", "Adding songs", "Members cannot add songs"), Triple("skip", "Skip votes", "Members cannot vote to skip"), Triple("chat", "Chat", "Members cannot send messages"), Triple("voice", "Voice clips", "Members cannot send voice clips")).forEach { (k, l, d) ->
+                            PRow(l, d, { WSwitch(lk?.optBoolean(k) == true, { nv -> scope.launch { try { call("party_set_lock", "p_party" to pid, "p_feature" to k, "p_locked" to nv); tick++ } catch (e: Exception) { Toast.makeText(ctx, "Could not change this", Toast.LENGTH_SHORT).show() } } }) })
+                        }
+                    }
+                    PGroup("People and permissions") {
                         val others = (0 until members.length()).map { members.getJSONObject(it) }.filter { it.optString("role") != "admin" && it.optString("status") == "active" }
-                        if (others.isEmpty()) Text("Nobody else is here yet.", style = ts(11, color = Color(0xFFB9B2C4)))
+                        if (others.isEmpty()) PRow("Nobody else is here yet", "", {})
                         others.forEach { m ->
                             val uid = m.optString("user_id"); var menu by remember(uid) { mutableStateOf(false) }
-                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) { Text(m.optString("name")); Text(when { !m.optBoolean("can_control") -> "Listen only"; m.optBoolean("muted") -> "Muted"; else -> "Can control" }, style = ts(11, color = Color(0xFFB9B2C4))) }
+                            PRow(m.optString("name"), when { !m.optBoolean("can_control") -> "Listen only"; m.optBoolean("muted") -> "Chat muted"; else -> "Can control" }, {
                                 Box {
-                                    Icon(painterResource(R.drawable.more_vert), null, Modifier.size(28.dp).clickable { menu = true }, tint = Color.White)
+                                    Icon(painterResource(R.drawable.more_vert), null, Modifier.size(28.dp), tint = Color.White)
                                     DropdownMenu(menu, { menu = false }) {
                                         listOf(if (m.optBoolean("can_control")) "listen_only" to "Listen only" else "allow_control" to "Allow control", if (m.optBoolean("muted")) "unmute" to "Unmute chat" else "mute" to "Mute chat", "remove" to "Remove").forEach { (a, l) ->
                                             DropdownMenuItem(text = { Text(l) }, onClick = { menu = false; scope.launch { try { call("party_member_action", "p_party" to pid, "p_user" to uid, "p_action" to a); tick++ } catch (e: Exception) { } } }) }
                                         val gr = lockInfo?.optJSONObject("members")?.optJSONArray(uid)
                                         val has = (0 until (gr?.length() ?: 0)).any { gr!!.optString(it) == "add" }
-                                        DropdownMenuItem(text = { Text(if (has) "Take back song adding" else "Let add songs") }, onClick = { menu = false; scope.launch { try { call("party_grant", "p_party" to pid, "p_user" to uid, "p_feature" to "add", "p_on" to !has); tick++ } catch (e: Exception) { } } }) }
+                                        DropdownMenuItem(text = { Text(if (has) "Take back song adding" else "Let add songs") }, onClick = { menu = false; scope.launch { try { call("party_grant", "p_party" to pid, "p_user" to uid, "p_feature" to "add", "p_on" to !has); tick++ } catch (e: Exception) { } } })
+                                    }
                                 }
-                            }
+                            }) { menu = true }
                         }
                     }
-                    Text(if (showLog) "Hide logs" else "View logs", Modifier.padding(top = 10.dp).clickable { showLog = !showLog }, color = W.Pink)
-                    if (showLog) Column(Modifier.padding(top = 6.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                    val blocked = s.optJSONArray("blocked")
+                    PGroup("Blocked people (${blocked?.length() ?: 0})") {
+                        if ((blocked?.length() ?: 0) == 0) PRow("Nobody is blocked", "People you remove or reject can't rejoin until you unblock them", {})
+                        for (i in 0 until (blocked?.length() ?: 0)) { val b = blocked!!.getJSONObject(i)
+                            PRow(b.optString("name"), "", { Text("Unblock", color = W.Pink) }) { scope.launch { try { call("party_unblock", "p_party" to pid, "p_user" to b.optString("user_id")); tick++ } catch (e: Exception) { } } } }
+                    }
+                    PGroup("Look") {
+                        PRow("Room background", if (bgPath != null) "Custom photo" else "Default", { Text("Choose photo", color = W.Pink) }) { pickBg.launch("image/*") }
+                        if (bgPath != null) {
+                            PRow("Remove background", "", { Text("Remove", color = W.Pink) }) { scope.launch { try { call("party_reset_background", "p_party" to pid); tick++ } catch (e: Exception) { } } }
+                            PRow("Background blur", "", { Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                listOf("Sharp" to 0, "Soft" to 40, "Blurry" to 90).forEach { (l, v) -> Text(l, Modifier.clickable { scope.launch { try { call("party_set_background_blur", "p_party" to pid, "p_blur" to v); tick++ } catch (e: Exception) { } } }, color = if (s.optInt("bg_blur") == v) W.Pink else Color(0xFFB9B2C4)) } } })
+                        }
+                        PRow("Room theme", "", { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PARTY_THEMES.forEach { (n, c) -> Box(Modifier.size(30.dp).clip(CircleShape).background(c).border(if (S.s("party_theme_$pid", "Wavy") == n) 3.dp else 1.dp, if (S.s("party_theme_$pid", "Wavy") == n) W.Pink else Color(0x55FFFFFF), CircleShape).clickable { S.put("party_theme_$pid", n); themeTick++ }) } } })
+                        PRow("New code", "The old code stops working", { Text("Make new", color = W.Pink) }) { scope.launch { try { call("party_settings", "p_party" to pid, "p_new_code" to true); tick++ } catch (e: Exception) { } } }
+                    }
+                }
+                PGroup("Logs") {
+                    PRow(if (showLog) "Hide logs" else "View logs", "What this phone did in the room", { Text(if (showLog) "Hide" else "Show", color = W.Pink) }) { showLog = !showLog }
+                    if (showLog) Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
                         if (PartyLog.lines.isEmpty()) Text("No events yet.", style = ts(11, color = Color(0xFFB9B2C4)))
                         PartyLog.lines.takeLast(40).reversed().forEach { Text(it, style = ts(11, color = Color(0xFFB9B2C4))) }
                     }
-                    Text("Room background", Modifier.padding(top = 10.dp, bottom = 6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("Choose photo", Modifier.clickable { pickBg.launch("image/*") }, color = W.Pink)
-                        if (bgPath != null) Text("Remove", Modifier.clickable { scope.launch { try { call("party_reset_background", "p_party" to pid); tick++ } catch (e: Exception) { } } }, color = W.Pink)
-                    }
-                    if (bgPath != null) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        listOf("Sharp" to 0, "Soft" to 40, "Blurry" to 90).forEach { (l, v) -> Text(l, Modifier.clickable { scope.launch { try { call("party_set_background_blur", "p_party" to pid, "p_blur" to v); tick++ } catch (e: Exception) { } } }, color = if (s.optInt("bg_blur") == v) W.Pink else Color(0xFFB9B2C4)) }
-                    }
-                    Text("Room theme", Modifier.padding(top = 10.dp, bottom = 6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PARTY_THEMES.forEach { (n, c) -> Box(Modifier.size(36.dp).clip(CircleShape).background(c).border(if (S.s("party_theme_$pid", "Wavy") == n) 3.dp else 1.dp, if (S.s("party_theme_$pid", "Wavy") == n) W.Pink else Color(0x55FFFFFF), CircleShape).clickable { S.put("party_theme_$pid", n); themeTick++ }) } }
-                    Text("New code", Modifier.padding(top = 10.dp).clickable { scope.launch { try { call("party_settings", "p_party" to pid, "p_new_code" to true); tick++ } catch (e: Exception) { } } }, color = W.Pink)
-                } })
+                }
+            }
         }
     }
 }
@@ -622,5 +618,34 @@ object PartyBridge {
                 }
             } catch (e: Exception) { say(partyErr(e)) }
         }
+    }
+}
+
+@Composable
+fun PSheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xEE0C0A14), Color(0xF4160F22))))) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp, top = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, Modifier.weight(1f), style = ts(30, FontWeight.Bold))
+                    Text("Done", Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onClose).padding(horizontal = 16.dp, vertical = 10.dp), color = W.Pink, style = ts(17, FontWeight.SemiBold))
+                }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp), content = content)
+            }
+        }
+    }
+}
+
+@Composable
+fun PGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Text(title, Modifier.padding(start = 6.dp, top = 22.dp, bottom = 8.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9)))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)), content = content)
+}
+
+@Composable
+fun PRow(title: String, desc: String, trailing: @Composable () -> Unit, onClick: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) { Text(title, style = ts(17, FontWeight.Medium)); if (desc.isNotEmpty()) Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
+        trailing()
     }
 }
