@@ -297,6 +297,11 @@ dependencies {
 
     implementation(libs.coil)
     implementation("dev.chrisbanes.haze:haze:2.1.0")
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("androidx.camera:camera-core:1.3.4")
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
     implementation("dev.chrisbanes.haze:haze-blur:2.1.0")
     implementation(libs.coil.network.okhttp)
     implementation(libs.browser)

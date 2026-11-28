@@ -129,11 +129,15 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
             Spacer(Modifier.height(34.dp))
             PillField(code, { code = it.uppercase().take(6) }, "Room code")
             Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(50)).border(2.dp, Color.White, RoundedCornerShape(50)).clickable(enabled = !busy && code.length >= 4) {
+            val joinWith: (String) -> Unit = { c ->
                 busy = true; err = null
-                scope.launch { try { val r = call("party_join", "p_code" to code) as JSONObject
+                scope.launch { try { val r = call("party_join", "p_code" to c) as JSONObject
                     if (r.optString("status") == "pending") { err = "Waiting for the host to approve you. Try again in a moment." ; Toast.makeText(ctx, "Join request sent", Toast.LENGTH_SHORT).show() } else pid = r.optString("id") } catch (e: Exception) { err = partyErr(e) }; busy = false }
-            }, contentAlignment = Alignment.Center) { Text("Join room", style = ts(17, FontWeight.SemiBold)) }
+            }
+            var scanOpen by remember { mutableStateOf(false) }
+            Box(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(50)).border(2.dp, Color.White, RoundedCornerShape(50)).clickable(enabled = !busy && code.length >= 4) { joinWith(code) }, contentAlignment = Alignment.Center) { Text("Join room", style = ts(17, FontWeight.SemiBold)) }
+            Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable(enabled = !busy) { scanOpen = true }, contentAlignment = Alignment.Center) { Text("Scan QR to join", style = ts(15, FontWeight.SemiBold)) }
+            if (scanOpen) QrScanDialog(onCode = { c -> scanOpen = false; code = c; joinWith(c) }, onClose = { scanOpen = false })
             if (err != null) Text(err!!, Modifier.padding(top = 14.dp), style = ts(14, color = Color(0xFFFF6B8A)))
         }
     }
@@ -155,6 +159,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var driftMs by remember { mutableIntStateOf(0) }
     var showLog by remember { mutableStateOf(false) }
     var showBlocked by remember { mutableStateOf(false) }
+    var showQr by remember { mutableStateOf(false) }
     var nameDlg by remember { mutableStateOf(false) }
     var nameText by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }; var q by remember { mutableStateOf("") }
@@ -300,6 +305,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 Box(Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", s.optString("code"))); Toast.makeText(ctx, "Code copied", Toast.LENGTH_SHORT).show() }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Copy", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Join my Wavy party. Code: ${s.optString("code")}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Invite", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { showQr = true }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("QR", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
             }
             // now playing
             Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(RoundedCornerShape(16.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -463,6 +470,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
             }
         }
+        if (showQr) QrShowDialog(s.optString("code")) { showQr = false }
         if (nameDlg) AlertDialog(onDismissRequest = { nameDlg = false }, title = { Text("Your name in this room") }, text = { androidx.compose.material3.OutlinedTextField(nameText, { nameText = it.take(24) }, singleLine = true, placeholder = { Text("Leave empty for your profile name") }) },
             confirmButton = { Text("Save", Modifier.clickable { nameDlg = false; scope.launch { try { call("party_set_name", "p_party" to pid, "p_name" to nameText); tick++ } catch (e: Exception) { } } }.padding(12.dp), color = W.Pink) },
             dismissButton = { Text("Cancel", Modifier.clickable { nameDlg = false }.padding(12.dp), color = Color.White) })
