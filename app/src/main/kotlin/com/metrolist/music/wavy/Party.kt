@@ -151,8 +151,8 @@ fun partyErr(e: Exception): String { val m = (e.message ?: "").lowercase(); retu
 fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
     // The room is its own playback space: the user's own queue is stopped on entry, and everything stops when the room is left or ends.
-    val leaveRoom = { PartyState.active = false; PartyState.full = false; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { }; onLeft() }
-    LaunchedEffect(pid) { PartyState.active = true; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { } }
+    val leaveRoom = { PartyState.active = false; PartyState.pid = null; PartyState.full = false; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { }; onLeft() }
+    LaunchedEffect(pid) { PartyState.pid = pid.toString(); PartyState.appCtx = ctx.applicationContext; PartyState.active = true; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { } }
     var st by remember { mutableStateOf<JSONObject?>(null) }
     var tab by remember { mutableIntStateOf(0) }
     val syncT = remember { longArrayOf(0L, 0L) }  // [0] round trip ms of the last poll, [1] when it arrived
@@ -261,7 +261,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     val admin = s.optString("my_role") == "admin"; val can = s.optBoolean("my_can_control"); val muted = s.optBoolean("my_muted")
     val pb = s.getJSONObject("playback"); val cur = pb.optJSONObject("track")?.toTrack(); val playing = pb.optBoolean("is_playing"); val qid = pb.optLong("queue_id")
     val members = s.getJSONArray("members"); val queue = s.getJSONArray("queue"); val msgs = s.getJSONArray("messages")
-    SideEffect { PartyState.title = cur?.title ?: ""; PartyState.artist = cur?.artist ?: ""; PartyState.thumb = cur?.cover; PartyState.playing = playing; PartyState.members = members.length() }
+    SideEffect { PartyState.canControl = can; PartyState.title = cur?.title ?: ""; PartyState.artist = cur?.artist ?: ""; PartyState.thumb = cur?.cover; PartyState.playing = playing; PartyState.members = members.length() }
     val skip = s.getJSONObject("skip")
     // the one who can control moves the room to the next song when this one ends
     LaunchedEffect(can, qid) { while (can && qid != 0L) { delay(1500); if (pc?.player?.playbackState == androidx.media3.common.Player.STATE_ENDED) { try { call("party_next", "p_party" to pid, "p_ended_queue" to qid) } catch (e: Exception) { }; break } } }
@@ -536,7 +536,7 @@ fun PartyBackdrop(tint: Color, bg: androidx.compose.ui.graphics.ImageBitmap? = n
 
 
 /** True while this phone is in a Party room. The normal mini player is replaced by the island pill, and room songs are the only ones playing. */
-object PartyState { var foreground = true; var active by mutableStateOf(false); var full by mutableStateOf(false)
+object PartyState { var pid: String? = null; var canControl = false; var appCtx: android.content.Context? = null; var foreground = true; var active by mutableStateOf(false); var full by mutableStateOf(false)
     var title by mutableStateOf(""); var artist by mutableStateOf(""); var thumb by mutableStateOf<String?>(null); var playing by mutableStateOf(false); var members by mutableIntStateOf(0) }
 
 @Composable
@@ -578,4 +578,24 @@ private fun WSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = Switch(chec
 object PartyLog {
     val lines = androidx.compose.runtime.mutableStateListOf<String>()
     fun add(msg: String) { val t = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date()); lines.add("$t  $msg"); while (lines.size > 200) lines.removeAt(0) }
+}
+
+/** While this phone is in a room, a song picked anywhere in the app goes to the room instead of playing alone: it sets the room's now playing if this phone can control it, otherwise it is suggested to the room. */
+object PartyBridge {
+    fun route(t: Track) {
+        val pid = PartyState.pid ?: return
+        val ctx = PartyState.appCtx
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+            fun say(m: String) { if (ctx != null) Toast.makeText(ctx, m, Toast.LENGTH_SHORT).show() }
+            try {
+                if (PartyState.canControl) {
+                    val q = (call("party_add_external_song", "p_party" to pid, "p_video_id" to t.id, "p_title" to t.title, "p_artist" to t.artist, "p_cover" to "https://i.ytimg.com/vi/${t.id}/mqdefault.jpg", "p_dur" to t.dur) as? Number)?.toLong()
+                    if (q != null) { call("party_play_now", "p_party" to pid, "p_queue" to q); PartyLog.add("room now playing: ${t.title}"); say("Playing in the room") }
+                } else {
+                    call("party_send_message", "p_party" to pid, "p_body" to "\u266AREQ|${t.id}|${t.title.take(70).replace("|", " ")}|${t.artist.take(50).replace("|", " ")}|${t.dur}")
+                    say("Suggested to the room")
+                }
+            } catch (e: Exception) { say(partyErr(e)) }
+        }
+    }
 }
