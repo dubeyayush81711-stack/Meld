@@ -440,7 +440,13 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     tl.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, tl, i, chip) } }
                 }
             } else if (chip == "Following") col {
-                val fl = followedArtistIds().map { Triple(it, S.s("fname_$it"), S.s("fthumb_$it").ifBlank { null }) }.filter { it.second.isNotBlank() }
+                var fv by remember { mutableStateOf(0) }
+                LaunchedEffect(followedArtistIds()) {
+                    // artists followed from the Home shelf in older builds were saved without a name; fetch it once
+                    val miss = followedArtistIds().filter { S.s("fname_$it").isBlank() }
+                    if (miss.isNotEmpty()) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { miss.forEach { id -> try { com.metrolist.innertube.YouTube.artist(id).getOrNull()?.let { r -> S.put("fname_$id", r.artist.title); r.artist.thumbnail?.let { S.put("fthumb_$id", it) } } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { } } }; fv++ }
+                }
+                val fl = fv.let { followedArtistIds().map { Triple(it, S.s("fname_$it"), S.s("fthumb_$it").ifBlank { null }) }.filter { it.second.isNotBlank() } }
                 if (fl.isEmpty()) EmptyCard("Artists you follow show here. Open an artist and tap Follow. Their popular songs get extra weight in your picks.")
                 else fl.forEach { (id, nm, th) -> Row(Modifier.fillMaxWidth().clickable { ArtistNav.open?.invoke(id, nm) }.padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(th, 64.dp, 32)
@@ -449,7 +455,11 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 val dls by (WDl.util?.downloads ?: kotlinx.coroutines.flow.MutableStateFlow(emptyMap())).collectAsState()
                 val ids = WDl.doneIds(dls)
                 val tl by produceState(emptyList<Track>(), ids) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ids.mapNotNull { WDl.toTrack(it) } } }
-                if (tl.isEmpty()) EmptyCard("Open a song in the player, tap the tune icon and choose Download. Downloaded songs play offline.")
+                if (tl.isEmpty()) EmptyCard(run {
+                    val act = dls.values.count { it.state != androidx.media3.exoplayer.offline.Download.STATE_COMPLETED && it.state != androidx.media3.exoplayer.offline.Download.STATE_FAILED && it.state != androidx.media3.exoplayer.offline.Download.STATE_REMOVING }
+                    val bad = dls.values.count { it.state == androidx.media3.exoplayer.offline.Download.STATE_FAILED }
+                    if (act > 0) "$act song(s) still downloading. They show here when finished." else if (bad > 0) "$bad download(s) failed. Open the song, tap the tune icon and choose Download to try again." else "Open a song in the player, tap the tune icon and choose Download. Downloaded songs play offline."
+                })
                 else {
                     Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${tl.size} downloaded", Modifier.weight(1f), style = ts(14, color = W.Dim))

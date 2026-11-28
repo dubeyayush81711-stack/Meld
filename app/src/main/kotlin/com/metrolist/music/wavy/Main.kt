@@ -490,7 +490,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(f: Feed, pc
                             if (s.title.contains("might like", true)) {
                                 var on by remember(a.id) { mutableStateOf(S.b("follow_" + a.id)) }
                                 Text(if (on) "Following" else "Follow", Modifier.padding(top = 6.dp).clip(RoundedCornerShape(14.dp)).background(if (on) W.Pink else Color(0x12FFFFFF)).border(0.7.dp, if (on) W.Pink else Color(0x4DFFFFFF), RoundedCornerShape(14.dp))
-                                    .clickable { on = !on; S.put("follow_" + a.id, on) }.padding(horizontal = 14.dp, vertical = 4.dp), style = ts(11, FontWeight.Medium))
+                                    .clickable { on = !on; S.put("follow_" + a.id, on); if (on) { S.put("fname_" + a.id, a.name); if (a.thumb != null) S.put("fthumb_" + a.id, a.thumb) } }.padding(horizontal = 14.dp, vertical = 4.dp), style = ts(11, FontWeight.Medium))
                             }
                         }
                     }
