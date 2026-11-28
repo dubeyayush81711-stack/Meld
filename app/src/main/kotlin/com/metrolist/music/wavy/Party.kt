@@ -295,7 +295,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(s.optString("name"), style = ts(20, FontWeight.Bold), maxLines = 1)
                     Text(if (admin) "You are the host  ·  ${members.length()} listening" else "${members.length()} listening", style = ts(13, color = Color(0xFFCFC8D9))) }
-                if (admin) { Spacer(Modifier.width(16.dp)); Icon(painterResource(R.drawable.settings), null, Modifier.size(24.dp).clickable { settings = true }, tint = Color.White) }
+                Spacer(Modifier.width(16.dp)); Icon(painterResource(R.drawable.settings), null, Modifier.size(24.dp).clickable { settings = true }, tint = Color.White)
             }
             Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -440,7 +440,6 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
                     item {
                         Text("Listening (${members.length()})", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 2.dp), style = ts(18, FontWeight.Bold))
-                        Text("Your name in this room: ${(0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("user_id") == Api.uid }?.optString("name") ?: ""}  ·  Change", Modifier.padding(start = 20.dp, bottom = 6.dp).clickable { nameText = ""; nameDlg = true }, style = ts(12, color = W.Pink))
                     }
                     items((0 until members.length()).map { members.getJSONObject(it) }) { m ->
                         val uid = m.optString("user_id"); var menu by remember { mutableStateOf(false) }
@@ -464,12 +463,6 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             }
                         }
                     }
-                    if (admin) item {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(20.dp)).clickable { settings = true }.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(painterResource(R.drawable.settings), null, Modifier.size(24.dp), tint = W.Pink)
-                            Column(Modifier.weight(1f).padding(start = 14.dp)) { Text("Room rules", style = ts(16, FontWeight.SemiBold)); Text("Who can control, add songs, skip, chat, send voice clips, and who joins", style = ts(12, color = Color(0xFFCFC8D9))) }
-                        }
-                    }
                     item {
                         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp).height(52.dp).clip(RoundedCornerShape(50)).background(Color(0xFFE5354F)).clickable { if (admin) confirmEnd = true else scope.launch { try { call("party_leave", "p_party" to pid); leaveRoom() } catch (e: Exception) { } } }, contentAlignment = Alignment.Center) { Text(if (admin) "End party" else "Leave room", style = ts(16, FontWeight.SemiBold)) }
                     }
@@ -483,10 +476,21 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         if (confirmEnd) AlertDialog(onDismissRequest = { confirmEnd = false }, title = { Text("End party for everyone?") }, text = { Text("Everyone in the room is removed and the room closes.") },
             confirmButton = { Text("End party", Modifier.clickable { confirmEnd = false; scope.launch { try { Api.storageClear("party-voice", pid.toString()); call("party_end", "p_party" to pid); leaveRoom() } catch (e: Exception) { } } }.padding(12.dp), color = Color(0xFFFF6B8A)) },
             dismissButton = { Text("Cancel", Modifier.clickable { confirmEnd = false }.padding(12.dp), color = Color.White) })
-        if (settings) {
+        if (settings && !admin) AlertDialog(onDismissRequest = { settings = false }, confirmButton = { Text("Done", Modifier.clickable { settings = false }.padding(12.dp), color = W.Pink) }, title = { Text("Room settings") }, text = {
+            Column {
+                Text("Your name in this room: ${(0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("user_id") == Api.uid }?.optString("name") ?: ""}  ·  Change", Modifier.padding(bottom = 8.dp).clickable { nameText = ""; nameDlg = true }, color = W.Pink)
+                Text(if (showLog) "Hide logs" else "View logs", Modifier.padding(top = 6.dp).clickable { showLog = !showLog }, color = W.Pink)
+                if (showLog) Column(Modifier.padding(top = 6.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                    if (PartyLog.lines.isEmpty()) Text("No events yet.", style = ts(11, color = Color(0xFFB9B2C4)))
+                    PartyLog.lines.takeLast(40).reversed().forEach { Text(it, style = ts(11, color = Color(0xFFB9B2C4))) }
+                }
+            }
+        })
+        if (settings && admin) {
             val set = s.getJSONObject("settings")
             AlertDialog(onDismissRequest = { settings = false }, confirmButton = { Text("Done", Modifier.clickable { settings = false }.padding(12.dp), color = W.Pink) }, title = { Text("Room settings") }, text = {
                 Column {
+                    Text("Your name in this room: ${(0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("user_id") == Api.uid }?.optString("name") ?: ""}  ·  Change", Modifier.padding(bottom = 8.dp).clickable { nameText = ""; nameDlg = true }, color = W.Pink)
                     listOf(Triple("invite_locked", "Lock invite code", set.optBoolean("invite_locked")), Triple("default_can_control", "Everyone can control playback", set.optBoolean("default_can_control"))).forEach { (k, l, v) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Text(l, Modifier.weight(1f)); WSwitch(v, { nv -> scope.launch { try { call("party_settings", "p_party" to pid, "p_" + k to nv); tick++ } catch (e: Exception) { } } }) } }
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Text("Auto-approve join requests", Modifier.weight(1f)); WSwitch(!set.optBoolean("require_approval"), { nv -> scope.launch { try { call("party_settings", "p_party" to pid, "p_require_approval" to !nv); tick++ } catch (e: Exception) { } } }) }
