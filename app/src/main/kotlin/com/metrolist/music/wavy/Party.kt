@@ -969,7 +969,8 @@ object PartyBridge {
             try {
                 if (PartyState.canControl) {
                     val q = (call("party_add_external_song", "p_party" to pid, "p_video_id" to t.id, "p_title" to t.title, "p_artist" to t.artist, "p_cover" to "https://i.ytimg.com/vi/${t.id}/mqdefault.jpg", "p_dur" to t.dur) as? Number)?.toLong()
-                    if (q != null) { call("party_play_now", "p_party" to pid, "p_queue" to q); PartyLog.add("room now playing: ${t.title}"); say("Playing in the room") }
+                    // a tap anywhere in the app used to cut the song for everyone in the room; now it only joins the room queue (the play button on the queue row is the explicit way)
+                    if (q != null) { PartyLog.add("added to room queue: ${t.title}"); say("Added to the room queue") }
                 } else {
                     call("party_send_message", "p_party" to pid, "p_body" to "\u266AREQ|${t.id}|${t.title.take(70).replace("|", " ")}|${t.artist.take(50).replace("|", " ")}|${t.dur}")
                     say("Suggested to the room")
