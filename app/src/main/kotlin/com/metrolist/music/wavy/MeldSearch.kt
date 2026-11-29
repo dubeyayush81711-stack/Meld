@@ -162,7 +162,7 @@ suspend fun viewCounts(ids: List<String>): Map<String, Long> = withContext(Dispa
         kotlinx.coroutines.coroutineScope {
             chunk.map { id -> async {
                 val v = try { YouTube.getMediaInfo(id).getOrNull()?.viewCount } catch (e: Exception) { null }
-                if (v != null && v > 0) synchronized(viewCache) { viewCache[id] = v }
+                if (v != null && v > 0) synchronized(viewCache) { viewCache[id] = v.toLong() }
             } }.forEach { it.await() }
         }
     }
