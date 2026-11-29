@@ -197,7 +197,7 @@ fun partyErr(e: Exception): String { val m = (e.message ?: "").lowercase(); retu
 fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
     // The room is its own playback space: the user's own queue is stopped on entry, and everything stops when the room is left or ends.
-    val leaveRoom = { PartyState.active = false; PartyState.pid = null; PartyState.full = false; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { }; onLeft() }
+    val leaveRoom = { try { pc?.player?.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f)) } catch (_: Exception) { }; PartyState.active = false; PartyState.pid = null; PartyState.full = false; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { }; onLeft() }
     var calOpen by remember(pid) { mutableStateOf(false) }
     LaunchedEffect(pid) { if (pid == null) return@LaunchedEffect; PartyClock.run(false); while (true) { delay(60000); val keep = PartyClock.state; try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }; if (PartyClock.state == "failed" && keep == "done") PartyClock.state = "done" } }
     if (calOpen && pid != null) CalibrationCard(scope) { calOpen = false }
@@ -243,6 +243,10 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val pb = st?.optJSONObject("playback") ?: return@LaunchedEffect
         val tr = pb.optJSONObject("track")?.toTrack() ?: return@LaunchedEffect
         val p = pc?.player ?: return@LaunchedEffect
+        val own = S.f("speed", 1f).coerceIn(0.5f, 2f)
+        // alone in the room there is nobody to stay in step with: never touch the speed
+        val activeN = st?.optJSONArray("members")?.let { m -> (0 until m.length()).count { m.getJSONObject(it).optString("status") == "active" } } ?: 0
+        if (activeN <= 1) { if (p.playbackParameters.speed != own) p.setPlaybackSpeed(own); return@LaunchedEffect }
         if (!pb.optBoolean("is_playing") || pc?.mediaMetadata?.value?.id != tr.id || p.playbackState != androidx.media3.common.Player.STATE_READY || syncT[0] > 800L) return@LaunchedEffect
         val expected = pb.optLong("position_ms") + (if (PartyClock.oneWay > 0) minOf(PartyClock.oneWay, syncT[0] / 2 + 150) else syncT[0] / 2)
         val raw = (p.currentPosition - expected).toInt()
@@ -257,8 +261,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             p.seekTo(expected + PartyClock.seekLead); seekAt[0] = now; seekAt[1] = 1L; driftHist.clear()
             p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f))
         }
-        else if (a > 40) p.setPlaybackSpeed(1f - (drift / 600f).coerceIn(-0.08f, 0.08f))
-        else p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f))
+        // a gentle nudge only: at most 2 percent, and nothing at all inside 80 ms, so a small constant offset can never leave the song audibly slow
+        else if (a > 80) p.setPlaybackSpeed(own * (1f - (drift / 3000f).coerceIn(-0.02f, 0.02f)))
+        else p.setPlaybackSpeed(own)
     }
     // gapless: keep the room's next song loaded right behind the current one on every phone, so the change needs no new load
     val nextTr = s?.optJSONArray("queue")?.optJSONObject(0)?.optJSONObject("track")?.toTrack()
