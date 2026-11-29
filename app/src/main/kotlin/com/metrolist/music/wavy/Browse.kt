@@ -357,8 +357,10 @@ fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, lo
 }
 
 /** The real YouTube Music India chart, as the daily refresh job stored it: rank order, first 50 that are known tracks. */
+/** The daily India list. The server refreshes it every few hours; the older mixed list is the fallback if it is ever empty. */
 suspend fun loadChart(): List<Track> {
-    val rows = Api.get("chart_tracks?source=eq.ytmusic&region=eq.IN&select=track_id,rank&order=rank.asc&limit=70") as? JSONArray ?: return emptyList()
+    suspend fun rowsOf(source: String) = Api.get("chart_tracks?source=eq.$source&region=eq.IN&select=track_id,rank&order=rank.asc&limit=70") as? JSONArray
+    val rows = rowsOf("spotify")?.takeIf { it.length() >= 20 } ?: rowsOf("ytmusic") ?: return emptyList()
     val ids = (0 until rows.length()).map { rows.getJSONObject(it).getString("track_id") }
     if (ids.isEmpty()) return emptyList()
     val inList = ids.joinToString(",") { "\"" + it + "\"" }
@@ -383,6 +385,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     var lists by remember { mutableStateOf<List<Triple<Long, String, String?>>>(emptyList()) }
     var artists by remember { mutableStateOf<List<ArtistItem>>(emptyList()) }
     var chip by remember { mutableStateOf("Playlists") }
+    androidx.activity.compose.BackHandler(enabled = chip != "Playlists") { chip = "Playlists" }
     val ctx = LocalContext.current
     val orderPrefs = remember { ctx.getSharedPreferences("wavy_order", 0) }
     var menuFor by remember { mutableStateOf<Triple<Long, String, String?>?>(null) }
@@ -445,7 +448,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 if (cl == null) Text("Loading the chart...", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
                 else if (cl.isEmpty()) EmptyCard("The chart is not available right now. Try again later.")
                 else {
-                    Text("India chart. Refreshed daily at 06:00 IST; shown in your languages.", Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp), style = ts(12, color = W.Dim))
+                    Text("India chart, refreshed through the day; shown in your languages.", Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp), style = ts(12, color = W.Dim))
                     Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${cl.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
                         Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, cl, 0, "Top 50 India") }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold))
