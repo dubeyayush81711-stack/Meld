@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.Alignment
@@ -670,7 +671,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         val lockPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }
                         val cancelPx = with(androidx.compose.ui.platform.LocalDensity.current) { 90.dp.toPx() }
                         Icon(painterResource(R.drawable.mic), null, Modifier.padding(end = 10.dp).size(28.dp).pointerInput(Unit) {
-                            androidx.compose.foundation.gestures.awaitEachGesture {
+                            awaitEachGesture {
                                 awaitFirstDown()
                                 if (rec != null) { waitForUpOrCancellation(); return@awaitEachGesture }
                                 if (ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { micPerm.launch(android.Manifest.permission.RECORD_AUDIO); waitForUpOrCancellation(); return@awaitEachGesture }
