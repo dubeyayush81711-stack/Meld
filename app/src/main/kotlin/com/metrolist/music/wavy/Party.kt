@@ -345,10 +345,31 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         if (myPls.isEmpty()) Text("No playlists found.", style = ts(13, color = W.Dim))
                         myPls.forEach { (plId, plName) -> Text(plName, Modifier.fillMaxWidth().clickable { plShow = false; scope.launch { try { val n = call("party_add_playlist", "p_party" to pid, "p_playlist" to plId); tick++; Toast.makeText(ctx, "Added $n songs from $plName", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }.padding(vertical = 9.dp), style = ts(15), maxLines = 1) }
                     }
-                    if (queue.length() == 0 && cur == null && q.length < 2) Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("No songs yet", style = ts(17, FontWeight.SemiBold)); Text("Search above to add the first song, or add one of your playlists.", Modifier.padding(top = 4.dp), style = ts(13, color = Color(0xFFB9B2C4)))
+                    val curId = cur?.id
+                    var sugg by remember(curId) { mutableStateOf<List<Track>>(emptyList()) }
+                    LaunchedEffect(curId) {
+                        if (curId == null) return@LaunchedEffect
+                        sugg = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            try {
+                                val r = com.metrolist.innertube.YouTube.next(com.metrolist.innertube.models.WatchEndpoint(videoId = curId, playlistId = "RDAMVM" + curId)).getOrNull()
+                                Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != curId })).filter { TasteProfile.affinity(it.artist) >= -2.5 }.distinctBy { it.id }.take(8)
+                            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+                        }
                     }
+                    val addSong = { t: Track -> scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to t.id, "p_title" to t.title, "p_artist" to t.artist, "p_cover" to (t.cover ?: ""), "p_dur" to t.dur); q = ""; tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }
                     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
+                        if (q.length < 2 && cur != null) {
+                            item { Text("Now playing", Modifier.padding(start = 20.dp, top = 6.dp, bottom = 4.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9))) }
+                            item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(18.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Cover(cur.cover, 48.dp, 8)
+                                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(cur.title, style = ts(16, FontWeight.SemiBold), maxLines = 1); Text(cur.artist, style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 1) }
+                            } }
+                            if (sugg.isNotEmpty()) {
+                                item { Text("Suggested to add", Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9))) }
+                                items(sugg) { t -> TrackRow(t, null) { addSong(t) } }
+                                item { Text("Queue", Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9))) }
+                            }
+                        }
                         if (q.length >= 2) items(found) { t -> TrackRow(t, null) { scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to t.id, "p_title" to t.title, "p_artist" to t.artist, "p_cover" to (t.cover ?: ""), "p_dur" to t.dur); q = ""; tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }
                         else if (queue.length() == 0) item { Column(Modifier.fillMaxWidth().padding(top = 36.dp, start = 32.dp, end = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(painterResource(R.drawable.queue_music), null, Modifier.size(56.dp), tint = Color(0x66FFFFFF))
