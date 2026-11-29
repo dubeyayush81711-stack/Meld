@@ -67,7 +67,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.cos
 
-/* Native (Compose) conversion of Ayush's welcome.html and login.html. All sizes are in "cqw" (1/100 of the screen-box width), exactly like his CSS. */
+/* Native (Compose) conversion of the welcome.html and login.html reference. All sizes are in "cqw" (1/100 of the screen-box width), exactly like his CSS. */
 
 private fun rgba(r: Int, g: Int, b: Int, a: Float) = Color(r / 255f, g / 255f, b / 255f, a)
 private val EaseC = CubicBezierEasing(.25f, .1f, .25f, 1f)

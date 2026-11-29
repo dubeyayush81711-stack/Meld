@@ -90,7 +90,7 @@ object Recent {
     @Synchronized fun reset() { loaded = false; list = emptyList() }
     @Synchronized fun load() {
         if (loaded) return; loaded = true
-        // One-time fresh start (Ayush's choice): the server rows were cleared, so this phone's old history, taste and like cache go too. Language choice stays.
+        // One-time fresh start (owner's choice): the server rows were cleared, so this phone's old history, taste and like cache go too. Language choice stays.
         if (!S.b("fresh_start_v1")) { S.clearPrefix("taste_v1", "played_hist", "recent_tracks_", "liked_"); try { TasteProfile.reset(); Played.reset(); PlayCount.reset() } catch (e: Exception) { }; S.put("fresh_start_v1", true) }
         list = try { val a = org.json.JSONArray(S.s(key(), "[]")); (0 until a.length()).map { val o = a.getJSONObject(it); Track(o.getString("i"), o.getString("t"), o.getString("a"), o.optString("c").ifBlank { null }, o.optInt("d"), o.optString("x").ifBlank { null }, o.optString("l").ifBlank { null }) } } catch (e: Exception) { emptyList() }
     }
