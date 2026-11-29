@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.*
 import androidx.compose.ui.*
@@ -465,7 +466,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     var menuMsg by remember { mutableStateOf<JSONObject?>(null) }
                     Box(Modifier.weight(1f)) {
                     LazyColumn(Modifier.fillMaxSize(), state = chatState, reverseLayout = true, contentPadding = PaddingValues(16.dp)) {
-                        androidx.compose.foundation.lazy.itemsIndexed(chatList) { idx, m ->
+                        itemsIndexed(chatList) { idx, m ->
                             val body = m.optString("body")
                             val older = chatList.getOrNull(idx + 1); val newer = chatList.getOrNull(idx - 1)
                             val zNow = msgTime(m); val zOld = older?.let { msgTime(it) }
