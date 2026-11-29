@@ -184,9 +184,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
     // The room is its own playback space: the user's own queue is stopped on entry, and everything stops when the room is left or ends.
     val leaveRoom = { PartyState.active = false; PartyState.pid = null; PartyState.full = false; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { }; onLeft() }
-    var calOpen by remember(pid) { mutableStateOf(pid != null) }
-    LaunchedEffect(pid) { if (pid == null) return@LaunchedEffect; PartyClock.run(); if (PartyClock.state == "done") { delay(1800); calOpen = false }; while (true) { delay(60000); val keep = PartyClock.state; try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }; if (PartyClock.state == "failed" && keep == "done") PartyClock.state = "done" } }
-    if (calOpen && pid != null) CalibrationCard { calOpen = false }
+    var calOpen by remember(pid) { mutableStateOf(false) }
+    LaunchedEffect(pid) { if (pid == null) return@LaunchedEffect; PartyClock.run(); while (true) { delay(60000); val keep = PartyClock.state; try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }; if (PartyClock.state == "failed" && keep == "done") PartyClock.state = "done" } }
+    if (calOpen && pid != null) CalibrationCard(scope) { calOpen = false }
     LaunchedEffect(pid) { PartyState.pid = pid.toString(); PartyState.appCtx = ctx.applicationContext; PartyState.active = true; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { } }
     var st by remember { mutableStateOf<JSONObject?>(null) }
     var tab by remember { mutableIntStateOf(0) }
@@ -373,7 +373,13 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
             }
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
-            Text("Sync: about ${kotlin.math.abs(driftMs)} ms ${if (driftMs >= 0) "ahead of" else "behind"} the room (estimate)" + (if (PartyClock.state == "done") "  \u00B7  clock calibrated, best round trip ${PartyClock.bestRtt} ms" else ""), Modifier.padding(start = 20.dp, top = 6.dp), style = ts(11, color = Color(0xFFCFC8D9)))
+            run {
+                val st = PartyClock.state
+                Row(Modifier.padding(start = 20.dp, top = 8.dp).clip(RoundedCornerShape(50)).background(Color(0x1AFFFFFF)).clickable { calOpen = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(when (st) { "done" -> Color(0xFF5BE38A); "failed" -> Color(0xFFFFB454); else -> W.Pink }))
+                    Text(when (st) { "done" -> "In sync"; "failed" -> "Sync limited"; else -> "Syncing with the room" }, Modifier.padding(start = 8.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
+                }
+            }
             Text(if (PartyState.full) "Exit full screen" else "Full screen", Modifier.padding(start = 20.dp, top = 6.dp).clickable { PartyState.full = !PartyState.full }, style = ts(12, color = W.Pink))
             }
             Row(Modifier.padding(16.dp, 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -892,24 +898,29 @@ object PartyClock {
 }
 
 @Composable
-fun CalibrationCard(onClose: () -> Unit) {
+fun CalibrationCard(scope: kotlinx.coroutines.CoroutineScope, onClose: () -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
-        Column(Modifier.clip(RoundedCornerShape(26.dp)).background(Color(0xF01B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(26.dp)).padding(22.dp)) {
+        Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(28.dp)).padding(horizontal = 24.dp, vertical = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val st = PartyClock.state
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(when (st) { "done" -> Color(0xFF5BE38A); "failed" -> Color(0xFFFF6B8A); else -> W.Pink }))
-                Text(when (st) { "done" -> "Synced"; "failed" -> "Could not calibrate"; else -> "Calibrating" }, Modifier.padding(start = 10.dp), style = ts(20, FontWeight.Bold))
+            Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
+                when (st) {
+                    "running" -> CircularProgressIndicator(progress = { maxOf(0.08f, PartyClock.n / PartyClock.SAMPLES.toFloat()) }, modifier = Modifier.fillMaxSize(), color = W.Pink, trackColor = Color(0x22FFFFFF), strokeWidth = 4.dp)
+                    else -> {
+                        val c = if (st == "done") Color(0xFF5BE38A) else Color(0xFFFFB454)
+                        Box(Modifier.fillMaxSize().clip(CircleShape).background(c.copy(alpha = 0.16f)).border(2.dp, c, CircleShape), contentAlignment = Alignment.Center) { Text(if (st == "done") "\u2713" else "!", style = ts(30, FontWeight.Bold, c)) }
+                    }
+                }
             }
-            Text(when (st) { "done" -> "This phone's timing is measured against the room's clock."; "failed" -> "Could not read the room clock. Sync still works, with less precision."; else -> "Synchronizing time..." }, Modifier.padding(top = 6.dp), style = ts(13, color = Color(0xFFCFC8D9)))
-            Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x22FFFFFF))) {
-                Box(Modifier.fillMaxWidth(PartyClock.n / PartyClock.SAMPLES.toFloat()).fillMaxHeight().background(W.Pink))
+            Text(when (st) { "done" -> "In sync"; "failed" -> "Sync is limited"; else -> "Syncing with the room" }, Modifier.padding(top = 18.dp), style = ts(20, FontWeight.Bold))
+            Text(when (st) {
+                "done" -> "Playback lines up with the room" + (if (PartyClock.bestRtt > 0) ". Clock difference ${PartyClock.offsetMs} ms, round trip ${PartyClock.bestRtt} ms." else ".")
+                "failed" -> "Couldn't reach the room clock. Playback still follows the room, just less exactly."
+                else -> "This only takes a few seconds."
+            }, Modifier.padding(top = 6.dp), style = ts(14, color = Color(0xFFCFC8D9)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            if (st != "running") Row(Modifier.padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (st == "failed") Box(Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { scope.launch { try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { } } }.padding(horizontal = 24.dp, vertical = 11.dp)) { Text("Retry", style = ts(15, FontWeight.SemiBold)) }
+                Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable(onClick = onClose).padding(horizontal = 24.dp, vertical = 11.dp)) { Text("Close", style = ts(15, FontWeight.SemiBold)) }
             }
-            val stats = buildList {
-                add("Measurements" to "${PartyClock.ok} of ${PartyClock.SAMPLES} answered")
-                if (st == "done") { add("Fastest round trip" to "${PartyClock.bestRtt} ms"); add("Typical (fast half)" to "${PartyClock.medRtt} ms"); add("Clock difference" to "${PartyClock.offsetMs} ms"); add("Timing uncertainty" to "about \u00B1${maxOf(1, PartyClock.bestRtt / 2)} ms or more") }
-            }
-            stats.forEach { (k, v) -> Row(Modifier.padding(top = 8.dp)) { Text(k, Modifier.weight(1f), style = ts(12, color = Color(0xFFB9B2C4))); Text(v, style = ts(12, FontWeight.Medium)) } }
-            if (st != "running") Text("Done", Modifier.padding(top = 16.dp).align(Alignment.End).clip(RoundedCornerShape(50)).clickable(onClick = onClose).padding(horizontal = 14.dp, vertical = 8.dp), color = W.Pink, style = ts(16, FontWeight.SemiBold))
         }
     }
 }
