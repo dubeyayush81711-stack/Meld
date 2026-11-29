@@ -152,6 +152,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
     // The room is its own playback space: the user's own queue is stopped on entry, and everything stops when the room is left or ends.
     val leaveRoom = { PartyState.active = false; PartyState.pid = null; PartyState.full = false; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { }; onLeft() }
+    var calOpen by remember(pid) { mutableStateOf(pid != null) }
+    LaunchedEffect(pid) { if (pid == null) return@LaunchedEffect; PartyClock.run(); if (PartyClock.state == "done") { delay(1800); calOpen = false }; while (true) { delay(60000); val keep = PartyClock.state; try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }; if (PartyClock.state == "failed" && keep == "done") PartyClock.state = "done" } }
+    if (calOpen && pid != null) CalibrationCard { calOpen = false }
     LaunchedEffect(pid) { PartyState.pid = pid.toString(); PartyState.appCtx = ctx.applicationContext; PartyState.active = true; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { } }
     var st by remember { mutableStateOf<JSONObject?>(null) }
     var tab by remember { mutableIntStateOf(0) }
@@ -191,7 +194,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val tr = pb.optJSONObject("track")?.toTrack() ?: return@LaunchedEffect
         val p = pc?.player ?: return@LaunchedEffect
         if (!pb.optBoolean("is_playing") || pc?.mediaMetadata?.value?.id != tr.id || p.playbackState != androidx.media3.common.Player.STATE_READY || syncT[0] > 800L) return@LaunchedEffect
-        val expected = pb.optLong("position_ms") + syncT[0] / 2
+        val expected = pb.optLong("position_ms") + (if (PartyClock.oneWay > 0) minOf(PartyClock.oneWay, syncT[0] / 2 + 150) else syncT[0] / 2)
         val drift = (p.currentPosition - expected).toInt()
         driftMs = drift
         val a = kotlin.math.abs(drift)
@@ -323,7 +326,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
             }
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
-            Text("Sync: this phone is about ${kotlin.math.abs(driftMs)} ms ${if (driftMs >= 0) "ahead of" else "behind"} the room (estimate)", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(11, color = Color(0xFFCFC8D9)))
+            Text("Sync: about ${kotlin.math.abs(driftMs)} ms ${if (driftMs >= 0) "ahead of" else "behind"} the room (estimate)" + (if (PartyClock.state == "done") "  \u00B7  clock calibrated, best round trip ${PartyClock.bestRtt} ms" else ""), Modifier.padding(start = 20.dp, top = 6.dp), style = ts(11, color = Color(0xFFCFC8D9)))
             Text(if (PartyState.full) "Exit full screen" else "Full screen", Modifier.padding(start = 20.dp, top = 6.dp).clickable { PartyState.full = !PartyState.full }, style = ts(12, color = W.Pink))
             Row(Modifier.padding(16.dp, 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf("Queue", "Chat", "People").forEachIndexed { i, n -> Box(Modifier.clip(RoundedCornerShape(50)).background(if (tab == i) W.Pink else Color(0x2EFFFFFF)).clickable { tab = i }.padding(horizontal = 20.dp, vertical = 9.dp)) { Text(n, style = ts(15, FontWeight.SemiBold)) } }
@@ -341,6 +344,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     if (plShow) Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp)) {
                         if (myPls.isEmpty()) Text("No playlists found.", style = ts(13, color = W.Dim))
                         myPls.forEach { (plId, plName) -> Text(plName, Modifier.fillMaxWidth().clickable { plShow = false; scope.launch { try { val n = call("party_add_playlist", "p_party" to pid, "p_playlist" to plId); tick++; Toast.makeText(ctx, "Added $n songs from $plName", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }.padding(vertical = 9.dp), style = ts(15), maxLines = 1) }
+                    }
+                    if (queue.length() == 0 && cur == null && q.length < 2) Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("No songs yet", style = ts(17, FontWeight.SemiBold)); Text("Search above to add the first song, or add one of your playlists.", Modifier.padding(top = 4.dp), style = ts(13, color = Color(0xFFB9B2C4)))
                     }
                     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
                         if (q.length >= 2) items(found) { t -> TrackRow(t, null) { scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to t.id, "p_title" to t.title, "p_artist" to t.artist, "p_cover" to (t.cover ?: ""), "p_dur" to t.dur); q = ""; tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }
@@ -659,4 +665,58 @@ fun PRow(title: String, desc: String, trailing: @Composable () -> Unit, onClick:
 @Composable
 fun PMenuItem(text: @Composable () -> Unit, onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x1AFFFFFF)).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp)) { ProvideTextStyle(ts(17, FontWeight.Medium)) { text() } }
+}
+
+/** Real clock calibration against the server: many tiny timed round trips, keep the fastest ones (least network noise), take their median offset. Nothing here is estimated from thin air; every number shown is a measurement taken on this phone. */
+object PartyClock {
+    const val SAMPLES = 12
+    var n by mutableIntStateOf(0)
+    var state by mutableStateOf("idle")          // idle, running, done, failed
+    var bestRtt by mutableIntStateOf(0)           // fastest round trip, ms
+    var medRtt by mutableIntStateOf(0)            // median of the fastest half, ms
+    var offsetMs by mutableLongStateOf(0L)        // server clock minus this phone's clock, ms
+    @Volatile var oneWay = 0L                      // best-case one-way delay used for sync, ms (0 = not calibrated)
+    suspend fun run() {
+        state = "running"; n = 0
+        val rtts = ArrayList<Long>(); val offs = ArrayList<Pair<Long, Long>>()
+        try {
+            for (i in 0 until SAMPLES) {
+                val t0 = System.currentTimeMillis(); val m0 = android.os.SystemClock.elapsedRealtime()
+                val srv = (call("party_time") as? Number)?.toLong()
+                val rtt = android.os.SystemClock.elapsedRealtime() - m0
+                if (srv != null) { rtts.add(rtt); offs.add(rtt to (srv - (t0 + rtt / 2))) }
+                n = i + 1
+                kotlinx.coroutines.delay(120)
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
+        if (offs.size < 4) { state = "failed"; PartyLog.add("clock calibration failed (${offs.size} samples)"); return }
+        val fast = offs.sortedBy { it.first }.take(maxOf(3, offs.size / 2))
+        bestRtt = fast.first().first.toInt(); medRtt = fast.map { it.first }.sorted()[fast.size / 2].toInt()
+        offsetMs = fast.map { it.second }.sorted()[fast.size / 2]
+        oneWay = maxOf(1L, fast.first().first / 2)
+        state = "done"; PartyLog.add("clock calibrated: ${offs.size} samples, best round trip ${bestRtt} ms, offset ${offsetMs} ms")
+    }
+}
+
+@Composable
+fun CalibrationCard(onClose: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
+        Column(Modifier.clip(RoundedCornerShape(26.dp)).background(Color(0xF01B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(26.dp)).padding(22.dp)) {
+            val st = PartyClock.state
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(when (st) { "done" -> Color(0xFF5BE38A); "failed" -> Color(0xFFFF6B8A); else -> W.Pink }))
+                Text(when (st) { "done" -> "Synced"; "failed" -> "Could not calibrate"; else -> "Calibrating" }, Modifier.padding(start = 10.dp), style = ts(20, FontWeight.Bold))
+            }
+            Text(when (st) { "done" -> "This phone's timing is measured against the room's clock."; "failed" -> "The connection was too weak. Sync still runs, with less precision."; else -> "Synchronizing time..." }, Modifier.padding(top = 6.dp), style = ts(13, color = Color(0xFFCFC8D9)))
+            Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x22FFFFFF))) {
+                Box(Modifier.fillMaxWidth(PartyClock.n / PartyClock.SAMPLES.toFloat()).fillMaxHeight().background(W.Pink))
+            }
+            val stats = buildList {
+                add("Measurements" to "${PartyClock.n} / ${PartyClock.SAMPLES}")
+                if (st == "done") { add("Fastest round trip" to "${PartyClock.bestRtt} ms"); add("Typical (fast half)" to "${PartyClock.medRtt} ms"); add("Clock difference" to "${PartyClock.offsetMs} ms"); add("Timing uncertainty" to "about \u00B1${maxOf(1, PartyClock.bestRtt / 2)} ms or more") }
+            }
+            stats.forEach { (k, v) -> Row(Modifier.padding(top = 8.dp)) { Text(k, Modifier.weight(1f), style = ts(12, color = Color(0xFFB9B2C4))); Text(v, style = ts(12, FontWeight.Medium)) } }
+            if (st != "running") Text("Done", Modifier.padding(top = 16.dp).align(Alignment.End).clip(RoundedCornerShape(50)).clickable(onClick = onClose).padding(horizontal = 14.dp, vertical = 8.dp), color = W.Pink, style = ts(16, FontWeight.SemiBold))
+        }
+    }
 }
