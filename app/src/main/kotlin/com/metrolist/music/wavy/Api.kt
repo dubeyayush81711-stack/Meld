@@ -233,7 +233,10 @@ private fun gateMade(type: String, l: List<Track>): List<Track> {
     val ids = l.map { it.artistId }
     kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { try { Fame.warm(ids) } catch (e: Exception) { } }
     val kept = l.filter { t -> TasteProfile.affinity(t.artist) > 0.5 || Fame.score(listOf(t.artistId)).let { f -> f <= 0f || f >= 0.5f } }
-    return if (kept.size >= 5) kept else l
+    val pool = if (kept.size >= 5) kept else l
+    // Order by what he really plays: on-device affinity (plays, likes, skips, recency) pulls his artists up,
+    // the server's round-robin position keeps the mix varied. Songs he has no history with keep their server order.
+    return pool.withIndex().sortedByDescending { (i, t) -> minOf(TasteProfile.affinity(t.artist), 6.0) / 6.0 * 0.6 - i.toDouble() / pool.size * 0.4 }.map { it.value }
 }
 
 fun parseFeed(j: JSONObject): Feed {
