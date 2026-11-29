@@ -73,10 +73,13 @@ fun playItem(pc: PlayerConnection?, it: YTItem) {
 
 private fun fold(x: String) = java.text.Normalizer.normalize(x.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").replace(Regex("\\s+"), " ").trim()
 
+private val VERSION_WORDS = listOf("remix", "lyric", "karaoke", "slowed", "reverb", "sped up", "8d", "cover", "instrumental", "mashup")
+
 /** Same idea Spotifeur uses: how closely the title matches what was typed (65%), plus the rank YouTube Music gave it (35%). */
 fun rankTyped(q: String, items: List<YTItem>): List<YTItem> {
     val want = fold(q); if (want.isEmpty()) return items
     val words = want.split(' ')
+    val pw = phon(want)
     fun rel(x: YTItem): Double {
         val t = fold(x.title)
         val all = t + " " + fold(x.sub())
@@ -85,10 +88,13 @@ fun rankTyped(q: String, items: List<YTItem>): List<YTItem> {
             t.startsWith(want) -> 0.9
             words.all { t.contains(it) } -> 0.8
             words.all { all.contains(it) } -> 0.75
+            pw.length >= 4 && phon(x.title).contains(pw) -> 0.7
             else -> 0.4 * words.count { all.contains(it) } / words.size
         }
     }
-    return items.withIndex().sortedByDescending { (i, x) -> rel(x) * 0.65 + 0.35 / (1 + i * 0.15) }.map { it.value }
+    // remixes, lyric uploads and the like sink unless the search asked for them
+    fun cover(x: YTItem): Double { val t = fold(x.title); return if (VERSION_WORDS.any { t.contains(it) && !want.contains(it) }) 0.25 else 0.0 }
+    return items.withIndex().sortedByDescending { (i, x) -> rel(x) * 0.65 + 0.35 / (1 + i * 0.15) - cover(x) }.map { it.value }
 }
 
 private fun phon(x: String) = fold(x).replace(Regex("[^a-z0-9 ]"), "").replace(Regex("(.)\\1+"), "$1").replace(Regex("h(?=\\b|[aeiou])"), "").replace(Regex("[aeiouy]"), "")

@@ -228,9 +228,11 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PartyState.full = false } }
     val partyLife = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(pid, tick) { partyLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { try { val t0 = android.os.SystemClock.elapsedRealtime(); val r = call("party_state", "p_party" to pid) as? JSONObject; val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; st = r; if (t1 - t0 > 800) PartyLog.add("slow poll ${t1 - t0} ms") } catch (e: Exception) { PartyLog.add("poll failed: ${e.javaClass.simpleName}") }; delay(if (PartyState.foreground) 900L else 4500L) } } }
-    LaunchedEffect(q) { if (q.length < 2) { found = emptyList(); return@LaunchedEffect }; delay(350)
-        try { found = ((Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", 20)) as? JSONObject)?.optJSONArray("tracks")).tracks() } catch (e: Exception) { }
-        if (found.isEmpty()) found = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.metrolist.innertube.YouTube.search(q, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items?.mapNotNull { it.asTrack() } ?: emptyList() } } catch (e: Exception) { emptyList() } }
+    // the room search uses the same ranking as the main search: songs from the live catalog first, our own table only as a fallback
+    LaunchedEffect(q) { if (q.length < 2) { found = emptyList(); return@LaunchedEffect }; delay(200)
+        val qq = q.trim()
+        val live = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { rankTyped(qq, com.metrolist.innertube.YouTube.search(qq, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty()).mapNotNull { it.asTrack() }.distinctBy { normKey(it) }.take(15) } } catch (e: Exception) { emptyList() }
+        found = if (live.isNotEmpty()) live else try { ((Api.rpc("search_all", JSONObject().put("p_q", qq).put("p_limit", 20)) as? JSONObject)?.optJSONArray("tracks")).tracks() } catch (e: Exception) { emptyList() } }
     val s = st
     // keep this phone in step with the room
     LaunchedEffect(s?.optJSONObject("playback")?.optInt("version"), s?.optJSONObject("playback")?.optString("queue_id")) {
