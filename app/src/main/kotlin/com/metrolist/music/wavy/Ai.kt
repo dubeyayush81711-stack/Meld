@@ -7,7 +7,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.painterResource
+import com.metrolist.music.R
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -124,10 +127,8 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
             busy = false
         }
     }
-    val mic = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
-        val said = res.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (res.resultCode == android.app.Activity.RESULT_OK && !said.isNullOrBlank()) send(said)
-    }
+    var showMic by remember { mutableStateOf(false) }
+    if (showMic) MicScreen(onClose = { showMic = false }, onResult = { said -> showMic = false; send(said) })
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050507), Color(0xFF09090D), Color(0xFF0B0B10))))) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().background(GlassBar)) { BackBar(title, onBack) }
@@ -162,12 +163,7 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
                 }
             }
             Row(Modifier.fillMaxWidth().background(GlassBar).navigationBarsPadding().imePadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("\uD83C\uDF99", Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0x33FFFFFF)).clickable {
-                    try {
-                        val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "en-IN").putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Talk to Ultron")
-                        mic.launch(i)
-                    } catch (e: Exception) { android.widget.Toast.makeText(ctx, "Voice typing is not available on this phone.", android.widget.Toast.LENGTH_SHORT).show() }
-                }.padding(horizontal = 12.dp, vertical = 10.dp), style = ts(18))
+                Icon(painterResource(R.drawable.mic), "Voice input", Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0x33FFFFFF)).clickable { showMic = true }.padding(12.dp).size(24.dp), tint = Color.White)
                 Spacer(Modifier.width(8.dp))
                 androidx.compose.foundation.text.BasicTextField(input, { input = it }, Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 16.dp, vertical = 12.dp),
                     textStyle = ts(15, color = Color.White), cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink), decorationBox = { inner -> if (input.isEmpty()) Text("Message", style = ts(15, color = W.Dim)); inner() })

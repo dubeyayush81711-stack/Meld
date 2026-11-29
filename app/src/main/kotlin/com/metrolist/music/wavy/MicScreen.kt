@@ -33,17 +33,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.metrolist.music.R
 
-/** Full-screen mic sheet: Voice (live speech to text) and Song (UI only until identify is set up). */
+/** Full-screen voice input: live speech to text through the phone's own recognizer. */
 @Composable
 fun MicScreen(onClose: () -> Unit, onResult: (String) -> Unit) {
     val ctx = LocalContext.current
-    var tab by remember { mutableStateOf(0) }
+    val tab = 0
     var heard by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Listening...") }
     var level by remember { mutableStateOf(0f) }
     var granted by remember { mutableStateOf(ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     var restart by remember { mutableStateOf(0) }
-    var songMsg by remember { mutableStateOf<String?>(null) }
     val perm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted = it; if (!it) status = "Microphone permission is needed" }
     LaunchedEffect(Unit) { if (!granted) perm.launch(Manifest.permission.RECORD_AUDIO) }
 
@@ -79,15 +78,8 @@ fun MicScreen(onClose: () -> Unit, onResult: (String) -> Unit) {
         val bg = if (tab == 0) Modifier.background(Color(0xFF0B090E)) else Modifier.background(Brush.verticalGradient(listOf(Color(0xFF0B090E), Color(0xFF1E1030), Color(0xFF2B0B3A))))
         Box(Modifier.fillMaxSize().then(bg).statusBarsPadding().navigationBarsPadding()) {
             Icon(painterResource(R.drawable.close), "Close", Modifier.padding(start = 20.dp, top = 22.dp).size(30.dp).clickable { onClose() }, tint = Color.White)
-            Row(Modifier.align(Alignment.TopCenter).padding(top = 14.dp).clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).padding(4.dp)) {
-                listOf("Voice", "Song").forEachIndexed { i, label ->
-                    val sel = tab == i
-                    Box(Modifier.clip(RoundedCornerShape(50)).background(if (sel) Color.White else Color.Transparent).clickable { tab = i; songMsg = null }.padding(horizontal = 22.dp, vertical = 12.dp)) {
-                        Text(label, style = ts(17, FontWeight.Medium, if (sel) Color(0xFF111111) else Color(0xDDFFFFFF)))
-                    }
-                }
-            }
-            if (tab == 0) {
+            Text("Voice search", Modifier.align(Alignment.TopCenter).padding(top = 24.dp), style = ts(17, FontWeight.Medium, Color(0xDDFFFFFF)))
+            run {
                 Column(Modifier.align(Alignment.TopStart).padding(start = 24.dp, end = 24.dp, top = 150.dp)) {
                     Text(if (heard.isNotEmpty()) heard else status, style = ts(36, FontWeight.Normal))
                 }
@@ -112,20 +104,6 @@ fun MicScreen(onClose: () -> Unit, onResult: (String) -> Unit) {
                     }
                     Box(Modifier.size(110.dp).clip(CircleShape).background(W.Pink), contentAlignment = Alignment.Center) {
                         Icon(painterResource(R.drawable.mic), "Mic", Modifier.size(46.dp), tint = Color.White)
-                    }
-                }
-            } else {
-                Text(songMsg ?: "Play, sing or hum a song", Modifier.align(Alignment.TopStart).padding(start = 24.dp, end = 24.dp, top = 150.dp), style = ts(36, FontWeight.Normal))
-                val inf = rememberInfiniteTransition(label = "pulse")
-                val p by inf.animateFloat(0.85f, 1.25f, infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "p")
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp).size(240.dp).clickable { songMsg = "Song identify is not set up yet" }, contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize().scale(p)) {
-                        drawCircle(Brush.radialGradient(listOf(Color(0x887A4BE0), Color(0x44FF4F8B), Color.Transparent), center = Offset(size.width / 2, size.height / 2), radius = size.minDimension / 2f))
-                    }
-                    Box(Modifier.size(118.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            listOf(16, 26, 40, 40).forEach { h -> Box(Modifier.width(6.dp).height(h.dp).clip(RoundedCornerShape(3.dp)).background(W.Pink)) }
-                        }
                     }
                 }
             }
