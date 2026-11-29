@@ -208,7 +208,7 @@ object Api {
         val t = s.trim(); if (t.isEmpty() || t == "null") return null
         if (t == "true") return true
         if (t == "false") return false
-        return if (t.startsWith("[")) JSONArray(t) else if (t.startsWith("{")) JSONObject(t) else null
+        return if (t.startsWith("[")) JSONArray(t) else if (t.startsWith("{")) JSONObject(t) else t.toLongOrNull() ?: t.toDoubleOrNull()
     }
 }
 
