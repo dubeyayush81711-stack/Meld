@@ -1,0 +1,67 @@
+package com.metrolist.music.wavy
+
+import android.os.Handler
+import android.os.Looper
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+/**
+ * Free Supabase Realtime (broadcast only, no database stream). When a phone changes the room (play, pause, skip, add, chat)
+ * it sends a tiny "poke" after the server call finished; every other phone in the room then reads the room state at once
+ * instead of waiting for its next 0.9 s poll. The normal polling keeps running as the fallback, so a dropped socket costs nothing.
+ */
+object PartyRealtime {
+    private val client = OkHttpClient.Builder().pingInterval(0, TimeUnit.SECONDS).readTimeout(0, TimeUnit.SECONDS).build()
+    private val main = Handler(Looper.getMainLooper())
+    @Volatile private var ws: WebSocket? = null
+    @Volatile private var topic = ""
+    @Volatile private var active = false
+    @Volatile var connected = false
+    private var onPoke: (() -> Unit)? = null
+    private var ref = 1
+    private var beat: Thread? = null
+
+    @Synchronized private fun nextRef(): String = (++ref).toString()
+
+    fun start(pid: String, poke: () -> Unit) {
+        stop(); active = true; onPoke = poke; topic = "realtime:party-$pid"; open()
+        beat = Thread { try { while (active) { Thread.sleep(25000); ws?.send("{\"topic\":\"phoenix\",\"event\":\"heartbeat\",\"payload\":{},\"ref\":\"" + nextRef() + "\"}") } } catch (_: Exception) { } }.also { it.isDaemon = true; it.start() }
+    }
+
+    private fun open() {
+        if (!active) return
+        val req = Request.Builder().url(Api.URL.replace("https://", "wss://") + "/realtime/v1/websocket?apikey=" + Api.KEY + "&vsn=1.0.0").build()
+        ws = client.newWebSocket(req, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                val join = JSONObject().put("topic", topic).put("event", "phx_join").put("ref", "1").put("join_ref", "1")
+                    .put("payload", JSONObject().put("config", JSONObject().put("broadcast", JSONObject().put("self", false).put("ack", false)).put("presence", JSONObject().put("key", "")).put("private", false)))
+                webSocket.send(join.toString())
+            }
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                try {
+                    val o = JSONObject(text); val ev = o.optString("event")
+                    if (ev == "phx_reply" && o.optString("topic") == topic) connected = o.optJSONObject("payload")?.optString("status") == "ok"
+                    if (ev == "broadcast" && o.optJSONObject("payload")?.optString("event") == "poke") main.post { onPoke?.invoke() }
+                } catch (_: Exception) { }
+            }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { connected = false; if (active) main.postDelayed({ if (active && ws === webSocket) open() }, 3000) }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { connected = false; if (active) main.postDelayed({ if (active && ws === webSocket) open() }, 3000) }
+        })
+    }
+
+    /** Tell the other phones that something changed. Silent if the socket is down. */
+    fun poke() {
+        try {
+            val m = JSONObject().put("topic", topic).put("event", "broadcast").put("ref", nextRef())
+                .put("payload", JSONObject().put("type", "broadcast").put("event", "poke").put("payload", JSONObject()))
+            ws?.send(m.toString())
+        } catch (_: Exception) { }
+    }
+
+    fun stop() { active = false; connected = false; try { ws?.close(1000, null) } catch (_: Exception) { }; ws = null; beat = null }
+}

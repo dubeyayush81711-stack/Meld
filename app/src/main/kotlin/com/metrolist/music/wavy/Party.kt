@@ -170,6 +170,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var msg by remember { mutableStateOf("") }; var q by remember { mutableStateOf("") }
     var found by remember { mutableStateOf<List<Track>>(emptyList()) }
     var tick by remember { mutableIntStateOf(0) }
+    val pokedRemote = remember { booleanArrayOf(false) }
+    androidx.compose.runtime.DisposableEffect(pid) { val id = pid; if (id != null) PartyRealtime.start(id) { pokedRemote[0] = true; tick++ }; onDispose { PartyRealtime.stop() } }
+    LaunchedEffect(tick) { if (tick > 0) { if (pokedRemote[0]) pokedRemote[0] = false else PartyRealtime.poke() } }
     var settings by remember { mutableStateOf(false) }
     var showMic by remember { mutableStateOf(false) }
     var lockInfo by remember { mutableStateOf<JSONObject?>(null) }
@@ -271,7 +274,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     }
     LaunchedEffect(s?.optString("my_status")) { if (s?.optString("my_status") == "removed") { Toast.makeText(ctx, "You were removed from this room", Toast.LENGTH_SHORT).show(); leaveRoom() } }
     LaunchedEffect(s?.optBoolean("ended")) { if (s?.optBoolean("ended") == true) { Toast.makeText(ctx, "The party ended", Toast.LENGTH_SHORT).show(); leaveRoom() } }
-    if (s == null || s.optString("my_status") != "active") { Backdrop { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(if (s?.optString("my_status") == "pending") "Waiting for the host to let you in..." else "Joining...", style = ts(16, color = W.Dim)) } }; return }
+    if (s == null || s.optString("my_status") != "active") { Box(Modifier.fillMaxSize().background(Color(0xFF050507)), contentAlignment = Alignment.Center) { Text(if (s?.optString("my_status") == "pending") "Waiting for the host to let you in..." else "Joining...", style = ts(16, color = W.Dim)) }; return }
     val admin = s.optString("my_role") == "admin"; val can = s.optBoolean("my_can_control"); val muted = s.optBoolean("my_muted")
     val pb = s.getJSONObject("playback"); val cur = pb.optJSONObject("track")?.toTrack(); val playing = pb.optBoolean("is_playing"); val qid = pb.optLong("queue_id")
     val members = s.getJSONArray("members"); val queue = s.getJSONArray("queue"); val msgs = s.getJSONArray("messages")
@@ -413,7 +416,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                     Row(Modifier.padding(top = 4.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Cover(cv, 52.dp, 8)
                                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(ti, style = ts(15, FontWeight.SemiBold), maxLines = 1); Text(ar, style = ts(12, color = Color(0xFFCFC8D9)), maxLines = 1) }
-                                        Text("Add", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to vid, "p_title" to ti, "p_artist" to ar, "p_cover" to cv, "p_dur" to du); tick++; Toast.makeText(ctx, "Added to the queue", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }.padding(16.dp, 8.dp), style = ts(13, FontWeight.SemiBold))
+                                        Text("Add", Modifier.clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(50)).clickable { scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to vid, "p_title" to ti, "p_artist" to ar, "p_cover" to cv, "p_dur" to du); tick++; Toast.makeText(ctx, "Added to the queue", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }.padding(16.dp, 8.dp), style = ts(14, FontWeight.SemiBold, Color.White))
                                     }
                                 }
                             } else if (body.startsWith("\uD83C\uDF99VOICE|")) {
@@ -431,16 +434,32 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                         Text(if (vState == 1) "Loading..." else if (vState == 2) "Playing..." else "\u25B6 Voice clip ${secs}s", style = ts(14, FontWeight.Medium))
                                     }
                                 }
-                            } else Text(buildAnnotatedString { withStyle(SpanStyle(color = W.Pink, fontWeight = FontWeight.SemiBold)) { append(m.optString("name") + "  ") }; append(body) }, Modifier.padding(vertical = 5.dp), style = ts(15))
+                            } else {
+                                val mine = m.optString("user_id") == Api.uid
+                                val hhmm = try { java.time.OffsetDateTime.parse(m.optString("created_at")).atZoneSameInstant(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) } catch (e: Exception) { "" }
+                                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                                    Column(Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp)).background(if (mine) W.Pink.copy(alpha = 0.55f) else Color(0x26FFFFFF)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                        if (!mine) Text(m.optString("name"), style = ts(12, FontWeight.SemiBold, W.Pink))
+                                        Text(body, style = ts(15))
+                                        if (hhmm.isNotEmpty()) Text(hhmm, Modifier.align(Alignment.End), style = ts(10, color = Color(0xCCFFFFFF)))
+                                    }
+                                }
+                            }
                         }
                     }
-                    if (reqMode) {
-                        Box(Modifier.padding(horizontal = 12.dp)) { PillField(q, { q = it }, "Search a song to suggest") }
-                        LazyColumn(Modifier.heightIn(max = 240.dp)) {
+                    if (reqMode) Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0x26FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(bottom = 6.dp)) {
+                        Row(Modifier.padding(start = 16.dp, top = 10.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Suggest a song", Modifier.weight(1f), style = ts(16, FontWeight.SemiBold))
+                            Text("Close", Modifier.clip(RoundedCornerShape(50)).clickable { reqMode = false; q = "" }.padding(horizontal = 12.dp, vertical = 6.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
+                        }
+                        PillField(q, { q = it }, "Search a song to suggest")
+                        LazyColumn(Modifier.heightIn(max = 220.dp)) {
+                            if (q.length < 2) item { Text("Type at least 2 letters.", Modifier.padding(16.dp), style = ts(13, color = Color(0xFFB9B2C4))) }
+                            else if (found.isEmpty()) item { Text("No results yet. Check the spelling or try the artist name.", Modifier.padding(16.dp), style = ts(13, color = Color(0xFFB9B2C4))) }
                             items(if (q.length >= 2) found else emptyList()) { t -> TrackRow(t, null) {
                                 val body = "\u266AREQ|${t.id}|${t.title.take(70).replace("|", " ")}|${t.artist.take(50).replace("|", " ")}|${t.dur}"
                                 reqMode = false; q = ""
-                                scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to body); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }
+                                scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to body); tick++; Toast.makeText(ctx, "Suggested to the room", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }
                         }
                     }
                     if (!muted) Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {

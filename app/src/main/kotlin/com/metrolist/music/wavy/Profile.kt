@@ -71,7 +71,7 @@ fun ProfileScreen(onBack: () -> Unit, onSignOut: () -> Unit, onSettings: () -> U
 @Composable
 fun EditProfile(name: String, onClose: () -> Unit, onSave: (String) -> Unit) {
     var n by remember { mutableStateOf(name) }
-    Backdrop(streaks = false) { Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF050507))) { Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.close), null, Modifier.size(30.dp).clickable(onClick = onClose), tint = Color.White)
             Text("Edit profile", Modifier.weight(1f), style = ts(20, FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
