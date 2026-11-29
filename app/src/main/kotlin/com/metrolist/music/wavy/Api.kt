@@ -127,13 +127,31 @@ object Api {
         exec(Request.Builder().url("$URL/auth/v1/user").put(JSONObject().put("password", pw).toString().toRequestBody(JSON)), true)
     }
 
+    /** PKCE: the phone keeps a secret verifier; the link only carries a one-time code, which is useless to another app without it. */
+    private fun pkceChallenge(host: String): String {
+        val b = ByteArray(48); java.security.SecureRandom().nextBytes(b)
+        val v = android.util.Base64.encodeToString(b, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+        S.put("pend_verifier_$host", v)
+        val h = java.security.MessageDigest.getInstance("SHA-256").digest(v.toByteArray())
+        return android.util.Base64.encodeToString(h, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+    }
+
+    /** Swaps the one-time code from the link for the session. Fails if this phone did not start the flow. */
+    suspend fun exchangeCode(host: String, code: String): Pair<String, String> {
+        val v = S.s("pend_verifier_$host", ""); if (v.isEmpty()) throw ApiError("no pending sign-in", 400)
+        S.put("pend_verifier_$host", "")
+        val req = Request.Builder().url("$URL/auth/v1/token?grant_type=pkce").post(JSONObject().put("auth_code", code).put("code_verifier", v).toString().toRequestBody(JSON))
+        val j = JSONObject(exec(req, false))
+        return j.getString("access_token") to j.getString("refresh_token")
+    }
+
     fun googleUrl(): String { S.put("pend_login", System.currentTimeMillis().toString()); return googleUrl0() }
-    private fun googleUrl0(): String = "$URL/auth/v1/authorize?provider=google&redirect_to=" + java.net.URLEncoder.encode("com.wavy.app://login", "UTF-8")
+    private fun googleUrl0(): String = "$URL/auth/v1/authorize?provider=google&flow_type=pkce&code_challenge_method=s256&code_challenge=" + pkceChallenge("login") + "&redirect_to=" + java.net.URLEncoder.encode("com.wavy.app://login", "UTF-8")
 
     suspend fun recover(email: String) {
         S.put("pend_reset", System.currentTimeMillis().toString())
         val req = Request.Builder().url("$URL/auth/v1/recover?redirect_to=" + java.net.URLEncoder.encode("com.wavy.app://reset", "UTF-8"))
-            .post(JSONObject().put("email", email.trim()).toString().toRequestBody(JSON))
+            .post(JSONObject().put("email", email.trim()).put("code_challenge", pkceChallenge("reset")).put("code_challenge_method", "s256").toString().toRequestBody(JSON))
         exec(req, false)
     }
 

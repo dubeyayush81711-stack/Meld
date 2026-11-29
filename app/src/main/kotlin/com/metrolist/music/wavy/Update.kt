@@ -89,7 +89,7 @@ object Updater {
             } }
             if ((total > 0 && got != total) || got < 1_000_000L) { f.delete(); error = "The download was cut off. Check your connection and try again."; return@withContext null }
             val hex = md.digest().joinToString("") { "%02x".format(it) }
-            if (u.sha.isNotEmpty() && u.sha != hex) { f.delete(); error = "The downloaded file did not match the published checksum, so it was not installed."; return@withContext null }
+            if (u.sha.isEmpty() || u.sha != hex) { f.delete(); error = if (u.sha.isEmpty()) "This release has no published checksum, so it was not installed." else "The downloaded file did not match the published checksum, so it was not installed."; return@withContext null }
             if (!sameSigner(ctx, f)) { f.delete(); error = "The downloaded file is not signed by the same key as this app, so it was not installed."; return@withContext null }
             progress = 1f; f
         } catch (e: Exception) { null }

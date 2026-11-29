@@ -56,7 +56,7 @@ fun NewPasswordScreen(link: Triple<String, String, String?>, onDone: (Boolean) -
         Text(if (busy) "Saving..." else if (bad) "Back to sign in" else "Save password",
             Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(W.Pink).clickable(enabled = !busy) {
                 if (bad) { onDone(false); return@clickable }
-                if (pw.length < 6) { msg = "Password must be at least 6 characters"; return@clickable }
+                if (pw.length < 8) { msg = "Password must be at least 8 characters"; return@clickable }
                 if (pw != pw2) { msg = "The two passwords do not match"; return@clickable }
                 busy = true; msg = null
                 scope.launch {

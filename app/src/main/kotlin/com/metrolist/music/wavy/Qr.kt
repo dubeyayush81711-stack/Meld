@@ -143,7 +143,7 @@ fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
                     try {
                         val prov = fut.get(); provider = prov
                         val prev = Preview.Builder().build().also { it.setSurfaceProvider(pv.surfaceProvider) }
-                        val ana = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+                        val ana = ImageAnalysis.Builder().setTargetResolution(android.util.Size(1280, 720)).setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
                         val reader = MultiFormatReader().also { it.setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE), DecodeHintType.TRY_HARDER to true)) }
                         ana.setAnalyzer(exec) { img ->
                             try {

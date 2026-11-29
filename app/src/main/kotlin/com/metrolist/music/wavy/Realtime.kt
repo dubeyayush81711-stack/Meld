@@ -26,12 +26,13 @@ object PartyRealtime {
     @Volatile var onTyping: ((String) -> Unit)? = null
     private var ref = 1
     private var beat: Thread? = null
+    @Synchronized private fun setBeat(t: Thread?) { beat?.interrupt(); beat = t }
 
     @Synchronized private fun nextRef(): String = (++ref).toString()
 
     fun start(pid: String, poke: () -> Unit) {
         stop(); active = true; onPoke = poke; topic = "realtime:party-$pid"; open()
-        beat = Thread { try { while (active) { Thread.sleep(25000); ws?.send("{\"topic\":\"phoenix\",\"event\":\"heartbeat\",\"payload\":{},\"ref\":\"" + nextRef() + "\"}") } } catch (_: Exception) { } }.also { it.isDaemon = true; it.start() }
+        val th = Thread { try { while (active) { Thread.sleep(25000); ws?.send("{\"topic\":\"phoenix\",\"event\":\"heartbeat\",\"payload\":{},\"ref\":\"" + nextRef() + "\"}") } } catch (_: Exception) { } }; th.isDaemon = true; setBeat(th); th.start()
     }
 
     private fun open() {
@@ -74,5 +75,5 @@ object PartyRealtime {
         } catch (_: Exception) { }
     }
 
-    fun stop() { active = false; connected = false; onTyping = null; try { ws?.close(1000, null) } catch (_: Exception) { }; ws = null; beat = null }
+    fun stop() { active = false; connected = false; onTyping = null; try { ws?.close(1000, null) } catch (_: Exception) { }; ws = null; setBeat(null) }
 }

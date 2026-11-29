@@ -3,6 +3,7 @@ package com.metrolist.music.wavy
 import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
+import kotlinx.coroutines.launch
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
@@ -64,11 +65,15 @@ class WavyActivity : ComponentActivity() {
         val raw = d.encodedFragment ?: d.encodedQuery ?: ""
         i.data = null   // handled once: a rotate or re-create must not replay the link
         val m = raw.split("&").filter { it.contains("=") }.associate { it.substringBefore("=") to (try { java.net.URLDecoder.decode(it.substringAfter("="), "UTF-8") } catch (e: Exception) { "" }) }
-        if (d.host == "reset") {
-            ResetAuth.link.value = if (m["access_token"] != null && m["refresh_token"] != null) Triple(m["access_token"]!!, m["refresh_token"]!!, null) else Triple("", "", m["error_description"] ?: "This reset link is not valid or has expired.")
-            return
+        val host = d.host ?: return
+        val bad = if (host == "reset") "This reset link is not valid or has expired." else (m["error_description"] ?: "Google sign-in did not finish.")
+        fun out(t: Triple<String, String, String?>) { if (host == "reset") ResetAuth.link.value = t else GoogleAuth.result.value = t }
+        // Tokens placed straight in a link are refused: only a one-time code that matches this phone's secret is accepted.
+        val code = m["code"]
+        if (code.isNullOrEmpty()) { out(Triple("", "", bad)); return }
+        kotlinx.coroutines.MainScope().launch {
+            try { val (a, r) = Api.exchangeCode(host, code); out(Triple(a, r, null)) } catch (e: Exception) { out(Triple("", "", bad)) }
         }
-        GoogleAuth.result.value = if (m["access_token"] != null && m["refresh_token"] != null) Triple(m["access_token"]!!, m["refresh_token"]!!, null) else Triple("", "", m["error_description"] ?: "Google sign-in did not finish.")
     }
 
     override fun onStart() {

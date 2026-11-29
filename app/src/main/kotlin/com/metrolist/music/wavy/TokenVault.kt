@@ -12,7 +12,9 @@ import javax.crypto.spec.GCMParameterSpec
 /** Encrypts the saved login tokens with a key that lives in the Android Keystore, so the file on disk is not readable text. */
 object TokenVault {
     private const val ALIAS = "wavy_session_key"
-    private fun key(): SecretKey? = try {
+    @Volatile private var cached: SecretKey? = null
+    @Synchronized private fun key(): SecretKey? = cached ?: keyLoad().also { cached = it }
+    private fun keyLoad(): SecretKey? = try {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getKey(ALIAS, null) as? SecretKey) ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
             init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
