@@ -202,7 +202,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 when {
                     p.startsWith("artist:") -> { val parts = p.split(":", limit = 3); key(p) { ArtistScreen(parts[1].ifBlank { null }, parts[2], pc) { page = null } } }
                     p.startsWith("lang:") -> { val parts = p.split(":"); LangListScreen(parts[2], parts[1], pc) { page = null } }
-                    p.startsWith("pl:") -> { val parts = p.split(":", limit = 3); TrackListScreen(parts[2], pc, { page = null }) { loadPlaylistTracks(parts[1].toLong(), parts[2] == "Favourites") } }
+                    p.startsWith("pl:") -> { val parts = p.split(":", limit = 3); TrackListScreen(parts[2], pc, { page = null }, plId = parts[1].toLongOrNull()?.takeIf { parts[2] != "Favourites" }) { loadPlaylistTracks(parts[1].toLong(), parts[2] == "Favourites") } }
                     p == "recent" -> TrackListScreen("Recently played", pc, { page = null }) { Recent.list }
                     p == "picker" -> ArtistPicker(null) { page = null }
                     p == "party" -> PartyScreen(pc) { page = null }
@@ -617,7 +617,7 @@ fun MiniCard(cover: String?, title: String, sub: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun TrackRow(t: Track, pc: PlayerConnection?, onPlay: () -> Unit) {
+fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, onPlay: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf(false) }
     var cutOpen by remember { mutableStateOf(false) }
@@ -659,7 +659,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onPlay: () -> Unit) {
                             }
                             if (pick) {
                                 Text("Add to playlist", Modifier.padding(horizontal = 24.dp, vertical = 4.dp), style = ts(14, color = Color(0xFF9F98AB)))
-                                if (pls.isEmpty()) Text("No playlists yet", Modifier.padding(24.dp), style = ts(15, color = Color(0xFFB9B2C4)))
+                                if (pls.isEmpty()) Text("No playlists yet. Tap + in Your Library to make one.", Modifier.padding(24.dp), style = ts(15, color = Color(0xFFB9B2C4)))
                                 Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                                     pls.forEach { (id, name) ->
                                         R2(R.drawable.playlist_add, name, null) {
@@ -674,6 +674,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onPlay: () -> Unit) {
                             } else {
                                 R2(R.drawable.skip_next, "Play next", "Plays right after this song") { menu = false; pc?.playNext(t.toMeta().toMediaItem()) }
                                 R2(R.drawable.queue_music, "Add to queue", "Adds to the end of the queue") { menu = false; pc?.addToQueue(t.toMeta().toMediaItem()) }
+                                if (onRemove != null) R2(R.drawable.delete, "Remove from this playlist", null, red = true) { menu = false; onRemove() }
                                 R2(R.drawable.music_note, "Ringtone cutter", "Trim the song and save it as a ringtone") { menu = false; cutOpen = true }
                                 R2(R.drawable.playlist_add, "Add to playlist", "Pick one of your playlists") {
                                     menu = false; pick = true

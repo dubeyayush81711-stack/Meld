@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
@@ -335,9 +336,10 @@ fun BackBar(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, load: suspend () -> List<Track>) {
+fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, plId: Long? = null, load: suspend () -> List<Track>) {
     var list by remember { mutableStateOf<List<Track>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope(); val ctx = LocalContext.current
     LaunchedEffect(Unit) { try { list = load() } catch (e: ApiError) { err = humanErr(e) } }
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         Column(Modifier.fillMaxSize()) {
@@ -350,7 +352,10 @@ fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, lo
                 col { Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${l.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
                     Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, l, 0, title) }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold)) } }
-                l.forEachIndexed { i, t -> col { TrackRow(t, pc) { playTracks(pc, l, i, title) } } }
+                l.forEachIndexed { i, t -> col {
+                    val rm: (() -> Unit)? = if (plId == null) null else ({ scope.launch { try { Api.delete("playlist_tracks?playlist_id=eq.$plId&track_id=eq.${t.id}"); list = list?.filter { it.id != t.id } } catch (e: Exception) { Toast.makeText(ctx, "Could not remove. Try again.", Toast.LENGTH_SHORT).show() } } })
+                    TrackRow(t, pc, rm) { playTracks(pc, l, i, title) }
+                } }
             }
         }
     }
@@ -390,6 +395,9 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     val orderPrefs = remember { ctx.getSharedPreferences("wavy_order", 0) }
     var menuFor by remember { mutableStateOf<Triple<Long, String, String?>?>(null) }
     val scope = rememberCoroutineScope()
+    var reloadN by remember { mutableIntStateOf(0) }
+    var newDlg by remember { mutableStateOf(false) }
+    var renameFor by remember { mutableStateOf<Triple<Long, String, String?>?>(null) }
     fun applyOrder(l: List<Triple<Long, String, String?>>): List<Triple<Long, String, String?>> {
         val ord = (orderPrefs.getString("pl", "") ?: "").split(",").mapNotNull { it.toLongOrNull() }
         return l.sortedBy { val i = ord.indexOf(it.first); if (i < 0) Int.MAX_VALUE else i }
@@ -400,7 +408,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
         val x = cur.removeAt(i); cur.add(j, x); lists = cur
         orderPrefs.edit().putString("pl", cur.joinToString(",") { it.first.toString() }).apply()
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reloadN) {
         try {
             val s = Api.rpc("profile_stats") as? JSONObject
             val a = s?.optJSONArray("playlists")
@@ -426,7 +434,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 } else {
                     Text("Your Library", Modifier.padding(start = 14.dp).weight(1f), style = ts(24, FontWeight.Bold))
                     Icon(painterResource(R.drawable.search), null, Modifier.size(30.dp).clickable { searching = true }, tint = Color.White)
-                    Icon(painterResource(R.drawable.add), null, Modifier.padding(start = 22.dp).size(32.dp).clickable(onClick = onAddArtists), tint = Color.White)
+                    Icon(painterResource(R.drawable.add), if (chip == "Artists" || chip == "Following") "Add artists" else "New playlist", Modifier.padding(start = 22.dp).size(32.dp).clickable { if (chip == "Artists" || chip == "Following") onAddArtists() else newDlg = true }, tint = Color.White)
                 }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -541,10 +549,39 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
         }
     }
 
+    if (newDlg || renameFor != null) {
+        val editing = renameFor
+        var nm by remember(editing) { mutableStateOf(editing?.second ?: "") }
+        val close = { newDlg = false; renameFor = null }
+        androidx.compose.ui.window.Dialog(onDismissRequest = close) {
+            Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(22.dp)) {
+                Text(if (editing == null) "New playlist" else "Rename playlist", style = ts(20, FontWeight.Bold))
+                Row(Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x1AFFFFFF)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    BasicTextField(nm, { nm = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, textStyle = ts(16), cursorBrush = SolidColor(W.Pink),
+                        decorationBox = { inner -> if (nm.isEmpty()) Text("Playlist name", style = ts(16, color = Color(0x99FFFFFF))); inner() })
+                }
+                Row(Modifier.padding(top = 18.dp).fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Text("Cancel", Modifier.clip(RoundedCornerShape(50)).clickable(onClick = close).padding(horizontal = 16.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium, Color(0xFFCFC8D9)))
+                    Text(if (editing == null) "Create" else "Save", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(if (nm.isBlank()) Color(0x33FFFFFF) else W.Pink).clickable(enabled = nm.isNotBlank()) {
+                        val name = nm.trim(); close()
+                        scope.launch {
+                            try {
+                                if (editing == null) Api.post("playlists", JSONObject().put("owner_id", Api.uid).put("name", name))
+                                else Api.patch("playlists?id=eq.${editing.first}", JSONObject().put("name", name))
+                                reloadN++
+                            } catch (e: Exception) { Toast.makeText(ctx, "Could not save. Try again.", Toast.LENGTH_SHORT).show() }
+                        }
+                    }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.SemiBold))
+                }
+            }
+        }
+    }
+
     menuFor?.let { m ->
         androidx.compose.ui.window.Dialog(onDismissRequest = { menuFor = null }) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF1A1620)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp)).padding(vertical = 14.dp)) {
                 Text(m.second, Modifier.padding(20.dp, 6.dp, 20.dp, 10.dp), style = ts(18, FontWeight.SemiBold), maxLines = 1)
+                if (m.second != "Favourites") Text("Rename", Modifier.fillMaxWidth().clickable { renameFor = m; menuFor = null }.padding(20.dp, 14.dp), style = ts(16))
                 Text("Move up", Modifier.fillMaxWidth().clickable { move(m.first, -1); menuFor = null }.padding(20.dp, 14.dp), style = ts(16))
                 Text("Move down", Modifier.fillMaxWidth().clickable { move(m.first, 1); menuFor = null }.padding(20.dp, 14.dp), style = ts(16))
                 if (m.second != "Favourites") Text("Delete playlist", Modifier.fillMaxWidth().clickable {

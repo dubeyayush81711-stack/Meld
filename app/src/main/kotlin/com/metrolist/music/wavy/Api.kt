@@ -202,6 +202,10 @@ object Api {
         exec(b, true)
     }
 
+    suspend fun patch(path: String, body: Any) {
+        exec(Request.Builder().url("$URL/rest/v1/$path").patch(body.toString().toRequestBody(JSON)).header("Prefer", "return=minimal"), true)
+    }
+
     suspend fun delete(path: String) { exec(Request.Builder().url("$URL/rest/v1/$path").delete(), true) }
 
     private fun parse(s: String): Any? {
