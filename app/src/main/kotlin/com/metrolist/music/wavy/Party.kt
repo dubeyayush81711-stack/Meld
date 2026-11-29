@@ -158,6 +158,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     LaunchedEffect(pid) { PartyState.pid = pid.toString(); PartyState.appCtx = ctx.applicationContext; PartyState.active = true; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { } }
     var st by remember { mutableStateOf<JSONObject?>(null) }
     var tab by remember { mutableIntStateOf(0) }
+    val driftHist = remember { ArrayList<Int>() }; val seekAt = remember { longArrayOf(0L, 0L) }
     val syncT = remember { longArrayOf(0L, 0L) }  // [0] round trip ms of the last poll, [1] when it arrived
     var driftMs by remember { mutableIntStateOf(0) }
     var showLog by remember { mutableStateOf(false) }
@@ -185,7 +186,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val pb = s?.optJSONObject("playback") ?: return@LaunchedEffect; val tr = pb.optJSONObject("track")?.toTrack() ?: return@LaunchedEffect
         if (pc == null) return@LaunchedEffect
         if (pc.mediaMetadata.value?.id != tr.id) playTracks(pc, listOf(tr), 0, "Party")
-        val pos = pb.optLong("position_ms"); if (kotlin.math.abs(pc.player.currentPosition - pos) > 2500) pc.player.seekTo(pos)
+        val pos = pb.optLong("position_ms") + PartyClock.oneWay + PartyClock.seekLead; if (kotlin.math.abs(pc.player.currentPosition - pos) > 700) pc.player.seekTo(pos)
         if (pb.optBoolean("is_playing")) pc.player.play() else pc.player.pause()
     }
     // continuous drift correction: the server position is as of the reply; add half the round trip, compare with this phone, nudge the speed a little instead of jumping
@@ -195,11 +196,19 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val p = pc?.player ?: return@LaunchedEffect
         if (!pb.optBoolean("is_playing") || pc?.mediaMetadata?.value?.id != tr.id || p.playbackState != androidx.media3.common.Player.STATE_READY || syncT[0] > 800L) return@LaunchedEffect
         val expected = pb.optLong("position_ms") + (if (PartyClock.oneWay > 0) minOf(PartyClock.oneWay, syncT[0] / 2 + 150) else syncT[0] / 2)
-        val drift = (p.currentPosition - expected).toInt()
+        val raw = (p.currentPosition - expected).toInt()
+        driftHist.add(raw); if (driftHist.size > 3) driftHist.removeAt(0)
+        val drift = driftHist.sorted()[driftHist.size / 2]   // median of the last 3 readings, so one slow reply does not cause a seek
         driftMs = drift
         val a = kotlin.math.abs(drift)
-        if (a > 1500) { PartyLog.add("hard seek, was $drift ms off"); p.seekTo(expected); p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f)) }
-        else if (a > 50) p.setPlaybackSpeed(1f - (drift / 1500f).coerceIn(-0.04f, 0.04f))
+        val now = android.os.SystemClock.elapsedRealtime(); val since = now - seekAt[0]
+        if (seekAt[1] == 1L && since in 700..8000) { PartyClock.seekLead = (PartyClock.seekLead - (raw * 0.6f).toLong()).coerceIn(0L, 2500L); seekAt[1] = 0L; PartyLog.add("seek landed ${raw} ms off, lead now ${PartyClock.seekLead} ms") }
+        if (a > 450 && since > 2500) {
+            PartyLog.add("hard seek, was $drift ms off (aiming ${PartyClock.seekLead} ms ahead)")
+            p.seekTo(expected + PartyClock.seekLead); seekAt[0] = now; seekAt[1] = 1L; driftHist.clear()
+            p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f))
+        }
+        else if (a > 40) p.setPlaybackSpeed(1f - (drift / 600f).coerceIn(-0.08f, 0.08f))
         else p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f))
     }
     // gapless: keep the room's next song loaded right behind the current one on every phone, so the change needs no new load
@@ -294,7 +303,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     }
     var confirmEnd by remember { mutableStateOf(false) }
     PartyBackdrop(tint = remember(themeTick) { partyTheme(pid) }, bg = bgBmp, blur = s.optInt("bg_blur")) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        val imeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+        val hideTop = imeOpen && tab == 1
+        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.arrow_back), null, Modifier.size(26.dp).clickable(onClick = onBack), tint = Color.White)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -302,6 +313,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     Text(if (admin) "You are the host  ·  ${members.length()} listening" else "${members.length()} listening", style = ts(13, color = Color(0xFFCFC8D9))) }
                 Spacer(Modifier.width(16.dp)); Icon(painterResource(R.drawable.settings), null, Modifier.size(24.dp).clickable { settings = true }, tint = Color.White)
             }
+            if (!hideTop) Column {
             Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Room code", style = ts(12, color = Color(0xFFCFC8D9)))
@@ -328,6 +340,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
             Text("Sync: about ${kotlin.math.abs(driftMs)} ms ${if (driftMs >= 0) "ahead of" else "behind"} the room (estimate)" + (if (PartyClock.state == "done") "  \u00B7  clock calibrated, best round trip ${PartyClock.bestRtt} ms" else ""), Modifier.padding(start = 20.dp, top = 6.dp), style = ts(11, color = Color(0xFFCFC8D9)))
             Text(if (PartyState.full) "Exit full screen" else "Full screen", Modifier.padding(start = 20.dp, top = 6.dp).clickable { PartyState.full = !PartyState.full }, style = ts(12, color = W.Pink))
+            }
             Row(Modifier.padding(16.dp, 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf("Queue", "Chat", "People").forEachIndexed { i, n -> Box(Modifier.clip(RoundedCornerShape(50)).background(if (tab == i) W.Pink else Color(0x2EFFFFFF)).clickable { tab = i }.padding(horizontal = 20.dp, vertical = 9.dp)) { Text(n, style = ts(15, FontWeight.SemiBold)) } }
             }
@@ -696,6 +709,7 @@ object PartyClock {
     var bestRtt by mutableIntStateOf(0)           // fastest round trip, ms
     var medRtt by mutableIntStateOf(0)            // median of the fastest half, ms
     var offsetMs by mutableLongStateOf(0L)        // server clock minus this phone's clock, ms
+    @Volatile var seekLead = 500L                  // learned: how far behind a seek lands (ms), so the next seek aims ahead by this much
     @Volatile var oneWay = 0L                      // best-case one-way delay used for sync, ms (0 = not calibrated)
     suspend fun run() {
         state = "running"; n = 0
