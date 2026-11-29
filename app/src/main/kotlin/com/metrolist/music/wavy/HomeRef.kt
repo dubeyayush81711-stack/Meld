@@ -284,7 +284,7 @@ fun LibTiles(favId: Long?, onPlaylist: (Long, String) -> Unit, setChip: (String)
     val all = buildList {
         if (favId != null) add(T("Liked songs", "Your favourites", R.drawable.favorite) { onPlaylist(favId, "Favourites") })
         add(T("Downloaded", "Plays offline", R.drawable.library_music) { setChip("Downloads") })
-        add(T("Top 50 India", "YouTube Music chart", R.drawable.trending_up) { setChip("India50") })
+        add(T("Top 50 India", "Daily chart", R.drawable.trending_up) { setChip("India50") })
         add(T("My most played", "Top 50 on this phone", R.drawable.shuffle) { setChip("Top 50") })
         add(T("History", "Recently played", R.drawable.history) { setChip("History") })
     }

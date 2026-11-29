@@ -222,7 +222,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
     SPage("About and support", onBack) {
         Row(Modifier.padding(20.dp, 20.dp, 20.dp, 0.dp), verticalAlignment = Alignment.CenterVertically) { Text("Developer", Modifier.weight(1f), style = ts(18, FontWeight.Medium)); Text("Ayush Dubey", Modifier.clip(RoundedCornerShape(50)).background(W.Pink.copy(alpha = 0.22f)).border(1.dp, W.Pink, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 5.dp), style = ts(14, FontWeight.SemiBold)) }
         Row(Modifier.padding(20.dp, 14.dp, 20.dp, 0.dp), verticalAlignment = Alignment.CenterVertically) { val c0 = androidx.compose.ui.platform.LocalContext.current
-            Text("Instagram", Modifier.weight(1f), style = ts(18, FontWeight.Medium))
+            Text("Follow", Modifier.weight(1f), style = ts(18, FontWeight.Medium))
             Text("@theayush.ad", Modifier.clip(RoundedCornerShape(50)).clickable { try { c0.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://instagram.com/theayush.ad")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { } }.background(Color(0x14FFFFFF)).padding(horizontal = 14.dp, vertical = 5.dp), style = ts(14, FontWeight.SemiBold, W.Pink)) }
         Row(Modifier.padding(20.dp, 28.dp)) { Text("Version", Modifier.weight(1f), style = ts(18, FontWeight.Medium)); Text("${ver ?: ""} ($WAVY_BUILD)", style = ts(15, color = Color(0xFFB9B2C4))) }
         SDivider()

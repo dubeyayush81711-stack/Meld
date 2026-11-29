@@ -445,7 +445,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 if (cl == null) Text("Loading the chart...", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
                 else if (cl.isEmpty()) EmptyCard("The chart is not available right now. Try again later.")
                 else {
-                    Text("YouTube Music India chart. Refreshed daily at 06:00 IST; shown in your languages.", Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp), style = ts(12, color = W.Dim))
+                    Text("India chart. Refreshed daily at 06:00 IST; shown in your languages.", Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp), style = ts(12, color = W.Dim))
                     Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${cl.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
                         Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, cl, 0, "Top 50 India") }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold))
