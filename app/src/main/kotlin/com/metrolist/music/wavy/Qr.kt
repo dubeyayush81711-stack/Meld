@@ -81,6 +81,15 @@ fun QrShowDialog(code: String, onClose: () -> Unit) {
                 Image(bmp.asImageBitmap(), null, Modifier.size(260.dp).clip(RoundedCornerShape(12.dp)))
                 Text(code, Modifier.padding(top = 14.dp), style = ts(26, androidx.compose.ui.text.font.FontWeight.Bold, W.Pink))
                 Text("Only Wavy can use this. Open Wavy > Party > Scan QR to join.", Modifier.padding(top = 4.dp).widthIn(max = 260.dp), style = ts(12, color = Color(0xFFCFC8D9)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                val ctx = LocalContext.current
+                Text("Share QR image", Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable {
+                    try {
+                        val f = java.io.File(ctx.cacheDir, "wavy-room-$code.png")
+                        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.FileProvider", f)
+                        ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png").putExtra(android.content.Intent.EXTRA_STREAM, uri).putExtra(android.content.Intent.EXTRA_TEXT, "Wavy room $code. Open Wavy > Party > Scan QR > From gallery.").addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share QR image").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    } catch (e: Exception) { android.widget.Toast.makeText(ctx, "Could not share the image", android.widget.Toast.LENGTH_SHORT).show() }
+                }.padding(horizontal = 20.dp, vertical = 10.dp), style = ts(14, androidx.compose.ui.text.font.FontWeight.Medium, Color.White))
                 Text("Close", Modifier.padding(top = 14.dp).clickable(onClick = onClose).padding(8.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.SemiBold, W.Pink))
             }
         }
@@ -92,18 +101,38 @@ fun QrShowDialog(code: String, onClose: () -> Unit) {
 fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val view = androidx.compose.ui.platform.LocalView.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     LaunchedEffect(Unit) { if (!granted) ask.launch(Manifest.permission.CAMERA) }
     val done = remember { AtomicBoolean(false) }
-    var wrongAt by remember { mutableStateOf(0L) }
-    var wrongShown by remember { mutableStateOf(false) }
-    val view = androidx.compose.ui.platform.LocalView.current
-    LaunchedEffect(wrongAt) { if (wrongAt > 0L) { wrongShown = true; view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); kotlinx.coroutines.delay(2200); wrongShown = false } }
     val lastWrong = remember { java.util.concurrent.atomic.AtomicLong(0L) }
     val exec = remember { Executors.newSingleThreadExecutor() }
     var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    var cam by remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
+    var torch by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    var msgAt by remember { mutableStateOf(0L) }
+    var locked by remember { mutableStateOf<String?>(null) }
     DisposableEffect(Unit) { onDispose { try { provider?.unbindAll() } catch (e: Exception) { }; exec.shutdown() } }
+    LaunchedEffect(msgAt) { if (msgAt > 0L) { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); kotlinx.coroutines.delay(2200); msg = null } }
+    LaunchedEffect(locked) { val c = locked; if (c != null) { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); kotlinx.coroutines.delay(450); onCode(c) } }
+    // Called on the main thread with the text of a QR, from the camera or from a picked picture.
+    val onText: (String?) -> Unit = { t ->
+        if (locked == null) {
+            val code = if (t == null) null else partyCodeFrom(t)
+            if (code != null) { if (done.compareAndSet(false, true)) locked = code }
+            else { msg = if (t == null) "No QR found in that picture" else "Wrong QR. This isn't a Wavy room code"; msgAt = System.currentTimeMillis() }
+        }
+    }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) exec.execute {
+            val text = try { decodePicture(ctx, uri) } catch (e: Throwable) { null }
+            Handler(Looper.getMainLooper()).post { onText(text) }
+        }
+    }
+    val accent = W.Pink
+    val sweep = androidx.compose.animation.core.rememberInfiniteTransition(label = "scan").animateFloat(0.08f, 0.92f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800, easing = androidx.compose.animation.core.LinearEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "line")
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             if (granted) AndroidView(modifier = Modifier.fillMaxSize(), factory = { c ->
@@ -114,28 +143,74 @@ fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
                         val prov = fut.get(); provider = prov
                         val prev = Preview.Builder().build().also { it.setSurfaceProvider(pv.surfaceProvider) }
                         val ana = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
-                        val reader = MultiFormatReader().also { it.setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE))) }
+                        val reader = MultiFormatReader().also { it.setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE), DecodeHintType.TRY_HARDER to true)) }
                         ana.setAnalyzer(exec) { img ->
                             try {
                                 if (!done.get()) {
                                     val pl = img.planes[0]; val buf = pl.buffer; val data = ByteArray(buf.remaining()); buf.get(data)
                                     val src = PlanarYUVLuminanceSource(data, pl.rowStride, img.height, 0, 0, minOf(pl.rowStride, img.width), img.height, false)
                                     val res = reader.decodeWithState(BinaryBitmap(HybridBinarizer(src)))
-                                    val code = partyCodeFrom(res.text)
-                                    if (code != null && done.compareAndSet(false, true)) Handler(Looper.getMainLooper()).post { onCode(code) }
-                                    else if (code == null && System.currentTimeMillis() - lastWrong.get() > 2500) { lastWrong.set(System.currentTimeMillis()); Handler(Looper.getMainLooper()).post { wrongAt = System.currentTimeMillis() } }
+                                    val ok = partyCodeFrom(res.text) != null
+                                    if (ok || System.currentTimeMillis() - lastWrong.get() > 2500) {
+                                        if (!ok) lastWrong.set(System.currentTimeMillis())
+                                        val txt = res.text
+                                        Handler(Looper.getMainLooper()).post { onText(txt) }
+                                    }
                                 }
                             } catch (e: Exception) { } finally { reader.reset(); img.close() }
                         }
                         prov.unbindAll()
-                        prov.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, prev, ana)
+                        val camera = prov.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, prev, ana)
+                        cam = camera
+                        pv.setOnTouchListener { v, ev ->
+                            if (ev.action == android.view.MotionEvent.ACTION_UP) {
+                                try { camera.cameraControl.startFocusAndMetering(androidx.camera.core.FocusMeteringAction.Builder(pv.meteringPointFactory.createPoint(ev.x, ev.y)).build()) } catch (e: Exception) { }
+                                v.performClick()
+                            }
+                            true
+                        }
                     } catch (e: Exception) { }
                 }, ContextCompat.getMainExecutor(c))
                 pv
-            }) else Text("Camera permission is needed to scan. You can also type the code.", Modifier.align(Alignment.Center).padding(32.dp), style = ts(15, color = Color.White))
-            if (wrongShown) Text("Wrong QR. This isn't a Wavy room code", Modifier.align(Alignment.Center).clip(RoundedCornerShape(20.dp)).background(Color(0xCC1A1620)).padding(horizontal = 22.dp, vertical = 14.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.SemiBold, Color.White))
-            Text("Point at a Wavy room QR", Modifier.align(Alignment.TopCenter).padding(top = 64.dp), style = ts(16, androidx.compose.ui.text.font.FontWeight.SemiBold, Color.White))
-            Text("Close", Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp).clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).clickable(onClick = onClose).padding(horizontal = 28.dp, vertical = 12.dp), style = ts(16, androidx.compose.ui.text.font.FontWeight.SemiBold, Color.White))
+            }) else Text("Camera permission is needed to scan. Allow it in Settings, pick a picture below, or type the code.", Modifier.align(Alignment.Center).padding(32.dp), style = ts(15, color = Color.White), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            // Dimmed outside, bright corners, moving line.
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val side = minOf(size.width, size.height) * 0.66f
+                val l = (size.width - side) / 2f; val t = (size.height - side) / 2f - 24.dp.toPx()
+                val dim = Color(0x99000000)
+                drawRect(dim, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Size(size.width, t))
+                drawRect(dim, androidx.compose.ui.geometry.Offset(0f, t + side), androidx.compose.ui.geometry.Size(size.width, size.height - t - side))
+                drawRect(dim, androidx.compose.ui.geometry.Offset(0f, t), androidx.compose.ui.geometry.Size(l, side))
+                drawRect(dim, androidx.compose.ui.geometry.Offset(l + side, t), androidx.compose.ui.geometry.Size(size.width - l - side, side))
+                val col = if (locked != null) Color(0xFF7CE8A6) else accent
+                val arm = 34.dp.toPx(); val sw = 4.dp.toPx()
+                fun corner(x: Float, y: Float, dx: Float, dy: Float) {
+                    drawLine(col, androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Offset(x + dx * arm, y), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawLine(col, androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Offset(x, y + dy * arm), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+                corner(l, t, 1f, 1f); corner(l + side, t, -1f, 1f); corner(l, t + side, 1f, -1f); corner(l + side, t + side, -1f, -1f)
+                if (locked == null) { val y = t + side * sweep.value; drawLine(col.copy(alpha = 0.8f), androidx.compose.ui.geometry.Offset(l + 12.dp.toPx(), y), androidx.compose.ui.geometry.Offset(l + side - 12.dp.toPx(), y), 2.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round) }
+            }
+            Text("Scan QR code", Modifier.align(Alignment.TopCenter).padding(top = 56.dp), style = ts(18, androidx.compose.ui.text.font.FontWeight.SemiBold, Color.White))
+            Text("\u2190", Modifier.align(Alignment.TopStart).padding(top = 44.dp, start = 12.dp).clip(RoundedCornerShape(50)).clickable(onClick = onClose).padding(horizontal = 16.dp, vertical = 8.dp), style = ts(24, color = Color.White))
+            Text(if (locked != null) "Room found. Joining..." else "Point at the room's QR code", Modifier.align(Alignment.Center).padding(top = 300.dp), style = ts(14, color = Color(0xFFE6E0F0)))
+            if (msg != null) Text(msg!!, Modifier.align(Alignment.Center).padding(top = 360.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xCC1A1620)).padding(horizontal = 22.dp, vertical = 14.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.SemiBold, Color.White))
+            androidx.compose.foundation.layout.Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 110.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                Text(if (torch) "Torch on" else "Torch", Modifier.clip(RoundedCornerShape(50)).background(if (torch) Color(0x669B6BFF) else Color(0x33FFFFFF)).clickable { torch = !torch; try { cam?.cameraControl?.enableTorch(torch) } catch (e: Exception) { } }.padding(horizontal = 22.dp, vertical = 12.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.Medium, Color.White))
+                Text("From gallery", Modifier.clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).clickable { pick.launch("image/*") }.padding(horizontal = 22.dp, vertical = 12.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.Medium, Color.White))
+            }
+            Text("Enter room code instead", Modifier.align(Alignment.BottomCenter).padding(bottom = 44.dp).clip(RoundedCornerShape(50)).clickable(onClick = onClose).padding(horizontal = 20.dp, vertical = 10.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.SemiBold, W.Pink))
         }
     }
+}
+
+/** Reads a QR out of a picked picture; null when none is found. */
+private fun decodePicture(ctx: android.content.Context, uri: android.net.Uri): String? {
+    val opt = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    ctx.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opt) }
+    var sample = 1; while (opt.outWidth / sample > 1600 || opt.outHeight / sample > 1600) sample *= 2
+    val bmp = ctx.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) } ?: return null
+    val w = bmp.width; val h = bmp.height; val px = IntArray(w * h); bmp.getPixels(px, 0, w, 0, 0, w, h); bmp.recycle()
+    val reader = MultiFormatReader().also { it.setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE), DecodeHintType.TRY_HARDER to true)) }
+    return try { reader.decodeWithState(BinaryBitmap(HybridBinarizer(com.google.zxing.RGBLuminanceSource(w, h, px)))).text } catch (e: Exception) { null }
 }
