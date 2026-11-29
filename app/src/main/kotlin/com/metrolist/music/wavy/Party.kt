@@ -725,7 +725,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         fun startRec() {
                             try {
                                 val fl = java.io.File(ctx.cacheDir, "rec_${System.currentTimeMillis()}.m4a"); recFile = fl
-                                val r = android.media.MediaRecorder(); r.setAudioSource(android.media.MediaRecorder.AudioSource.MIC); r.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+                                // the voice-communication source turns on the phone's own noise suppression, echo cancelling and gain control where the device has them
+                                val r = android.media.MediaRecorder(); r.setAudioSource(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION); r.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
                                 r.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC); r.setAudioEncodingBitRate(48000); r.setAudioSamplingRate(32000); r.setMaxDuration(60000); r.setOutputFile(fl.absolutePath)
                                 r.setOnInfoListener { _, what, _ -> if (what == android.media.MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) stopAndSend() }
                                 r.prepare(); r.start(); rec = r; recStart = System.currentTimeMillis()
