@@ -1060,7 +1060,7 @@ object PartyClock {
 @Composable
 fun CalibrationCard(scope: kotlinx.coroutines.CoroutineScope, onClose: () -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
-        Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(28.dp)).padding(horizontal = 24.dp, vertical = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(28.dp)).padding(horizontal = 24.dp, vertical = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val st = PartyClock.state
             Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
                 when (st) {

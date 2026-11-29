@@ -23,7 +23,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.getValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-246"
+const val WAVY_BUILD = "dev-247"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -60,6 +60,12 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 
     .clip(shape)
     .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.13f * strength), Color.White.copy(alpha = 0.08f * strength), Color.White.copy(alpha = 0.10f * strength))))
     .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.12f))), shape)
+
+/** For dialogs and pop-ups: a dialog sits in its own window with nothing blurred behind it, so a see-through glass lets the screen show through the text. Same rim as glass, solid fill. */
+fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = this
+    .clip(shape)
+    .background(Brush.verticalGradient(listOf(Color(0xFF241A2E), Color(0xFF181220))))
+    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.08f))), shape)
 
 val GlassSheet: Color get() = Theming.cur().sheet
 val GlassBar = Color(0x99111B21)

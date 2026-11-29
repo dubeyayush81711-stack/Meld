@@ -277,7 +277,7 @@ fun AddToPlaylistDialog(trackId: String, onClose: () -> Unit) {
     suspend fun put(id: Long) = try { Api.post("playlist_tracks", JSONObject().put("playlist_id", id).put("track_id", trackId).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid)); true } catch (e: Exception) { false }
     fun toast(ok: Boolean, name: String) = android.widget.Toast.makeText(ctx, if (ok) "Added to $name" else "Could not add. Try again.", android.widget.Toast.LENGTH_SHORT).show()
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
-        Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(vertical = 14.dp)) {
+        Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(vertical = 14.dp)) {
             Text("Add to playlist", Modifier.padding(20.dp, 6.dp, 20.dp, 10.dp), style = ts(18, FontWeight.SemiBold))
             if (creating) {
                 Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x1AFFFFFF)).padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -302,6 +302,7 @@ fun AddToPlaylistDialog(trackId: String, onClose: () -> Unit) {
                 }
                 val l = pls
                 if (l == null) Text("Loading...", Modifier.padding(20.dp), style = ts(14, color = W.Dim))
+                else if (l.isEmpty()) Text("No playlists yet. Create the first one above.", Modifier.padding(20.dp, 6.dp), style = ts(14, color = W.Dim))
                 else Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
                     l.forEach { (id, name) -> Text(name, Modifier.fillMaxWidth().clickable { onClose(); scope.launch { toast(put(id), name) } }.padding(20.dp, 13.dp), style = ts(16), maxLines = 1) }
                 }

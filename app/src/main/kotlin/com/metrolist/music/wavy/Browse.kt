@@ -554,7 +554,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
         var nm by remember(editing) { mutableStateOf(editing?.second ?: "") }
         val close = { newDlg = false; renameFor = null }
         androidx.compose.ui.window.Dialog(onDismissRequest = close) {
-            Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(22.dp)) {
+            Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(22.dp)) {
                 Text(if (editing == null) "New playlist" else "Rename playlist", style = ts(20, FontWeight.Bold))
                 Row(Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x1AFFFFFF)).padding(horizontal = 14.dp, vertical = 12.dp)) {
                     BasicTextField(nm, { nm = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, textStyle = ts(16), cursorBrush = SolidColor(W.Pink),
