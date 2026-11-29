@@ -207,6 +207,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var st by remember { mutableStateOf<JSONObject?>(null) }
     var tab by remember { mutableIntStateOf(0) }
     val driftHist = remember { ArrayList<Int>() }; val seekAt = remember { longArrayOf(0L, 0L) }
+    // the room state changes rarely, the position changes every poll: only a real change recomposes the screen, the drift loop gets every poll through this channel
+    val livePulse = remember { kotlinx.coroutines.channels.Channel<JSONObject>(kotlinx.coroutines.channels.Channel.CONFLATED) }
+    val lastKey = remember { arrayOfNulls<String>(1) }
     val syncT = remember { longArrayOf(0L, 0L) }  // [0] round trip ms of the last poll, [1] when it arrived
     var driftMs by remember { mutableIntStateOf(0) }
     var showLog by remember { mutableStateOf(false) }
@@ -227,7 +230,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     LaunchedEffect(pid, tick) { try { lockInfo = call("party_locks", "p_party" to pid) as? JSONObject } catch (e: Exception) { } }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PartyState.full = false } }
     val partyLife = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(pid, tick) { partyLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { try { val t0 = android.os.SystemClock.elapsedRealtime(); val r = call("party_state", "p_party" to pid) as? JSONObject; val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; st = r; if (t1 - t0 > 800) PartyLog.add("slow poll ${t1 - t0} ms") } catch (e: Exception) { PartyLog.add("poll failed: ${e.javaClass.simpleName}") }; delay(if (PartyState.foreground) 900L else 4500L) } } }
+    LaunchedEffect(pid, tick) { partyLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { try { val t0 = android.os.SystemClock.elapsedRealtime(); val r = call("party_state", "p_party" to pid) as? JSONObject; val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; if (r != null) { livePulse.trySend(r); val pbo = r.optJSONObject("playback"); val keep = pbo?.opt("position_ms"); val kt = pbo?.opt("server_time"); pbo?.remove("position_ms"); pbo?.remove("server_time"); val key = r.toString(); if (key != lastKey[0]) { lastKey[0] = key; pbo?.put("position_ms", keep); pbo?.put("server_time", kt); st = r } else { pbo?.put("position_ms", keep); pbo?.put("server_time", kt) } } else st = null; if (t1 - t0 > 800) PartyLog.add("slow poll ${t1 - t0} ms") } catch (e: Exception) { PartyLog.add("poll failed: ${e.javaClass.simpleName}") }; delay(if (PartyState.foreground) 900L else 4500L) } } }
     // the room search uses the same ranking as the main search: songs from the live catalog first, our own table only as a fallback
     LaunchedEffect(q) { if (q.length < 2) { found = emptyList(); return@LaunchedEffect }; delay(200)
         val qq = q.trim()
@@ -243,16 +246,16 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         if (pb.optBoolean("is_playing")) pc.player.play() else pc.player.pause()
     }
     // continuous drift correction: the server position is as of the reply; add half the round trip, compare with this phone, nudge the speed a little instead of jumping
-    LaunchedEffect(st) {
-        val pb = st?.optJSONObject("playback") ?: return@LaunchedEffect
-        val tr = pb.optJSONObject("track")?.toTrack() ?: return@LaunchedEffect
-        val p = pc?.player ?: return@LaunchedEffect
+    LaunchedEffect(pc) { for (live in livePulse) run drift@{
+        val pb = live.optJSONObject("playback") ?: return@drift
+        val tr = pb.optJSONObject("track")?.toTrack() ?: return@drift
+        val p = pc?.player ?: return@drift
         val own = S.f("speed", 1f).coerceIn(0.5f, 2f)
         // alone in the room there is nobody to stay in step with: never touch the speed
-        val activeN = st?.optJSONArray("members")?.let { m -> (0 until m.length()).count { m.getJSONObject(it).optString("status") == "active" } } ?: 0
+        val activeN = live.optJSONArray("members")?.let { m -> (0 until m.length()).count { m.getJSONObject(it).optString("status") == "active" } } ?: 0
         // the host's phone is the reference and a room with nobody else has nobody to follow: sync never seeks, pauses or changes the speed there
-        if (activeN <= 1 || st?.optString("my_role") == "admin") { if (p.playbackParameters.speed != own) p.setPlaybackSpeed(own); return@LaunchedEffect }
-        if (!pb.optBoolean("is_playing") || pc?.mediaMetadata?.value?.id != tr.id || p.playbackState != androidx.media3.common.Player.STATE_READY || syncT[0] > 800L) return@LaunchedEffect
+        if (activeN <= 1 || live.optString("my_role") == "admin") { if (p.playbackParameters.speed != own) p.setPlaybackSpeed(own); return@drift }
+        if (!pb.optBoolean("is_playing") || pc?.mediaMetadata?.value?.id != tr.id || p.playbackState != androidx.media3.common.Player.STATE_READY || syncT[0] > 800L) return@drift
         val expected = pb.optLong("position_ms") + (if (PartyClock.oneWay > 0) minOf(PartyClock.oneWay, syncT[0] / 2 + 150) else syncT[0] / 2)
         val raw = (p.currentPosition - expected).toInt()
         driftHist.add(raw); if (driftHist.size > 3) driftHist.removeAt(0)
@@ -269,7 +272,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         // a gentle nudge only: at most 2 percent, and nothing at all inside 80 ms, so a small constant offset can never leave the song audibly slow
         else if (a > 80) p.setPlaybackSpeed(own * (1f - (drift / 3000f).coerceIn(-0.02f, 0.02f)))
         else p.setPlaybackSpeed(own)
-    }
+    } }
     // gapless: keep the room's next song loaded right behind the current one on every phone, so the change needs no new load
     val nextTr = s?.optJSONArray("queue")?.optJSONObject(0)?.optJSONObject("track")?.toTrack()
     val roomTr = s?.optJSONObject("playback")?.optJSONObject("track")?.toTrack()
