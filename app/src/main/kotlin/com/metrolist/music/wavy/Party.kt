@@ -777,9 +777,18 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 if (nowMs - lastUltronAsk < 15000) Toast.makeText(ctx, "Ultron needs a few seconds between questions.", Toast.LENGTH_SHORT).show()
                                 else { lastUltronAsk = nowMs
                                     val ask = b.trimStart().drop(7).trim().ifBlank { "Say hi to the room and tell what you can help with." }
+                                    // "@ultron play blue eyes": a song request is searched and queued, it does not go to the chat model
+                                    val songAsk = SONG_ASK.find(ask)?.groupValues?.get(1)?.trim()
+                                    if (songAsk != null) {
+                                        val hit = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { rankTyped(songAsk, com.metrolist.innertube.YouTube.search(songAsk, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty()).firstNotNullOfOrNull { it.asTrack() } } } catch (e: Exception) { null }
+                                        val said = if (hit == null) "I could not find \"${songAsk.take(40)}\". Try the artist name too."
+                                        else try { call("party_add_external_song", "p_party" to pid, "p_video_id" to hit.id, "p_title" to hit.title, "p_artist" to hit.artist, "p_cover" to hit.cover, "p_dur" to hit.dur); "Added ${hit.title} by ${hit.artist} to the queue." }
+                                            catch (e: Exception) { "I could not add that: ${humanErr(e)}" }
+                                        call("party_send_message", "p_party" to pid, "p_body" to (ULTRON_TAG + said.take(380))); tick++
+                                    } else {
                                     val rep = Ai.chatFull("room", listOf("user" to ask.take(300)))
                                     if (rep != null) { call("party_send_message", "p_party" to pid, "p_body" to (ULTRON_TAG + rep.text.take(380))); tick++ }
-                                    else Toast.makeText(ctx, "Ultron could not answer right now.", Toast.LENGTH_SHORT).show() } } } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }, tint = W.Pink)
+                                    else Toast.makeText(ctx, "Ultron could not answer right now.", Toast.LENGTH_SHORT).show() } } } } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }, tint = W.Pink)
                     } else Text("You are muted by the host.", Modifier.padding(16.dp), style = ts(13, color = W.Dim))
                 }
                 else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -1001,6 +1010,7 @@ fun PRow(title: String, desc: String, trailing: @Composable () -> Unit, onClick:
 
 private fun msgTime(m: JSONObject): java.time.ZonedDateTime? = try { java.time.OffsetDateTime.parse(m.optString("created_at")).atZoneSameInstant(java.time.ZoneId.systemDefault()) } catch (e: Exception) { null }
 private fun isPlainMsg(m: JSONObject): Boolean { val b = m.optString("body"); return !b.startsWith("\u266AREQ|") && !b.startsWith("\uD83C\uDF99VOICE|") && !b.startsWith(REACT_TAG) && !b.startsWith(ULTRON_TAG) }
+private val SONG_ASK = Regex("^(?:please\\s+)?(?:play|add|queue|chala|chalao|laga|lagao|baja|bajao)\\s+(?:the\\s+)?(?:song\\s+)?(.{2,80})$", RegexOption.IGNORE_CASE)
 private const val ULTRON_TAG = "\u26A1ULTRON|"
 private const val REACT_TAG = "\u2605REACT|"
 private const val REPLY_TAG = "\u21A9REPLY|"
