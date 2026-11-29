@@ -67,6 +67,7 @@
             android:name=".wavy.WavyActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density|fontScale|layoutDirection|locale|uiMode"
             android:theme="@style/Theme.Metrolist"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
