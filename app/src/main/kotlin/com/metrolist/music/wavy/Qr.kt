@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,21 +59,28 @@ fun qrBitmap(text: String, px: Int): Bitmap {
     return bmp
 }
 
-/** A room code out of scanned text: exactly the 6-letter code the app makes. */
+/** Where friends get the app: the newest Wavy build on the GitHub releases page of this project. */
+const val WAVY_DOWNLOAD = "https://github.com/dubeyayush81711-stack/Meld/releases/latest"
+
+/** Link carried by the QR and the share text: opens the download page in any browser; Wavy reads the room code after the "#". */
+fun roomLink(code: String) = "$WAVY_DOWNLOAD#wavy-join-$code"
+
+/** A room code out of scanned text: the plain 6-letter code, or a Wavy room link. */
 fun partyCodeFrom(text: String): String? {
-    val t = text.trim().uppercase()
+    val raw = text.trim()
+    val t = (if (raw.contains("wavy-join-")) raw.substringAfter("wavy-join-") else raw).trim().uppercase()
     return if (Regex("^[A-HJ-NP-Z2-9]{6}$").matches(t)) t else null
 }
 
 @Composable
 fun QrShowDialog(code: String, onClose: () -> Unit) {
-    val bmp = remember(code) { qrBitmap(code, 640) }
+    val bmp = remember(code) { qrBitmap(roomLink(code), 640) }
     Dialog(onDismissRequest = onClose) {
         Box(Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xFF1A1620)).padding(24.dp), contentAlignment = Alignment.Center) {
             androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(bmp.asImageBitmap(), null, Modifier.size(260.dp).clip(RoundedCornerShape(12.dp)))
                 Text(code, Modifier.padding(top = 14.dp), style = ts(26, androidx.compose.ui.text.font.FontWeight.Bold, W.Pink))
-                Text("Scan this in Wavy: Party > Scan QR", Modifier.padding(top = 4.dp), style = ts(12, color = Color(0xFFCFC8D9)))
+                Text("Scan in Wavy (Party > Scan QR) to join. A phone camera opens the download page.", Modifier.padding(top = 4.dp).widthIn(max = 260.dp), style = ts(12, color = Color(0xFFCFC8D9)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Text("Close", Modifier.padding(top = 14.dp).clickable(onClick = onClose).padding(8.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.SemiBold, W.Pink))
             }
         }
