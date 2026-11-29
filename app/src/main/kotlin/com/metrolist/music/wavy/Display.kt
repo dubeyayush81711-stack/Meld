@@ -31,11 +31,11 @@ import android.content.Context
 
 data class WavyTheme(val id: String, val name: String, val accent: Color, val accent2: Color, val bg: Color, val home: String, val card: Color = Color(0xFF1B1920), val sheet: Color = Color(0xF5111B21), val base: Color = Color(0xFF0B0B0D))
 
-/** Display choices. The default ("pink") is exactly the look Wavy already had, so nothing changes until a user picks something else. */
+/** Display choices. The default is the original hot pink. */
 object Theming {
     val themes = listOf(
-        WavyTheme("pink", "Wavy violet (default)", Color(0xFF8B5CF6), Color(0xFFD946EF), Color(0xFF0B141A), "midnight"),
-        WavyTheme("hotpink", "Hot pink (the old default)", Color(0xFFFF2D78), Color(0xFF8E3BEA), Color(0xFF0B141A), "midnight"),
+        WavyTheme("hotpink", "Hot pink (default)", Color(0xFFFF2D78), Color(0xFF8E3BEA), Color(0xFF0B141A), "midnight"),
+        WavyTheme("pink", "Violet", Color(0xFF8B5CF6), Color(0xFFD946EF), Color(0xFF0B141A), "midnight"),
         WavyTheme("midnight", "Midnight", Color(0xFFFF2D78), Color(0xFF8E3BEA), Color(0xFF121212), "midnight"),
         WavyTheme("aurora", "Aurora (colourful Home)", Color(0xFFFF2D78), Color(0xFF8E3BEA), Color(0xFF0B141A), "aurora"),
         WavyTheme("purple", "Purple", Color(0xFFA855F7), Color(0xFF6D28D9), Color(0xFF0B141A), "midnight"),
@@ -49,9 +49,9 @@ object Theming {
         WavyTheme("blackorange", "Black and orange", Color(0xFFFF7A1A), Color(0xFFC2410C), Color(0xFF000000), "midnight"),
     )
     private var loaded = false
-    private val themeId = mutableStateOf("pink")
+    private val themeId = mutableStateOf("hotpink")
     private val fontId = mutableStateOf("figtree")
-    private fun load() { if (loaded) return; val sp = S.s("theme", ""); if (sp.isNotEmpty() || S.s("ui_font", "").isNotEmpty() || true) { loaded = true; themeId.value = S.s("theme", "pink"); fontId.value = S.s("ui_font", "figtree") } }
+    private fun load() { if (loaded) return; val sp = S.s("theme", ""); if (sp.isNotEmpty() || S.s("ui_font", "").isNotEmpty() || true) { loaded = true; if (!S.b("pink_back")) { S.put("pink_back", true); S.put("theme", "hotpink") }; themeId.value = S.s("theme", "hotpink"); fontId.value = S.s("ui_font", "figtree") } }
     fun cur(): WavyTheme { load(); return themes.firstOrNull { it.id == themeId.value } ?: themes[0] }
     fun fontKey(): String { load(); return fontId.value }
     fun setTheme(t: WavyTheme) { load(); themeId.value = t.id; S.put("theme", t.id); S.put("home_look", t.home); if (t.id == "vice" || t.id == "leonida") setFont("outfit") }

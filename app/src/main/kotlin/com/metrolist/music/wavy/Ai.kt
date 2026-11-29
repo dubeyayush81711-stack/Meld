@@ -19,7 +19,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.withStyle
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -97,6 +104,9 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
     var style by remember { mutableStateOf(S.s("ultron_style", "flirty")) }
     var gender by remember { mutableStateOf(S.s("ultron_gender", "")) }
     val st = rememberLazyListState()
+    var genJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var typing by remember { mutableIntStateOf(-1) }   // index of the reply being revealed
+    var shown by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         try {
             val a = Api.get("ultron_messages?task=eq.$task&select=role,content&order=id.desc&limit=40") as? JSONArray
@@ -104,6 +114,7 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
         } catch (e: Exception) { }
     }
     LaunchedEffect(msgs.size, busy) { if (msgs.isNotEmpty()) st.animateScrollToItem(msgs.size) }
+    LaunchedEffect(shown / 40) { if (typing >= 0) st.scrollToItem(msgs.size) }
     val tts = remember { arrayOfNulls<android.speech.tts.TextToSpeech>(1) }
     DisposableEffect(Unit) { onDispose { try { tts[0]?.stop(); tts[0]?.shutdown() } catch (e: Exception) { } } }
     fun say(t: String) {
@@ -114,17 +125,38 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
         } catch (e: Exception) { }
     }
     fun save(role: String, text: String) { scope.launch { try { Api.post("ultron_messages", JSONObject().put("task", task).put("role", role).put("content", text.take(2000))) } catch (e: Exception) { } } }
-    fun send(t: String) {
-        if (t.isBlank() || busy) return
-        val userIdx = msgs.size
-        msgs = msgs + ("user" to t.trim()); save("user", t.trim()); input = ""; busy = true
-        scope.launch {
+    fun generate() {
+        val userIdx = msgs.indexOfLast { it.first == "user" }
+        busy = true
+        genJob = scope.launch {
             val r = Ai.chatFull(task, msgs)
+            ensureActive()
             val txt = r?.text ?: ("I can't reach the assistant right now. Please try again in a bit. (" + (Ai.lastErr.ifEmpty { "E:empty" }) + ")")
-            if (r != null) { save("assistant", txt); if (r.react.isNotBlank()) reacts[userIdx] = r.react.take(8); if (speak) say(txt) }
+            if (r != null) { save("assistant", txt); if (r.react.isNotBlank() && userIdx >= 0) reacts[userIdx] = r.react.take(8); if (speak) say(txt) }
             msgs = msgs + ("assistant" to txt)
             busy = false
+            typing = msgs.lastIndex; shown = 0
+            try { while (shown < txt.length) { shown = minOf(txt.length, shown + 3); delay(16) } } finally { typing = -1 }
         }
+    }
+    fun send(t: String) {
+        if (t.isBlank() || busy || typing >= 0) return
+        msgs = msgs + ("user" to t.trim()); save("user", t.trim()); input = ""
+        generate()
+    }
+    fun stop() {
+        if (typing in msgs.indices) msgs = msgs.toMutableList().also { it[typing] = "assistant" to it[typing].second.take(shown) }
+        genJob?.cancel(); busy = false; typing = -1
+        try { tts[0]?.stop() } catch (e: Exception) { }
+    }
+    fun regenerate() {
+        if (busy || typing >= 0 || msgs.lastOrNull()?.first != "assistant" || msgs.size < 3) return
+        msgs = msgs.dropLast(1); generate()
+    }
+    fun newChat() {
+        stop()
+        scope.launch { try { Api.delete("ultron_messages?task=eq.$task") } catch (e: Exception) { } }
+        msgs = listOf("assistant" to hello); reacts.clear()
     }
     var showMic by remember { mutableStateOf(false) }
     if (showMic) MicScreen(onClose = { showMic = false }, onResult = { said -> showMic = false; send(said) })
@@ -134,9 +166,23 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), state = st, verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 14.dp, bottom = 14.dp)) {
                 itemsIndexed(msgs) { idx, (role, text) ->
                     val me = role == "user"
+                    val body = if (idx == typing) text.take(shown) else text
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (me) Alignment.End else Alignment.Start) {
-                        Text(text, Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(18.dp)).background(if (me) W.Pink else Color(0x33FFFFFF)).padding(horizontal = 14.dp, vertical = 10.dp), style = ts(15, color = Color.White))
+                        if (me) Text(body, Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(18.dp)).background(W.Pink).padding(horizontal = 14.dp, vertical = 10.dp), style = ts(15, color = Color.White))
+                        else Text(markdown(body), Modifier.fillMaxWidth().padding(end = 12.dp), style = ts(15, color = Color.White))
                         reacts[idx]?.let { Text(it, Modifier.padding(top = 2.dp, end = 6.dp).clip(RoundedCornerShape(50)).background(Color(0x26FFFFFF)).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(13)) }
+                        if (!me && idx == msgs.lastIndex && idx > 0 && !busy && typing < 0) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ChatAction("Copy") {
+                                try { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("reply", text)); android.widget.Toast.makeText(ctx, "Copied", android.widget.Toast.LENGTH_SHORT).show() } catch (e: Exception) { }
+                            }
+                            if (msgs.size >= 3) ChatAction("Retry") { regenerate() }
+                            ChatAction("New chat") { newChat() }
+                        }
+                    }
+                }
+                if (task == "agent" && msgs.size == 1) item {
+                    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Suggest something for my mood", "Songs like what I play", "Gaane sunao, chill vibe").forEach { p -> ChatAction(p) { send(p) } }
                     }
                 }
                 if (busy) item { Text("Thinking...", style = ts(14, color = W.Dim)) }
@@ -151,9 +197,10 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
                 Icon(painterResource(R.drawable.mic), "Voice input", Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0x33FFFFFF)).clickable { showMic = true }.padding(12.dp).size(24.dp), tint = Color.White)
                 Spacer(Modifier.width(8.dp))
                 androidx.compose.foundation.text.BasicTextField(input, { input = it }, Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 16.dp, vertical = 12.dp),
-                    textStyle = ts(15, color = Color.White), cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink), decorationBox = { inner -> if (input.isEmpty()) Text("Message", style = ts(15, color = W.Dim)); inner() })
+                    textStyle = ts(15, color = Color.White), maxLines = 5, cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink), decorationBox = { inner -> if (input.isEmpty()) Text("Message", style = ts(15, color = W.Dim)); inner() })
                 Spacer(Modifier.width(10.dp))
-                Text("Send", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { send(input) }.padding(horizontal = 18.dp, vertical = 12.dp), style = ts(15, FontWeight.SemiBold))
+                val working = busy || typing >= 0
+                Text(if (working) "Stop" else "Send", Modifier.clip(RoundedCornerShape(50)).background(if (working || input.isNotBlank()) W.Pink else Color(0x33FFFFFF)).clickable { if (working) stop() else send(input) }.padding(horizontal = 18.dp, vertical = 12.dp), style = ts(15, FontWeight.SemiBold))
             }
         }
     }
@@ -165,3 +212,26 @@ private fun spokenText(t: String): String = t
     .replace(Regex("\\s*\\n+\\s*"), ", ")
     .replace(Regex("\\s{2,}"), " ")
     .trim()
+
+@Composable
+private fun ChatAction(label: String, onClick: () -> Unit) {
+    Text(label, Modifier.clip(RoundedCornerShape(50)).background(Color(0x1FFFFFFF)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
+}
+
+/** Small subset of markdown: **bold**, `code` and "- " bullets. Unmatched markers stay as plain text. */
+private fun markdown(t: String): AnnotatedString = buildAnnotatedString {
+    val marks = Regex("\\*\\*(.+?)\\*\\*|`([^`]+)`")
+    val bullet = Regex("^\\s*[-*] ")
+    t.lines().forEachIndexed { i, raw ->
+        if (i > 0) append("\n")
+        val line = if (bullet.containsMatchIn(raw)) "\u2022 " + raw.replaceFirst(bullet, "") else raw
+        var pos = 0
+        for (m in marks.findAll(line)) {
+            append(line.substring(pos, m.range.first))
+            if (m.groupValues[1].isNotEmpty()) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(m.groupValues[1]) }
+            else withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Color(0x33FFFFFF))) { append(m.groupValues[2]) }
+            pos = m.range.last + 1
+        }
+        append(line.substring(pos))
+    }
+}
