@@ -190,6 +190,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
@@ -448,9 +449,23 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
                 1 -> Column(Modifier.weight(1f)) {
                     var reqMode by remember { mutableStateOf(false) }
-                    LazyColumn(Modifier.weight(1f), reverseLayout = true, contentPadding = PaddingValues(16.dp)) {
-                        items((0 until msgs.length()).reversed().map { msgs.getJSONObject(it) }) { m ->
+                    val chatList = (0 until msgs.length()).reversed().map { msgs.getJSONObject(it) }
+                    val chatState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    val atBottom = chatState.firstVisibleItemIndex <= 1
+                    var lastSeen by remember { mutableIntStateOf(chatList.size) }
+                    LaunchedEffect(chatList.size, atBottom) { if (atBottom) { lastSeen = chatList.size; if (chatList.isNotEmpty()) chatState.animateScrollToItem(0) } }
+                    var menuMsg by remember { mutableStateOf<JSONObject?>(null) }
+                    Box(Modifier.weight(1f)) {
+                    LazyColumn(Modifier.fillMaxSize(), state = chatState, reverseLayout = true, contentPadding = PaddingValues(16.dp)) {
+                        androidx.compose.foundation.lazy.itemsIndexed(chatList) { idx, m ->
                             val body = m.optString("body")
+                            val older = chatList.getOrNull(idx + 1); val newer = chatList.getOrNull(idx - 1)
+                            val zNow = msgTime(m); val zOld = older?.let { msgTime(it) }
+                            if (zNow != null && (zOld == null || zOld.toLocalDate() != zNow.toLocalDate())) Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                Text(dayLabel(zNow), Modifier.clip(RoundedCornerShape(50)).background(Color(0x1FFFFFFF)).padding(horizontal = 12.dp, vertical = 4.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
+                            }
+                            val groupedWithOlder = older != null && isPlainMsg(older) && isPlainMsg(m) && older.optString("user_id") == m.optString("user_id") && zOld != null && zNow != null && zOld.toLocalDate() == zNow.toLocalDate() && java.time.Duration.between(zOld, zNow).abs().toMinutes() < 5
+                            val groupedWithNewer = newer != null && isPlainMsg(newer) && isPlainMsg(m) && newer.optString("user_id") == m.optString("user_id") && msgTime(newer).let { zn -> zn != null && zNow != null && zn.toLocalDate() == zNow.toLocalDate() && java.time.Duration.between(zNow, zn).abs().toMinutes() < 5 }
                             if (body.startsWith("\u266AREQ|")) {
                                 val f = body.split("|"); val vid = f.getOrNull(1) ?: ""; val ti = f.getOrNull(2) ?: ""; val ar = f.getOrNull(3) ?: ""; val du = f.getOrNull(4)?.toIntOrNull() ?: 0
                                 val cv = "https://i.ytimg.com/vi/$vid/mqdefault.jpg"
@@ -465,31 +480,54 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             } else if (body.startsWith("\uD83C\uDF99VOICE|")) {
                                 val f = body.split("|"); val vp = f.getOrNull(1) ?: ""; val secs = f.getOrNull(2) ?: "0"
                                 var vState by remember(vp) { mutableStateOf(0) }
-                                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                var vProg by remember(vp) { mutableStateOf(0f) }
+                                val hold = remember(vp) { arrayOfNulls<android.media.MediaPlayer>(1) }
+                                DisposableEffect(vp) { onDispose { try { hold[0]?.release() } catch (e: Exception) { }; hold[0] = null } }
+                                LaunchedEffect(vState) { while (vState == 2) { val p = hold[0]; vProg = try { if (p != null && p.duration > 0) p.currentPosition.toFloat() / p.duration else 0f } catch (e: Exception) { 0f }; kotlinx.coroutines.delay(120) } }
+                                val total = secs.toIntOrNull() ?: 0
+                                val shownSec = if (vState == 2) (total * (1f - vProg)).toInt().coerceAtLeast(0) else total
+                                Row(Modifier.padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(m.optString("name"), style = ts(12, FontWeight.SemiBold, W.Pink), modifier = Modifier.padding(end = 10.dp))
-                                    Row(Modifier.glass(RoundedCornerShape(50)).clickable(enabled = vState != 1) { vState = 1
+                                    Row(Modifier.glass(RoundedCornerShape(50)).clickable(enabled = vState != 1) {
+                                        if (vState == 2) { try { hold[0]?.release() } catch (e: Exception) { }; hold[0] = null; vState = 0; vProg = 0f }
+                                        else { vState = 1
                                         scope.launch { try {
                                             val bytes = Api.storageGet("party-voice", vp) ?: throw ApiError("gone")
                                             val fl = java.io.File(ctx.cacheDir, "vc_" + vp.hashCode() + ".m4a"); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { fl.writeBytes(bytes) }
-                                            val mp = android.media.MediaPlayer(); mp.setDataSource(fl.absolutePath); mp.prepare(); vState = 2; mp.setOnCompletionListener { it.release(); vState = 0 }; mp.start()
-                                        } catch (e: Exception) { vState = 0; Toast.makeText(ctx, "This voice clip is not available.", Toast.LENGTH_SHORT).show() } }
-                                    }.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(if (vState == 1) "Loading..." else if (vState == 2) "Playing..." else "\u25B6 Voice clip ${secs}s", style = ts(14, FontWeight.Medium))
+                                            val mp = android.media.MediaPlayer(); mp.setDataSource(fl.absolutePath); mp.prepare(); hold[0] = mp; mp.setOnCompletionListener { try { it.release() } catch (e: Exception) { }; hold[0] = null; vState = 0; vProg = 0f }; mp.start(); vState = 2
+                                        } catch (e: Exception) { vState = 0; Toast.makeText(ctx, "This voice clip is not available.", Toast.LENGTH_SHORT).show() } } }
+                                    }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(if (vState == 1) "\u2026" else if (vState == 2) "\u275A\u275A" else "\u25B6", Modifier.width(22.dp), style = ts(14, FontWeight.Bold))
+                                        Box(Modifier.width(110.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x33FFFFFF))) { Box(Modifier.fillMaxHeight().fillMaxWidth(vProg.coerceIn(0f, 1f)).background(W.Pink)) }
+                                        Text("${shownSec / 60}:${"%02d".format(shownSec % 60)}", Modifier.padding(start = 10.dp), style = ts(13, FontWeight.Medium))
                                     }
                                 }
                             } else {
                                 val mine = m.optString("user_id") == Api.uid
                                 val hhmm = try { java.time.OffsetDateTime.parse(m.optString("created_at")).atZoneSameInstant(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) } catch (e: Exception) { "" }
-                                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-                                    Column(Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp)).background(if (mine) W.Pink.copy(alpha = 0.55f) else Color(0x26FFFFFF)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                                        if (!mine) Text(m.optString("name"), style = ts(12, FontWeight.SemiBold, W.Pink))
+                                Row(Modifier.fillMaxWidth().padding(top = if (groupedWithOlder) 2.dp else 8.dp, bottom = 1.dp), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                                    val tailR = 5.dp; val fullR = 18.dp
+                                    Column(Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(topStart = if (!mine && groupedWithOlder) tailR else fullR, topEnd = if (mine && groupedWithOlder) tailR else fullR, bottomStart = if (mine || groupedWithNewer) fullR else tailR, bottomEnd = if (!mine || groupedWithNewer) fullR else tailR)).background(if (mine) W.Pink.copy(alpha = 0.55f) else Color(0x26FFFFFF)).combinedClickable(onClick = { }, onLongClick = { menuMsg = m }).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                        if (!mine && !groupedWithOlder) Text(m.optString("name"), style = ts(12, FontWeight.SemiBold, W.Pink))
                                         Text(body, style = ts(15))
-                                        if (hhmm.isNotEmpty()) Text(hhmm, Modifier.align(Alignment.End), style = ts(10, color = Color(0xCCFFFFFF)))
+                                        if (hhmm.isNotEmpty() && !groupedWithNewer) Text(hhmm, Modifier.align(Alignment.End), style = ts(10, color = Color(0xCCFFFFFF)))
                                     }
                                 }
                             }
                         }
                     }
+                    if (!atBottom) {
+                        val unread = (chatList.size - lastSeen).coerceAtLeast(0)
+                        Box(Modifier.align(Alignment.BottomEnd).padding(14.dp).size(44.dp).glass(CircleShape).clickable { scope.launch { chatState.animateScrollToItem(0) } }, contentAlignment = Alignment.Center) {
+                            Icon(painterResource(R.drawable.arrow_upward), null, Modifier.size(22.dp).rotate(180f), tint = Color.White)
+                            if (unread > 0) Text(if (unread > 99) "99+" else "$unread", Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).clip(CircleShape).background(W.Pink).padding(horizontal = 6.dp, vertical = 1.dp), style = ts(11, FontWeight.Bold))
+                        }
+                    }
+                    }
+                    menuMsg?.let { mm -> androidx.compose.ui.window.Dialog({ menuMsg = null }) { Column(Modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xF01B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(22.dp)).padding(vertical = 6.dp)) {
+                        Text(mm.optString("body").take(80), Modifier.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(13, color = Color(0xFFCFC8D9)), maxLines = 2)
+                        PMenuItem(text = { Text("Copy") }, onClick = { try { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("message", mm.optString("body"))); Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show() } catch (e: Exception) { }; menuMsg = null })
+                    } } }
                     if (reqMode) Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0x26FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(bottom = 6.dp)) {
                         Row(Modifier.padding(start = 16.dp, top = 10.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("Suggest a song", Modifier.weight(1f), style = ts(16, FontWeight.SemiBold))
@@ -522,6 +560,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 call("party_send_message", "p_party" to pid, "p_body" to "\uD83C\uDF99VOICE|$path|$secs"); tick++
                             } catch (e: Exception) { Toast.makeText(ctx, "Could not send the voice clip.", Toast.LENGTH_SHORT).show() } }
                         }
+                        var recSecs by remember { mutableIntStateOf(0) }
+                        LaunchedEffect(rec) { while (rec != null) { recSecs = ((System.currentTimeMillis() - recStart) / 1000).toInt(); kotlinx.coroutines.delay(250) } ; recSecs = 0 }
+                        fun cancelRec() { val r = rec ?: return; rec = null; try { r.stop() } catch (e: Exception) { }; r.release(); try { recFile?.delete() } catch (e: Exception) { } }
                         fun startRec() {
                             try {
                                 val fl = java.io.File(ctx.cacheDir, "rec_${System.currentTimeMillis()}.m4a"); recFile = fl
@@ -537,7 +578,11 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             if (rec != null) stopAndSend()
                             else if (ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) startRec() else micPerm.launch(android.Manifest.permission.RECORD_AUDIO)
                         }, tint = if (rec != null) Color(0xFFFF4D6D) else Color.White)
-                        Box(Modifier.weight(1f)) { PillField(msg, { msg = it }, "Message") }
+                        if (rec != null) Row(Modifier.weight(1f).height(58.dp).glass(RoundedCornerShape(50)).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("\u25CF", style = ts(14, color = Color(0xFFFF4D6D)))
+                            Text("Recording ${recSecs / 60}:${"%02d".format(recSecs % 60)}", Modifier.weight(1f).padding(start = 8.dp), style = ts(15, FontWeight.Medium))
+                            Text("Cancel", Modifier.clip(RoundedCornerShape(50)).clickable { cancelRec() }.padding(horizontal = 10.dp, vertical = 6.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
+                        } else Box(Modifier.weight(1f)) { PillField(msg, { msg = it }, "Message") }
                         Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 10.dp).size(30.dp).clickable { if (msg.isNotBlank()) { val b = msg; msg = ""; scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to b); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }, tint = W.Pink)
                     } else Text("You are muted by the host.", Modifier.padding(16.dp), style = ts(13, color = W.Dim))
                 }
@@ -757,6 +802,10 @@ fun PRow(title: String, desc: String, trailing: @Composable () -> Unit, onClick:
         trailing()
     }
 }
+
+private fun msgTime(m: JSONObject): java.time.ZonedDateTime? = try { java.time.OffsetDateTime.parse(m.optString("created_at")).atZoneSameInstant(java.time.ZoneId.systemDefault()) } catch (e: Exception) { null }
+private fun isPlainMsg(m: JSONObject): Boolean { val b = m.optString("body"); return !b.startsWith("\u266AREQ|") && !b.startsWith("\uD83C\uDF99VOICE|") }
+private fun dayLabel(z: java.time.ZonedDateTime): String { val today = java.time.LocalDate.now(z.zone); val d = z.toLocalDate(); return when { d == today -> "Today"; d == today.minusDays(1) -> "Yesterday"; else -> d.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")) } }
 
 @Composable
 fun PMenuItem(text: @Composable () -> Unit, onClick: () -> Unit) {
