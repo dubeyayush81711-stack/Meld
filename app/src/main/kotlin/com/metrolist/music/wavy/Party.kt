@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -117,35 +118,77 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
         }
         return
     }
-    PartyBackdrop(tint = Color(0xFF2B0B3A)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 22.dp)) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val enter by animateFloatAsState(if (shown) 1f else 0f, tween(500, easing = FastOutSlowInEasing), label = "enter")
+    val joinWith: (String) -> Unit = { c ->
+        busy = true; err = null
+        scope.launch { try { val r = call("party_join", "p_code" to c) as JSONObject
+            if (r.optString("status") == "pending") { err = "Waiting for the host to approve you. Try again in a moment." ; Toast.makeText(ctx, "Join request sent", Toast.LENGTH_SHORT).show() } else pid = r.optString("id") } catch (e: Exception) { err = partyErr(e) }; busy = false }
+    }
+    var scanOpen by remember { mutableStateOf(false) }
+    val accent = W.Pink
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).graphicsLayer { alpha = enter; translationY = (1f - enter) * 40f }) {
             BackBar("Party", onBack)
-            Text("Listen together", style = ts(30, FontWeight.Bold)); Spacer(Modifier.height(6.dp))
-            Text("Create a room or join one with a code. Everyone hears the same song at the same time.", style = ts(15, color = Color(0xFFCFC8D9)))
-            Spacer(Modifier.height(28.dp))
-            PillField(name, { name = it }, "Room name")
-            Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(50)).background(W.Pink).clickable { step = 1 }, contentAlignment = Alignment.Center) { Text("Set up room", style = ts(17, FontWeight.SemiBold)) }
-            Spacer(Modifier.height(34.dp))
-            PillField(code, { code = it.uppercase().take(6) }, "Room code")
-            Spacer(Modifier.height(12.dp))
-            val joinWith: (String) -> Unit = { c ->
-                busy = true; err = null
-                scope.launch { try { val r = call("party_join", "p_code" to c) as JSONObject
-                    if (r.optString("status") == "pending") { err = "Waiting for the host to approve you. Try again in a moment." ; Toast.makeText(ctx, "Join request sent", Toast.LENGTH_SHORT).show() } else pid = r.optString("id") } catch (e: Exception) { err = partyErr(e) }; busy = false }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val inf = rememberInfiniteTransition(label = "eq")
+                Row(Modifier.size(64.dp).glass(CircleShape), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    listOf(520, 740, 640, 860, 580).forEach { ms ->
+                        val h by inf.animateFloat(8f, 30f, infiniteRepeatable(tween(ms, easing = LinearEasing), RepeatMode.Reverse), label = "bar")
+                        Box(Modifier.width(5.dp).height(h.dp).clip(RoundedCornerShape(3.dp)).background(accent))
+                    }
+                }
+                Spacer(Modifier.width(16.dp))
+                Column {
+                    Text("Listen together", style = ts(28, FontWeight.Bold))
+                    Text("Everyone hears the same song at the same time.", Modifier.padding(top = 4.dp), style = ts(14, color = Color(0xFFCFC8D9)))
+                }
             }
-            var scanOpen by remember { mutableStateOf(false) }
-            Box(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(50)).border(2.dp, Color.White, RoundedCornerShape(50)).clickable(enabled = !busy && code.length >= 4) { joinWith(code) }, contentAlignment = Alignment.Center) { Text("Join room", style = ts(17, FontWeight.SemiBold)) }
-            Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable(enabled = !busy) { scanOpen = true }, contentAlignment = Alignment.Center) { Text("Scan QR to join", style = ts(15, FontWeight.SemiBold)) }
+            Spacer(Modifier.height(26.dp))
+            Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(18.dp)) {
+                Text("Start a party", style = ts(18, FontWeight.SemiBold))
+                Text("Name it, pick the rules, share the code.", Modifier.padding(top = 2.dp, bottom = 14.dp), style = ts(13, color = Color(0xFFCFC8D9)))
+                PillField(name, { name = it }, "Room name")
+                Spacer(Modifier.height(12.dp))
+                Box(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(50)).background(accent).clickable { step = 1 }, contentAlignment = Alignment.Center) { Text("Set up room", style = ts(17, FontWeight.SemiBold)) }
+            }
+            Spacer(Modifier.height(16.dp))
+            Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(18.dp)) {
+                Text("Join with a code", style = ts(18, FontWeight.SemiBold))
+                Text("Type the 6-letter code or scan the room's QR.", Modifier.padding(top = 2.dp, bottom = 14.dp), style = ts(13, color = Color(0xFFCFC8D9)))
+                BasicTextField(code, { v -> code = (partyCodeFrom(v) ?: v.uppercase().filter { it.isLetterOrDigit }).take(6) }, singleLine = true,
+                    textStyle = ts(1, color = Color.Transparent), cursorBrush = SolidColor(Color.Transparent),
+                    keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { if (code.length >= 4 && !busy) joinWith(code) }),
+                    decorationBox = { inner ->
+                      Box {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (i in 0 until 6) {
+                                val on = i == code.length.coerceAtMost(5)
+                                Box(Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x14FFFFFF)).border(if (on) 2.dp else 1.dp, if (on) accent else Color(0x44FFFFFF), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                                    Text(code.getOrNull(i)?.toString() ?: "", style = ts(22, FontWeight.Bold))
+                                }
+                            }
+                        }
+                        Box(Modifier.matchParentSize().alpha(0.01f)) { inner() }
+                      }
+                    })
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(50)).background(if (code.length >= 4) accent else Color(0x22FFFFFF)).clickable(enabled = !busy && code.length >= 4) { joinWith(code) }, contentAlignment = Alignment.Center) { Text(if (busy) "Joining..." else "Join room", style = ts(17, FontWeight.SemiBold)) }
+                    Box(Modifier.height(54.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(50)).clickable(enabled = !busy) { scanOpen = true }.padding(horizontal = 20.dp), contentAlignment = Alignment.Center) { Text("Scan QR", style = ts(15, FontWeight.SemiBold)) }
+                }
+                Text("Paste from clipboard", Modifier.padding(top = 10.dp).clip(RoundedCornerShape(50)).clickable {
+                    try { val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager; val t = cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() ?: ""; val c = partyCodeFrom(t); if (c != null) code = c else Toast.makeText(ctx, "No Wavy room code in the clipboard", Toast.LENGTH_SHORT).show() } catch (e: Exception) { }
+                }.padding(horizontal = 6.dp, vertical = 6.dp), style = ts(13, FontWeight.Medium, accent))
+            }
             if (scanOpen) QrScanDialog(onCode = { c -> scanOpen = false; code = c; joinWith(c) }, onClose = { scanOpen = false })
             if (err != null) Text(err!!, Modifier.padding(top = 14.dp), style = ts(14, color = Color(0xFFFF6B8A)))
+            Spacer(Modifier.height(32.dp))
         }
     }
 }
-
-fun partyErr(e: Exception): String { val m = (e.message ?: "").lowercase(); return when {
-    "party not found" in m -> "No room with that code."; "invite locked" in m -> "The host locked this room."; "party full" in m -> "This room is full."
-    "removed" in m -> "You were removed from this room."; else -> humanErr(e) } }
 
 @Composable
 fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: () -> Unit) {
