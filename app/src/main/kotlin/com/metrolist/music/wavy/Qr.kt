@@ -96,6 +96,11 @@ fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     LaunchedEffect(Unit) { if (!granted) ask.launch(Manifest.permission.CAMERA) }
     val done = remember { AtomicBoolean(false) }
+    var wrongAt by remember { mutableStateOf(0L) }
+    var wrongShown by remember { mutableStateOf(false) }
+    val view = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(wrongAt) { if (wrongAt > 0L) { wrongShown = true; view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); kotlinx.coroutines.delay(2200); wrongShown = false } }
+    val lastWrong = remember { java.util.concurrent.atomic.AtomicLong(0L) }
     val exec = remember { Executors.newSingleThreadExecutor() }
     var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     DisposableEffect(Unit) { onDispose { try { provider?.unbindAll() } catch (e: Exception) { }; exec.shutdown() } }
@@ -118,6 +123,7 @@ fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
                                     val res = reader.decodeWithState(BinaryBitmap(HybridBinarizer(src)))
                                     val code = partyCodeFrom(res.text)
                                     if (code != null && done.compareAndSet(false, true)) Handler(Looper.getMainLooper()).post { onCode(code) }
+                                    else if (code == null && System.currentTimeMillis() - lastWrong.get() > 2500) { lastWrong.set(System.currentTimeMillis()); Handler(Looper.getMainLooper()).post { wrongAt = System.currentTimeMillis() } }
                                 }
                             } catch (e: Exception) { } finally { reader.reset(); img.close() }
                         }
@@ -127,6 +133,7 @@ fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
                 }, ContextCompat.getMainExecutor(c))
                 pv
             }) else Text("Camera permission is needed to scan. You can also type the code.", Modifier.align(Alignment.Center).padding(32.dp), style = ts(15, color = Color.White))
+            if (wrongShown) Text("Wrong QR. This isn't a Wavy room code", Modifier.align(Alignment.Center).clip(RoundedCornerShape(20.dp)).background(Color(0xCC1A1620)).padding(horizontal = 22.dp, vertical = 14.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.SemiBold, Color.White))
             Text("Point at a Wavy room QR", Modifier.align(Alignment.TopCenter).padding(top = 64.dp), style = ts(16, androidx.compose.ui.text.font.FontWeight.SemiBold, Color.White))
             Text("Close", Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp).clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).clickable(onClick = onClose).padding(horizontal = 28.dp, vertical = 12.dp), style = ts(16, androidx.compose.ui.text.font.FontWeight.SemiBold, Color.White))
         }
