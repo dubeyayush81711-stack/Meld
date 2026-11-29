@@ -479,14 +479,14 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             val groupedWithNewer = newer != null && isPlainMsg(newer) && isPlainMsg(m) && newer.optString("user_id") == m.optString("user_id") && msgTime(newer).let { zn -> zn != null && zNow != null && zn.toLocalDate() == zNow.toLocalDate() && java.time.Duration.between(zNow, zn).abs().toMinutes() < 5 }
                             if (body.startsWith(ULTRON_TAG)) {
                                 Column(Modifier.padding(vertical = 6.dp)) {
-                                    Text("Ultron (AI)", style = ts(12, FontWeight.SemiBold, W.Pink))
+                                    Text("Ultron (AI)", style = ts(12, FontWeight.SemiBold, color = W.Pink))
                                     Text(body.removePrefix(ULTRON_TAG), Modifier.padding(top = 4.dp).widthIn(max = 300.dp).glass(RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp), style = ts(15))
                                 }
                             } else if (body.startsWith("\u266AREQ|")) {
                                 val f = body.split("|"); val vid = f.getOrNull(1) ?: ""; val ti = f.getOrNull(2) ?: ""; val ar = f.getOrNull(3) ?: ""; val du = f.getOrNull(4)?.toIntOrNull() ?: 0
                                 val cv = "https://i.ytimg.com/vi/$vid/mqdefault.jpg"
                                 Column(Modifier.padding(vertical = 6.dp)) {
-                                    Text(m.optString("name") + " suggests a song", style = ts(12, FontWeight.SemiBold, W.Pink))
+                                    Text(m.optString("name") + " suggests a song", style = ts(12, FontWeight.SemiBold, color = W.Pink))
                                     Row(Modifier.padding(top = 4.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Cover(cv, 52.dp, 8)
                                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(ti, style = ts(15, FontWeight.SemiBold), maxLines = 1); Text(ar, style = ts(12, color = Color(0xFFCFC8D9)), maxLines = 1) }
@@ -503,7 +503,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 val total = secs.toIntOrNull() ?: 0
                                 val shownSec = if (vState == 2) (total * (1f - vProg)).toInt().coerceAtLeast(0) else total
                                 Row(Modifier.padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(m.optString("name"), style = ts(12, FontWeight.SemiBold, W.Pink), modifier = Modifier.padding(end = 10.dp))
+                                    Text(m.optString("name"), style = ts(12, FontWeight.SemiBold, color = W.Pink), modifier = Modifier.padding(end = 10.dp))
                                     Row(Modifier.glass(RoundedCornerShape(50)).clickable(enabled = vState != 1) {
                                         if (vState == 2) { try { hold[0]?.release() } catch (e: Exception) { }; hold[0] = null; vState = 0; vProg = 0f }
                                         else { vState = 1
@@ -524,7 +524,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 Row(Modifier.fillMaxWidth().padding(top = if (groupedWithOlder) 2.dp else 8.dp, bottom = 1.dp), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                                     val tailR = 5.dp; val fullR = 18.dp
                                     Column(Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(topStart = if (!mine && groupedWithOlder) tailR else fullR, topEnd = if (mine && groupedWithOlder) tailR else fullR, bottomStart = if (mine || groupedWithNewer) fullR else tailR, bottomEnd = if (!mine || groupedWithNewer) fullR else tailR)).background(if (mine) W.Pink.copy(alpha = 0.55f) else Color(0x26FFFFFF)).combinedClickable(onClick = { }, onLongClick = { menuMsg = m }).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                                        if (!mine && !groupedWithOlder) Text(m.optString("name"), style = ts(12, FontWeight.SemiBold, W.Pink))
+                                        if (!mine && !groupedWithOlder) Text(m.optString("name"), style = ts(12, FontWeight.SemiBold, color = W.Pink))
                                         val rp = replyParts(body)
                                         if (rp != null) Column(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x26000000)).padding(horizontal = 8.dp, vertical = 4.dp)) {
                                             Text(rp[1], style = ts(11, FontWeight.SemiBold, Color(0xFFE6D7FF)), maxLines = 1); Text(rp[2], style = ts(12, color = Color(0xFFE6E0F0)), maxLines = 1)
@@ -581,7 +581,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     LaunchedEffect(typers.size) { while (typers.isNotEmpty()) { kotlinx.coroutines.delay(1000); val t = System.currentTimeMillis(); typers.filter { t - it.value > 4000 }.keys.toList().forEach { typers.remove(it) }; typeTick = t } }
                     if (typers.isNotEmpty()) Text(typers.keys.take(2).joinToString(" and ") + (if (typers.size == 1) " is typing..." else " are typing..."), Modifier.padding(horizontal = 18.dp), style = ts(12, color = Color(0xFFB9B2C4)))
                     replyTo?.let { rt -> Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Text("Replying to " + rt.optString("name"), style = ts(12, FontWeight.SemiBold, W.Pink)); Text(shownText(rt.optString("body")).take(80), style = ts(13, color = Color(0xFFCFC8D9)), maxLines = 1) }
+                        Column(Modifier.weight(1f)) { Text("Replying to " + rt.optString("name"), style = ts(12, FontWeight.SemiBold, color = W.Pink)); Text(shownText(rt.optString("body")).take(80), style = ts(13, color = Color(0xFFCFC8D9)), maxLines = 1) }
                         Text("\u2715", Modifier.clip(CircleShape).clickable { replyTo = null }.padding(8.dp), style = ts(14))
                     } }
                     var lastTypeSent by remember { mutableLongStateOf(0L) }
