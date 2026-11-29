@@ -44,8 +44,8 @@ object Theming {
         WavyTheme("orange", "Orange", Color(0xFFFB923C), Color(0xFFEA580C), Color(0xFF0B141A), "midnight"),
         WavyTheme("red", "Red", Color(0xFFEF4444), Color(0xFFB91C1C), Color(0xFF0B141A), "midnight"),
         WavyTheme("teal", "Teal", Color(0xFF14B8A6), Color(0xFF0F766E), Color(0xFF0B141A), "midnight"),
-        WavyTheme("vice", "Vice (neon sunset)", Color(0xFFF76685), Color(0xFFFFA948), Color(0xFF120A1F), "aurora", Color(0xFF231338), Color(0xF51A0F2B), Color(0xFF0A0512)),
-        WavyTheme("leonida", "Leonida Sunset (GTA 6 style)", Color(0xFFFF4F8B), Color(0xFFFF9A3C), Color(0xFF1A0B2E), "aurora", Color(0xFF2A1240), Color(0xF5200E38), Color(0xFF0E0618)),
+        WavyTheme("vice", "Neon sunset", Color(0xFFF76685), Color(0xFFFFA948), Color(0xFF120A1F), "aurora", Color(0xFF231338), Color(0xF51A0F2B), Color(0xFF0A0512)),
+        WavyTheme("leonida", "Sunset", Color(0xFFFF4F8B), Color(0xFFFF9A3C), Color(0xFF1A0B2E), "aurora", Color(0xFF2A1240), Color(0xF5200E38), Color(0xFF0E0618)),
         WavyTheme("blackorange", "Black and orange", Color(0xFFFF7A1A), Color(0xFFC2410C), Color(0xFF000000), "midnight"),
     )
     private var loaded = false
@@ -85,10 +85,14 @@ fun DisplaySettings(onBack: () -> Unit) {
         SNote("Only changes how Wavy looks. The default is the look you already have. Songs and audio are never touched.")
         SSection("Theme")
         Theming.themes.forEach { t ->
-            Row(Modifier.padding(start = 20.dp, top = 6.dp)) {
-                Text("\u25CF  ", style = ts(18, color = t.accent))
+            val desc = when (t.id) {
+                "aurora" -> "The colourful Home you had before."
+                "midnight" -> "Dark grey, calm and clean."
+                "leonida" -> "Hot pink to orange sunset, teal glow, warm night purple. A different mood on every screen."
+                "vice" -> "Neon pink and sunset orange on deep purple, bold type."
+                else -> ""
             }
-            SRadio(t.name, if (t.id == "aurora") "The colourful Home you had before." else if (t.id == "midnight") "Dark grey, calm and clean." else if (t.id == "leonida") "Hot pink to orange sunset, teal glow, warm night purple. A different mood on every screen. Own colours, inspired by the Vice City look." else if (t.id == "vice") "Neon pink and sunset orange on deep purple, bold type." else "", sel == t.id) { Theming.setTheme(t) }
+            SRadio(t.name, desc, sel == t.id, dot = t.accent) { Theming.setTheme(t) }
         }
         SSection("Font")
         Theming.fonts.forEach { (id, name) ->

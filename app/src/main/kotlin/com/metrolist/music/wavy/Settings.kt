@@ -42,12 +42,12 @@ fun SPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.()
 }
 
 @Composable fun SSection(t: String) = Text(t, Modifier.padding(start = 20.dp, top = 28.dp, bottom = 8.dp), style = ts(20, FontWeight.Bold, if (Theming.cur().id == "vice") W.Pink else Color.White))
-@Composable fun SNote(t: String) = Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { Text("\u24D8  ", style = ts(13, color = W.Dim)); Text(t, style = ts(13, color = W.Dim)) }
+@Composable fun SNote(t: String) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(16.dp), 0.6f).padding(horizontal = 16.dp, vertical = 12.dp)) { Text("\u24D8  ", style = ts(13, color = W.Dim)); Text(t, style = ts(13, color = W.Dim)) }
 @Composable fun SDivider() = Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp).background(Color(0x22FFFFFF)))
 
 @Composable
 fun SToggle(title: String, desc: String, state: MutableState<Boolean>) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x14FFFFFF)).clickable { state.value = !state.value }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { state.value = !state.value }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) { Text(title, style = ts(17, FontWeight.Medium)); Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
         Switch2(state.value)
     }
@@ -62,16 +62,18 @@ fun Switch2(on: Boolean) {
 }
 
 @Composable
-fun SRadio(title: String, desc: String, selected: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+fun SRadio(title: String, desc: String, selected: Boolean, dot: Color? = null, onClick: () -> Unit) {
+    val ring = if (selected) W.Pink else Color(0xFF8A8A90)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (dot != null) Box(Modifier.padding(end = 12.dp).size(14.dp).clip(CircleShape).background(dot))
         Column(Modifier.weight(1f)) { Text(title, style = ts(17, FontWeight.Medium)); if (desc.isNotEmpty()) Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
-        Box(Modifier.size(28.dp).border(2.dp, if (selected) W.Pink else Color(0xFF8A8A90), CircleShape), contentAlignment = Alignment.Center) { if (selected) Box(Modifier.size(14.dp).clip(CircleShape).background(W.Pink)) }
+        Box(Modifier.size(26.dp).border(2.dp, ring, CircleShape), contentAlignment = Alignment.Center) { if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(W.Pink)) }
     }
 }
 
 @Composable
 fun SNav(title: String, desc: String = "", value: String? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x14FFFFFF)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(title, style = ts(17, FontWeight.Medium)); if (desc.isNotEmpty()) Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
         if (value != null) Text(value, style = ts(14, FontWeight.Medium, W.Pink))
     }
@@ -79,7 +81,7 @@ fun SNav(title: String, desc: String = "", value: String? = null, onClick: () ->
 
 @Composable
 fun SSlider(title: String, v: Float, onChange: (Float) -> Unit) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(title, style = ts(15, FontWeight.Medium))
         Spacer(Modifier.height(4.dp))
         AppleBar(v.coerceIn(0f, 1f), onSeekTo = { onChange(it) }, onDrag = { f -> if (f != null) onChange(f) })

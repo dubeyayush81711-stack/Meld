@@ -99,11 +99,11 @@ fun LoginScreen(onDone: (needsPicker: Boolean) -> Unit) {
         // own coroutine: clearing result above restarts this effect, which used to cancel the sign-in half way and show the error toast
         scope.launch {
             try { Api.setRemember(true); Api.oauthSession(r.first, r.second); busy = false; done(!onboardingDone()) }
-            catch (e: ApiError) { busy = false; say(humanErr(e)) } catch (e: Exception) { busy = false; say("Google sign-in failed. Check your connection.") }
+            catch (e: ApiError) { busy = false; say(humanErr(e)) } catch (e: Exception) { busy = false; say("Sign-in failed. Check your connection.") }
         }
     }
     LoginUi(busy, toast, { e, p, r -> auth(e, p, r, false) }, { e, p, r -> auth(e, p, r, true) },
-        { try { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Api.googleUrl()))) } catch (e: Exception) { say("No browser found to open Google sign-in.") } },
+        { try { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Api.googleUrl()))) } catch (e: Exception) { say("No browser found to open sign-in.") } },
         { e -> if (e.isBlank()) say("Enter your email first") else scope.launch {
             try { Api.recover(e); say("If this email has an account, a reset link was sent.") } catch (x: ApiError) { say(humanErr(x)) } catch (x: Exception) { say("Something went wrong. Check your connection.") } } })
 }

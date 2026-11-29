@@ -66,7 +66,7 @@ class WavyActivity : ComponentActivity() {
         i.data = null   // handled once: a rotate or re-create must not replay the link
         val m = raw.split("&").filter { it.contains("=") }.associate { it.substringBefore("=") to (try { java.net.URLDecoder.decode(it.substringAfter("="), "UTF-8") } catch (e: Exception) { "" }) }
         val host = d.host ?: return
-        val bad = if (host == "reset") "This reset link is not valid or has expired." else (m["error_description"] ?: "Google sign-in did not finish.")
+        val bad = if (host == "reset") "This reset link is not valid or has expired." else (m["error_description"] ?: "Sign-in did not finish.")
         fun out(t: Triple<String, String, String?>) { if (host == "reset") ResetAuth.link.value = t else GoogleAuth.result.value = t }
         // Tokens placed straight in a link are refused: only a one-time code that matches this phone's secret is accepted.
         val code = m["code"]
