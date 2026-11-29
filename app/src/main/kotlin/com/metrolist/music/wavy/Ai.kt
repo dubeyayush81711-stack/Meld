@@ -94,7 +94,6 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
     var busy by remember { mutableStateOf(false) }
     var reported by remember { mutableStateOf<String?>(null) }
     var speak by remember { mutableStateOf(S.b("ultron_speak")) }
-    var showOptions by remember { mutableStateOf(false) }
     var style by remember { mutableStateOf(S.s("ultron_style", "flirty")) }
     var gender by remember { mutableStateOf(S.s("ultron_gender", "")) }
     val st = rememberLazyListState()
@@ -132,20 +131,6 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050507), Color(0xFF09090D), Color(0xFF0B0B10))))) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().background(GlassBar)) { BackBar(title, onBack) }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
-                Text("Options", Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { showOptions = true }.padding(horizontal = 14.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
-            }
-            if (showOptions) androidx.compose.ui.window.Dialog({ showOptions = false }) {
-                Column(Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xFF14141A)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Ultron options", style = ts(18, FontWeight.Bold))
-                    if (task == "agent") {
-                        OptionRow("Style", if (style == "friendly") "Friendly" else "Flirty") { style = if (style == "friendly") "flirty" else "friendly"; S.put("ultron_style", style) }
-                        OptionRow("I am", when (gender) { "male" -> "Male"; "female" -> "Female"; else -> "Prefer not to say" }) { gender = when (gender) { "" -> "male"; "male" -> "female"; else -> "" }; S.put("ultron_gender", gender) }
-                    }
-                    OptionRow("Voice reply", if (speak) "On" else "Off") { speak = !speak; S.put("ultron_speak", speak); if (!speak) try { tts[0]?.stop() } catch (e: Exception) { } }
-                    OptionRow("Chat history", "Clear") { scope.launch { try { Api.delete("ultron_messages?task=eq.$task") } catch (e: Exception) { }; msgs = listOf("assistant" to hello); reacts.clear(); showOptions = false } }
-                }
-            }
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), state = st, verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 14.dp, bottom = 14.dp)) {
                 itemsIndexed(msgs) { idx, (role, text) ->
                     val me = role == "user"
@@ -171,14 +156,6 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
                 Text("Send", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { send(input) }.padding(horizontal = 18.dp, vertical = 12.dp), style = ts(15, FontWeight.SemiBold))
             }
         }
-    }
-}
-
-@Composable
-private fun OptionRow(label: String, value: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x14FFFFFF)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = ts(15))
-        Text(value, style = ts(15, FontWeight.SemiBold, color = W.Pink))
     }
 }
 

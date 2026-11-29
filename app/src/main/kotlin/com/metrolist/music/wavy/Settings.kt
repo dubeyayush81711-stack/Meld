@@ -12,6 +12,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -102,7 +103,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Advanced options", "Sleep timer, speed, pocket mode, smart controls") { go("set:adv") }
         SNav("Apps and devices", "Local files and car") { go("set:apps") }
         SNav("Notifications", "Choose what Wavy tells you") { go("set:notif") }
-        SNav("Ultron", "Your AI music assistant") { go("agent") }
+        SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
         SNav("About and support", "Version and licenses") { go("set:about") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
         Text("Wavy $WAVY_BUILD", Modifier.padding(start = 20.dp, top = 18.dp), style = ts(12, color = W.Dim))
@@ -202,6 +203,29 @@ fun DataSettings(onBack: () -> Unit) {
         Text("Manage how much space Wavy uses for cached songs: ${cacheMb} MB", Modifier.padding(horizontal = 20.dp), style = ts(13, color = Color(0xFFB9B2C4)))
         Slider(cacheMb / 5000f, { cacheMb = (it * 5000).toInt().coerceIn(100, 5000) }, Modifier.padding(horizontal = 20.dp), colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = W.Pink, inactiveTrackColor = Color(0xFF444448)))
         SNote("A new cache limit applies the next time you open Wavy.")
+    }
+}
+
+@Composable
+fun UltronSettings(onBack: () -> Unit, openChat: () -> Unit) {
+    var style by remember { mutableStateOf(S.s("ultron_style", "flirty")) }
+    var gender by remember { mutableStateOf(S.s("ultron_gender", "")) }
+    val scope = rememberCoroutineScope()
+    var cleared by remember { mutableStateOf(false) }
+    SPage("Ultron", onBack) {
+        SNav("Open chat", "Talk to Ultron") { openChat() }
+        SDivider()
+        SRadio("Flirty", "Playful and teasing.", style != "friendly") { style = "flirty"; S.put("ultron_style", style) }
+        SRadio("Friendly", "Warm and easygoing.", style == "friendly") { style = "friendly"; S.put("ultron_style", style) }
+        SDivider()
+        SRadio("I am male", "", gender == "male") { gender = "male"; S.put("ultron_gender", gender) }
+        SRadio("I am female", "", gender == "female") { gender = "female"; S.put("ultron_gender", gender) }
+        SRadio("Prefer not to say", "Ultron will not guess.", gender == "") { gender = ""; S.put("ultron_gender", gender) }
+        SDivider()
+        SToggle("Voice reply", "Ultron reads its answers aloud.", boolPref("ultron_speak", false))
+        SNav("Clear chat history", if (cleared) "Cleared" else "Removes your chat with Ultron from the server.") {
+            scope.launch { try { Api.delete("ultron_messages?task=eq.agent"); cleared = true } catch (e: Exception) { } }
+        }
     }
 }
 

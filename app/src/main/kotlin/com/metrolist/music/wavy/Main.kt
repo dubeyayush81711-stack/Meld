@@ -220,6 +220,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:adv" -> AdvancedSettings(pc) { page = "set:hub" }
                     p == "set:apps" -> AppsSettings { page = "set:hub" }
                     p == "set:notif" -> NotifSettings { page = "set:hub" }
+                    p == "set:ultron" -> UltronSettings({ page = "set:hub" }) { page = "agent" }
                     p == "set:about" -> AboutSettings({ page = "set:hub" }) { page = it }
                 }
             }
