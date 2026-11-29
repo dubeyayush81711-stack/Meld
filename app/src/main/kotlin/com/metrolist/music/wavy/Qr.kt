@@ -62,13 +62,13 @@ fun qrBitmap(text: String, px: Int): Bitmap {
 /** Where friends get the app: the newest Wavy build on the GitHub releases page of this project. */
 const val WAVY_DOWNLOAD = "https://github.com/dubeyayush81711-stack/Meld/releases/latest"
 
-/** Link carried by the QR and the share text: opens the download page in any browser; Wavy reads the room code after the "#". */
-fun roomLink(code: String) = "$WAVY_DOWNLOAD#wavy-join-$code"
+/** QR payload: a Wavy-only text, not a web link, so other scanners open nothing. The download link goes only through Invite. */
+fun roomLink(code: String) = "wavy-room:$code"
 
 /** A room code out of scanned text: the plain 6-letter code, or a Wavy room link. */
 fun partyCodeFrom(text: String): String? {
     val raw = text.trim()
-    val t = (if (raw.contains("wavy-join-")) raw.substringAfter("wavy-join-") else raw).trim().uppercase()
+    val t = (if (raw.startsWith("wavy-room:")) raw.substringAfter("wavy-room:") else if (raw.contains("wavy-join-")) raw.substringAfter("wavy-join-") else raw).trim().uppercase()
     return if (Regex("^[A-HJ-NP-Z2-9]{6}$").matches(t)) t else null
 }
 
@@ -80,7 +80,7 @@ fun QrShowDialog(code: String, onClose: () -> Unit) {
             androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(bmp.asImageBitmap(), null, Modifier.size(260.dp).clip(RoundedCornerShape(12.dp)))
                 Text(code, Modifier.padding(top = 14.dp), style = ts(26, androidx.compose.ui.text.font.FontWeight.Bold, W.Pink))
-                Text("Scan in Wavy (Party > Scan QR) to join. A phone camera opens the download page.", Modifier.padding(top = 4.dp).widthIn(max = 260.dp), style = ts(12, color = Color(0xFFCFC8D9)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("Only Wavy can use this. Open Wavy > Party > Scan QR to join.", Modifier.padding(top = 4.dp).widthIn(max = 260.dp), style = ts(12, color = Color(0xFFCFC8D9)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Text("Close", Modifier.padding(top = 14.dp).clickable(onClick = onClose).padding(8.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.SemiBold, W.Pink))
             }
         }
