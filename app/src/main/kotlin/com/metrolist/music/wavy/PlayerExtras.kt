@@ -142,7 +142,7 @@ fun PlayerDetails(pc: PlayerConnection, id: String, title: String, artistNames: 
                     }
                     Card("Songs by ${pg.artist.title}", pg.artist.thumbnail) { withContext(Dispatchers.IO) { pg.sections.flatMap { it.items }.filterIsInstance<SongItem>().map { it.toTrack() } } }
                     Card("Similar to ${pg.artist.title}", cover) { withContext(Dispatchers.IO) { LangGuard.filterKeep(pg.artist.radioEndpoint?.let { YouTube.next(it).getOrNull()?.items?.map { s -> s.toTrack() } } ?: emptyList()) } }
-                    Card("Similar to $title", cover) { withContext(Dispatchers.IO) { LangGuard.filterKeep(YouTube.next(WatchEndpoint(videoId = id, playlistId = "RDAMVM$id")).getOrNull()?.items?.map { s -> s.toTrack() } ?: emptyList()) } }
+                    Card("Similar to $title", cover) { withContext(Dispatchers.IO) { LangGuard.filterKeep(YouTube.next(WatchEndpoint(videoId = id, playlistId = "RDAMVM$id")).getOrNull()?.items?.map { s -> s.toTrack() }?.filter { it.id != id }?.distinctBy { it.id } ?: emptyList()) } }
                 }
             }
         }
