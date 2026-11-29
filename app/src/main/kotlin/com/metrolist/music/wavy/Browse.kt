@@ -356,8 +356,19 @@ fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, lo
     }
 }
 
-suspend fun loadPlaylistTracks(id: Long): List<Track> {
-    val rows = Api.get("playlist_tracks?playlist_id=eq.$id&select=track_id,position&order=position.asc&limit=200") as? JSONArray ?: return emptyList()
+/** The real YouTube Music India chart, as the daily refresh job stored it: rank order, first 50 that are known tracks. */
+suspend fun loadChart(): List<Track> {
+    val rows = Api.get("chart_tracks?source=eq.ytmusic&region=eq.IN&select=track_id,rank&order=rank.asc&limit=70") as? JSONArray ?: return emptyList()
+    val ids = (0 until rows.length()).map { rows.getJSONObject(it).getString("track_id") }
+    if (ids.isEmpty()) return emptyList()
+    val inList = ids.joinToString(",") { "\"" + it + "\"" }
+    val t = Api.get("tracks?yt_video_id=in.(${java.net.URLEncoder.encode(inList, "UTF-8")})&select=yt_video_id,title,artist,cover_url,thumbnail_url,duration_s,artist_id,album") as? JSONArray
+    val by = (0 until (t?.length() ?: 0)).map { t!!.getJSONObject(it).toTrack() }.associateBy { it.id }
+    return ids.mapNotNull { by[it] }.take(50)
+}
+
+suspend fun loadPlaylistTracks(id: Long, newestFirst: Boolean = false): List<Track> {
+    val rows = Api.get("playlist_tracks?playlist_id=eq.$id&select=track_id,position&order=position." + (if (newestFirst) "desc" else "asc") + "&limit=200") as? JSONArray ?: return emptyList()
     val ids = (0 until rows.length()).map { rows.getJSONObject(it).getString("track_id") }
     if (ids.isEmpty()) return emptyList()
     val inList = ids.joinToString(",") { "\"" + it + "\"" }
@@ -427,6 +438,21 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
             }
             Spacer(Modifier.height(6.dp)) }
             if (chip == "Playlists" && q.isEmpty()) col { LibTiles(lists.firstOrNull { it.second == "Favourites" }?.first, onPlaylist) { chip = it } }
+            if (chip == "India50") col {
+                var chart by remember { mutableStateOf<List<Track>?>(null) }
+                LaunchedEffect(Unit) { chart = try { LangGuard.filterKeep(loadChart()) } catch (e: Exception) { emptyList() } }
+                val cl = chart
+                if (cl == null) Text("Loading the chart...", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
+                else if (cl.isEmpty()) EmptyCard("The chart is not available right now. Try again later.")
+                else {
+                    Text("YouTube Music India chart. Refreshed daily at 06:00 IST; shown in your languages.", Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp), style = ts(12, color = W.Dim))
+                    Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${cl.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
+                        Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, cl, 0, "Top 50 India") }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold))
+                    }
+                    cl.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, cl, i, "Top 50 India") } }
+                }
+            }
             if (chip == "Top 50" || chip == "History") col {
                 LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Recent.load() } }
                 val rl = Recent.list
@@ -483,7 +509,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         rl.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, rl, i, "Recently played") } }
                     }
                 }
-                if (lists.isEmpty()) col { Text("Songs you play land in Favourites. Playlists you add show here.", Modifier.padding(24.dp), style = ts(15, color = W.Dim)) }
+                if (lists.isEmpty()) col { Text("Songs you like (the heart) land in Favourites. Playlists you add show here.", Modifier.padding(24.dp), style = ts(15, color = W.Dim)) }
             } else col {
                 val shown = (if (az) artists.sortedBy { it.name.lowercase() } else artists).filter { q.isEmpty() || it.name.lowercase().contains(q) }
                 if (asList) {

@@ -114,6 +114,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         val id = meta?.id ?: return@LaunchedEffect
         delay(15000)
         try { Api.post("plays", JSONObject().put("user_id", Api.uid).put("track_id", id)) } catch (e: Exception) { }
+        meta?.let { m -> Recent.add(Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, m.artists.firstOrNull()?.id, m.album?.title)) }
         if (S.b("share_now")) NowPlaying.publish(meta)
     }
     // queue verifier (rule based): shortly after a song starts, upcoming auto-queued songs in another language or junk uploads are removed.
@@ -165,7 +166,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     LaunchedEffect(meta?.id) {
         val m = meta ?: return@LaunchedEffect
         val tr = Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, m.artists.firstOrNull()?.id, m.album?.title)
-        TasteProfile.see(tr); Recent.add(tr)
+        TasteProfile.see(tr)
         var pos = 0L
         try { while (true) { delay(1500); pos = try { pc?.player?.currentPosition ?: pos } catch (e: Exception) { pos } } }
         finally { val p = pos; val d = m.duration * 1000L; Thread { try { TasteProfile.played(tr, p, d) } catch (e: Exception) { } }.start() }
@@ -201,7 +202,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 when {
                     p.startsWith("artist:") -> { val parts = p.split(":", limit = 3); key(p) { ArtistScreen(parts[1].ifBlank { null }, parts[2], pc) { page = null } } }
                     p.startsWith("lang:") -> { val parts = p.split(":"); LangListScreen(parts[2], parts[1], pc) { page = null } }
-                    p.startsWith("pl:") -> { val parts = p.split(":", limit = 3); TrackListScreen(parts[2], pc, { page = null }) { loadPlaylistTracks(parts[1].toLong()) } }
+                    p.startsWith("pl:") -> { val parts = p.split(":", limit = 3); TrackListScreen(parts[2], pc, { page = null }) { loadPlaylistTracks(parts[1].toLong(), parts[2] == "Favourites") } }
                     p == "recent" -> TrackListScreen("Recently played", pc, { page = null }) { Recent.list }
                     p == "picker" -> ArtistPicker(null) { page = null }
                     p == "party" -> PartyScreen(pc) { page = null }
@@ -369,9 +370,10 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         LazyColumn(state = st, contentPadding = PaddingValues(bottom = 210.dp), modifier = Modifier.fillMaxSize()) {
             col {
                 Row(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                    var hr by remember { mutableIntStateOf(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) }
+                    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60000); hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) } }
                     Column(Modifier.weight(1f)) {
-                        Text(if (hr < 5) "Late night vibes" else if (hr < 12) "Good morning" else if (hr < 17) "Good afternoon" else "Good evening", style = ts(13, color = Color(0x99FFFFFF)))
+                        Text(if (hr in 5..11) "Good morning" else if (hr in 12..16) "Good afternoon" else if (hr in 17..20) "Good evening" else "Good night", style = ts(13, color = Color(0x99FFFFFF)))
                         Text("Home", style = ts(34, FontWeight.Bold))
                     }
                     listOf(Triple(R.drawable.history, { RecentNav.open?.invoke(); Unit }, 0), Triple(R.drawable.group_outlined, onParty, 1), Triple(R.drawable.settings, onSettings, 2)).forEach { (ic, f, _) ->
