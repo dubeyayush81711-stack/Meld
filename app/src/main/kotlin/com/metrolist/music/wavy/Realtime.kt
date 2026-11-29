@@ -23,6 +23,7 @@ object PartyRealtime {
     @Volatile private var active = false
     @Volatile var connected = false
     private var onPoke: (() -> Unit)? = null
+    @Volatile var onTyping: ((String) -> Unit)? = null
     private var ref = 1
     private var beat: Thread? = null
 
@@ -47,6 +48,7 @@ object PartyRealtime {
                     val o = JSONObject(text); val ev = o.optString("event")
                     if (ev == "phx_reply" && o.optString("topic") == topic) connected = o.optJSONObject("payload")?.optString("status") == "ok"
                     if (ev == "broadcast" && o.optJSONObject("payload")?.optString("event") == "poke") main.post { onPoke?.invoke() }
+                    if (ev == "broadcast" && o.optJSONObject("payload")?.optString("event") == "typing") { val n = o.optJSONObject("payload")?.optJSONObject("payload")?.optString("name") ?: ""; if (n.isNotBlank()) main.post { onTyping?.invoke(n.take(30)) } }
                 } catch (_: Exception) { }
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { connected = false; if (active) main.postDelayed({ if (active && ws === webSocket) open() }, 3000) }
@@ -63,5 +65,14 @@ object PartyRealtime {
         } catch (_: Exception) { }
     }
 
-    fun stop() { active = false; connected = false; try { ws?.close(1000, null) } catch (_: Exception) { }; ws = null; beat = null }
+    /** Tell the other phones this person is typing. Silent if the socket is down. */
+    fun typing(name: String) {
+        try {
+            val m = JSONObject().put("topic", topic).put("event", "broadcast").put("ref", nextRef())
+                .put("payload", JSONObject().put("type", "broadcast").put("event", "typing").put("payload", JSONObject().put("name", name)))
+            ws?.send(m.toString())
+        } catch (_: Exception) { }
+    }
+
+    fun stop() { active = false; connected = false; onTyping = null; try { ws?.close(1000, null) } catch (_: Exception) { }; ws = null; beat = null }
 }

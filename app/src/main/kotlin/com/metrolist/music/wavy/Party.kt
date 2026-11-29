@@ -449,7 +449,11 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
                 1 -> Column(Modifier.weight(1f)) {
                     var reqMode by remember { mutableStateOf(false) }
-                    val chatList = (0 until msgs.length()).reversed().map { msgs.getJSONObject(it) }
+                    val allMsgs = (0 until msgs.length()).map { msgs.getJSONObject(it) }
+                    val reacts = reactionMap(allMsgs)
+                    val chatList = allMsgs.filter { !it.optString("body").startsWith(REACT_TAG) }.reversed()
+                    var replyTo by remember { mutableStateOf<JSONObject?>(null) }
+                    val sendReact: (String, String) -> Unit = { mid, emo -> scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to "$REACT_TAG$mid|$emo"); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }
                     val chatState = androidx.compose.foundation.lazy.rememberLazyListState()
                     val atBottom = chatState.firstVisibleItemIndex <= 1
                     var lastSeen by remember { mutableIntStateOf(chatList.size) }
@@ -509,8 +513,19 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                     val tailR = 5.dp; val fullR = 18.dp
                                     Column(Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(topStart = if (!mine && groupedWithOlder) tailR else fullR, topEnd = if (mine && groupedWithOlder) tailR else fullR, bottomStart = if (mine || groupedWithNewer) fullR else tailR, bottomEnd = if (!mine || groupedWithNewer) fullR else tailR)).background(if (mine) W.Pink.copy(alpha = 0.55f) else Color(0x26FFFFFF)).combinedClickable(onClick = { }, onLongClick = { menuMsg = m }).padding(horizontal = 12.dp, vertical = 8.dp)) {
                                         if (!mine && !groupedWithOlder) Text(m.optString("name"), style = ts(12, FontWeight.SemiBold, W.Pink))
-                                        Text(body, style = ts(15))
-                                        if (hhmm.isNotEmpty() && !groupedWithNewer) Text(hhmm, Modifier.align(Alignment.End), style = ts(10, color = Color(0xCCFFFFFF)))
+                                        val rp = replyParts(body)
+                                        if (rp != null) Column(Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x26000000)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                            Text(rp[1], style = ts(11, FontWeight.SemiBold, Color(0xFFE6D7FF)), maxLines = 1); Text(rp[2], style = ts(12, color = Color(0xFFE6E0F0)), maxLines = 1)
+                                        }
+                                        Text(shownText(body), style = ts(15))
+                                        if (hhmm.isNotEmpty() && !groupedWithNewer) Text(if (mine) "$hhmm  \u2713" else hhmm, Modifier.align(Alignment.End), style = ts(10, color = Color(0xCCFFFFFF)))
+                                    }
+                                }
+                                val rx = reacts[m.optString("id")]
+                                if (rx != null && rx.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                                    rx.values.groupBy { it }.entries.sortedByDescending { it.value.size }.forEach { (emo, l) ->
+                                        val minee = rx[Api.uid] == emo
+                                        Text("$emo ${l.size}", Modifier.padding(horizontal = 2.dp).clip(RoundedCornerShape(50)).background(if (minee) W.Pink.copy(alpha = 0.45f) else Color(0x26FFFFFF)).clickable { sendReact(m.optString("id"), if (minee) "-" else emo) }.padding(horizontal = 8.dp, vertical = 3.dp), style = ts(12, FontWeight.Medium))
                                     }
                                 }
                             }
@@ -525,8 +540,13 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     }
                     }
                     menuMsg?.let { mm -> androidx.compose.ui.window.Dialog({ menuMsg = null }) { Column(Modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xF01B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(22.dp)).padding(vertical = 6.dp)) {
-                        Text(mm.optString("body").take(80), Modifier.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(13, color = Color(0xFFCFC8D9)), maxLines = 2)
-                        PMenuItem(text = { Text("Copy") }, onClick = { try { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("message", mm.optString("body"))); Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show() } catch (e: Exception) { }; menuMsg = null })
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("\uD83D\uDC4D", "\u2764\uFE0F", "\uD83D\uDE02", "\uD83D\uDE2E", "\uD83D\uDE4F", "\uD83D\uDD25").forEach { e ->
+                                Text(e, Modifier.clip(CircleShape).background(Color(0x1AFFFFFF)).clickable { val cur = reacts[mm.optString("id")]?.get(Api.uid); sendReact(mm.optString("id"), if (cur == e) "-" else e); menuMsg = null }.padding(8.dp), style = ts(22))
+                            }
+                        }
+                        PMenuItem(text = { Text("Reply") }, onClick = { replyTo = mm; menuMsg = null })
+                        PMenuItem(text = { Text("Copy") }, onClick = { try { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("message", shownText(mm.optString("body")))); Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show() } catch (e: Exception) { }; menuMsg = null })
                     } } }
                     if (reqMode) Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0x26FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(bottom = 6.dp)) {
                         Row(Modifier.padding(start = 16.dp, top = 10.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -543,6 +563,17 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to body); tick++; Toast.makeText(ctx, "Suggested to the room", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }
                         }
                     }
+                    val typers = remember { androidx.compose.runtime.mutableStateMapOf<String, Long>() }
+                    var typeTick by remember { mutableLongStateOf(0L) }
+                    DisposableEffect(Unit) { PartyRealtime.onTyping = { n -> typers[n] = System.currentTimeMillis() }; onDispose { PartyRealtime.onTyping = null } }
+                    LaunchedEffect(typers.size) { while (typers.isNotEmpty()) { kotlinx.coroutines.delay(1000); val t = System.currentTimeMillis(); typers.filter { t - it.value > 4000 }.keys.toList().forEach { typers.remove(it) }; typeTick = t } }
+                    if (typers.isNotEmpty()) Text(typers.keys.take(2).joinToString(" and ") + (if (typers.size == 1) " is typing..." else " are typing..."), Modifier.padding(horizontal = 18.dp), style = ts(12, color = Color(0xFFB9B2C4)))
+                    replyTo?.let { rt -> Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { Text("Replying to " + rt.optString("name"), style = ts(12, FontWeight.SemiBold, W.Pink)); Text(shownText(rt.optString("body")).take(80), style = ts(13, color = Color(0xFFCFC8D9)), maxLines = 1) }
+                        Text("\u2715", Modifier.clip(CircleShape).clickable { replyTo = null }.padding(8.dp), style = ts(14))
+                    } }
+                    var lastTypeSent by remember { mutableLongStateOf(0L) }
+                    val meName = (0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("user_id") == Api.uid }?.optString("name") ?: ""
                     if (!muted) Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.music_note), null, Modifier.padding(end = 10.dp).size(28.dp).clickable { reqMode = !reqMode; q = "" }, tint = if (reqMode) W.Pink else Color.White)
                         var rec by remember { mutableStateOf<android.media.MediaRecorder?>(null) }
@@ -582,8 +613,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             Text("\u25CF", style = ts(14, color = Color(0xFFFF4D6D)))
                             Text("Recording ${recSecs / 60}:${"%02d".format(recSecs % 60)}", Modifier.weight(1f).padding(start = 8.dp), style = ts(15, FontWeight.Medium))
                             Text("Cancel", Modifier.clip(RoundedCornerShape(50)).clickable { cancelRec() }.padding(horizontal = 10.dp, vertical = 6.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
-                        } else Box(Modifier.weight(1f)) { PillField(msg, { msg = it }, "Message") }
-                        Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 10.dp).size(30.dp).clickable { if (msg.isNotBlank()) { val b = msg; msg = ""; scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to b); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }, tint = W.Pink)
+                        } else Box(Modifier.weight(1f)) { PillField(msg, { msg = it; val tn = System.currentTimeMillis(); if (it.isNotEmpty() && meName.isNotBlank() && tn - lastTypeSent > 2500) { lastTypeSent = tn; PartyRealtime.typing(meName) } }, "Message") }
+                        Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 10.dp).size(30.dp).clickable { if (msg.isNotBlank()) { val rt = replyTo; val b = if (rt != null) "$REPLY_TAG${rt.optString("id")}|${rt.optString("name").replace("|", " ").take(30)}|${shownText(rt.optString("body")).replace("|", " ").take(60)}|$msg" else msg; msg = ""; replyTo = null; scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to b.take(500)); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }, tint = W.Pink)
                     } else Text("You are muted by the host.", Modifier.padding(16.dp), style = ts(13, color = W.Dim))
                 }
                 else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -804,7 +835,18 @@ fun PRow(title: String, desc: String, trailing: @Composable () -> Unit, onClick:
 }
 
 private fun msgTime(m: JSONObject): java.time.ZonedDateTime? = try { java.time.OffsetDateTime.parse(m.optString("created_at")).atZoneSameInstant(java.time.ZoneId.systemDefault()) } catch (e: Exception) { null }
-private fun isPlainMsg(m: JSONObject): Boolean { val b = m.optString("body"); return !b.startsWith("\u266AREQ|") && !b.startsWith("\uD83C\uDF99VOICE|") }
+private fun isPlainMsg(m: JSONObject): Boolean { val b = m.optString("body"); return !b.startsWith("\u266AREQ|") && !b.startsWith("\uD83C\uDF99VOICE|") && !b.startsWith(REACT_TAG) }
+private const val REACT_TAG = "\u2605REACT|"
+private const val REPLY_TAG = "\u21A9REPLY|"
+/** A reply message: tag|id|name|quoted text|text. Returns [id, name, quote, text], or null for a plain message. */
+private fun replyParts(b: String): List<String>? { if (!b.startsWith(REPLY_TAG)) return null; val f = b.removePrefix(REPLY_TAG).split("|", limit = 4); return if (f.size == 4) f else null }
+private fun shownText(b: String): String = replyParts(b)?.get(3) ?: b
+/** Latest reaction of each person per message: message id -> (user id -> emoji). "-" removes it. */
+private fun reactionMap(all: List<JSONObject>): Map<String, Map<String, String>> {
+    val out = HashMap<String, MutableMap<String, String>>()
+    all.forEach { m -> val b = m.optString("body"); if (b.startsWith(REACT_TAG)) { val f = b.removePrefix(REACT_TAG).split("|"); if (f.size == 2) { val e = out.getOrPut(f[0]) { HashMap() }; if (f[1] == "-") e.remove(m.optString("user_id")) else e[m.optString("user_id")] = f[1] } } }
+    return out
+}
 private fun dayLabel(z: java.time.ZonedDateTime): String { val today = java.time.LocalDate.now(z.zone); val d = z.toLocalDate(); return when { d == today -> "Today"; d == today.minusDays(1) -> "Yesterday"; else -> d.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")) } }
 
 @Composable
