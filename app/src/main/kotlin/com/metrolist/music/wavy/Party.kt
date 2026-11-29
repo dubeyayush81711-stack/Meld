@@ -133,14 +133,6 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).graphicsLayer { alpha = enter; translationY = (1f - enter) * 40f }) {
             BackBar("Party", onBack)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val inf = rememberInfiniteTransition(label = "eq")
-                Row(Modifier.size(64.dp).glass(CircleShape), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                    listOf(520, 740, 640, 860, 580).forEach { ms ->
-                        val h by inf.animateFloat(8f, 30f, infiniteRepeatable(tween(ms, easing = LinearEasing), RepeatMode.Reverse), label = "bar")
-                        Box(Modifier.width(5.dp).height(h.dp).clip(RoundedCornerShape(3.dp)).background(accent))
-                    }
-                }
-                Spacer(Modifier.width(16.dp))
                 Column {
                     Text("Listen together", style = ts(28, FontWeight.Bold))
                     Text("Everyone hears the same song at the same time.", Modifier.padding(top = 4.dp), style = ts(14, color = Color(0xFFCFC8D9)))
