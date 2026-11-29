@@ -107,7 +107,7 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
         try {
             val cur = tts[0]
             if (cur != null) { cur.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "u"); return }
-            tts[0] = android.speech.tts.TextToSpeech(ctx) { ok -> if (ok) { try { tts[0]?.language = java.util.Locale("en", "IN"); tts[0]?.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "u") } catch (e: Exception) { } } }
+            tts[0] = android.speech.tts.TextToSpeech(ctx) { ok -> if (ok == android.speech.tts.TextToSpeech.SUCCESS) { try { tts[0]?.language = java.util.Locale("en", "IN"); tts[0]?.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "u") } catch (e: Exception) { } } }
         } catch (e: Exception) { }
     }
     fun save(role: String, text: String) { scope.launch { try { Api.post("ultron_messages", JSONObject().put("task", task).put("role", role).put("content", text.take(2000))) } catch (e: Exception) { } } }
