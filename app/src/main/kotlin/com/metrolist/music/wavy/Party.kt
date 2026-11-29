@@ -185,7 +185,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     // The room is its own playback space: the user's own queue is stopped on entry, and everything stops when the room is left or ends.
     val leaveRoom = { PartyState.active = false; PartyState.pid = null; PartyState.full = false; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { }; onLeft() }
     var calOpen by remember(pid) { mutableStateOf(false) }
-    LaunchedEffect(pid) { if (pid == null) return@LaunchedEffect; PartyClock.run(); while (true) { delay(60000); val keep = PartyClock.state; try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }; if (PartyClock.state == "failed" && keep == "done") PartyClock.state = "done" } }
+    LaunchedEffect(pid) { if (pid == null) return@LaunchedEffect; PartyClock.run(false); while (true) { delay(60000); val keep = PartyClock.state; try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }; if (PartyClock.state == "failed" && keep == "done") PartyClock.state = "done" } }
     if (calOpen && pid != null) CalibrationCard(scope) { calOpen = false }
     LaunchedEffect(pid) { PartyState.pid = pid.toString(); PartyState.appCtx = ctx.applicationContext; PartyState.active = true; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { } }
     var st by remember { mutableStateOf<JSONObject?>(null) }
@@ -877,8 +877,12 @@ object PartyClock {
     var offsetMs by mutableLongStateOf(0L)        // server clock minus this phone's clock, ms
     @Volatile var seekLead = 500L                  // learned: how far behind a seek lands (ms), so the next seek aims ahead by this much
     @Volatile var oneWay = 0L                      // best-case one-way delay used for sync, ms (0 = not calibrated)
-    suspend fun run() {
-        state = "running"; n = 0; ok = 0
+    @Volatile private var lastDone = 0L
+    suspend fun run(force: Boolean = true) {
+        if (!force && state == "done" && android.os.SystemClock.elapsedRealtime() - lastDone < 300_000L) return
+        val prev = state
+        if (prev != "done") state = "running"
+        n = 0; ok = 0
         val rtts = ArrayList<Long>(); val offs = ArrayList<Pair<Long, Long>>()
         try {
             for (i in 0 until SAMPLES) {
@@ -890,12 +894,12 @@ object PartyClock {
                 kotlinx.coroutines.delay(120)
             }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
-        if (offs.size < 4) { state = "failed"; PartyLog.add("clock calibration failed (${offs.size} samples)"); return }
+        if (offs.size < 4) { if (prev != "done") state = "failed"; PartyLog.add("clock calibration failed (${offs.size} samples)"); return }
         val fast = offs.sortedBy { it.first }.take(maxOf(3, offs.size / 2))
         bestRtt = fast.first().first.toInt(); medRtt = fast.map { it.first }.sorted()[fast.size / 2].toInt()
         offsetMs = fast.map { it.second }.sorted()[fast.size / 2]
         oneWay = maxOf(1L, fast.first().first / 2)
-        state = "done"; PartyLog.add("clock calibrated: ${offs.size} samples, best round trip ${bestRtt} ms, offset ${offsetMs} ms")
+        lastDone = android.os.SystemClock.elapsedRealtime(); state = "done"; PartyLog.add("clock calibrated: ${offs.size} samples, best round trip ${bestRtt} ms, offset ${offsetMs} ms")
     }
 }
 
