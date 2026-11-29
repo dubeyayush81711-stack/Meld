@@ -267,7 +267,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     LaunchedEffect(meta?.id) { meta?.let { m -> Played.mark(Track(m.id, m.title.toString(), m.artists.joinToString { it.name }, null, 0, null, null)) } }
     var genSeen by remember { mutableIntStateOf(0) }
     LaunchedEffect(pager.settledPage, pc != null, feedGen, active) {
-        if (pc == null || !active) return@LaunchedEffect
+        if (pc == null || !active || PartyState.active) return@LaunchedEffect   // inside a room only the room decides what plays
         if (feedGen != genSeen) { genSeen = feedGen; lastDriven = -1; queueOwned = false; if (pager.settledPage != 0) { pager.scrollToPage(0); return@LaunchedEffect } }
         val cur = tracks[pager.settledPage.coerceAtMost(tracks.size - 1)]
         Played.mark(cur)

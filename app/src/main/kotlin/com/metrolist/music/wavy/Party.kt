@@ -348,7 +348,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     Text(if (admin) "You are the host  ·  ${members.length()} listening" else "${members.length()} listening", style = ts(13, color = Color(0xFFCFC8D9))) }
                 Spacer(Modifier.width(16.dp)); Icon(painterResource(R.drawable.settings), null, Modifier.size(24.dp).clickable { settings = true }, tint = Color.White)
             }
-            if (!hideTop) Column {
+            val headerBlock: @Composable () -> Unit = { Column {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text("Room code", style = ts(12, color = Color(0xFFCFC8D9)))
                 Text(s.optString("code"), style = ts(30, FontWeight.Bold, W.Pink), maxLines = 1, softWrap = false)
@@ -382,26 +382,36 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 Spacer(Modifier.weight(1f))
                 Text(if (PartyState.full) "Exit full screen" else "Full screen", Modifier.clip(RoundedCornerShape(50)).clickable { PartyState.full = !PartyState.full }.padding(horizontal = 6.dp, vertical = 6.dp), style = ts(12, color = W.Pink))
             }
-            }
+            } }
+            val tabsBlock: @Composable () -> Unit = {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Queue", "Chat", "People").forEachIndexed { i, n -> Box(Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (tab == i) W.Pink else Color(0x2EFFFFFF)).clickable { tab = i }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text(n, style = ts(14, FontWeight.SemiBold), maxLines = 1) } }
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(50)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showUltron = true }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text("Ultron", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
             }
+            }
+            if (!hideTop && tab != 0) headerBlock()
+            if (tab != 0) tabsBlock()
             if (showUltron) androidx.compose.ui.window.Dialog({ showUltron = false }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) { Box(Modifier.fillMaxSize()) { AiChatScreen("agent", "Ultron", "Hey, it's Ultron. This chat is private: only you see it, even inside the room.") { showUltron = false } } }
             when (tab) {
                 0 -> Column(Modifier.weight(1f)) {
+                    val searchRow: @Composable () -> Unit = {
                     Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).glass(RoundedCornerShape(50), 0.8f).padding(start = 18.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.foundation.text.BasicTextField(q, { q = it }, Modifier.weight(1f), singleLine = true, textStyle = ts(15),
                             cursorBrush = SolidColor(W.Pink), decorationBox = { inner -> if (q.isEmpty()) Text("Search a song to add", style = ts(15, color = Color(0x99FFFFFF))); inner() })
                         Icon(painterResource(R.drawable.mic), "Voice search", tint = Color.White, modifier = Modifier.size(34.dp).clip(CircleShape).clickable { showMic = true }.padding(5.dp))
                     }
+                    }
                     if (showMic) MicScreen(onClose = { showMic = false }, onResult = { said -> showMic = false; q = said })
                     var plShow by remember { mutableStateOf(false) }
                     var myPls by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
+                    val plLink: @Composable () -> Unit = {
                     Text("Add one of my playlists", Modifier.padding(start = 20.dp, top = 8.dp, bottom = 4.dp).clickable { plShow = !plShow; if (plShow) scope.launch { myPls = try { val arr = (Api.rpc("profile_stats") as? JSONObject)?.optJSONArray("playlists"); (0 until (arr?.length() ?: 0)).map { arr!!.getJSONObject(it) }.map { it.optLong("id") to (if (it.optBoolean("is_favourite")) "Favourites" else it.optString("name")) } } catch (e: Exception) { emptyList() } } }, style = ts(13, FontWeight.SemiBold, W.Pink))
+                    }
+                    val plList: @Composable () -> Unit = {
                     if (plShow) Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp)) {
                         if (myPls.isEmpty()) Text("No playlists found.", style = ts(13, color = W.Dim))
                         myPls.forEach { (plId, plName) -> Text(plName, Modifier.fillMaxWidth().clickable { plShow = false; scope.launch { try { val n = call("party_add_playlist", "p_party" to pid, "p_playlist" to plId); tick++; Toast.makeText(ctx, "Added $n songs from $plName", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }.padding(vertical = 9.dp), style = ts(15), maxLines = 1) }
+                    }
                     }
                     val curId = cur?.id
                     var sugg by remember(curId) { mutableStateOf<List<Track>>(emptyList()) }
@@ -416,6 +426,11 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     }
                     val addSong = { t: Track -> scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to t.id, "p_title" to t.title, "p_artist" to t.artist, "p_cover" to (t.cover ?: ""), "p_dur" to t.dur); q = ""; tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }
                     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)) {
+                        item { headerBlock() }
+                        item { tabsBlock() }
+                        item { searchRow() }
+                        item { plLink() }
+                        item { plList() }
                         if (q.length < 2 && cur != null) {
                             item { Text("Now playing", Modifier.padding(start = 20.dp, top = 6.dp, bottom = 4.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9))) }
                             item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(18.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
