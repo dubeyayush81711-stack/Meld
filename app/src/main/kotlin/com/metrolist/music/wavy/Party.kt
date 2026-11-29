@@ -415,7 +415,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         }
                     }
                     val addSong = { t: Track -> scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to t.id, "p_title" to t.title, "p_artist" to t.artist, "p_cover" to (t.cover ?: ""), "p_dur" to t.dur); q = ""; tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }
-                    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
+                    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)) {
                         if (q.length < 2 && cur != null) {
                             item { Text("Now playing", Modifier.padding(start = 20.dp, top = 6.dp, bottom = 4.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9))) }
                             item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(18.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -425,8 +425,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             if (sugg.isNotEmpty()) {
                                 item { Text("Suggested to add", Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9))) }
                                 items(sugg) { t -> TrackRow(t, null) { addSong(t) } }
-                                item { Text("Queue", Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9))) }
                             }
+                            if (queue.length() > 0) item { Text("Queue", Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9))) }
                         }
                         if (q.length >= 2) items(found) { t -> TrackRow(t, null) { scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to t.id, "p_title" to t.title, "p_artist" to t.artist, "p_cover" to (t.cover ?: ""), "p_dur" to t.dur); q = ""; tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }
                         else if (queue.length() == 0) item { Column(Modifier.fillMaxWidth().padding(top = 36.dp, start = 32.dp, end = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -442,6 +442,18 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 Text("${it2.optInt("votes")}", style = ts(14, color = if (it2.optBoolean("voted")) W.Pink else Color.White))
                                 Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 6.dp).size(26.dp).clickable { scope.launch { try { call("party_vote", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { } } }, tint = if (it2.optBoolean("voted")) W.Pink else Color.White)
                                 if (can) Icon(painterResource(R.drawable.play), null, Modifier.padding(start = 8.dp).size(28.dp).clickable { scope.launch { try { call("party_play_now", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { } } }, tint = Color.White)
+                                if (admin || (Api.uid.isNotEmpty() && it2.optString("added_by") == Api.uid)) {
+                                    var rm by remember { mutableStateOf(false) }
+                                    Box {
+                                        Icon(painterResource(R.drawable.more_vert), "More", Modifier.padding(start = 4.dp).size(30.dp).clip(CircleShape).clickable { rm = true }.padding(3.dp), tint = Color.White)
+                                        DropdownMenu(rm, { rm = false }) {
+                                            DropdownMenuItem(text = { Text("Remove from queue", style = ts(15, color = Color(0xFFFF6B8A))) }, onClick = {
+                                                rm = false
+                                                scope.launch { try { call("party_remove_song", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } }
+                                            })
+                                        }
+                                    }
+                                }
                             } }
                     }
                 }
