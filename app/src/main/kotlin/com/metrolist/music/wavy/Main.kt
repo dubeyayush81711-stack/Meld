@@ -621,9 +621,9 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
     var menu by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf(false) }
     var cutOpen by remember { mutableStateOf(false) }
-    var pls by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    if (pick) AddToPlaylistDialog(t.id) { pick = false }
     if (cutOpen) RingtoneCutter(t, pc) { cutOpen = false }
     Row(Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(t.cover, 56.dp, 10)
@@ -633,11 +633,11 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
         }
         Box {
             Icon(painterResource(R.drawable.more_vert), null, Modifier.size(34.dp).clip(CircleShape).clickable { menu = true }.padding(4.dp), tint = Color(0xFFB9B2C4))
-            if (menu || pick) {
+            if (menu) {
                 val dls by (WDl.util?.downloads ?: kotlinx.coroutines.flow.MutableStateFlow(emptyMap())).collectAsState()
                 val isDone = WDl.doneIds(dls).contains(t.id)
-                androidx.compose.ui.window.Dialog(onDismissRequest = { menu = false; pick = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-                    val sdM = rememberSheetDrag { menu = false; pick = false }
+                androidx.compose.ui.window.Dialog(onDismissRequest = { menu = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+                    val sdM = rememberSheetDrag { menu = false }
                     Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { menu = false; pick = false }) {
                         Column(Modifier.align(Alignment.BottomCenter).then(sdM.mod).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(viceOr(Color(0xD91A1424))).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 12.dp)) {
                             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
@@ -657,34 +657,11 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                                     }
                                 }
                             }
-                            if (pick) {
-                                Text("Add to playlist", Modifier.padding(horizontal = 24.dp, vertical = 4.dp), style = ts(14, color = Color(0xFF9F98AB)))
-                                if (pls.isEmpty()) Text("No playlists yet. Tap + in Your Library to make one.", Modifier.padding(24.dp), style = ts(15, color = Color(0xFFB9B2C4)))
-                                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                                    pls.forEach { (id, name) ->
-                                        R2(R.drawable.playlist_add, name, null) {
-                                            pick = false
-                                            scope.launch {
-                                                val ok = try { Api.post("playlist_tracks", JSONObject().put("playlist_id", id).put("track_id", t.id).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid)); true } catch (e: Exception) { false }
-                                                Toast.makeText(ctx, if (ok) "Added to $name" else "Could not add. Try again.", Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
                                 R2(R.drawable.skip_next, "Play next", "Plays right after this song") { menu = false; pc?.playNext(t.toMeta().toMediaItem()) }
                                 R2(R.drawable.queue_music, "Add to queue", "Adds to the end of the queue") { menu = false; pc?.addToQueue(t.toMeta().toMediaItem()) }
                                 if (onRemove != null) R2(R.drawable.delete, "Remove from this playlist", null, red = true) { menu = false; onRemove() }
                                 R2(R.drawable.music_note, "Ringtone cutter", "Trim the song and save it as a ringtone") { menu = false; cutOpen = true }
-                                R2(R.drawable.playlist_add, "Add to playlist", "Pick one of your playlists") {
-                                    menu = false; pick = true
-                                    scope.launch {
-                                        try {
-                                            val a = (Api.rpc("profile_stats") as? JSONObject)?.optJSONArray("playlists")
-                                            pls = (0 until (a?.length() ?: 0)).map { a!!.getJSONObject(it) }.filter { !it.optBoolean("is_favourite") }.map { it.optLong("id") to it.optString("name") }
-                                        } catch (e: Exception) { }
-                                    }
-                                }
+                                R2(R.drawable.playlist_add, "Add to playlist", "Pick one of your playlists") { menu = false; pick = true }
                                 R2(R.drawable.favorite_border, "Like", "Add to Favourites") { menu = false; scope.launch { Toast.makeText(ctx, if (likeTrack(t.id)) "Added to Favourites" else "Could not add. Try again.", Toast.LENGTH_SHORT).show() } }
                                 R2(R.drawable.share, "Share", "Send the song link") {
                                     menu = false
@@ -692,7 +669,6 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                                         .putExtra(android.content.Intent.EXTRA_TEXT, "${t.title} - ${t.artist}\nhttps://music.youtube.com/watch?v=${t.id}"), "Share").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                                 }
                                 if (isDone) R2(R.drawable.delete, "Remove download", "Delete the offline copy", red = true) { menu = false; WDl.remove(ctx, t.id); Toast.makeText(ctx, "Removed from Downloads", Toast.LENGTH_SHORT).show() }
-                            }
                         }
                     }
                 }

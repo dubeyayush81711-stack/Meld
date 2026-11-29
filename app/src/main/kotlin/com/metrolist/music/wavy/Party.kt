@@ -457,12 +457,16 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 Text("${it2.optInt("votes")}", style = ts(14, color = if (it2.optBoolean("voted")) W.Pink else Color.White))
                                 Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 6.dp).size(26.dp).clickable { scope.launch { try { call("party_vote", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { } } }, tint = if (it2.optBoolean("voted")) W.Pink else Color.White)
                                 if (can) Icon(painterResource(R.drawable.play), null, Modifier.padding(start = 8.dp).size(28.dp).clickable { scope.launch { try { call("party_play_now", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { } } }, tint = Color.White)
-                                if (admin || (Api.uid.isNotEmpty() && it2.optString("added_by") == Api.uid)) {
+                                run {
                                     var rm by remember { mutableStateOf(false) }
+                                    var plPick by remember { mutableStateOf(false) }
+                                    if (plPick) AddToPlaylistDialog(t.id) { plPick = false }
+                                    val mine = admin || (Api.uid.isNotEmpty() && it2.optString("added_by") == Api.uid)
                                     Box {
                                         Icon(painterResource(R.drawable.more_vert), "More", Modifier.padding(start = 4.dp).size(30.dp).clip(CircleShape).clickable { rm = true }.padding(3.dp), tint = Color.White)
                                         DropdownMenu(rm, { rm = false }) {
-                                            DropdownMenuItem(text = { Text("Remove from queue", style = ts(15, color = Color(0xFFFF6B8A))) }, onClick = {
+                                            DropdownMenuItem(text = { Text("Add to playlist", style = ts(15)) }, onClick = { rm = false; plPick = true })
+                                            if (mine) DropdownMenuItem(text = { Text("Remove from queue", style = ts(15, color = Color(0xFFFF6B8A))) }, onClick = {
                                                 rm = false
                                                 scope.launch { try { call("party_remove_song", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } }
                                             })

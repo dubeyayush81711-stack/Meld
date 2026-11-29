@@ -271,18 +271,41 @@ fun AddToPlaylistDialog(trackId: String, onClose: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var pls by remember { mutableStateOf<List<Pair<Long, String>>?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var nm by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { pls = try { val arr = (Api.rpc("profile_stats") as? JSONObject)?.optJSONArray("playlists"); (0 until (arr?.length() ?: 0)).map { arr!!.getJSONObject(it) }.filter { !it.optBoolean("is_favourite") }.map { it.optLong("id") to it.optString("name") } } catch (e: Exception) { emptyList() } }
+    suspend fun put(id: Long) = try { Api.post("playlist_tracks", JSONObject().put("playlist_id", id).put("track_id", trackId).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid)); true } catch (e: Exception) { false }
+    fun toast(ok: Boolean, name: String) = android.widget.Toast.makeText(ctx, if (ok) "Added to $name" else "Could not add. Try again.", android.widget.Toast.LENGTH_SHORT).show()
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF1A1620)).padding(vertical = 14.dp)) {
+        Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(vertical = 14.dp)) {
             Text("Add to playlist", Modifier.padding(20.dp, 6.dp, 20.dp, 10.dp), style = ts(18, FontWeight.SemiBold))
-            val l = pls
-            if (l == null) Text("Loading...", Modifier.padding(20.dp), style = ts(14, color = W.Dim))
-            else if (l.isEmpty()) Text("You have no playlists yet. Create one from Library.", Modifier.padding(20.dp), style = ts(14, color = W.Dim))
-            else l.forEach { (id, nm) -> Text(nm, Modifier.fillMaxWidth().clickable {
-                onClose()
-                scope.launch { val ok = try { Api.post("playlist_tracks", JSONObject().put("playlist_id", id).put("track_id", trackId).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid)); true } catch (e: Exception) { false }
-                    android.widget.Toast.makeText(ctx, if (ok) "Added to $nm" else "Could not add. Try again.", android.widget.Toast.LENGTH_SHORT).show() }
-            }.padding(20.dp, 13.dp), style = ts(16), maxLines = 1) }
+            if (creating) {
+                Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x1AFFFFFF)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    androidx.compose.foundation.text.BasicTextField(nm, { nm = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, textStyle = ts(16), cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink),
+                        decorationBox = { inner -> if (nm.isEmpty()) Text("Playlist name", style = ts(16, color = Color(0x99FFFFFF))); inner() })
+                }
+                Text("Create and add", Modifier.padding(20.dp, 14.dp, 20.dp, 6.dp).clip(RoundedCornerShape(50)).background(if (nm.isBlank()) Color(0x33FFFFFF) else W.Pink).clickable(enabled = nm.isNotBlank()) {
+                    val name = nm.trim(); onClose()
+                    scope.launch {
+                        val ok = try {
+                            Api.post("playlists", JSONObject().put("owner_id", Api.uid).put("name", name))
+                            val id = (Api.get("playlists?select=id&owner_id=eq.${Api.uid}&name=eq." + java.net.URLEncoder.encode(name, "UTF-8") + "&order=id.desc&limit=1") as? org.json.JSONArray)?.optJSONObject(0)?.optLong("id") ?: 0L
+                            id != 0L && put(id)
+                        } catch (e: Exception) { false }
+                        toast(ok, name)
+                    }
+                }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.SemiBold))
+            } else {
+                Row(Modifier.fillMaxWidth().clickable { creating = true }.padding(20.dp, 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.add), null, Modifier.size(22.dp), tint = W.Pink)
+                    Text("Create new playlist", Modifier.padding(start = 12.dp), style = ts(16, FontWeight.SemiBold, W.Pink))
+                }
+                val l = pls
+                if (l == null) Text("Loading...", Modifier.padding(20.dp), style = ts(14, color = W.Dim))
+                else Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    l.forEach { (id, name) -> Text(name, Modifier.fillMaxWidth().clickable { onClose(); scope.launch { toast(put(id), name) } }.padding(20.dp, 13.dp), style = ts(16), maxLines = 1) }
+                }
+            }
         }
     }
 }

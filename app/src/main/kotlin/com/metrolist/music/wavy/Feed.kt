@@ -501,13 +501,9 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                         Row2("Play next", "Plays right after this song.") { pc?.playNext(ct.toMeta().toMediaItem()); Toast.makeText(ctx, "Playing next", Toast.LENGTH_SHORT).show() }
                         Row2("Ringtone cutter", "Trim the song and save it as a ringtone.") { cutOpen = true; showFx = false }
                         Row2("Add to queue", "Adds it to the end of the queue.") { pc?.addToQueue(ct.toMeta().toMediaItem()); Toast.makeText(ctx, "Added to queue", Toast.LENGTH_SHORT).show() }
-                        var plOpen by remember { mutableStateOf(false) }
-                        var pls by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
-                        Row2("Add to playlist", "Pick one of your playlists.") { plOpen = !plOpen; if (plOpen) scope.launch { try { val arr = (Api.rpc("profile_stats") as? JSONObject)?.optJSONArray("playlists"); pls = (0 until (arr?.length() ?: 0)).map { arr!!.getJSONObject(it) }.filter { !it.optBoolean("is_favourite") }.map { it.optLong("id") to it.optString("name") } } catch (e: Exception) { } } }
-                        if (plOpen) {
-                            if (pls.isEmpty()) Text("No playlists yet", Modifier.padding(horizontal = 40.dp, vertical = 8.dp), style = ts(14, color = W.Dim))
-                            pls.forEach { (id, nm) -> Text(nm, Modifier.fillMaxWidth().clickable { plOpen = false; scope.launch { val ok = try { Api.post("playlist_tracks", JSONObject().put("playlist_id", id).put("track_id", ct.id).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid)); true } catch (e: Exception) { false }; Toast.makeText(ctx, if (ok) "Added to $nm" else "Could not add. Try again.", Toast.LENGTH_SHORT).show() } }.padding(horizontal = 40.dp, vertical = 12.dp), style = ts(16)) }
-                        }
+                        var plDlg by remember { mutableStateOf(false) }
+                        Row2("Add to playlist", "Pick one of your playlists, or make a new one.") { plDlg = true }
+                        if (plDlg) AddToPlaylistDialog(ct.id) { plDlg = false }
                         var sleepMin by remember { mutableIntStateOf(SleepTimer.chosen) }
                         Row2("Sleep timer", if (sleepMin == 0) "Off. Tap to pause the music after 15, 30 or 60 minutes." else "Set for $sleepMin min from when you picked it. Tap to change.") {
                             sleepMin = when (sleepMin) { 0 -> 15; 15 -> 30; 30 -> 60; else -> 0 }
