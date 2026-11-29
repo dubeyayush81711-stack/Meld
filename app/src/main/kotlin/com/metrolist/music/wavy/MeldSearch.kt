@@ -153,6 +153,22 @@ suspend fun viewScores(ids: List<String>): Map<String, Float> = withContext(Disp
     ids.mapNotNull { id -> scoreCache[id]?.let { id to it } }.toMap()
 }
 
+private val viewCache = HashMap<String, Long>()
+
+/** Real public view counts per video id (cached). Ids the source gives no count for are left out. */
+suspend fun viewCounts(ids: List<String>): Map<String, Long> = withContext(Dispatchers.IO) {
+    val need = synchronized(viewCache) { ids.filter { !viewCache.containsKey(it) } }
+    need.chunked(8).forEach { chunk ->
+        kotlinx.coroutines.coroutineScope {
+            chunk.map { id -> async {
+                val v = try { YouTube.getMediaInfo(id).getOrNull()?.viewCount } catch (e: Exception) { null }
+                if (v != null && v > 0) synchronized(viewCache) { viewCache[id] = v }
+            } }.forEach { it.await() }
+        }
+    }
+    synchronized(viewCache) { ids.mapNotNull { id -> viewCache[id]?.let { id to it } }.toMap() }
+}
+
 /** Songs with a score take the slots of scored songs, best combined score first (match likelihood + views + recency). Everything else keeps its place. */
 fun byViews(items: List<YTItem>, sc: Map<String, Float>): List<YTItem> {
     if (sc.isEmpty()) return items

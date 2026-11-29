@@ -85,7 +85,12 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
         val videoSec = songSecs.firstOrNull { it.title.contains("video", true) }
         val popularSec = songSecs.firstOrNull { it !== videoSec }
         val popular = popularSec?.items?.filterIsInstance<SongItem>()?.map { it.toTrack() } ?: emptyList()
-        val shown = fullSongs ?: popular.take(10)
+        val pool = fullSongs ?: popular
+        val views = remember(artistId, name) { mutableStateMapOf<String, Long>() }
+        LaunchedEffect(pool.map { it.id }) { views.putAll(viewCounts(pool.map { it.id }.take(50))) }
+        // Most-viewed first; songs without a count keep their order after the counted ones.
+        val ranked = pool.withIndex().sortedWith(compareByDescending<IndexedValue<Track>> { views[it.value.id] ?: -1L }.thenBy { it.index }).map { it.value }
+        val shown = if (fullSongs != null) ranked else ranked.take(10)
         val albumSecs = sections.filter { s -> s.items.any { it is AlbumItem } }
         val latest = albumSecs.flatMap { it.items }.filterIsInstance<AlbumItem>().maxByOrNull { it.year ?: 0 }
         val aName = pg.artist.title
