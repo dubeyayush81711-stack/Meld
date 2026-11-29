@@ -380,8 +380,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     Text(when (st) { "done" -> "In sync"; "failed" -> "Sync limited"; else -> "Syncing with the room" }, Modifier.padding(start = 8.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
                 }
                 Spacer(Modifier.weight(1f))
-            }
                 Text(if (PartyState.full) "Exit full screen" else "Full screen", Modifier.clip(RoundedCornerShape(50)).clickable { PartyState.full = !PartyState.full }.padding(horizontal = 6.dp, vertical = 6.dp), style = ts(12, color = W.Pink))
+            }
             }
             Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Queue", "Chat", "People").forEachIndexed { i, n -> Box(Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (tab == i) W.Pink else Color(0x2EFFFFFF)).clickable { tab = i }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text(n, style = ts(14, FontWeight.SemiBold), maxLines = 1) } }
