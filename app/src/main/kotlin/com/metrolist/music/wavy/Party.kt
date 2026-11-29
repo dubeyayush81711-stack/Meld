@@ -23,6 +23,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -65,7 +68,16 @@ import com.metrolist.music.playback.PlayerConnection
 val PARTY_THEMES = listOf("Wavy" to Color(0xFF2B0B3A), "Ocean" to Color(0xFF0B2A4A), "Forest" to Color(0xFF0E3A2A), "Sunset" to Color(0xFF4A1E0B), "Midnight" to Color(0xFF14142E))
 fun partyTheme(key: String): Color = PARTY_THEMES.firstOrNull { it.first == S.s("party_theme_$key", "Wavy") }?.second ?: PARTY_THEMES[0].second
 
+private var lastAdd = "" to 0L
+
 private suspend fun call(fn: String, vararg kv: Pair<String, Any?>): Any? {
+    // a double tap must not put the same song in the queue twice
+    if (fn == "party_add_external_song") {
+        val vid = kv.firstOrNull { it.first == "p_video_id" }?.second?.toString() ?: ""
+        val now = System.currentTimeMillis()
+        if (vid == lastAdd.first && now - lastAdd.second < 4000) return null
+        lastAdd = vid to now
+    }
     val o = JSONObject(); kv.forEach { o.put(it.first, it.second ?: JSONObject.NULL) }; return Api.rpc(fn, o)
 }
 
@@ -297,11 +309,15 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         if (nextTr != null) { p.addMediaItem(nextTr.toMeta().toMediaItem()); PartyLog.add("preloaded next: ${nextTr.title}") }
     }
     // the phone that controls the room moves it on as soon as this phone has rolled into the preloaded song
-    LaunchedEffect((s?.optBoolean("my_can_control") == true), nextTr?.id, roomTr?.id) {
+    LaunchedEffect((s?.optBoolean("my_can_control") == true), nextTr?.id, roomTr?.id, s?.optJSONObject("playback")?.optLong("queue_id")) {
         val p = pc?.player ?: return@LaunchedEffect
+        // wait until this phone is on the room's song and remember where it is: the same song can sit in the queue twice in a row, so the id alone cannot tell "rolled on" from "still playing"
+        var tries = 0
+        while (roomTr != null && p.currentMediaItem?.mediaId != roomTr.id && tries < 20) { delay(500); tries++ }
+        val startIdx = p.currentMediaItemIndex
         while ((s?.optBoolean("my_can_control") == true) && nextTr != null && roomTr != null) {
             delay(400)
-            if (p.currentMediaItem?.mediaId == nextTr.id) { try { call("party_next", "p_party" to pid, "p_ended_queue" to (s?.optJSONObject("playback")?.optLong("queue_id") ?: 0L)) } catch (e: Exception) { }; break }
+            if (p.currentMediaItem?.mediaId == nextTr.id && p.currentMediaItemIndex > startIdx) { try { call("party_next", "p_party" to pid, "p_ended_queue" to (s?.optJSONObject("playback")?.optLong("queue_id") ?: 0L)) } catch (e: Exception) { }; break }
         }
     }
     LaunchedEffect(s?.optString("my_status")) { if (s?.optString("my_status") == "removed") { Toast.makeText(ctx, "You were removed from this room", Toast.LENGTH_SHORT).show(); leaveRoom() } }
@@ -626,7 +642,18 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             } catch (e: Exception) { Toast.makeText(ctx, "Could not send the voice clip.", Toast.LENGTH_SHORT).show() } }
                         }
                         var recSecs by remember { mutableIntStateOf(0) }
-                        LaunchedEffect(rec) { while (rec != null) { recSecs = ((System.currentTimeMillis() - recStart) / 1000).toInt(); kotlinx.coroutines.delay(250) } ; recSecs = 0 }
+                        var locked by remember { mutableStateOf(false) }
+                        val amps = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
+                        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+                        LaunchedEffect(rec) {
+                            amps.clear()
+                            while (rec != null) {
+                                recSecs = ((System.currentTimeMillis() - recStart) / 1000).toInt()
+                                amps.add(try { rec?.maxAmplitude ?: 0 } catch (e: Exception) { 0 }); if (amps.size > 36) amps.removeAt(0)
+                                kotlinx.coroutines.delay(100)
+                            }
+                            recSecs = 0; locked = false
+                        }
                         fun cancelRec() { val r = rec ?: return; rec = null; try { r.stop() } catch (e: Exception) { }; r.release(); try { recFile?.delete() } catch (e: Exception) { } }
                         fun startRec() {
                             try {
@@ -639,16 +666,44 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         }
                         val micPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) startRec() }
                         DisposableEffect(Unit) { onDispose { try { rec?.stop() } catch (e: Exception) { }; rec?.release() } }
-                        Icon(painterResource(R.drawable.mic), null, Modifier.padding(end = 10.dp).size(28.dp).clickable {
-                            if (rec != null) stopAndSend()
-                            else if (ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) startRec() else micPerm.launch(android.Manifest.permission.RECORD_AUDIO)
+                        // hold to record, slide up to lock, slide left to cancel, release to send
+                        val lockPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }
+                        val cancelPx = with(androidx.compose.ui.platform.LocalDensity.current) { 90.dp.toPx() }
+                        Icon(painterResource(R.drawable.mic), null, Modifier.padding(end = 10.dp).size(28.dp).pointerInput(Unit) {
+                            androidx.compose.foundation.gestures.awaitEachGesture {
+                                awaitFirstDown()
+                                if (rec != null) { waitForUpOrCancellation(); return@awaitEachGesture }
+                                if (ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { micPerm.launch(android.Manifest.permission.RECORD_AUDIO); waitForUpOrCancellation(); return@awaitEachGesture }
+                                startRec(); haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                var dx = 0f; var dy = 0f; var gone = false
+                                while (true) {
+                                    val c = awaitPointerEvent().changes.firstOrNull() ?: break
+                                    if (!c.pressed) {
+                                        if (!gone && !locked) { if (System.currentTimeMillis() - recStart < 700) { cancelRec(); Toast.makeText(ctx, "Hold the mic to record", Toast.LENGTH_SHORT).show() } else stopAndSend() }
+                                        break
+                                    }
+                                    dx += c.positionChange().x; dy += c.positionChange().y
+                                    if (!gone && !locked && dy < -lockPx) { locked = true; haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
+                                    if (!gone && !locked && dx < -cancelPx) { gone = true; cancelRec(); haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
+                                    c.consume()
+                                }
+                            }
                         }, tint = if (rec != null) Color(0xFFFF4D6D) else Color.White)
-                        if (rec != null) Row(Modifier.weight(1f).height(58.dp).glass(RoundedCornerShape(50)).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("\u25CF", style = ts(14, color = Color(0xFFFF4D6D)))
-                            Text("Recording ${recSecs / 60}:${"%02d".format(recSecs % 60)}", Modifier.weight(1f).padding(start = 8.dp), style = ts(15, FontWeight.Medium))
-                            Text("Cancel", Modifier.clip(RoundedCornerShape(50)).clickable { cancelRec() }.padding(horizontal = 10.dp, vertical = 6.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
+                        if (rec != null) Row(Modifier.weight(1f).height(58.dp).glass(RoundedCornerShape(50)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (locked) Icon(painterResource(R.drawable.delete), "Delete", Modifier.size(32.dp).clip(CircleShape).clickable { cancelRec() }.padding(4.dp), tint = Color(0xFFFF6B8A))
+                            else Text("\u25CF", style = ts(14, color = Color(0xFFFF4D6D)))
+                            Text("${recSecs / 60}:${"%02d".format(recSecs % 60)}", Modifier.padding(start = 8.dp), style = ts(15, FontWeight.Medium))
+                            if (locked) androidx.compose.foundation.Canvas(Modifier.weight(1f).height(30.dp).padding(horizontal = 12.dp)) {
+                                val n = amps.size; val gap = size.width / 36f
+                                amps.forEachIndexed { i, v -> val h = (v / 12000f).coerceIn(0.08f, 1f) * size.height; drawLine(Color(0xFFFF2D78), androidx.compose.ui.geometry.Offset(i * gap + gap / 2, (size.height - h) / 2), androidx.compose.ui.geometry.Offset(i * gap + gap / 2, (size.height + h) / 2), strokeWidth = gap * 0.55f, cap = androidx.compose.ui.graphics.StrokeCap.Round) }
+                            }
+                            else {
+                                Text("\u2039 Slide to cancel", Modifier.weight(1f).padding(start = 12.dp), style = ts(14, color = Color(0xFFCFC8D9)))
+                                Icon(painterResource(R.drawable.lock_open), "Slide up to lock", Modifier.size(22.dp), tint = Color(0xFFCFC8D9))
+                            }
+                            if (locked) Icon(painterResource(R.drawable.arrow_upward), "Send", Modifier.size(36.dp).clip(CircleShape).background(W.Pink).clickable { stopAndSend() }.padding(6.dp), tint = Color.White)
                         } else Box(Modifier.weight(1f)) { PillField(msg, { msg = it; val tn = System.currentTimeMillis(); if (it.isNotEmpty() && meName.isNotBlank() && tn - lastTypeSent > 2500) { lastTypeSent = tn; PartyRealtime.typing(meName) } }, "Message") }
-                        Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 10.dp).size(30.dp).clickable { if (msg.isNotBlank()) { val rt = replyTo; val b = if (rt != null) "$REPLY_TAG${rt.optString("id")}|${rt.optString("name").replace("|", " ").take(30)}|${shownText(rt.optString("body")).replace("|", " ").take(60)}|$msg" else msg; msg = ""; replyTo = null; scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to b.take(500)); tick++
+                        if (rec == null) Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 10.dp).size(30.dp).clickable { if (msg.isNotBlank()) { val rt = replyTo; val b = if (rt != null) "$REPLY_TAG${rt.optString("id")}|${rt.optString("name").replace("|", " ").take(30)}|${shownText(rt.optString("body")).replace("|", " ").take(60)}|$msg" else msg; msg = ""; replyTo = null; scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to b.take(500)); tick++
                             if (b.trimStart().startsWith("@ultron", ignoreCase = true)) {
                                 val nowMs = System.currentTimeMillis()
                                 if (nowMs - lastUltronAsk < 15000) Toast.makeText(ctx, "Ultron needs a few seconds between questions.", Toast.LENGTH_SHORT).show()

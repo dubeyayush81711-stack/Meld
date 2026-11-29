@@ -23,7 +23,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.getValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-238"
+const val WAVY_BUILD = "dev-239"
 
 object W {
     val Pink get() = Theming.cur().accent
