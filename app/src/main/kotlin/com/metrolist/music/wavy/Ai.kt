@@ -129,9 +129,11 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
         val userIdx = msgs.indexOfLast { it.first == "user" }
         busy = true
         genJob = scope.launch {
-            val r = Ai.chatFull(task, msgs)
+            // one silent retry: the free model quota can be busy for a second
+            var r = Ai.chatFull(task, msgs)
+            if (r == null) { delay(1500); r = Ai.chatFull(task, msgs) }
             ensureActive()
-            val txt = r?.text ?: ("I can't reach the assistant right now. Please try again in a bit. (" + (Ai.lastErr.ifEmpty { "E:empty" }) + ")")
+            val txt = r?.text ?: "Abhi thoda busy hoon, ek minute baad Retry dabana."
             if (r != null) { save("assistant", txt); if (r.react.isNotBlank() && userIdx >= 0) reacts[userIdx] = r.react.take(8); if (speak) say(txt) }
             msgs = msgs + ("assistant" to txt)
             busy = false
