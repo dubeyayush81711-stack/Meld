@@ -373,30 +373,32 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
             }
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
-            run {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val st = PartyClock.state
-                Row(Modifier.padding(start = 20.dp, top = 8.dp).clip(RoundedCornerShape(50)).background(Color(0x1AFFFFFF)).clickable { calOpen = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x1AFFFFFF)).clickable { calOpen = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(when (st) { "done" -> Color(0xFF5BE38A); "failed" -> Color(0xFFFFB454); else -> W.Pink }))
                     Text(when (st) { "done" -> "In sync"; "failed" -> "Sync limited"; else -> "Syncing with the room" }, Modifier.padding(start = 8.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
                 }
+                Spacer(Modifier.weight(1f))
             }
-            Text(if (PartyState.full) "Exit full screen" else "Full screen", Modifier.padding(start = 20.dp, top = 6.dp).clickable { PartyState.full = !PartyState.full }, style = ts(12, color = W.Pink))
+                Text(if (PartyState.full) "Exit full screen" else "Full screen", Modifier.clip(RoundedCornerShape(50)).clickable { PartyState.full = !PartyState.full }.padding(horizontal = 6.dp, vertical = 6.dp), style = ts(12, color = W.Pink))
             }
-            Row(Modifier.padding(16.dp, 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("Queue", "Chat", "People").forEachIndexed { i, n -> Box(Modifier.clip(RoundedCornerShape(50)).background(if (tab == i) W.Pink else Color(0x2EFFFFFF)).clickable { tab = i }.padding(horizontal = 20.dp, vertical = 9.dp)) { Text(n, style = ts(15, FontWeight.SemiBold)) } }
-                Box(Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showUltron = true }.padding(horizontal = 16.dp, vertical = 9.dp)) { Text("Ultron", style = ts(15, FontWeight.SemiBold)) }
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Queue", "Chat", "People").forEachIndexed { i, n -> Box(Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (tab == i) W.Pink else Color(0x2EFFFFFF)).clickable { tab = i }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text(n, style = ts(14, FontWeight.SemiBold), maxLines = 1) } }
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(50)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showUltron = true }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text("Ultron", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
             }
             if (showUltron) androidx.compose.ui.window.Dialog({ showUltron = false }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) { Box(Modifier.fillMaxSize()) { AiChatScreen("agent", "Ultron", "Hey, it's Ultron. This chat is private: only you see it, even inside the room.") { showUltron = false } } }
             when (tab) {
                 0 -> Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { PillField(q, { q = it }, "Search a song to add") }
-                        Icon(painterResource(R.drawable.mic), null, tint = Color.White, modifier = Modifier.padding(end = 16.dp).size(26.dp).clickable { showMic = true })
+                    Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).glass(RoundedCornerShape(50), 0.8f).padding(start = 18.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.foundation.text.BasicTextField(q, { q = it }, Modifier.weight(1f), singleLine = true, textStyle = ts(15),
+                            cursorBrush = SolidColor(W.Pink), decorationBox = { inner -> if (q.isEmpty()) Text("Search a song to add", style = ts(15, color = Color(0x99FFFFFF))); inner() })
+                        Icon(painterResource(R.drawable.mic), "Voice search", tint = Color.White, modifier = Modifier.size(34.dp).clip(CircleShape).clickable { showMic = true }.padding(5.dp))
                     }
                     if (showMic) MicScreen(onClose = { showMic = false }, onResult = { said -> showMic = false; q = said })
                     var plShow by remember { mutableStateOf(false) }
                     var myPls by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
-                    Text("Add one of my playlists", Modifier.padding(start = 20.dp, top = 2.dp, bottom = 6.dp).clickable { plShow = !plShow; if (plShow) scope.launch { myPls = try { val arr = (Api.rpc("profile_stats") as? JSONObject)?.optJSONArray("playlists"); (0 until (arr?.length() ?: 0)).map { arr!!.getJSONObject(it) }.map { it.optLong("id") to (if (it.optBoolean("is_favourite")) "Favourites" else it.optString("name")) } } catch (e: Exception) { emptyList() } } }, style = ts(13, FontWeight.SemiBold, W.Pink))
+                    Text("Add one of my playlists", Modifier.padding(start = 20.dp, top = 8.dp, bottom = 4.dp).clickable { plShow = !plShow; if (plShow) scope.launch { myPls = try { val arr = (Api.rpc("profile_stats") as? JSONObject)?.optJSONArray("playlists"); (0 until (arr?.length() ?: 0)).map { arr!!.getJSONObject(it) }.map { it.optLong("id") to (if (it.optBoolean("is_favourite")) "Favourites" else it.optString("name")) } } catch (e: Exception) { emptyList() } } }, style = ts(13, FontWeight.SemiBold, W.Pink))
                     if (plShow) Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp)) {
                         if (myPls.isEmpty()) Text("No playlists found.", style = ts(13, color = W.Dim))
                         myPls.forEach { (plId, plName) -> Text(plName, Modifier.fillMaxWidth().clickable { plShow = false; scope.launch { try { val n = call("party_add_playlist", "p_party" to pid, "p_playlist" to plId); tick++; Toast.makeText(ctx, "Added $n songs from $plName", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }.padding(vertical = 9.dp), style = ts(15), maxLines = 1) }
