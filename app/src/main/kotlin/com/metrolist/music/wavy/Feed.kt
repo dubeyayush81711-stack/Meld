@@ -289,7 +289,8 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             if (p.isPlaying || !p.playWhenReady) return@LaunchedEffect
             if (waited == 8_000) { try { p.prepare(); p.play() } catch (_: Exception) { } }
         }
-        if (!p.isPlaying && p.playWhenReady && p.hasNextMediaItem()) { try { p.seekToNext(); p.play() } catch (_: Exception) { } }
+        // a slow connection that is still buffering is not a dead song: only skip when the player has really given up
+        if (!p.isPlaying && p.playWhenReady && p.playbackState != androidx.media3.common.Player.STATE_BUFFERING && p.hasNextMediaItem()) { try { p.seekToNext(); p.play() } catch (_: Exception) { } }
     }
     val hooked = remember { HashSet<String>() }
     LaunchedEffect(pager.settledPage, meta?.id, hookPref.value, active) {
