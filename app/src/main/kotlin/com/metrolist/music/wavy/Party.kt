@@ -157,7 +157,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
             Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(18.dp)) {
                 Text("Join with a code", style = ts(18, FontWeight.SemiBold))
                 Text("Type the 6-letter code or scan the room's QR.", Modifier.padding(top = 2.dp, bottom = 14.dp), style = ts(13, color = Color(0xFFCFC8D9)))
-                BasicTextField(code, { v -> code = (partyCodeFrom(v) ?: v.uppercase().filter { it.isLetterOrDigit }).take(6) }, singleLine = true,
+                BasicTextField(code, { v -> code = (partyCodeFrom(v) ?: v.uppercase().filter { it.isLetterOrDigit() }).take(6) }, singleLine = true,
                     textStyle = ts(1, color = Color.Transparent), cursorBrush = SolidColor(Color.Transparent),
                     keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { if (code.length >= 4 && !busy) joinWith(code) }),
@@ -189,6 +189,10 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
         }
     }
 }
+
+fun partyErr(e: Exception): String { val m = (e.message ?: "").lowercase(); return when {
+    "party not found" in m -> "No room with that code."; "invite locked" in m -> "The host locked this room."; "party full" in m -> "This room is full."
+    "removed" in m -> "You were removed from this room."; else -> humanErr(e) } }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
