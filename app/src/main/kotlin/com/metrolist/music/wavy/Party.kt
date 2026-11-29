@@ -216,7 +216,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var showQr by remember { mutableStateOf(false) }
     var nameDlg by remember { mutableStateOf(false) }
     var nameText by remember { mutableStateOf("") }
-    var msg by remember { mutableStateOf("") }; var q by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }; var q by remember { mutableStateOf("") }; var showUltron by remember { mutableStateOf(false) }; var lastUltronAsk by remember { mutableLongStateOf(0L) }
     var found by remember { mutableStateOf<List<Track>>(emptyList()) }
     var tick by remember { mutableIntStateOf(0) }
     val pokedRemote = remember { booleanArrayOf(false) }
@@ -395,7 +395,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             }
             Row(Modifier.padding(16.dp, 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf("Queue", "Chat", "People").forEachIndexed { i, n -> Box(Modifier.clip(RoundedCornerShape(50)).background(if (tab == i) W.Pink else Color(0x2EFFFFFF)).clickable { tab = i }.padding(horizontal = 20.dp, vertical = 9.dp)) { Text(n, style = ts(15, FontWeight.SemiBold)) } }
+                Box(Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showUltron = true }.padding(horizontal = 16.dp, vertical = 9.dp)) { Text("Ultron", style = ts(15, FontWeight.SemiBold)) }
             }
+            if (showUltron) androidx.compose.ui.window.Dialog({ showUltron = false }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) { Box(Modifier.fillMaxSize()) { AiChatScreen("agent", "Ultron", "Hey, it's Ultron. This chat is private: only you see it, even inside the room.") { showUltron = false } } }
             when (tab) {
                 0 -> Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -475,7 +477,12 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             }
                             val groupedWithOlder = older != null && isPlainMsg(older) && isPlainMsg(m) && older.optString("user_id") == m.optString("user_id") && zOld != null && zNow != null && zOld.toLocalDate() == zNow.toLocalDate() && java.time.Duration.between(zOld, zNow).abs().toMinutes() < 5
                             val groupedWithNewer = newer != null && isPlainMsg(newer) && isPlainMsg(m) && newer.optString("user_id") == m.optString("user_id") && msgTime(newer).let { zn -> zn != null && zNow != null && zn.toLocalDate() == zNow.toLocalDate() && java.time.Duration.between(zNow, zn).abs().toMinutes() < 5 }
-                            if (body.startsWith("\u266AREQ|")) {
+                            if (body.startsWith(ULTRON_TAG)) {
+                                Column(Modifier.padding(vertical = 6.dp)) {
+                                    Text("Ultron (AI)", style = ts(12, FontWeight.SemiBold, W.Pink))
+                                    Text(body.removePrefix(ULTRON_TAG), Modifier.padding(top = 4.dp).widthIn(max = 300.dp).glass(RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp), style = ts(15))
+                                }
+                            } else if (body.startsWith("\u266AREQ|")) {
                                 val f = body.split("|"); val vid = f.getOrNull(1) ?: ""; val ti = f.getOrNull(2) ?: ""; val ar = f.getOrNull(3) ?: ""; val du = f.getOrNull(4)?.toIntOrNull() ?: 0
                                 val cv = "https://i.ytimg.com/vi/$vid/mqdefault.jpg"
                                 Column(Modifier.padding(vertical = 6.dp)) {
@@ -619,7 +626,15 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             Text("Recording ${recSecs / 60}:${"%02d".format(recSecs % 60)}", Modifier.weight(1f).padding(start = 8.dp), style = ts(15, FontWeight.Medium))
                             Text("Cancel", Modifier.clip(RoundedCornerShape(50)).clickable { cancelRec() }.padding(horizontal = 10.dp, vertical = 6.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
                         } else Box(Modifier.weight(1f)) { PillField(msg, { msg = it; val tn = System.currentTimeMillis(); if (it.isNotEmpty() && meName.isNotBlank() && tn - lastTypeSent > 2500) { lastTypeSent = tn; PartyRealtime.typing(meName) } }, "Message") }
-                        Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 10.dp).size(30.dp).clickable { if (msg.isNotBlank()) { val rt = replyTo; val b = if (rt != null) "$REPLY_TAG${rt.optString("id")}|${rt.optString("name").replace("|", " ").take(30)}|${shownText(rt.optString("body")).replace("|", " ").take(60)}|$msg" else msg; msg = ""; replyTo = null; scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to b.take(500)); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }, tint = W.Pink)
+                        Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 10.dp).size(30.dp).clickable { if (msg.isNotBlank()) { val rt = replyTo; val b = if (rt != null) "$REPLY_TAG${rt.optString("id")}|${rt.optString("name").replace("|", " ").take(30)}|${shownText(rt.optString("body")).replace("|", " ").take(60)}|$msg" else msg; msg = ""; replyTo = null; scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to b.take(500)); tick++
+                            if (b.trimStart().startsWith("@ultron", ignoreCase = true)) {
+                                val nowMs = System.currentTimeMillis()
+                                if (nowMs - lastUltronAsk < 15000) Toast.makeText(ctx, "Ultron needs a few seconds between questions.", Toast.LENGTH_SHORT).show()
+                                else { lastUltronAsk = nowMs
+                                    val ask = b.trimStart().drop(7).trim().ifBlank { "Say hi to the room and tell what you can help with." }
+                                    val rep = Ai.chatFull("room", listOf("user" to ask.take(300)))
+                                    if (rep != null) { call("party_send_message", "p_party" to pid, "p_body" to (ULTRON_TAG + rep.text.take(380))); tick++ }
+                                    else Toast.makeText(ctx, "Ultron could not answer right now.", Toast.LENGTH_SHORT).show() } } } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }, tint = W.Pink)
                     } else Text("You are muted by the host.", Modifier.padding(16.dp), style = ts(13, color = W.Dim))
                 }
                 else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -840,7 +855,8 @@ fun PRow(title: String, desc: String, trailing: @Composable () -> Unit, onClick:
 }
 
 private fun msgTime(m: JSONObject): java.time.ZonedDateTime? = try { java.time.OffsetDateTime.parse(m.optString("created_at")).atZoneSameInstant(java.time.ZoneId.systemDefault()) } catch (e: Exception) { null }
-private fun isPlainMsg(m: JSONObject): Boolean { val b = m.optString("body"); return !b.startsWith("\u266AREQ|") && !b.startsWith("\uD83C\uDF99VOICE|") && !b.startsWith(REACT_TAG) }
+private fun isPlainMsg(m: JSONObject): Boolean { val b = m.optString("body"); return !b.startsWith("\u266AREQ|") && !b.startsWith("\uD83C\uDF99VOICE|") && !b.startsWith(REACT_TAG) && !b.startsWith(ULTRON_TAG) }
+private const val ULTRON_TAG = "\u26A1ULTRON|"
 private const val REACT_TAG = "\u2605REACT|"
 private const val REPLY_TAG = "\u21A9REPLY|"
 /** A reply message: tag|id|name|quoted text|text. Returns [id, name, quote, text], or null for a plain message. */

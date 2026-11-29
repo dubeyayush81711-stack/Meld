@@ -4,6 +4,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -29,6 +30,34 @@ object Ai {
 
     var lastErr = ""
 
+    class Reply(val text: String, val react: String)
+
+    /** Who is asking and what they like, from this phone only: sent with each Ultron message so the answer can be personal. */
+    suspend fun context(task: String, lastUser: String): JSONObject {
+        val o = JSONObject()
+        o.put("style", if (S.s("ultron_style", "flirty") == "friendly") "friendly" else "flirty")
+        S.s("ultron_gender", "").takeIf { it == "male" || it == "female" }?.let { o.put("gender", it) }
+        val nm = S.s("profile_name_cache", "").ifBlank { try { (Api.rpc("profile_stats") as? JSONObject)?.optString("name").orEmpty().also { if (it.isNotBlank()) S.put("profile_name_cache", it) } } catch (e: Exception) { "" } }; if (nm.isNotBlank()) o.put("name", nm)
+        try { Recent.load(); val top = Recent.list.flatMap { it.artist.split(",", "&").map { a -> a.trim() } }.filter { it.isNotBlank() }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(4).map { it.key }; if (top.isNotEmpty()) o.put("taste", "listens to " + top.joinToString(", ")) } catch (e: Exception) { }
+        if (task == "agent" && lastUser.length in 3..80 && Regex("(?i)\\b(song|songs|gaane|gana|gaana|suggest|recommend|playlist|mood|sad|party|romantic|chill|workout|play|sunao|track)\\b").containsMatchIn(lastUser)) {
+            try {
+                val r = Api.rpc("search_all", JSONObject().put("p_q", lastUser).put("p_limit", 8)) as? JSONObject
+                val a = r?.optJSONArray("tracks"); val cat = JSONArray()
+                if (a != null) for (i in 0 until minOf(a.length(), 8)) { val t = a.getJSONObject(i); cat.put(t.optString("title") + " - " + t.optString("artist")) }
+                if (cat.length() > 0) o.put("catalog", cat)
+            } catch (e: Exception) { }
+        }
+        return o
+    }
+
+    suspend fun chatFull(task: String, history: List<Pair<String, String>>): Reply? = try {
+        val msgs = JSONArray(); history.takeLast(20).forEach { msgs.put(JSONObject().put("role", it.first).put("content", it.second)) }
+        val body = context(task, history.lastOrNull { it.first == "user" }?.second ?: "").put("task", task).put("messages", msgs)
+        val r = Api.fn("wavy-ai", body)
+        val t = r?.optString("reply")?.takeIf { it.isNotBlank() }
+        if (t == null) null else Reply(t, r.optString("react"))
+    } catch (e: Exception) { lastErr = (e as? ApiError)?.let { "E" + it.code } ?: ("E:" + (e::class.simpleName ?: "x")); null }
+
     /** Returns the ids in the order the AI prefers, or null so the caller keeps its own order. */
     suspend fun rerank(query: String, langs: List<String>, items: List<Track>): List<String>? = try {
         if (items.size < 3) null else {
@@ -51,33 +80,70 @@ object Ai {
     } catch (e: Exception) { false }
 }
 
-/** Chat screen used by both the Wavy agent and the support helper. */
+/** Chat screen used by both the Wavy agent and the support helper. History is saved per user on the server (own rows only). */
 @Composable
 fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var msgs by remember { mutableStateOf(listOf("assistant" to hello)) }
+    val reacts = remember { androidx.compose.runtime.mutableStateMapOf<Int, String>() }
     var input by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var reported by remember { mutableStateOf<String?>(null) }
+    var speak by remember { mutableStateOf(S.b("ultron_speak")) }
+    var style by remember { mutableStateOf(S.s("ultron_style", "flirty")) }
+    var gender by remember { mutableStateOf(S.s("ultron_gender", "")) }
     val st = rememberLazyListState()
+    LaunchedEffect(Unit) {
+        try {
+            val a = Api.get("ultron_messages?task=eq.$task&select=role,content&order=id.desc&limit=40") as? JSONArray
+            if (a != null && a.length() > 0) msgs = listOf("assistant" to hello) + (0 until a.length()).reversed().map { a.getJSONObject(it).let { o -> o.getString("role") to o.getString("content") } }
+        } catch (e: Exception) { }
+    }
     LaunchedEffect(msgs.size, busy) { if (msgs.isNotEmpty()) st.animateScrollToItem(msgs.size) }
+    val tts = remember { arrayOfNulls<android.speech.tts.TextToSpeech>(1) }
+    DisposableEffect(Unit) { onDispose { try { tts[0]?.stop(); tts[0]?.shutdown() } catch (e: Exception) { } } }
+    fun say(t: String) {
+        try {
+            val cur = tts[0]
+            if (cur != null) { cur.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "u"); return }
+            tts[0] = android.speech.tts.TextToSpeech(ctx) { ok -> if (ok) { try { tts[0]?.language = java.util.Locale("en", "IN"); tts[0]?.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "u") } catch (e: Exception) { } } }
+        } catch (e: Exception) { }
+    }
+    fun save(role: String, text: String) { scope.launch { try { Api.post("ultron_messages", JSONObject().put("task", task).put("role", role).put("content", text.take(2000))) } catch (e: Exception) { } } }
     fun send(t: String) {
         if (t.isBlank() || busy) return
-        msgs = msgs + ("user" to t.trim()); input = ""; busy = true
+        val userIdx = msgs.size
+        msgs = msgs + ("user" to t.trim()); save("user", t.trim()); input = ""; busy = true
         scope.launch {
-            val r = Ai.chat(task, msgs)
-            msgs = msgs + ("assistant" to (r ?: ("I can't reach the assistant right now. Please try again in a bit. (" + (Ai.lastErr.ifEmpty { "E:empty" }) + ")")))
+            val r = Ai.chatFull(task, msgs)
+            val txt = r?.text ?: ("I can't reach the assistant right now. Please try again in a bit. (" + (Ai.lastErr.ifEmpty { "E:empty" }) + ")")
+            if (r != null) { save("assistant", txt); if (r.react.isNotBlank()) reacts[userIdx] = r.react.take(8); if (speak) say(txt) }
+            msgs = msgs + ("assistant" to txt)
             busy = false
         }
+    }
+    val mic = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
+        val said = res.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (res.resultCode == android.app.Activity.RESULT_OK && !said.isNullOrBlank()) send(said)
     }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050507), Color(0xFF09090D), Color(0xFF0B0B10))))) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().background(GlassBar)) { BackBar(title, onBack) }
+            if (task == "agent") Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (style == "friendly") "Style: Friendly" else "Style: Flirty", Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { style = if (style == "friendly") "flirty" else "friendly"; S.put("ultron_style", style) }.padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
+                Text(when (gender) { "male" -> "I am: Male"; "female" -> "I am: Female"; else -> "I am: not set" }, Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { gender = when (gender) { "" -> "male"; "male" -> "female"; else -> "" }; S.put("ultron_gender", gender) }.padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (speak) "Voice reply: on" else "Voice reply: off", Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { speak = !speak; S.put("ultron_speak", speak); if (!speak) try { tts[0]?.stop() } catch (e: Exception) { } }.padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
+                Text("Clear chat", Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { scope.launch { try { Api.delete("ultron_messages?task=eq.$task") } catch (e: Exception) { }; msgs = listOf("assistant" to hello); reacts.clear() } }.padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
+            }
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), state = st, verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 14.dp, bottom = 14.dp)) {
-                items(msgs) { (role, text) ->
+                itemsIndexed(msgs) { idx, (role, text) ->
                     val me = role == "user"
-                    Box(Modifier.fillMaxWidth(), contentAlignment = if (me) Alignment.CenterEnd else Alignment.CenterStart) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (me) Alignment.End else Alignment.Start) {
                         Text(text, Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(18.dp)).background(if (me) W.Pink else Color(0x33FFFFFF)).padding(horizontal = 14.dp, vertical = 10.dp), style = ts(15, color = Color.White))
+                        reacts[idx]?.let { Text(it, Modifier.padding(top = 2.dp, end = 6.dp).clip(RoundedCornerShape(50)).background(Color(0x26FFFFFF)).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(13)) }
                     }
                 }
                 if (busy) item { Text("Thinking...", style = ts(14, color = W.Dim)) }
@@ -89,6 +155,13 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
                 }
             }
             Row(Modifier.fillMaxWidth().background(GlassBar).navigationBarsPadding().imePadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("\uD83C\uDF99", Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0x33FFFFFF)).clickable {
+                    try {
+                        val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "en-IN").putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Talk to Ultron")
+                        mic.launch(i)
+                    } catch (e: Exception) { android.widget.Toast.makeText(ctx, "Voice typing is not available on this phone.", android.widget.Toast.LENGTH_SHORT).show() }
+                }.padding(horizontal = 12.dp, vertical = 10.dp), style = ts(18))
+                Spacer(Modifier.width(8.dp))
                 androidx.compose.foundation.text.BasicTextField(input, { input = it }, Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 16.dp, vertical = 12.dp),
                     textStyle = ts(15, color = Color.White), cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink), decorationBox = { inner -> if (input.isEmpty()) Text("Message", style = ts(15, color = W.Dim)); inner() })
                 Spacer(Modifier.width(10.dp))
