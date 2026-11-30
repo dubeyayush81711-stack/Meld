@@ -89,9 +89,11 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onClose: () -> Unit
                     if (done || busy) Toast.makeText(ctx, if (done) "Already downloaded" else "Still downloading", Toast.LENGTH_SHORT).show()
                     else { WDl.start(t); Toast.makeText(ctx, "Downloading...", Toast.LENGTH_SHORT).show() }
                 }
+                if (done) {
                 OptRow(R.drawable.offline, "Remove download", if (done) "Delete the offline copy" else "Not downloaded") {
                     if (dst != null) { WDl.remove(ctx, t.id); Toast.makeText(ctx, "Removed from Downloads", Toast.LENGTH_SHORT).show() }
                     else Toast.makeText(ctx, "This song is not downloaded", Toast.LENGTH_SHORT).show()
+                }
                 }
                 var savingPhone by remember { mutableStateOf(false) }
                 val scopeSave = androidx.compose.runtime.rememberCoroutineScope()

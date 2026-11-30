@@ -288,7 +288,8 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = gap).fillMaxWidth()
             .then(if (haze != null) Modifier.lensMagnify(pill) else Modifier)
             .background(Color(if (haze != null) 0x70141019L else 0xEE141019L), pill).glassClassic(pill, 0.9f)) {
-            Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.12f), Color.Transparent))))
+            val navTint by animateColorAsState(if (MiniTint.c == Color.Transparent) Theming.cur().accent2.copy(alpha = 0.10f) else MiniTint.c.copy(alpha = 0.30f), tween(600), label = "navTint")
+            Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(navTint, navTint.copy(alpha = navTint.alpha * 0.25f)))))
             // the selected tab sits in a clear glass lens that slides to the next one; no fill of its own, so no grey or brown haze beside the icon
             val bubble = RoundedCornerShape(28.dp)
             Box(Modifier.padding(4.dp).offset(x = ind).width(tabW).height(56.dp)

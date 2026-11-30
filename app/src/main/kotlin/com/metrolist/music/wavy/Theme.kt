@@ -36,7 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-304"
+const val WAVY_BUILD = "dev-305"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -210,8 +210,8 @@ fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = t
         .clip(shape)
         .then(if (blur) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(h!!), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(32.dp) }) else Modifier)
         // without the optional full blur the sheet is a see-through tinted glass (the screen behind shows faintly) with a light sheen at the top, not a flat solid
-        .background(if (frosted) Color(0xCC130E1B) else if (blur) Color(0xF2130E1B) else GlassSheet.copy(alpha = 0.88f))
-        .then(if (frosted) Modifier else Modifier.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), endY = 420f)))
+        .background(if (frosted) Color(0xB3130E1B) else if (blur) Color(0xF2130E1B) else GlassSheet.copy(alpha = 0.88f))
+        .then(if (frosted) Modifier.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent), endY = 600f)) else Modifier.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), endY = 420f)))
         .drawBehind { if (Tilt.active) drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.09f), Color.Transparent), center = Offset(size.width * (0.5f + 0.4f * Tilt.x), size.height * (0.12f + 0.1f * Tilt.y)), radius = size.width * 0.7f)) }
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.06f))), shape)
 }

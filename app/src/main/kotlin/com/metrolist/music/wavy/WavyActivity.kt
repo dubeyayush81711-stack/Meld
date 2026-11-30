@@ -49,6 +49,8 @@ class WavyActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // ask for the screen's highest refresh rate at the current resolution; phones that top out at 60 or 90 Hz simply keep that
+        try { val d = if (android.os.Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay; val cur = d?.mode; val best = d?.supportedModes?.filter { cur != null && it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }?.maxByOrNull { it.refreshRate }; if (best != null) window.attributes = window.attributes.also { it.preferredDisplayModeId = best.modeId } } catch (_: Exception) {}
         enableEdgeToEdge()
         Api.init(this); S.init(this); ErrorLog.init(this); handleLink(intent)
         WDl.util = downloadUtil; WDl.db = database
