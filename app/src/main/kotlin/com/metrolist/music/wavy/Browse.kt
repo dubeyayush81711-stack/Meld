@@ -137,8 +137,8 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
         val sq = submitted ?: return@LaunchedEffect
         err = null; busy = true
         try {
-            if (filter == "All") { typed = null; summary = meldSummary(sq) }
-            else { summary = null; typed = null; val p = meldTyped(sq, filter); typed = p.items; nextTok = p.next }
+            if (filter == "All") { typed = null; summary = wavySearchSummary(sq) }
+            else { summary = null; typed = null; val p = wavySearchTyped(sq, filter); typed = p.items; nextTok = p.next }
         } catch (e: Exception) { err = "Search failed. Check your connection." }
         busy = false
         try { kbc?.hide() } catch (e: Exception) { }
@@ -296,7 +296,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 } else if (ty != null) {
                     val songsAll = ty.mapNotNull { it.asTrack() }
                     ty.forEach { it0 -> col { ResultRow(it0, pc, songsAll, onArtist = { n -> go(n); filter = "Songs" }) } }
-                    if (nextTok != null) col { Text("Load more", Modifier.padding(vertical = 14.dp).clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50)).clickable { val tk = nextTok; nextTok = null; if (tk != null) scopeS.launch { val p = meldMore(tk); typed = (typed.orEmpty() + p.items).distinctBy { it.id }; nextTok = p.next } }.padding(horizontal = 22.dp, vertical = 10.dp), style = ts(14, FontWeight.Medium)) }
+                    if (nextTok != null) col { Text("Load more", Modifier.padding(vertical = 14.dp).clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50)).clickable { val tk = nextTok; nextTok = null; if (tk != null) scopeS.launch { val p = wavySearchMore(tk); typed = (typed.orEmpty() + p.items).distinctBy { it.id }; nextTok = p.next } }.padding(horizontal = 22.dp, vertical = 10.dp), style = ts(14, FontWeight.Medium)) }
                     if (ty.isEmpty()) col { Text(err ?: "No results.", style = ts(15, color = W.Dim)) }
                 }
                 if (busy) col { Text("Searching...", Modifier.padding(vertical = 16.dp), style = ts(14, color = W.Dim)) }

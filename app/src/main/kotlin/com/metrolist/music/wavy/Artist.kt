@@ -64,7 +64,7 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
     var bioOpen by remember(artistId, name) { mutableStateOf(false) }
     LaunchedEffect(artistId, name) {
         try {
-            val rid = artistId ?: withContext(Dispatchers.IO) { meldTyped(name, "Artists").items.filterIsInstance<com.metrolist.innertube.models.ArtistItem>().firstOrNull()?.id }
+            val rid = artistId ?: withContext(Dispatchers.IO) { wavySearchTyped(name, "Artists").items.filterIsInstance<com.metrolist.innertube.models.ArtistItem>().firstOrNull()?.id }
             if (rid == null) { if (page == null) failed = true; return@LaunchedEffect }
             val p = withContext(Dispatchers.IO) { YouTube.artist(rid).getOrNull() }
             if (p != null) { artistCache[rid] = p; page = p } else if (page == null) failed = true

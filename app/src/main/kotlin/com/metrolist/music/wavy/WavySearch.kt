@@ -13,14 +13,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.async
 
-/** Search the way Meld does it: one sectioned summary search for "All", and a typed search (with paging) for each chip. */
+/** Search: : one sectioned summary search for "All", and a typed search (with paging) for each chip. */
 data class SSection(val title: String, val items: List<YTItem>)
 data class SPage(val items: List<YTItem>, val next: String?)
 
 private val sumCache = object : LinkedHashMap<String, List<SSection>>(16, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, List<SSection>>?) = size > 30 }
 private val typeCache = object : LinkedHashMap<String, SPage>(32, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, SPage>?) = size > 60 }
 
-suspend fun meldSummary(q: String): List<SSection> = withContext(Dispatchers.IO) {
+suspend fun wavySearchSummary(q: String): List<SSection> = withContext(Dispatchers.IO) {
     sumCache[q.lowercase()]?.let { return@withContext it }
     val r = promoteBest(q, YouTube.searchSummary(q).getOrNull()?.summaries?.map { SSection(it.title, it.items) } ?: emptyList())
     if (r.isNotEmpty()) sumCache[q.lowercase()] = r
@@ -36,7 +36,7 @@ fun filterOf(name: String): YouTube.SearchFilter? = when (name) {
     else -> null
 }
 
-suspend fun meldTyped(q: String, name: String): SPage = withContext(Dispatchers.IO) {
+suspend fun wavySearchTyped(q: String, name: String): SPage = withContext(Dispatchers.IO) {
     val key = name + "|" + q.lowercase()
     typeCache[key]?.let { return@withContext it }
     val f = filterOf(name) ?: return@withContext SPage(emptyList(), null)
@@ -46,7 +46,7 @@ suspend fun meldTyped(q: String, name: String): SPage = withContext(Dispatchers.
     p
 }
 
-suspend fun meldMore(cont: String): SPage = withContext(Dispatchers.IO) {
+suspend fun wavySearchMore(cont: String): SPage = withContext(Dispatchers.IO) {
     val r = YouTube.searchContinuation(cont).getOrNull() ?: return@withContext SPage(emptyList(), null)
     SPage(r.items, r.continuation)
 }
