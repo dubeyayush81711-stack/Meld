@@ -255,8 +255,8 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
     // a soft dark fade so the floating pill stays readable over any list, then the glass pill itself
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, 0.5f to Color(0xB3000000), 1f to Color(0xE6000000)))) {
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 8.dp).navigationBarsPadding().fillMaxWidth()
-            .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(28.dp) }) else Modifier)
-            .background(Color(if (haze != null) 0x99141019L else 0xEE141019L), pill).glass(pill, 0.9f)) {
+            .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(32.dp) }) else Modifier)
+            .background(Color(if (haze != null) 0x66141019L else 0xEE141019L), pill).glass(pill, 0.9f)) {
             Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.35f), Color.Transparent))))
             Row(Modifier.fillMaxWidth().padding(4.dp)) {
                 tabs.forEachIndexed { i, (name, icon) ->
@@ -305,11 +305,11 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
     var addDlg by remember { mutableStateOf(false) }   // long-press the mini player to add the song to a playlist
     val shape = RoundedCornerShape(percent = 50)   // a full pill, like the navbar below it
     val spin by androidx.compose.animation.core.rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(14000, easing = androidx.compose.animation.core.LinearEasing)), label = "sp")
-    val ta = if (haze != null) 0.6f else 1f   // with real blur behind it the tint lets the page show through
+    val ta = if (haze != null) 0.5f else 1f   // with real blur behind it the tint lets the page show through
     Box(Modifier.padding(horizontal = 13.dp).fillMaxWidth().height(62.dp).graphicsLayer { scaleX = 1f - 0.02f * fl; scaleY = 1f - 0.02f * fl }.clip(shape)
-        .then(if (haze != null) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(24.dp) }) else Modifier)
-        .background(Color(0xFF15111A).copy(alpha = if (haze != null) 0.5f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent)))
-        .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.10f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true })) {
+        .then(if (haze != null) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(28.dp) }) else Modifier)
+        .background(Color(0xFF15111A).copy(alpha = if (haze != null) 0.32f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)))
+        .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true })) {
         if (addDlg) AddToPlaylistDialog(m.id) { addDlg = false }
         Row(Modifier.fillMaxSize().padding(start = 9.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(m.thumbnailUrl?.let { u -> if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w192-h192-l90-rj" else u }, null, Modifier.size(45.dp).graphicsLayer { rotationZ = if (playing) spin else 0f }.clip(CircleShape).background(W.Card), contentScale = ContentScale.Crop)

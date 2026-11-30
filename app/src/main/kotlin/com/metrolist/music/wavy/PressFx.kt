@@ -35,6 +35,6 @@ fun Modifier.pressSwell(): Modifier = composed {
 /** Convex-lens look for small glass elements: a soft specular spot near the top and a dimmer lower rim, like light on curved glass. Cheap: one radial gradient, drawn once per layout. */
 fun Modifier.lens(): Modifier = this.drawBehind {
     val r = size.minDimension
-    drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.26f), androidx.compose.ui.graphics.Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.28f), radius = r * 0.9f))
+    drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f), androidx.compose.ui.graphics.Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.28f), radius = r * 0.9f))
     drawLine(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f), androidx.compose.ui.graphics.Color.Transparent)), androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height - 1f), androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height - 1f), strokeWidth = 1f)
 }

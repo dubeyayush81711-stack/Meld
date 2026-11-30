@@ -28,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-271"
+const val WAVY_BUILD = "dev-272"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -63,13 +63,15 @@ fun ts(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = Color.W
 /** Liquid-glass surface: clear fill that is lighter at the top-left, a rim that catches light on the top-left and bounces it back at the bottom-right, a thin highlight just under the top edge and a faint glow at the bottom. No blur, so it stays cheap in lists. */
 fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 1f): Modifier = this
     .clip(shape)
-    .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.18f * strength), Color.White.copy(alpha = 0.07f * strength), Color.White.copy(alpha = 0.11f * strength))))
+    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.09f * strength), Color.White.copy(alpha = 0.02f * strength), Color.White.copy(alpha = 0.05f * strength))))
     .drawBehind {
         val w = size.width; val h = size.height
-        drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.42f * strength), Color.Transparent), startX = w * 0.1f, endX = w * 0.9f), Offset(w * 0.1f, 1.5.dp.toPx()), Offset(w * 0.9f, 1.5.dp.toPx()), strokeWidth = 1.dp.toPx())
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.07f * strength)), startY = h * 0.6f, endY = h))
+        // a hairline of light just under the top edge, like light bending into a curved rim instead of a flat white finish
+        drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.20f * strength), Color.Transparent), startX = w * 0.18f, endX = w * 0.82f), Offset(w * 0.18f, 2.dp.toPx()), Offset(w * 0.82f, 2.dp.toPx()), strokeWidth = 1.5.dp.toPx())
+        // soft shade where the edge curves away at the bottom, so the rim reads as a lens, not paint
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f * strength)), startY = h * 0.72f, endY = h))
     }
-    .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.60f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.34f))), shape)
+    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.16f))), shape)
 
 /** For dialogs and pop-ups: a dialog sits in its own window with nothing blurred behind it, so a see-through glass lets the screen show through the text. Same rim as glass, solid fill. */
 fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = this.composed {
@@ -80,7 +82,7 @@ fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = t
     this.graphicsLayer { alpha = t.coerceIn(0f, 1f); translationY = (1f - t) * 56.dp.toPx(); val k = 0.94f + 0.06f * t; scaleX = k; scaleY = k }
         .clip(shape)
         .background(Brush.verticalGradient(listOf(Color(0xFF241A2E), Color(0xFF181220))))
-        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.28f))), shape)
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.16f))), shape)
 }
 
 /** Real blur needs Android 12 (API 31) RenderEffect. Below that the glass pieces fall back to a firmer tint. */
@@ -102,7 +104,7 @@ fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = t
         .clip(shape)
         .then(if (blur) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(h!!), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(32.dp) }) else Modifier)
         .background(if (frosted) Color(0xCC130E1B) else if (blur) Color(0xF2130E1B) else GlassSheet)
-        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.06f))), shape)
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))), shape)
 }
 
 /** True while a main list or pager is being scrolled, so the bottom bar can drift apart and float like the reference. */

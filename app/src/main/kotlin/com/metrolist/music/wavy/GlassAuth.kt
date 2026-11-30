@@ -174,7 +174,7 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
             }
             Box(Modifier.rise(enterT(460)).padding(top = 22.dp).fillMaxWidth().height(58.dp).pressScale().clip(RoundedCornerShape(50))
                 .background(Brush.verticalGradient(listOf(Color(0xFFFF4F97), Color(0xFFFF2470))))
-                .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.5f), Color.White.copy(alpha = 0.08f))), RoundedCornerShape(50))
+                .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.06f))), RoundedCornerShape(50))
                 .clickable(enabled = !busy) { if (validate()) onLogin(em.trim(), pw, rem) }, contentAlignment = Alignment.Center) {
                 if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.5.dp)
                 else Text("Sign in", style = ts(16, FontWeight.SemiBold))
