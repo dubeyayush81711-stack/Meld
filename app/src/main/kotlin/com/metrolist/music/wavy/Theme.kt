@@ -31,7 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-280"
+const val WAVY_BUILD = "dev-281"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -91,6 +91,17 @@ fun Modifier.lensMagnify(shape: androidx.compose.ui.graphics.Shape, zoom: Float 
                     scale(zoom, zoom, pivot = Offset(size.width / 2f, size.height / 2f))
                     translate(-origin.x, -origin.y)
                 }) { drawLayer(src) }
+                // the two ends curve harder than the middle: a narrow band there is enlarged much more, which gives the bulging rim of a concave lens
+                val band = minOf(size.height * 0.55f, size.width / 3f)
+                for (end in 0..1) {
+                    val l = if (end == 0) 0f else size.width - band
+                    androidx.compose.ui.graphics.drawscope.clipRect(l, 0f, l + band, size.height) {
+                        androidx.compose.ui.graphics.drawscope.withTransform({
+                            scale(zoom * 1.45f, zoom * 1.45f, pivot = Offset(if (end == 0) 0f else size.width, size.height / 2f))
+                            translate(-origin.x, -origin.y)
+                        }) { drawLayer(src) }
+                    }
+                }
             }
     }
 }
