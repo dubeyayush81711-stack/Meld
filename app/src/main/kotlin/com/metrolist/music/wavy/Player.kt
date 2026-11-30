@@ -33,6 +33,8 @@ import dev.chrisbanes.haze.hazeSource
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
@@ -114,6 +116,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             }
         }
     }
+    WatchLensBudget()
+    val playerBackdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val lensOn = GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on && pullY.value == 0f
     val sheetHaze = dev.chrisbanes.haze.rememberHazeState()
     Box(Modifier.fillMaxSize().nestedScroll(pullNsc).graphicsLayer { translationY = pullY.value; val f = (pullY.value / 900f).coerceIn(0f, 1f); scaleX = 1f - 0.14f * f; scaleY = 1f - 0.14f * f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f); shape = androidx.compose.foundation.shape.RoundedCornerShape((28f * f).dp); clip = f > 0f; alpha = (1f - pullY.value / 1400f).coerceIn(0.4f, 1f) }.background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base)))
         .pointerInput(showQueue || showOpts || showAdv || fullLy != null) { if (!(showQueue || showOpts || showAdv || fullLy != null)) detectVerticalDragGestures(
@@ -122,15 +127,19 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         ) { _, d -> pullScope.launch { pullY.snapTo((pullY.value + d).coerceAtLeast(0f)) } } }) {
         // everything under the sheets is one blur source, so the 3-dot sheets frost the real player
         Box(Modifier.fillMaxSize().hazeSource(sheetHaze)) {
-        WallpaperLayer("player")
+        // Record only the backdrop, never the controls that replay it. This avoids recursive layers.
+        Box(Modifier.fillMaxSize().then(if (lensOn) Modifier.drawWithContent {
+            playerBackdrop.record { this@drawWithContent.drawContent() }; drawLayer(playerBackdrop)
+        } else Modifier).background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base)))) { WallpaperLayer("player") }
+        CompositionLocalProvider(LocalLensSource provides (if (lensOn) playerBackdrop else null)) {
         Column(Modifier.fillMaxSize().then(if ((showQueue || showOpts || showAdv || fullLy != null) && !Reduce.on && !GlassBlur.full) Modifier.blur(20.dp) else Modifier).statusBarsPadding().navigationBarsPadding().verticalScroll(scroll).padding(horizontal = 22.dp)) {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF)))
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.wi_down), null, Modifier.size(34.dp).clickable(onClick = onClose), tint = Color.White)
+                Icon(painterResource(R.drawable.wi_down), null, Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable(onClick = onClose).padding(7.dp), tint = Color.White)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(qTitle ?: "Wavy", style = ts(15, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Icon(painterResource(R.drawable.wi_dots), null, Modifier.size(30.dp).clickable { showOpts = true }, tint = Color.White)
+                Icon(painterResource(R.drawable.wi_dots), null, Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
             }
             Spacer(Modifier.height(10.dp))
             // Apple Music behaviour: the art shrinks a little when paused and springs back to full size on play
@@ -163,9 +172,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
-                Icon(painterResource(R.drawable.wavy_prev), null, Modifier.size(56.dp).pressScale().glass(CircleShape, 0.8f).clickable { pc.seekToPrevious() }.padding(13.dp), tint = Color.White)
-                Box(Modifier.size(68.dp).pressScale().glass(CircleShape, 1.1f).clickable { pc.togglePlayPause() }.padding(6.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.fillMaxSize(), tint = Color.White) } }
-                Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(56.dp).pressScale().glass(CircleShape, 0.8f).clickable { pc.seekToNext() }.padding(13.dp), tint = Color.White)
+                Icon(painterResource(R.drawable.wavy_prev), null, Modifier.size(56.dp).pressScale().lensMagnify(CircleShape, 1.24f).glass(CircleShape, 0.8f).clickable { pc.seekToPrevious() }.padding(13.dp), tint = Color.White)
+                Box(Modifier.size(68.dp).pressScale().lensMagnify(CircleShape, 1.24f).glass(CircleShape, 1.1f).clickable { pc.togglePlayPause() }.padding(6.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.fillMaxSize(), tint = Color.White) } }
+                Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(56.dp).pressScale().lensMagnify(CircleShape, 1.24f).glass(CircleShape, 0.8f).clickable { pc.seekToNext() }.padding(13.dp), tint = Color.White)
             }
             Spacer(Modifier.height(20.dp))
             Spacer(Modifier.height(24.dp))
@@ -189,6 +198,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             }
             if (m != null) PlayerDetails(pc, m.id, m.title, m.artists.joinToString { it.name }, m.artists.map { it.name to it.id }, m.thumbnailUrl, m.album?.title, (m.duration ?: 0)) { fullLy = it }
         }
+        } // player backdrop lens provider
         // sticky bar when scrolled
         if (scroll.value > 900 && m != null) Row(Modifier.fillMaxWidth().background(GlassBar).statusBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

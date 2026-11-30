@@ -92,7 +92,7 @@ object WavyFx {
     private var rev: PresetReverb? = null; private var loud: LoudnessEnhancer? = null; private var vis: Visualizer? = null
     private var sensors: SensorManager? = null
     private var lastBeat = 0L; private var avg = 0f
-    private var lastShake = 0L
+    private val shakeDetector = DoubleShakeDetector()
     val beat = mutableStateOf(0L)
     val level = mutableStateOf(FloatArray(24))
     var torchOn = false
@@ -322,8 +322,7 @@ object WavyFx {
                 if (near != pocket && S.b("pocket", false)) { pocket = near; refresh() }
             } else if (e.sensor.type == Sensor.TYPE_ACCELEROMETER && S.b("shake")) {
                 val g = sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]) / 9.81f
-                val now = System.currentTimeMillis()
-                if (g > 2.6f && now - lastShake > 1200) { lastShake = now; pc?.seekToNext() }
+                if (shakeDetector.sample(g, android.os.SystemClock.elapsedRealtime())) pc?.seekToNext()
             }
         }
     }
@@ -333,7 +332,8 @@ object WavyFx {
         if (want && !sensorsOn) {
             sm.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let { sm.registerListener(sl, it, SensorManager.SENSOR_DELAY_NORMAL) }
             sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm.registerListener(sl, it, SensorManager.SENSOR_DELAY_GAME) }
+            shakeDetector.reset()
             sensorsOn = true
-        } else if (!want && sensorsOn) { sm.unregisterListener(sl); sensorsOn = false; pocket = false }
+        } else if (!want && sensorsOn) { sm.unregisterListener(sl); sensorsOn = false; pocket = false; shakeDetector.reset() }
     }
 }

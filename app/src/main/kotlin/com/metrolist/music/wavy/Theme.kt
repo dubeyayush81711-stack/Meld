@@ -81,14 +81,18 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 
 /** The screen content, recorded once into a layer, so glass sitting above it can show its own magnified copy. */
 val LocalLensSource = androidx.compose.runtime.compositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
 
-/** Concave-mirror glass: what is behind the glass shows again inside it, enlarged around the glass's centre, so it reads as a bulging lens instead of frosted paper. Costs one clipped replay of the recorded screen, no blur pass. Needs a source from [LocalLensSource], otherwise it does nothing. */
+/** Concave-mirror glass: what is behind the glass shows again inside it, enlarged around the glass's centre, so it reads as a bulging lens instead of frosted paper. Uses a clipped backdrop replay with an 18 dp blur. Needs a source from [LocalLensSource], otherwise it does nothing. */
 fun Modifier.lensMagnify(shape: androidx.compose.ui.graphics.Shape, zoom: Float = 1.18f): Modifier = this.composed {
     val src = LocalLensSource.current
-    if (src == null) this else {
+    val replay = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val radius = with(androidx.compose.ui.platform.LocalDensity.current) { 18.dp.toPx() }
+    if (src == null || !LensBudget.allowed || Reduce.on) this else {
         var origin by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
         this.clip(shape)
             .onGloballyPositioned { origin = it.positionInRoot() }
             .drawBehind {
+                replay.renderEffect = if (CanBlur) androidx.compose.ui.graphics.BlurEffect(radius, radius, androidx.compose.ui.graphics.TileMode.Clamp) else null
+                replay.record {
                 withTransform({
                     scale(zoom, zoom, pivot = Offset(size.width / 2f, size.height / 2f))
                     translate(-origin.x, -origin.y)
@@ -104,7 +108,32 @@ fun Modifier.lensMagnify(shape: androidx.compose.ui.graphics.Shape, zoom: Float 
                         }) { drawLayer(src) }
                     }
                 }
+                }
+                drawLayer(replay)
             }
+    }
+}
+
+/** Stop the optional lens for this session after sustained slow frames. No timers or work when disabled. */
+object LensBudget { var allowed by androidx.compose.runtime.mutableStateOf(true) }
+
+@Composable
+fun WatchLensBudget() {
+    androidx.compose.runtime.LaunchedEffect(GlassBlur.full, Reduce.on) {
+        if (!GlassBlur.full || Reduce.on || !CanBlur || !LensBudget.allowed) return@LaunchedEffect
+        kotlinx.coroutines.delay(2500)
+        var prev = 0L; var slow = 0; var samples = 0
+        while (LensBudget.allowed) {
+            val now = androidx.compose.runtime.withFrameNanos { it }
+            if (prev != 0L) {
+                if (now - prev > 32_000_000L) slow++
+                if (++samples >= 60) {
+                    if (slow >= 18) LensBudget.allowed = false
+                    slow = 0; samples = 0
+                }
+            }
+            prev = now
+        }
     }
 }
 

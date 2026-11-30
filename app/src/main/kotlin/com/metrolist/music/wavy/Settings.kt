@@ -289,7 +289,7 @@ fun AdvancedSettings(pc: PlayerConnection?, onBack: () -> Unit) {
         SToggle("Pocket Mode", "Auto boosts bass and volume when in your pocket.", boolPref("pocket", false))
         SDivider()
         SSection("Smart controls")
-        SToggle("Shake to skip", "Shake your phone for the next song.", boolPref("shake", false))
+        SToggle("Shake to skip", "Two firm shakes within 1.5 seconds skip a song.", boolPref("shake", false))
         SToggle("Auto-resume on headphones", "Music resumes when headphones connect.", boolPref("auto_resume", true))
         SToggle("Pause when headphones unplug", "Pauses when headphones are unplugged.", boolPref("pause_unplug", true))
         SToggle("Stop after current song", "Stops after the current song ends.", boolPref("stop_after_song", false))

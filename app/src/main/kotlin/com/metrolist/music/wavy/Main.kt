@@ -190,8 +190,9 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     BackHandler(!full && tab != 0) { tab = 0 }
     val haze = dev.chrisbanes.haze.rememberHazeState()
     Box(Modifier.fillMaxSize()) {
+        WatchLensBudget()
         val lensLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
-        Box(Modifier.fillMaxSize().then(if (GlassBlur.full && CanBlur) Modifier.hazeSource(haze).drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier)) {
+        Box(Modifier.fillMaxSize().then(if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) Modifier.hazeSource(haze).drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
             if (tab == 2) musicSeen = true
             if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }) {
@@ -239,15 +240,15 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 }
             }
         }
-        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.full && CanBlur) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000)))) {
+        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000)))) {
             val chat = page == "agent" || page == "support"
             val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party"
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
-            if (miniShown) MiniPlayer(pc, if (GlassBlur.full && CanBlur) haze else null) { full = true }
+            if (miniShown) MiniPlayer(pc, if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) haze else null) { full = true }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.full && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
+if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
         } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
@@ -256,7 +257,7 @@ if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep *
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))) {
             if (pc != null) PlayerScreen(pc) { full = false }
         }
-        CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.full && CanBlur) haze else null)) { SheetHost.content?.invoke() }
+        CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) haze else null)) { SheetHost.content?.invoke() }
         StrobeOverlay()
     }
 }
@@ -274,8 +275,8 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
         val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f), label = "ind")
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = gap).fillMaxWidth()
             .then(if (haze != null) Modifier.lensMagnify(pill) else Modifier)
-            .background(Color(if (haze != null) 0xA6141019L else 0xEE141019L), pill).glassClassic(pill, 0.9f)) {
-            Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.35f), Color.Transparent))))
+            .background(Color(if (haze != null) 0x70141019L else 0xEE141019L), pill).glassClassic(pill, 0.9f)) {
+            Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.12f), Color.Transparent))))
             // the selected tab sits in a clear glass lens that slides to the next one; no fill of its own, so no grey or brown haze beside the icon
             val bubble = RoundedCornerShape(28.dp)
             Box(Modifier.padding(4.dp).offset(x = ind).width(tabW).height(56.dp)
