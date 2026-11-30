@@ -56,7 +56,11 @@ fun AppleBar(frac: Float, onSeekTo: (Float) -> Unit, onDrag: (Float?) -> Unit, m
             drawRoundRect(color.copy(alpha = 0.3f), Offset(0f, y), Size(size.width, h), CornerRadius(h / 2f))
             val w = size.width * frac.coerceIn(0f, 1f)
             drawRoundRect(color.copy(alpha = 0.9f), Offset(0f, y), Size(w, h), CornerRadius(h / 2f))
-            drawCircle(color, (if (dragging) 8.dp else 5.dp).toPx(), Offset(w, size.height / 2f))
+            if (dragging) {
+                val tw = 34.dp.toPx(); val th = 22.dp.toPx(); val tl = (w - tw / 2f).coerceIn(0f, size.width - tw); val ty = (size.height - th) / 2f
+                drawRoundRect(Color.White.copy(alpha = 0.30f), Offset(tl, ty), Size(tw, th), CornerRadius(th / 2f))
+                drawRoundRect(Color.White.copy(alpha = 0.75f), Offset(tl, ty), Size(tw, th), CornerRadius(th / 2f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+            } else drawCircle(color, 5.dp.toPx(), Offset(w, size.height / 2f))
         }
     }
 }

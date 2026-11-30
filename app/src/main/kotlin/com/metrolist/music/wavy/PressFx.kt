@@ -20,16 +20,20 @@ import androidx.compose.ui.input.pointer.pointerInput
 fun Modifier.pressScale(): Modifier = composed {
     var down by remember { mutableStateOf(false) }
     val s = animateFloatAsState(if (down) 0.96f else 1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "press")
+    val g = animateFloatAsState(if (down) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "glow")
     this.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); down = true; waitForUpOrCancellation(); down = false } }
         .graphicsLayer { scaleX = s.value; scaleY = s.value }
+        .drawBehind { if (g.value > 0.01f) drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f * g.value), androidx.compose.ui.graphics.Color.Transparent), radius = size.maxDimension * 0.7f)) }
 }
 
 /** Press feedback for small tappables: they swell a touch under the finger and spring back. Watches touches without consuming them, so taps and scrolls still work. */
 fun Modifier.pressSwell(): Modifier = composed {
     var down by remember { mutableStateOf(false) }
     val s = animateFloatAsState(if (down) 1.07f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "swell")
+    val g = animateFloatAsState(if (down) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "glow")
     this.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); down = true; waitForUpOrCancellation(); down = false } }
         .graphicsLayer { scaleX = s.value; scaleY = s.value }
+        .drawBehind { if (g.value > 0.01f) drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f * g.value), androidx.compose.ui.graphics.Color.Transparent), radius = size.maxDimension * 0.7f)) }
 }
 
 /** Convex-lens look for small glass elements: a soft specular spot near the top and a dimmer lower rim, like light on curved glass. Cheap: one radial gradient, drawn once per layout. */
