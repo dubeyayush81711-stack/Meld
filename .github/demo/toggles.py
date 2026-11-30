@@ -40,6 +40,8 @@ while stale < 4:
         before=n.get('checked'); x,y=xy(n)
         subprocess.run(['adb','shell','input','tap',str(x),str(y)],check=True); time.sleep(0.7)
         after=switches().get(label)
+        if after is None or not real(after):
+            time.sleep(1.5); after=switches().get(label)
         if after is None or not real(after): rows.append({'label':label,'result':'not visible after tap'}); seen.add(label); continue
         changed=after.get('checked')!=before
         x,y=xy(after)
