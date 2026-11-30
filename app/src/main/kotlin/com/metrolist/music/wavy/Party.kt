@@ -230,6 +230,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var nameText by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }; var q by remember { mutableStateOf("") }; var showUltron by remember { mutableStateOf(false) }; var lastUltronAsk by remember { mutableLongStateOf(0L) }
     var found by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
+    var acs by remember { mutableStateOf<List<String>>(emptyList()) }
     var tick by remember { mutableIntStateOf(0) }
     val pokedRemote = remember { booleanArrayOf(false) }
     androidx.compose.runtime.DisposableEffect(pid) { val id = pid; val poke: () -> Unit = { pokedRemote[0] = true; tick++ }; if (id != null) PartyRealtime.start(id, poke); onDispose { PartyRealtime.stopFor(poke) } }
@@ -242,10 +244,11 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     val partyLife = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(pid, tick) { partyLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.CREATED) { while (true) { try { val t0 = android.os.SystemClock.elapsedRealtime(); val r = call("party_state", "p_party" to pid) as? JSONObject; val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; if (r != null) { livePulse.trySend(r); val pbo = r.optJSONObject("playback"); val keep = pbo?.opt("position_ms"); val kt = pbo?.opt("server_time"); pbo?.remove("position_ms"); pbo?.remove("server_time"); val key = r.toString(); if (key != lastKey[0]) { lastKey[0] = key; pbo?.put("position_ms", keep); pbo?.put("server_time", kt); st = r } else { pbo?.put("position_ms", keep); pbo?.put("server_time", kt) } } else st = null; if (t1 - t0 > 800) PartyLog.add("slow poll ${t1 - t0} ms") } catch (e: Exception) { PartyLog.add("poll failed: ${e.javaClass.simpleName}") }; delay(if (partyLife.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) (if (PartyRealtime.connected) 900L else 400L) else 2500L) } } }
     // the room search uses the same ranking as the main search: songs from the live catalog first, our own table only as a fallback
-    LaunchedEffect(q) { if (q.length < 2) { found = emptyList(); return@LaunchedEffect }; delay(200)
+    LaunchedEffect(q) { if (q.length < 2) { found = emptyList(); acs = emptyList(); searching = false; return@LaunchedEffect }; searching = true; delay(200)
         val qq = q.trim()
+        scope.launch { acs = autocomplete(qq).filter { !it.equals(qq, true) }.take(5) }
         val live = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { roomSearch(qq, 15) } } catch (e: Exception) { emptyList() }
-        found = if (live.isNotEmpty()) live else try { ((Api.rpc("search_all", JSONObject().put("p_q", qq).put("p_limit", 20)) as? JSONObject)?.optJSONArray("tracks")).tracks() } catch (e: Exception) { emptyList() } }
+        found = if (live.isNotEmpty()) live else try { ((Api.rpc("search_all", JSONObject().put("p_q", qq).put("p_limit", 20)) as? JSONObject)?.optJSONArray("tracks")).tracks() } catch (e: Exception) { emptyList() }; searching = false }
     val s = st
     // keep this phone in step with the room
     LaunchedEffect(s?.optJSONObject("playback")?.optInt("version"), s?.optJSONObject("playback")?.optString("queue_id"), s?.optJSONObject("playback")?.optJSONObject("track")?.optString("id")) {
@@ -483,6 +486,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         item { headerBlock() }
                         item { tabsBlock() }
                         item { searchRow() }
+                        if (q.length >= 2 && acs.isNotEmpty()) item { LazyRow(Modifier.padding(top = 8.dp), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(acs) { a -> Text(a, Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { q = a }.padding(horizontal = 14.dp, vertical = 7.dp), style = ts(13), maxLines = 1) } } }
+                        if (q.length >= 2 && found.isEmpty()) item { Text(if (searching) "Searching..." else "No songs found. Try the artist name or fewer words.", Modifier.padding(horizontal = 20.dp, vertical = 14.dp), style = ts(13, color = W.Dim)) }
                         item { plLink() }
                         item { plList() }
                         if (q.length < 2 && cur != null) {
@@ -532,10 +537,11 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
                 1 -> Column(Modifier.weight(1f)) {
                     var reqMode by remember { mutableStateOf(false) }
-                    val allMsgs = (0 until msgs.length()).map { msgs.getJSONObject(it) }
-                    val reacts = reactionMap(allMsgs)
+                    // rebuilt only when a new snapshot of the room arrives, not on every redraw of the chat
+                    val allMsgs = remember(msgs) { (0 until msgs.length()).map { msgs.getJSONObject(it) } }
+                    val reacts = remember(allMsgs) { reactionMap(allMsgs) }
                     var hidden by remember { mutableStateOf(S.s("pm_hidden_$pid", "").split(",").filter { it.isNotBlank() }.toSet()) }
-                    val chatList = allMsgs.filter { !it.optString("body").startsWith(REACT_TAG) && it.optString("id") !in hidden }.reversed()
+                    val chatList = remember(allMsgs, hidden) { allMsgs.filter { !it.optString("body").startsWith(REACT_TAG) && it.optString("id") !in hidden }.reversed() }
                     var replyTo by remember { mutableStateOf<JSONObject?>(null) }
                     val sendReact: (String, String) -> Unit = { mid, emo -> scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to "$REACT_TAG$mid|$emo"); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }
                     val chatState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -1028,7 +1034,10 @@ fun PRow(title: String, desc: String, trailing: @Composable () -> Unit, onClick:
     }
 }
 
-private fun msgTime(m: JSONObject): java.time.ZonedDateTime? = try { java.time.OffsetDateTime.parse(m.optString("created_at")).atZoneSameInstant(java.time.ZoneId.systemDefault()) } catch (e: Exception) { null }
+private val msgTimeCache = object : LinkedHashMap<String, java.time.ZonedDateTime?>(256, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, java.time.ZonedDateTime?>?) = size > 600 }
+/** Parsing a timestamp for every message on every redraw was wasteful; each one is parsed once and kept. */
+private fun msgTime(m: JSONObject): java.time.ZonedDateTime? { val k = m.optString("created_at"); synchronized(msgTimeCache) { if (msgTimeCache.containsKey(k)) return msgTimeCache[k] }
+    val z = try { java.time.OffsetDateTime.parse(k).atZoneSameInstant(java.time.ZoneId.systemDefault()) } catch (e: Exception) { null }; synchronized(msgTimeCache) { msgTimeCache[k] = z }; return z }
 private fun isPlainMsg(m: JSONObject): Boolean { val b = m.optString("body"); return !b.startsWith("\u266AREQ|") && !b.startsWith("\uD83C\uDF99VOICE|") && !b.startsWith(REACT_TAG) && !b.startsWith(ULTRON_TAG) }
 private val SONG_ASK = Regex("^(?:please\\s+)?(?:play|add|queue|chala|chalao|laga|lagao|baja|bajao)\\s+(?:the\\s+)?(?:song\\s+)?(.{2,80})$", RegexOption.IGNORE_CASE)
 /** The verb after the name, the way it is said in Hinglish: "pardesi sajanwa laga do", "kesariya play karo". */
