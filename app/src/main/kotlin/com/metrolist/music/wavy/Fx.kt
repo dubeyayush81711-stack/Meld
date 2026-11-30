@@ -210,6 +210,7 @@ object WavyFx {
         val dLoud = 0f
         var bassV = prof("bass", dBass); var spaceV = prof("space", dSpace); val loudV = prof("loud", dLoud)
         if (S.b("fx_bass_boost")) bassV = maxOf(bassV, 0.8f)
+        if (S.b("fx_knobs")) bassV = maxOf(bassV, S.f("bassknob", 0.3f))
         if (S.b("fx_spatial")) spaceV = maxOf(spaceV, 0.8f)
         if (kind != "earbuds" && kind != "wired") spaceV = 0f   // 3D audio only with earphones
         if (S.b("gym_mode")) bassV = 1f

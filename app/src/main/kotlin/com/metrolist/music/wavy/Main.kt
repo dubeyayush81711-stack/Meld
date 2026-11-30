@@ -214,7 +214,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "profile" -> ProfileScreen(onBack = { page = null }, onSignOut = onSignOut, onSettings = { page = "set:hub" })
                     p == "editprofile" -> EditProfileRoute { page = null }
                     p == "set:hub" -> SettingsHub({ page = null }, onSignOut) { page = it }
-                    p == "set:content" -> ContentSettings { page = "set:hub" }
+                    p == "set:content" -> ContentSettings({ page = "set:hub" }) { page = "set:languages" }
+                    p == "set:languages" -> MusicLanguageSettings { page = "set:content" }
                     p == "set:display" -> DisplaySettings { page = "set:hub" }
                     p == "set:playback" -> PlaybackSettings { page = "set:hub" }
                     p == "set:data" -> DataSettings { page = "set:hub" }

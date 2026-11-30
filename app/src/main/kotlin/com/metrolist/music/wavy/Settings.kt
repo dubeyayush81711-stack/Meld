@@ -106,8 +106,6 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
         SNav("Pro audio", "Equalizer, spatial audio, beat effects") { go("set:pro") }
         SNav("Advanced options", "Sleep timer, speed, pocket mode, smart controls") { go("set:adv") }
-        SNav("Apps and devices", "Local files and car") { go("set:apps") }
-        SNav("Notifications", "Choose what Wavy tells you") { go("set:notif") }
         SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
         SNav("About and support", "Version and licenses") { go("set:about") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
@@ -116,17 +114,16 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
 }
 
 @Composable
-fun ContentSettings(onBack: () -> Unit) {
+fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
     var explicit by rememberPreference(HideExplicitKey, false)
     SPage("Content and display", onBack) {
         SSection("Videos and Canvas")
         SNote("It may take some time for your experience to update.")
-        SToggle("Canvas", "Short, looping visuals when a song is playing.", boolPref("canvas", true))
-        SToggle("Song videos", "Video mode in the player and video loops on the home feed.", boolPref("song_videos", true))
+        SToggle("Song videos", "Play the music video behind the song in the Music tab.", boolPref("reel_video", false))
         SNote("When off, Music tab plays audio only.")
         SDivider()
         SSection("Content preferences")
-        SNav("Languages for music", "Set your preferred languages for music recommendations.") { }
+        SNav("Languages for music", "Set your preferred languages for music recommendations.") { onLanguages() }
         SToggle("Allow explicit content", "Explicit content (labeled with the E tag) is playable. When off, explicit songs are skipped.", object : MutableState<Boolean> {
             override var value: Boolean get() = !explicit; set(v) { explicit = !v }
             override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
@@ -135,11 +132,9 @@ fun ContentSettings(onBack: () -> Unit) {
         SToggle("Share what I'm listening to", "People you follow see the song you are playing under Friends listening now. Off by default. Turning it off removes it right away.", object : MutableState<Boolean> {
             override var value: Boolean get() = shareNow.value; set(v) { shareNow.value = v; if (!v) NowPlaying.clearAsync() }
             override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        SToggle("Include kids and family music in taste profile", "Turning this off will exclude kids and family music from your taste profile, which influences your recommendations.", boolPref("kids", true))
-        SToggle("Show unplayable songs", "Songs that aren't available (e.g., due to artist removal or region) are still visible.", boolPref("unplayable", false))
         SDivider()
         SSection("Display preferences")
-        SToggle("Reduce animations", "Disables various autoplaying animations that can be distracting.", boolPref("reduce_anim", false))
+        SToggle("Reduce animations", "Disables various autoplaying animations that can be distracting.", Reduce.state)
     }
 }
 
@@ -161,10 +156,8 @@ fun PlaybackSettings(onBack: () -> Unit) {
         SSection("Listening controls")
         SToggle("Autoplay", "Similar songs will play when what you're listening to ends.", object : MutableState<Boolean> {
             override var value: Boolean get() = auto; set(v) { auto = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        SToggle("Mono audio", "Left and right speakers play the same audio.", boolPref("mono", false))
         SDivider()
         SSection("Video controls")
-        SToggle("Picture in picture", "Shrink video in a mini player when you leave Wavy, so you can continue watching while using apps.", boolPref("pip", false))
     }
 }
 
@@ -179,14 +172,6 @@ fun DataSettings(onBack: () -> Unit) {
     val total = st.totalBytes; val free = st.availableBytes
     fun gb(b: Long) = if (b > 1_000_000_000) "%.1f GB".format(b / 1e9) else "%.1f MB".format(b / 1e6)
     SPage("Data-saving and offline", onBack) {
-        SSection("Data saver mode")
-        SNote("\"On\" lowers streaming quality and disables other features that use a lot of data, like video previews.")
-        listOf("on" to "Always on", "auto" to "Automatic", "off" to "Always off").forEach { (k, n) ->
-            SRadio(n, if (k == "auto") "Adjusts based on Android's Data Saver setting or when your connection slows." else "", mode == k) { mode = k; S.put("datasaver", k) } }
-        SDivider()
-        SSection("Downloads and streaming")
-        SToggle("Downloads over cellular", "Downloads start or continue when you're not connected to Wi-Fi.", boolPref("dl_cell", false))
-        SDivider()
         SSection("Storage")
         Text("Storage breakdown", Modifier.padding(horizontal = 20.dp), style = ts(17, FontWeight.Medium))
         Spacer(Modifier.height(10.dp))
@@ -238,9 +223,6 @@ fun UltronSettings(onBack: () -> Unit, openChat: () -> Unit) {
 fun NotifSettings(onBack: () -> Unit) {
     SPage("Notifications", onBack) {
         Text("Choose which push notifications you'd like to get.", Modifier.padding(20.dp), style = ts(15, color = Color(0xFFB9B2C4)))
-        SToggle("Music and artists", "Push", boolPref("n_music", true))
-        SToggle("Friends and social", "Push", boolPref("n_social", true))
-        SToggle("New songs from followed artists", "Push", boolPref("n_new", true))
     }
 }
 
@@ -276,11 +258,9 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
 fun AppsSettings(onBack: () -> Unit) {
     SPage("Apps and devices", onBack) {
         SSection("Device management")
-        SToggle("Local audio files", "Lets you add tracks from this device to Your Library.", boolPref("local_files", false))
         SDivider()
         SSection("In the car")
         SNote("Always pay full attention to the road and abide by all traffic regulations.")
-        SToggle("Keep Wavy open", "Prevents your phone from going to sleep whenever you're controlling Wavy in the car.", boolPref("keep_open", true))
     }
 }
 
@@ -301,7 +281,7 @@ fun AdvancedSettings(pc: PlayerConnection?, onBack: () -> Unit) {
                     try { if (m == 0) pc?.service?.sleepTimer?.clear() else pc?.service?.sleepTimer?.start(m) } catch (e: Exception) { }
                 }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium)) }
         }
-        SNav("Playback speed", "From 0.5x to 2x.", "%.1fx".format(speed)) { }
+        SNote("Playback speed: %.1fx. Adjust from 0.5x to 2x below.".format(speed))
         SSlider("Speed", (speed - 0.5f) / 1.5f) { speed = (0.5f + it * 1.5f).let { s -> (s * 10).toInt() / 10f } }
         SToggle("Crossfade", "Songs blend smoothly into each other.", object : MutableState<Boolean> {
             override var value: Boolean get() = xf; set(v) { xf = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
@@ -326,7 +306,7 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit) {
     var eqOpen by remember { mutableStateOf(false) }
     SPage("Pro audio", onBack) {
         SSection("Sound lab")
-        SNav("10-band Equalizer", "Adjust every frequency yourself.") { eqOpen = !eqOpen }
+        SNav("Equalizer", "Adjust the frequency bands supported by your phone.") { eqOpen = !eqOpen }
         if (eqOpen) {
             val bands = remember { WavyFx.eqBands() }
             if (bands.isEmpty()) SNote("Start a song first so the equalizer can attach.")
@@ -334,8 +314,8 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit) {
         }
         SToggle("Reverb", "Hall preset.", boolPref("fx_reverb", false))
         SToggle("Bass + Treble knobs", "Separate sliders.", knobs)
-        if (knobs.value) { var tr by floatPref("treble", 0.5f); var bs by floatPref("prof_bass_manual", 0f); SSlider("Treble", tr) { tr = it }
-            SSlider("Bass", S.f("bassknob", 0.3f)) { S.put("bassknob", it); S.put("fx_bass_boost", it > 0.5f) } }
+        if (knobs.value) { var tr by floatPref("treble", 0.5f); var bs by floatPref("bassknob", 0.3f); SSlider("Treble", tr) { tr = it }
+            SSlider("Bass", bs) { bs = it } }
         SToggle("Night mode", "Evens out loud and quiet parts. For late night.", boolPref("fx_night", false))
         SToggle("Voice boost", "Clearer, louder vocals.", boolPref("fx_voice", false))
         run {
@@ -402,7 +382,36 @@ fun SoundProfiles(onBack: () -> Unit) {
         SDivider()
         SSection("Smart options")
         SToggle("Auto-switch profile", "The profile switches automatically when the device changes.", boolPref("auto_switch", true))
-        SToggle("Remember volume per device", "Each device keeps its own volume.", boolPref("vol_per_device", true))
-        SToggle("Hearing safety alert", "Alert when earphone volume is too high.", boolPref("hearing_alert", true))
+    }
+}
+
+@Composable
+fun MusicLanguageSettings(onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val choices = listOf("Hindi", "Punjabi", "Bhojpuri", "Haryanvi", "International", "Tamil", "Telugu", "Kannada", "Malayalam")
+    val selected = remember { mutableStateListOf<String>().apply { addAll(LangGuard.selected().flatMap { if (it == "south") listOf("tamil", "telugu", "kannada", "malayalam") else listOf(it.lowercase()) }) } }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    SPage("Music languages", onBack) {
+        SNote("Only these languages are used for recommendations.")
+        choices.forEach { name ->
+            SRadio(name, "", name.lowercase() in selected) {
+                val key = name.lowercase()
+                if (key in selected) selected.remove(key) else selected.add(key)
+            }
+        }
+        SNav(if (saving) "Saving..." else "Save languages", error ?: "Choose at least one language.") {
+            if (!saving && selected.isNotEmpty()) {
+                saving = true; error = null
+                scope.launch {
+                    try {
+                        Api.post("user_prefs", org.json.JSONObject().put("user_id", Api.uid).put("languages", org.json.JSONArray(selected.toList())), true)
+                        S.put("feed_langs", selected.joinToString(",")); S.put("my_langs_" + Api.uid, selected.joinToString(","))
+                        resetLanguageCaches(); MusicRefresh.n++; onBack()
+                    } catch (e: Exception) { error = "Could not save. Try again." }
+                    saving = false
+                }
+            }
+        }
     }
 }

@@ -17,6 +17,7 @@ import org.json.JSONObject
 object HomeRefresh { var n by mutableIntStateOf(0) }
 private val moodCache = HashMap<String, List<Track>>()
 private var myLangs: List<String>? = null
+fun resetLanguageCaches() { myLangs = null; moodCache.clear(); LangGuard.reset(); TasteProfile.invalidate(); HomeRefresh.n++ }
 
 /** The languages the user picked in onboarding (saved in user_prefs). */
 suspend fun userLanguages(): List<String> {

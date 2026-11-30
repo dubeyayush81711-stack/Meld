@@ -115,7 +115,10 @@ suspend fun selectedChartPicks(perLanguage: Int = 18): List<Track> = kotlinx.cor
     if (selected.isEmpty()) return@coroutineScope emptyList()
     val lists = selected.map { code -> async {
         try {
-            val rows = (Api.rpc("language_top", JSONObject().put("p_lang", code).put("p_limit", perLanguage)) as? JSONArray).chartTracks(code)
+            val southLanguage = code in setOf("tamil", "telugu", "kannada", "malayalam")
+            val args = JSONObject().put("p_lang", if (southLanguage) "south" else code).put("p_limit", perLanguage)
+            if (southLanguage) args.put("p_sublang", code)
+            val rows = (Api.rpc("language_top", args) as? JSONArray).chartTracks(code)
             rows.filter { LangGuard.matches(it, code) }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList<Track>() }
     } }.map { it.await() }
