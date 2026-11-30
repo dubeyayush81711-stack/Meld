@@ -41,6 +41,9 @@ jobs:
             adb shell monkey -p com.wavy.app -c android.intent.category.LAUNCHER 1
             sleep 40
             adb exec-out screencap -p > launch.png
+            adb shell input tap 540 2223
+            sleep 4
+            adb exec-out screencap -p > login.png
             adb logcat -d > logcat.txt
             adb shell pidof com.wavy.app > pid.txt || true
             if grep -q "FATAL EXCEPTION" logcat.txt; then echo CRASH > result.txt; else echo NO_CRASH > result.txt; fi
@@ -50,6 +53,7 @@ jobs:
           name: wavy-smoke
           path: |
             launch.png
+            login.png
             logcat.txt
             pid.txt
             result.txt

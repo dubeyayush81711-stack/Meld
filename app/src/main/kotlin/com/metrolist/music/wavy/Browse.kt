@@ -582,7 +582,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
 
     menuFor?.let { m ->
         androidx.compose.ui.window.Dialog(onDismissRequest = { menuFor = null }) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF1A1620)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(24.dp)).padding(vertical = 14.dp)) {
+            Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(vertical = 14.dp)) {
                 Text(m.second, Modifier.padding(20.dp, 6.dp, 20.dp, 10.dp), style = ts(18, FontWeight.SemiBold), maxLines = 1)
                 if (m.second != "Favourites") Text("Rename", Modifier.fillMaxWidth().clickable { renameFor = m; menuFor = null }.padding(20.dp, 14.dp), style = ts(16))
                 Text("Move up", Modifier.fillMaxWidth().clickable { move(m.first, -1); menuFor = null }.padding(20.dp, 14.dp), style = ts(16))

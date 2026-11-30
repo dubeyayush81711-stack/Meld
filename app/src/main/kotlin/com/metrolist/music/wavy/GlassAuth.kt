@@ -98,7 +98,7 @@ fun WelcomeUi(onStart: () -> Unit) {
                 Text("Waiting For You.", style = ts(30, FontWeight.SemiBold))
                 Text("Discover New Artists, Trending Tracks,\nAnd Playlists Made For You.", Modifier.padding(top = 12.dp), style = ts(14, color = Color(0xCCB9B2C4)))
             }
-            Box(Modifier.rise(enterT(460)).padding(top = 28.dp, bottom = 30.dp).fillMaxWidth().height(58.dp).pressSwell().glass(RoundedCornerShape(50), 1.1f).lens()
+            Box(Modifier.rise(enterT(460)).padding(top = 28.dp, bottom = 30.dp).fillMaxWidth().height(58.dp).pressSwell().glass(RoundedCornerShape(50), 1.1f)
                 .clickable(enabled = !leaving, interactionSource = remember { MutableInteractionSource() }, indication = null) { leaving = true }
                 .padding(horizontal = 24.dp), contentAlignment = Alignment.CenterStart) {
                 Text("Get Started", Modifier.align(Alignment.CenterStart), style = ts(16, FontWeight.SemiBold))

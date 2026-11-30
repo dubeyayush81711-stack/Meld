@@ -43,7 +43,7 @@ fun VideoQualityRow() {
         Text(label, style = ts(15, FontWeight.Medium, W.Pink))
     }
     if (open) Dialog(onDismissRequest = { open = false }) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFF1B1620)).padding(vertical = 10.dp)) {
+        Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(22.dp)).padding(vertical = 10.dp)) {
             Text("Video quality", Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = ts(18, FontWeight.SemiBold))
             VQ.forEach { (k, l) ->
                 Row(Modifier.fillMaxWidth().clickable { vq = k; S.put("reel_vq", k); open = false }.padding(horizontal = 24.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {

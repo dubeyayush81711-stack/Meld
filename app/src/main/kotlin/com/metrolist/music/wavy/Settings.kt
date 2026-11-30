@@ -261,7 +261,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         var lic by remember { mutableStateOf(false) }
         SNav("Third-party licenses", "Wavy is built on open-source software (GPL-3.0).") { lic = true }
         if (lic) androidx.compose.ui.window.Dialog(onDismissRequest = { lic = false }) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF1A1620)).padding(20.dp)) {
+            Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(20.dp)) {
                 Text("Open-source licenses", style = ts(18, FontWeight.SemiBold))
                 Text("Wavy is free software under the GNU General Public License v3.0. It is built on the open-source Metrolist music player (GPL-3.0) and other open-source libraries (Apache-2.0 and MIT) such as Jetpack Compose, Media3, OkHttp and Coil. The full license text is in the LICENSE file of the source code.", Modifier.padding(top = 10.dp), style = ts(14, color = Color(0xFFD6CCD3)))
                 Text("Source code and license", Modifier.padding(top = 14.dp), style = ts(15, FontWeight.Medium, W.Dim))

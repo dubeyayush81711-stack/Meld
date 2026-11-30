@@ -77,7 +77,7 @@ fun partyCodeFrom(text: String): String? {
 fun QrShowDialog(code: String, onClose: () -> Unit) {
     val bmp = remember(code) { qrBitmap(roomLink(code), 640) }
     Dialog(onDismissRequest = onClose) {
-        Box(Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xFF1A1620)).padding(24.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.glassSolid(RoundedCornerShape(24.dp)).padding(24.dp), contentAlignment = Alignment.Center) {
             androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(bmp.asImageBitmap(), null, Modifier.size(260.dp).clip(RoundedCornerShape(12.dp)))
                 Text(code, Modifier.padding(top = 14.dp), style = ts(26, androidx.compose.ui.text.font.FontWeight.Bold, W.Pink))

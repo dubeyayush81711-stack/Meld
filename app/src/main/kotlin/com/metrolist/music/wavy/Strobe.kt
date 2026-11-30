@@ -30,7 +30,7 @@ fun StrobeOverlay() {
         if (active && ok && beat > 0L) { hue = (hue + 67f) % 360f; a.snapTo(0.55f); a.animateTo(0f, tween(260)) }
     }
     if (active && !ok) Dialog(onDismissRequest = { S.put("fx_strobe", false); active = false }) {
-        Column(Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xF2171419)).padding(24.dp)) {
+        Column(Modifier.glassSolid(RoundedCornerShape(24.dp)).padding(24.dp)) {
             Text("Flashing lights warning", style = ts(20, FontWeight.Bold))
             Text("Colour strobe flashes the whole screen in time with the beat. Flashing lights can trigger seizures in people with photosensitive epilepsy. Only turn it on if this is safe for you and everyone watching.", Modifier.padding(top = 10.dp), style = ts(15, color = Color(0xFFD9D2E2)))
             Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

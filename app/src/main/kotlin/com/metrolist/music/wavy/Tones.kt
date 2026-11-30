@@ -93,7 +93,7 @@ fun TonesTab() {
                             try { if (playingUri == t.uri) preview(t.uri); ctx.contentResolver.delete(t.uri, null, null); refresh++ }
                             catch (e: Exception) { android.widget.Toast.makeText(ctx, "Could not delete this tone. Remove it from your Files app.", android.widget.Toast.LENGTH_LONG).show() }
                         },
-                    ).forEach { (l, a) -> Text(l, Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF2A2A2A)).clickable { a() }.padding(horizontal = 12.dp, vertical = 7.dp), style = ts(13, FontWeight.SemiBold)) }
+                    ).forEach { (l, a) -> Text(l, Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { a() }.padding(horizontal = 12.dp, vertical = 7.dp), style = ts(13, FontWeight.SemiBold)) }
                 }
             }
         }
