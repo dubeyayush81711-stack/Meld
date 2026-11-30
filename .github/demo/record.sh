@@ -82,3 +82,43 @@ adb logcat -d > dumps/logcat.txt
 grep -cE 'FATAL EXCEPTION|ANR in' dumps/logcat.txt > dumps/crash_count.txt
 true
 # additional checks are appended in the next combined-build run after Party assertions pass
+# Combined-build functional checks. Require destinations, not just taps.
+adb shell input keyevent 4; sleep 3
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings
+sleep 3; assert_ui '^Settings$' settings_hub; snap settings_hub
+for page in 'Content and display' 'Display' 'Playback' 'Data-saving and offline' 'Sound profiles' 'Pro audio' 'Advanced options' 'Ultron' 'About and support'; do
+  # Hub scroll position can survive returning from a page.
+  for k in 1 2 3; do adb shell input swipe 540 600 540 1750 350; done
+  found=0
+  for k in 1 2 3 4 5; do
+    if tapq "^$page$"; then found=1; break; fi
+    swipe_up; sleep 1
+  done
+  [ "$found" = 1 ] || { echo "FAILED settings page $page"; exit 1; }
+  sleep 2; snap "settings_${page// /_}_top"
+  swipe_up; sleep 1; snap "settings_${page// /_}_bottom"
+  adb shell input keyevent 4; sleep 2; assert_ui '^Settings$' settings_return
+ done
+# New shortcut routes, including a second Intent delivered to the running activity.
+for route in search recent party; do
+  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route "$route"
+  sleep 3; snap "widget_route_$route"
+  case "$route" in
+    search) assert_ui 'Search|songs|artists' widget_search;;
+    recent) assert_ui '^Recently played$' widget_recent;;
+    party) assert_ui '^Ultron$|Listen Together|Set up room|Rejoin' widget_party;;
+  esac
+ done
+# Actual launcher widget picker. Binding/rendering still needs the picker UI evidence.
+adb shell input keyevent 3; sleep 3
+adb shell input swipe 540 700 540 700 1400; sleep 3; snap launcher_longpress
+if tapt '^Widgets$'; then
+  sleep 4; snap widget_picker
+  for i in 1 2 3 4 5 6; do
+    if tapq '^Wavy|Wavy •'; then sleep 3; snap wavy_widget_picker; break; fi
+    swipe_up; sleep 1
+  done
+fi
+adb shell dumpsys appwidget > dumps/appwidget.txt
+adb logcat -d > dumps/logcat_final.txt
+if grep -q 'FATAL EXCEPTION' dumps/logcat_final.txt; then echo 'FAIL: final crash'; exit 1; fi

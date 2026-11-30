@@ -1,6 +1,7 @@
 package com.metrolist.music.wavy
 
 import android.os.StatFs
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -49,7 +50,7 @@ fun SPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.()
 @Composable
 fun SToggle(title: String, desc: String, state: MutableState<Boolean>) {
     val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); state.value = !state.value }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).toggleable(value = state.value, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { v -> hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); state.value = v }).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) { Text(title, style = ts(17, FontWeight.Medium)); Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
         Switch2(state.value)
     }
