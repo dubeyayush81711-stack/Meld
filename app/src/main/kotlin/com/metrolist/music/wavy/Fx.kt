@@ -41,7 +41,7 @@ object Reduce {
 
 /** Glass blur: on = real blur behind the navigation bar and the mini player, off = the same glass without blur (frosted), lighter on a slow phone. */
 object GlassBlur {
-    var full by mutableStateOf(S.b("glass_blur", true))
+    var full by mutableStateOf(S.b("glass_blur", false))
     val state: MutableState<Boolean> = object : MutableState<Boolean> {
         override var value: Boolean get() = full; set(v) { full = v; S.put("glass_blur", v) }
         override fun component1() = value

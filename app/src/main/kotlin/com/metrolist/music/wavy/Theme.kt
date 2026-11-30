@@ -28,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-272"
+const val WAVY_BUILD = "dev-273"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -162,4 +162,10 @@ fun Backdrop(modifier: Modifier = Modifier.fillMaxSize(), streaks: Boolean = tru
 fun hiRes(u: String?): String? {
     if (u == null) return null
     return if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w1024-h1024-l90-rj" else u
+}
+
+/** Tiny art for blurred backdrops: the GPU stretch softens it for free, no live blur pass. */
+fun loRes(u: String?): String? {
+    if (u == null) return null
+    return if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w96-h96-l90-rj" else u
 }

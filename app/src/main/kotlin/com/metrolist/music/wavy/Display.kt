@@ -150,7 +150,8 @@ fun WallpaperLayer(place: String = "home") {
     val b = bmp
     if (b != null && place in Wallpaper.places(v)) {
         androidx.compose.foundation.Image(b, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(Color(0xB3000000)))
+        // a sharp photo needs a strong scrim for text; the more it is blurred the more it can show through, like a blurry photo instead of going black
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f - 0.30f * bl)))
         return
     }
     if (Theming.cur().id == "leonida") LeonidaBg(place)
