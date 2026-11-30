@@ -234,7 +234,13 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var acs by remember { mutableStateOf<List<String>>(emptyList()) }
     var tick by remember { mutableIntStateOf(0) }
     val pokedRemote = remember { booleanArrayOf(false) }
-    androidx.compose.runtime.DisposableEffect(pid) { val id = pid; val poke: () -> Unit = { pokedRemote[0] = true; tick++ }; if (id != null) PartyRealtime.start(id, poke); onDispose { PartyRealtime.stopFor(poke) } }
+    androidx.compose.runtime.DisposableEffect(pid) { val id = pid; val poke: () -> Unit = { pokedRemote[0] = true; tick++ }
+        // a play, pause or seek reaches this phone inside the push itself: apply it now, the read that follows confirms or corrects it
+        val fast: (JSONObject) -> Unit = { j -> val cur = st; val pb = cur?.optJSONObject("playback")
+            if (pb != null && pb.optLong("queue_id") == j.optLong("q") && j.optLong("v") > pb.optLong("version")) {
+                val n = JSONObject(cur.toString()); n.getJSONObject("playback").put("version", j.getLong("v")).put("is_playing", j.getBoolean("playing")).put("position_ms", j.getLong("pos")).put("server_time", j.getString("st"))
+                st = n; livePulse.trySend(n) } }
+        if (id != null) PartyRealtime.start(id, poke, fast); onDispose { PartyRealtime.stopFor(poke) } }
     LaunchedEffect(tick) { if (tick > 0) { if (pokedRemote[0]) pokedRemote[0] = false else PartyRealtime.poke() } }
     var settings by remember { mutableStateOf(false) }
     var showMic by remember { mutableStateOf(false) }

@@ -24,6 +24,8 @@ object PartyRealtime {
     @Volatile private var active = false
     @Volatile var connected = false
     private var onPoke: (() -> Unit)? = null
+    /** The server now pushes the new playback numbers inside the poke itself, so a phone can act at once and confirm with a normal read right after. */
+    private var onFast: ((JSONObject) -> Unit)? = null
     @Volatile var onTyping: ((String) -> Unit)? = null
     private var ref = 1
     private var beat: Thread? = null
@@ -34,8 +36,8 @@ object PartyRealtime {
     /** Stops only if this owner still holds the connection: the old room screen is disposed after the new one has started, and must not close the new one's socket. */
     fun stopFor(poke: () -> Unit) { if (onPoke === poke) stop() }
 
-    fun start(pid: String, poke: () -> Unit) {
-        stop(); active = true; onPoke = poke; topic = "realtime:party-$pid"; open()
+    fun start(pid: String, poke: () -> Unit, fast: ((JSONObject) -> Unit)? = null) {
+        stop(); active = true; onPoke = poke; onFast = fast; topic = "realtime:party-$pid"; open()
         val th = Thread { try { while (active) { Thread.sleep(25000); ws?.send("{\"topic\":\"phoenix\",\"event\":\"heartbeat\",\"payload\":{},\"ref\":\"" + nextRef() + "\"}") } } catch (_: Exception) { } }; th.isDaemon = true; setBeat(th); th.start()
     }
 
@@ -54,7 +56,7 @@ object PartyRealtime {
                 try {
                     val o = JSONObject(text); val ev = o.optString("event")
                     if (ev == "phx_reply" && o.optString("topic") == topic) connected = o.optJSONObject("payload")?.optString("status") == "ok"
-                    if (ev == "broadcast" && o.optJSONObject("payload")?.optString("event") == "poke") main.post { if (active && ws === webSocket) { PartyLog.add("realtime update received"); onPoke?.invoke() } }
+                    if (ev == "broadcast" && o.optJSONObject("payload")?.optString("event") == "poke") { val pl = o.optJSONObject("payload")?.optJSONObject("payload"); main.post { if (active && ws === webSocket) { PartyLog.add("realtime update received"); if (pl != null && pl.has("v") && pl.has("st")) { try { onFast?.invoke(pl) } catch (_: Exception) { } }; onPoke?.invoke() } } }
                     if (ev == "broadcast" && o.optJSONObject("payload")?.optString("event") == "typing") { val n = o.optJSONObject("payload")?.optJSONObject("payload")?.optString("name") ?: ""; if (n.isNotBlank()) main.post { onTyping?.invoke(n.take(30)) } }
                 } catch (_: Exception) { }
             }
