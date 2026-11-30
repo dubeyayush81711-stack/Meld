@@ -23,7 +23,7 @@ jobs:
         env:
           METROLIST_APPLICATION_ID: com.wavy.app
           METROLIST_APP_NAME: Wavy
-      - run: ./gradlew --console=plain :app:testFossDebugUnitTest --tests com.metrolist.music.wavy.LanguageGuardTest --tests com.metrolist.music.wavy.DoubleShakeDetectorTest -x lint
+      - run: ./gradlew --console=plain :app:testFossDebugUnitTest --tests com.metrolist.music.wavy.LanguageGuardTest --tests com.metrolist.music.wavy.DoubleShakeDetectorTest --tests com.metrolist.music.wavy.PerfProfileTest --tests com.metrolist.music.wavy.HumanErrTest -x lint
       - run: mkdir -p apk && cp app/build/outputs/apk/foss/release/*.apk apk/
       - name: Enable KVM
         run: |
