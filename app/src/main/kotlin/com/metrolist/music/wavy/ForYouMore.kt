@@ -39,8 +39,10 @@ private val bestCache = HashMap<String, List<Track>>()
 @Composable
 fun RelatedShelf(pc: PlayerConnection?) {
     val last = Recent.list.firstOrNull() ?: return
-    var list by remember(last.id) { mutableStateOf(relatedCache[last.id] ?: emptyList<Track>()) }
-    LaunchedEffect(last.id) {
+    val languageKey = LangGuard.selected().sorted().joinToString(",")
+    val cacheKey = last.id + "|" + languageKey
+    var list by remember(cacheKey) { mutableStateOf(relatedCache[cacheKey] ?: emptyList<Track>()) }
+    LaunchedEffect(cacheKey) {
         if (list.isNotEmpty()) return@LaunchedEffect
         val got = withContext(Dispatchers.IO) {
             try {
@@ -48,7 +50,7 @@ fun RelatedShelf(pc: PlayerConnection?) {
                 Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != last.id && LangGuard.matches(it, LangGuard.lang(last)) })).filter { TasteProfile.affinity(it.artist) >= -2.5 }.sameVibe(last.title, 15)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
         }
-        if (got.isNotEmpty()) { relatedCache[last.id] = got; list = got }
+        if (got.isNotEmpty()) { relatedCache[cacheKey] = got; list = got }
     }
     if (list.size < 4) return
     Column {
@@ -64,13 +66,14 @@ fun RelatedShelf(pc: PlayerConnection?) {
 @Composable
 fun BestOfShelf(pc: PlayerConnection?) {
     val a = remember { TasteProfile.topArtists(1).firstOrNull() } ?: return
-    var list by remember(a) { mutableStateOf(bestCache[a] ?: emptyList<Track>()) }
-    LaunchedEffect(a) {
+    val cacheKey = a + "|" + LangGuard.selected().sorted().joinToString(",")
+    var list by remember(cacheKey) { mutableStateOf(bestCache[cacheKey] ?: emptyList<Track>()) }
+    LaunchedEffect(cacheKey) {
         if (list.isNotEmpty()) return@LaunchedEffect
         val got = try {
             LangGuard.filter(liveSongs("$a top songs").tracks()).filter { it.artist.contains(a, ignoreCase = true) }.take(15)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
-        if (got.isNotEmpty()) { bestCache[a] = got; list = got }
+        if (got.isNotEmpty()) { bestCache[cacheKey] = got; list = got }
     }
     if (list.size < 4) return
     Column {

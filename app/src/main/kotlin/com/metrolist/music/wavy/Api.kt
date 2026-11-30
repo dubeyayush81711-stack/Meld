@@ -225,7 +225,12 @@ data class Section(val id: String, val type: String, val title: String, val subt
 private fun JSONObject.str(k: String): String? = if (isNull(k)) null else optString(k).takeIf { it.isNotBlank() }
 
 fun JSONObject.toTrack() = Track(optString("yt_video_id"), optString("title"), optString("artist"), str("cover_url") ?: str("thumbnail_url"), optInt("duration_s"), str("artist_id"), str("album"))
-fun JSONArray?.tracks(): List<Track> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it)?.toTrack() }
+fun JSONArray?.tracks(): List<Track> = if (this == null) emptyList() else (0 until length()).mapNotNull { i ->
+    optJSONObject(i)?.let { row -> row.toTrack().takeIf { it.id.isNotBlank() && it.title.isNotBlank() }?.also { t ->
+        val lang = row.optString("sublang").ifBlank { row.optString("language").ifBlank { row.optString("lang") } }
+        if (lang.isNotBlank() && lang != "null" && lang != "south") LangGuard.rememberChart(lang, listOf(t))
+    } }
+}
 fun JSONArray?.artistItems(): List<ArtistItem> = if (this == null) emptyList() else (0 until length()).mapNotNull { i ->
     optJSONObject(i)?.let { ArtistItem(it.optString("id"), it.optString("name"), it.str("thumbnail_url")) } }
 

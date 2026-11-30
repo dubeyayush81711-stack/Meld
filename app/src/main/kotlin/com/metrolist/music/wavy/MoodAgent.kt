@@ -32,7 +32,7 @@ private val MOODS = listOf(
 private fun moodQuery(text: String): Pair<String, String>? {
     val t = text.lowercase()
     val hit = MOODS.firstOrNull { (_, keys) -> keys.any { t.contains(it) } } ?: return null
-    return hit.first to (hit.first.lowercase() + " songs " + (S.s("feed_langs").split(",").firstOrNull { it.isNotBlank() } ?: "hindi"))
+    return hit.first to (hit.first.lowercase() + " songs " + (LangGuard.selected().firstOrNull() ?: "hindi"))
 }
 
 @Composable
@@ -48,7 +48,7 @@ fun MoodAgentTab(pc: PlayerConnection?) {
         if (m == null) { note = "I did not get that mood. Try one of the chips, or words like sad, gym, focus, party, sleep, love."; return }
         busy = true; note = null; mood = m.first
         scope.launch {
-            list = try { withContext(Dispatchers.IO) { com.metrolist.innertube.YouTube.search(m.second, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items?.mapNotNull { it.asTrack() }?.take(25) ?: emptyList() } } catch (e: Exception) { emptyList() }
+            list = try { withContext(Dispatchers.IO) { com.metrolist.innertube.YouTube.search(m.second, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items?.mapNotNull { it.asTrack() }?.let { LangGuard.filter(it) }?.take(25) ?: emptyList() } } catch (e: Exception) { emptyList() }
             if (list.isEmpty()) note = "Could not load songs. Check your connection."
             busy = false
         }
