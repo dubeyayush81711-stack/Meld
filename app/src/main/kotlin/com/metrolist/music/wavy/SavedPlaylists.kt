@@ -53,6 +53,11 @@ fun SavedPlaylistScreen(p: SavedPlaylist, pc: PlayerConnection?, onBack: () -> U
     var error by remember(p.id) { mutableStateOf(false) }
     var retry by remember(p.id) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    fun play(index: Int) {
+        val track = songs.getOrNull(index)?.asTrack() ?: return
+        if (PartyState.active && PartyState.pid != null) PartyBridge.route(track)
+        else pc?.playQueue(YouTubePlaylistQueue(p.id, p.name, songs, continuation, index))
+    }
     LaunchedEffect(p.id, retry) {
         busy = true; error = false
         try {
@@ -75,12 +80,12 @@ fun SavedPlaylistScreen(p: SavedPlaylist, pc: PlayerConnection?, onBack: () -> U
             } }
             if (songs.isNotEmpty()) item {
                 Text("Play all", Modifier.padding(18.dp).clipForPlaylist().clickable {
-                    pc?.playQueue(YouTubePlaylistQueue(p.id, p.name, songs, continuation))
+                    play(0)
                 }.padding(18.dp, 10.dp), style = ts(15, FontWeight.SemiBold))
             }
             itemsIndexed(songs, key = { i, s -> s.id + i }) { i, song ->
                 song.asTrack()?.let { t -> TrackRow(t, pc) {
-                    pc?.playQueue(YouTubePlaylistQueue(p.id, p.name, songs, continuation, i))
+                    play(i)
                 } }
             }
             if (busy) item { Text("Loading...", Modifier.padding(20.dp), style = ts(14, color = W.Dim)) }
