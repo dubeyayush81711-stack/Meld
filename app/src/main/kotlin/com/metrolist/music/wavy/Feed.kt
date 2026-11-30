@@ -487,6 +487,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 SToggle("Lyrics", "Show synced lyrics on the cover when a song has them.", lyricsPref)
                 SToggle("Ambient light", "Soft moving colour glow that follows the song. Works with the video and with the cover.", glowPref)
                 SToggle("Hook only", "Play about 25 seconds of each song, then move to the next.", hookPref)
+                SToggle("Full glass blur", "Real blur behind the bar and the mini player. Turn off for the same glass without blur, lighter on a slow phone.", GlassBlur.state)
                 SToggle("Reduce effects", "Turns off blur, the drifting background and the moving wave. Smoother on slower phones.", Reduce.state)
                 val cur = meta
                 if (cur != null) {

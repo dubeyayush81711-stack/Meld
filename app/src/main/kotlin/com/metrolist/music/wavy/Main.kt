@@ -178,7 +178,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     BackHandler(!full && tab != 0) { tab = 0 }
     val haze = dev.chrisbanes.haze.rememberHazeState()
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().then(if (!Reduce.on) Modifier.hazeSource(haze) else Modifier)) {
+        Box(Modifier.fillMaxSize().then(if (GlassBlur.full) Modifier.hazeSource(haze) else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
             if (tab == 2) musicSeen = true
             if (musicSeen) Box(Modifier.fillMaxSize()) {
@@ -227,10 +227,10 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
             val chat = page == "agent" || page == "support"
-            if (meta != null && pc != null && tab != 2 && !chat && page != "party") MiniPlayer(pc) { full = true }
+            if (meta != null && pc != null && tab != 2 && !chat && page != "party") MiniPlayer(pc, if (GlassBlur.full) haze else null) { full = true }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party") NavBar(tab, haze, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it }
+if (!chat && page != "party") NavBar(tab, if (GlassBlur.full) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it }
         }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
@@ -276,7 +276,7 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
 
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-fun MiniPlayer(pc: PlayerConnection, onOpen: () -> Unit) {
+fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null, onOpen: () -> Unit) {
     val meta by pc.mediaMetadata.collectAsState()
     val playing by pc.isPlaying.collectAsState()
     val m = meta ?: return
@@ -305,8 +305,10 @@ fun MiniPlayer(pc: PlayerConnection, onOpen: () -> Unit) {
     var addDlg by remember { mutableStateOf(false) }   // long-press the mini player to add the song to a playlist
     val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
     val spin by androidx.compose.animation.core.rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(14000, easing = androidx.compose.animation.core.LinearEasing)), label = "sp")
+    val ta = if (haze != null) 0.6f else 1f   // with real blur behind it the tint lets the page show through
     Box(Modifier.padding(horizontal = 11.dp).fillMaxWidth().height(62.dp).clip(shape)
-        .background(Color(0xFF15111A)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f), tintA.copy(alpha = 0.78f), tintA.copy(alpha = 0.92f)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent)))
+        .then(if (haze != null) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(24.dp) }) else Modifier)
+        .background(Color(0xFF15111A).copy(alpha = if (haze != null) 0.5f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent)))
         .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.10f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true })) {
         if (addDlg) AddToPlaylistDialog(m.id) { addDlg = false }
         Row(Modifier.fillMaxSize().padding(start = 9.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
