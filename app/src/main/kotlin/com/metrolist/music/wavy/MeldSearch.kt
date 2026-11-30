@@ -236,3 +236,12 @@ object Fame {
         return tracks.withIndex().sortedBy { (i, t) -> i - 8f * score(listOf(t.artistId)) }.map { it.value }
     }
 }
+
+/** Song search for the Party room and Ultron: the Songs list and the summary page together (some songs only appear in one of them), ranked by what was typed, remixes and uploads sinking, same song once. */
+suspend fun roomSearch(q: String, limit: Int = 15): List<Track> = kotlinx.coroutines.coroutineScope {
+    val a = async(Dispatchers.IO) { YouTube.search(q, YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty() }
+    val b = async(Dispatchers.IO) { YouTube.searchSummary(q).getOrNull()?.summaries.orEmpty().flatMap { it.items }.filter { it is com.metrolist.innertube.models.SongItem } }
+    val all = (a.await() + b.await()).distinctBy { it.id }
+    val ranked = rankTyped(q, all).mapNotNull { it.asTrack() }.distinctBy { normKey(it) }
+    ranked.filter { LangGuard.quality(it) }.ifEmpty { ranked }.take(limit)
+}

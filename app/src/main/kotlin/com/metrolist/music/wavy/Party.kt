@@ -236,7 +236,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     // the room search uses the same ranking as the main search: songs from the live catalog first, our own table only as a fallback
     LaunchedEffect(q) { if (q.length < 2) { found = emptyList(); return@LaunchedEffect }; delay(200)
         val qq = q.trim()
-        val live = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { rankTyped(qq, com.metrolist.innertube.YouTube.search(qq, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty()).mapNotNull { it.asTrack() }.distinctBy { normKey(it) }.take(15) } } catch (e: Exception) { emptyList() }
+        val live = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { roomSearch(qq, 15) } } catch (e: Exception) { emptyList() }
         found = if (live.isNotEmpty()) live else try { ((Api.rpc("search_all", JSONObject().put("p_q", qq).put("p_limit", 20)) as? JSONObject)?.optJSONArray("tracks")).tracks() } catch (e: Exception) { emptyList() } }
     val s = st
     // keep this phone in step with the room
@@ -789,7 +789,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                     // "@ultron play blue eyes": a song request is searched and queued, it does not go to the chat model
                                     val songAsk = SONG_ASK.find(ask)?.groupValues?.get(1)?.trim()
                                     if (songAsk != null) {
-                                        val hit = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { rankTyped(songAsk, com.metrolist.innertube.YouTube.search(songAsk, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty()).firstNotNullOfOrNull { it.asTrack() } } } catch (e: Exception) { null }
+                                        val hit = try { roomSearch(songAsk, 1).firstOrNull() } catch (e: Exception) { null }
                                         val said = if (hit == null) "I could not find \"${songAsk.take(40)}\". Try the artist name too."
                                         else try { call("party_add_external_song", "p_party" to pid, "p_video_id" to hit.id, "p_title" to hit.title, "p_artist" to hit.artist, "p_cover" to hit.cover, "p_dur" to hit.dur); "Added ${hit.title} by ${hit.artist} to the queue." }
                                             catch (e: Exception) { "I could not add that: ${humanErr(e)}" }

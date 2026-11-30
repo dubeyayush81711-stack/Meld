@@ -131,8 +131,10 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
         busy = true
         genJob = scope.launch {
             // one silent retry: the free model quota can be busy for a second
-            var r = Ai.chatFull(task, msgs)
-            if (r == null) { delay(1500); r = Ai.chatFull(task, msgs) }
+            // a slow or dead connection must end in the Retry message, never in a "Thinking..." that never goes away
+            suspend fun once() = try { kotlinx.coroutines.withTimeoutOrNull(20000L) { Ai.chatFull(task, msgs) } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+            var r = once()
+            if (r == null) { delay(1500); r = once() }
             ensureActive()
             val txt = r?.text ?: "Abhi thoda busy hoon, ek minute baad Retry dabana."
             if (r != null) { save("assistant", txt); if (r.react.isNotBlank() && userIdx >= 0) reacts[userIdx] = r.react.take(8); if (speak) say(txt) }
