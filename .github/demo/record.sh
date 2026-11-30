@@ -54,12 +54,13 @@ sleep 7; snap search_results
 nav 7; snap library
 nav 1; assert_ui 'Listen Together' before_party
 tapt 'Listen Together'; sleep 4; snap pty0
+tapt 'Set up room'; sleep 2
 c=$(python3 .github/demo/ui.py edit 0) && { tap $c; adb shell input text "ciroom"; adb shell input keyevent 4; }
-tapq 'Set up room'; sleep 2; snap pty1
+snap pty1
 tapq 'Create room'; sleep 7; snap pty2
 assert_ui 'Ultron|Members|Invite|Room code' party_created
 tapt '^Ultron$'; sleep 2; snap pty_ultron0
-c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 2; adb shell input text "hello"; sleep 2; snap pty_ultron_kb; adb shell input keyevent 66; sleep 3; snap pty_ultron_sent; sleep 25; snap pty_ultron_after; }
+c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 2; adb shell input text "hello"; sleep 2; snap pty_ultron_kb; tapt '^Send$'; sleep 3; snap pty_ultron_sent; sleep 25; snap pty_ultron_after; }
 adb shell input keyevent 4; sleep 1
 adb shell dumpsys gfxinfo com.wavy.app reset > dumps/gfx_reset.txt
 echo "round,pss_kb" > dumps/party_loop.csv
