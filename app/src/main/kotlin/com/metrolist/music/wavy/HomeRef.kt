@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0-or-later.
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 package com.metrolist.music.wavy
 
 import android.widget.Toast
