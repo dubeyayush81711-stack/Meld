@@ -25,7 +25,7 @@ suspend fun followedSongs(): List<Track> = withContext(Dispatchers.IO) {
 /** One followed-artist song after every two normal ones, so followed artists are about a third of the feed at most. */
 fun mixFollowed(base: List<Track>, fol: List<Track>, used: MutableSet<String> = HashSet()): List<Track> {
     if (fol.isEmpty()) return base
-    val pool = fol.filter { f -> base.none { it.id == f.id } }.iterator()
+    val pool = LangGuard.filter(fol).filter { f -> base.none { it.id == f.id } }.iterator()
     val out = ArrayList<Track>()
     base.forEachIndexed { i, t ->
         out.add(t)

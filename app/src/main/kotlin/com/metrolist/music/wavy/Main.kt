@@ -107,12 +107,19 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     var savedPlaylist by remember { mutableStateOf<SavedPlaylist?>(null) }
     DisposableEffect(Unit) { SavedPlaylistNav.open = { savedPlaylist = it; page = "saved_playlist" }; onDispose { SavedPlaylistNav.open = null } }
     val widgetRoute by WidgetRoute.value
-    LaunchedEffect(widgetRoute) {
+    LaunchedEffect(widgetRoute, pc) {
+        if (widgetRoute?.startsWith("recent:") == true && pc == null) return@LaunchedEffect
         when (widgetRoute) {
             "search" -> { page = null; tab = 1 }
             "party" -> page = "party"
             "recent" -> page = "recent"
             "settings" -> page = "set:hub"
+            else -> if (widgetRoute?.startsWith("recent:") == true) {
+                Recent.load()
+                val index = Recent.list.indexOfFirst { it.id == widgetRoute!!.removePrefix("recent:") }
+                if (index >= 0) playTracks(pc, Recent.list, index, "Recently played")
+                page = "recent"
+            }
         }
         WidgetRoute.value.value = null
     }
@@ -189,7 +196,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     LaunchedEffect(Unit) { ArtistNav.open = { id, n -> page = "artist:" + (id ?: "") + ":" + n } }
     BackHandler(full) { full = false }
     BackHandler(!full && page != null) { page = when { page == "set:hub" -> null; page!!.startsWith("set:") -> "set:hub"; else -> null } }
-    BackHandler(!full && tab != 0) { tab = 0 }
+    BackHandler(!full && page == null && tab != 0) { tab = 0 }
     val haze = dev.chrisbanes.haze.rememberHazeState()
     Box(Modifier.fillMaxSize()) {
         WatchLensBudget()

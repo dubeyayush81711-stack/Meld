@@ -133,7 +133,7 @@ fun PlayerDetails(pc: PlayerConnection, id: String, title: String, artistNames: 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     @Composable fun Card(label: String, img: String?, load: suspend () -> List<Track>) {
                         Box(Modifier.weight(1f).aspectRatio(0.62f).clip(RoundedCornerShape(12.dp)).background(Color(0xFF111111)).clickable {
-                            scope.launch { val l = try { load() } catch (e: Exception) { emptyList() }; if (l.isNotEmpty()) playTracks(pc, l, 0, label) }
+                            scope.launch { val l = try { LangGuard.filter(load()) } catch (e: Exception) { emptyList() }; if (l.isNotEmpty()) playTracks(pc, l, 0, label) else android.widget.Toast.makeText(ctx, "No matching songs available. Try again later.", android.widget.Toast.LENGTH_SHORT).show() }
                         }) {
                             AsyncImage(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color(0xCC000000))))

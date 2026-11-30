@@ -546,7 +546,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     }
                 }
                 if (playlistError) col { Text("Could not load playlists. Tap to retry.", Modifier.padding(20.dp).clickable { reloadN++ }, style = ts(14, color = W.Pink)) }
-                if (lists.isEmpty() && !playlistError) col { Text("Songs you like (the heart) land in Favourites. Playlists you add show here.", Modifier.padding(24.dp), style = ts(15, color = W.Dim)) }
+                if (lists.isEmpty() && savedLists.isEmpty() && !playlistError) col { Text("Songs you like (the heart) land in Favourites. Playlists you add show here.", Modifier.padding(24.dp), style = ts(15, color = W.Dim)) }
             } else col {
                 val shown = (if (az) artists.sortedBy { it.name.lowercase() } else artists).filter { q.isEmpty() || it.name.lowercase().contains(q) }
                 if (asList) {

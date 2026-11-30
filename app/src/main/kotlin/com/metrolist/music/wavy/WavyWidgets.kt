@@ -13,6 +13,8 @@ abstract class WavyShortcutWidget : AppWidgetProvider() {
     abstract val title: String
     abstract val subtitle: String
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        S.init(context); Api.init(context)
+        if (route == "recent") Recent.load()
         ids.forEach { id ->
             val view = RemoteViews(context.packageName, R.layout.wavy_shortcut_widget)
             view.setTextViewText(R.id.wavy_shortcut_title, title)
@@ -20,6 +22,18 @@ abstract class WavyShortcutWidget : AppWidgetProvider() {
             val intent = Intent(context, WavyActivity::class.java).putExtra("wavy_widget_route", route)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             view.setOnClickPendingIntent(R.id.wavy_shortcut_root, PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            val songViews = listOf(R.id.wavy_recent_one, R.id.wavy_recent_two, R.id.wavy_recent_three)
+            songViews.forEachIndexed { index, viewId ->
+                val song = if (route == "recent") Recent.list.getOrNull(index) else null
+                view.setViewVisibility(viewId, if (song == null) android.view.View.GONE else android.view.View.VISIBLE)
+                if (song != null) {
+                    view.setTextViewText(viewId, song.title)
+                    val play = Intent(context, WavyActivity::class.java).setAction("wavy.recent.$index")
+                        .putExtra("wavy_widget_route", "recent:" + song.id)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    view.setOnClickPendingIntent(viewId, PendingIntent.getActivity(context, id * 10 + index + 1, play, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+                }
+            }
             manager.updateAppWidget(id, view)
         }
     }
@@ -37,5 +51,5 @@ class WavyPartyWidget : WavyShortcutWidget() {
 class WavyRecentWidget : WavyShortcutWidget() {
     override val route = "recent"
     override val title = "Recent songs"
-    override val subtitle = "Open your listening history"
+    override val subtitle = "Tap a song to play, or open history"
 }
