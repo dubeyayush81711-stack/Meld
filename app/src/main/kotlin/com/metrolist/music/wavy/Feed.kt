@@ -491,7 +491,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 SToggle("Reduce effects", "Turns off blur, the drifting background and the moving wave. Smoother on slower phones.", Reduce.state)
                 val cur = meta
                 if (cur != null) {
-                    @Composable fun Row2(title: String, sub: String, on: () -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(16.dp)).clickable { on() }.padding(horizontal = 16.dp, vertical = 12.dp)) { Text(title, style = ts(17, FontWeight.Medium)); Text(sub, style = ts(13, color = Color(0xFFB9B2C4))) }
+                    @Composable fun Row2(title: String, sub: String, on: () -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(16.dp)).clickable { on() }.padding(horizontal = 16.dp, vertical = 12.dp)) { Text(title, style = ts(17, FontWeight.Medium)); Text(sub, style = ts(13, color = Color(0xFFB9B2C4))) }
                     Row2("Copy link", "Copy the link of this song.") {
                         (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("song", "https://music.youtube.com/watch?v=${cur.id}")); showFx = false
                     }

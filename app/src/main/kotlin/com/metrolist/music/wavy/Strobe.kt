@@ -34,7 +34,7 @@ fun StrobeOverlay() {
             Text("Flashing lights warning", style = ts(20, FontWeight.Bold))
             Text("Colour strobe flashes the whole screen in time with the beat. Flashing lights can trigger seizures in people with photosensitive epilepsy. Only turn it on if this is safe for you and everyone watching.", Modifier.padding(top = 10.dp), style = ts(15, color = Color(0xFFD9D2E2)))
             Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Cancel", Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).clickable { S.put("fx_strobe", false); active = false }.padding(vertical = 12.dp), style = ts(15, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("Cancel", Modifier.weight(1f).glass(RoundedCornerShape(50), 0.8f).clickable { S.put("fx_strobe", false); active = false }.padding(vertical = 12.dp), style = ts(15, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Text("I understand", Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color.White).clickable { S.put("strobe_ok", true); ok = true }.padding(vertical = 12.dp), style = ts(15, FontWeight.SemiBold, Color.Black), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }

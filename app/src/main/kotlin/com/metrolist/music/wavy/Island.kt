@@ -70,7 +70,7 @@ fun IslandPill(pc: PlayerConnection, onMusicTab: () -> Unit) {
                         Icon(painterResource(R.drawable.skip_previous), null, Modifier.size(40.dp).clip(CircleShape).clickable { pc.seekToPrevious() }.padding(6.dp), tint = Color.White)
                         Icon(painterResource(if (playing) R.drawable.pause else R.drawable.play), null, Modifier.size(44.dp).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(6.dp), tint = Color.White)
                         Icon(painterResource(R.drawable.skip_next), null, Modifier.size(40.dp).clip(CircleShape).clickable { pc.seekToNext() }.padding(6.dp), tint = Color.White)
-                        Text("Open Music", Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { open = false; onMusicTab() }.padding(horizontal = 12.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium))
+                        Text("Open Music", Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { open = false; onMusicTab() }.padding(horizontal = 12.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium))
                     }
                 }
             }

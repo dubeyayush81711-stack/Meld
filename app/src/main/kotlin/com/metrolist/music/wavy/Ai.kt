@@ -172,7 +172,7 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (me) Alignment.End else Alignment.Start) {
                         if (me) Text(body, Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(18.dp)).background(W.Pink).padding(horizontal = 14.dp, vertical = 10.dp), style = ts(15, color = Color.White))
                         else Text(markdown(body), Modifier.fillMaxWidth().padding(end = 12.dp), style = ts(15, color = Color.White))
-                        reacts[idx]?.let { Text(it, Modifier.padding(top = 2.dp, end = 6.dp).clip(RoundedCornerShape(50)).background(Color(0x26FFFFFF)).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(13)) }
+                        reacts[idx]?.let { Text(it, Modifier.padding(top = 2.dp, end = 6.dp).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(13)) }
                         if (!me && idx == msgs.lastIndex && idx > 0 && !busy && typing < 0) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             ChatAction("Copy") {
                                 try { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("reply", text)); android.widget.Toast.makeText(ctx, "Copied", android.widget.Toast.LENGTH_SHORT).show() } catch (e: Exception) { }
@@ -198,7 +198,7 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
             Row(Modifier.fillMaxWidth().background(GlassBar).navigationBarsPadding().imePadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.mic), "Voice input", Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0x33FFFFFF)).clickable { showMic = true }.padding(12.dp).size(24.dp), tint = Color.White)
                 Spacer(Modifier.width(8.dp))
-                androidx.compose.foundation.text.BasicTextField(input, { input = it }, Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 16.dp, vertical = 12.dp),
+                androidx.compose.foundation.text.BasicTextField(input, { input = it }, Modifier.weight(1f).glass(RoundedCornerShape(24.dp), 0.8f).padding(horizontal = 16.dp, vertical = 12.dp),
                     textStyle = ts(15, color = Color.White), maxLines = 5, cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink), decorationBox = { inner -> if (input.isEmpty()) Text("Message", style = ts(15, color = W.Dim)); inner() })
                 Spacer(Modifier.width(10.dp))
                 val working = busy || typing >= 0
@@ -217,7 +217,7 @@ private fun spokenText(t: String): String = t
 
 @Composable
 private fun ChatAction(label: String, onClick: () -> Unit) {
-    Text(label, Modifier.clip(RoundedCornerShape(50)).background(Color(0x1FFFFFFF)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
+    Text(label, Modifier.glass(RoundedCornerShape(50), 0.8f).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
 }
 
 /** Small subset of markdown: **bold**, `code` and "- " bullets. Unmatched markers stay as plain text. */

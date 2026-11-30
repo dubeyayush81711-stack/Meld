@@ -200,7 +200,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 Text("Try searching", Modifier.padding(top = 8.dp, bottom = 10.dp), style = ts(20, FontWeight.SemiBold))
                 listOf("Romantic", "Party", "Sad songs", "Devotional", "Workout", "Chill", "Retro", "Dance", "Focus").chunked(3).forEach { row ->
                     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { n -> Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).clickable { go(if (n.endsWith("songs")) n else n + " songs") }.padding(horizontal = 16.dp, vertical = 9.dp)) { Text(n, style = ts(15, FontWeight.Medium)) } }
+                        row.forEach { n -> Box(Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { go(if (n.endsWith("songs")) n else n + " songs") }.padding(horizontal = 16.dp, vertical = 9.dp)) { Text(n, style = ts(15, FontWeight.Medium)) } }
                     }
                 }
                 if (page && trending.isNotEmpty()) Text("Trending now", Modifier.padding(top = 14.dp, bottom = 4.dp), style = ts(20, FontWeight.SemiBold))
@@ -559,7 +559,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
         androidx.compose.ui.window.Dialog(onDismissRequest = close) {
             Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(22.dp)) {
                 Text(if (editing == null) "New playlist" else "Rename playlist", style = ts(20, FontWeight.Bold))
-                Row(Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x1AFFFFFF)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Row(Modifier.padding(top = 16.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp), 0.8f).padding(horizontal = 14.dp, vertical = 12.dp)) {
                     BasicTextField(nm, { nm = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, textStyle = ts(16), cursorBrush = SolidColor(W.Pink),
                         decorationBox = { inner -> if (nm.isEmpty()) Text("Playlist name", style = ts(16, color = Color(0x99FFFFFF))); inner() })
                 }
@@ -694,4 +694,4 @@ fun LangListScreen(title: String, code: String, pc: PlayerConnection?, onBack: (
 }
 
 @Composable
-fun EmptyCard(text: String) = Text(text, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x14FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), style = ts(15, color = W.Dim))
+fun EmptyCard(text: String) = Text(text, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).glass(RoundedCornerShape(20.dp), 0.8f).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), style = ts(15, color = W.Dim))

@@ -100,7 +100,7 @@ fun AdvancedPlayer(pc: PlayerConnection, onClose: () -> Unit) {
                 Icon(painterResource(R.drawable.fast_forward), null, Modifier.size(38.dp).clickable { pc.player.seekTo(pc.player.currentPosition + 10000) }, tint = Color.White)
             }
             Spacer(Modifier.height(26.dp))
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(RoundedCornerShape(22.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x2EFFFFFF), RoundedCornerShape(22.dp)).padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).glass(RoundedCornerShape(22.dp), 0.8f).border(1.dp, Color(0x2EFFFFFF), RoundedCornerShape(22.dp)).padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Volume boost", Modifier.weight(1f), style = ts(17, FontWeight.Medium))
                     Text("${100 + (boost * 100).toInt()}%", style = ts(17, FontWeight.SemiBold, W.Pink))

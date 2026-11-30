@@ -59,7 +59,7 @@ fun MoodAgentTab(pc: PlayerConnection?) {
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MOODS.forEach { (n, _) -> Text(n, Modifier.clip(RoundedCornerShape(50)).background(if (mood == n) W.Pink else Color(0x22FFFFFF)).clickable { text = n; run(n) }.padding(16.dp, 9.dp), style = ts(14, FontWeight.Medium)) }
         }
-        Row(Modifier.padding(top = 14.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = 14.dp).fillMaxWidth().height(48.dp).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 if (text.isEmpty()) Text("Type a mood, like \"gym mode\"", style = ts(15, color = Color(0xAAFFFFFF)))
                 BasicTextField(text, { text = it }, singleLine = true, textStyle = ts(15), cursorBrush = SolidColor(W.Pink), modifier = Modifier.fillMaxWidth(),

@@ -74,7 +74,7 @@ fun TonesTab() {
         Text("Make a tone: open a song in the player, tap the tune icon and choose Ringtone. Pick the part you want, then save it. Your tones show up here.", Modifier.padding(vertical = 10.dp), style = ts(14, color = W.Dim))
         if (tones.isEmpty()) Text("No tones yet.", Modifier.padding(vertical = 16.dp), style = ts(15, color = W.Dim))
         tones.forEach { t ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x1AFFFFFF)).padding(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).glass(RoundedCornerShape(16.dp), 0.8f).padding(14.dp)) {
                 Text(t.name, style = ts(16, FontWeight.SemiBold), maxLines = 2)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

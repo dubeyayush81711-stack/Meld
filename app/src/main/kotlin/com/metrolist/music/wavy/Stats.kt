@@ -55,7 +55,7 @@ fun StatsTab(pc: PlayerConnection?) {
 
 @Composable
 private fun StatBox(label: String, value: String, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(Color(0x1AFFFFFF)).padding(14.dp)) {
+    Column(modifier.glass(RoundedCornerShape(16.dp), 0.8f).padding(14.dp)) {
         Text(value, style = ts(24, FontWeight.Bold))
         Text(label, style = ts(13, color = W.Dim))
     }

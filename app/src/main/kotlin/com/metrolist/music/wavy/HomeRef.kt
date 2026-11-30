@@ -204,7 +204,7 @@ fun MoodsGrid(pc: PlayerConnection?) {
             MOODS.chunked(10).forEach { pair ->
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { m ->
-                        Box(Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x22FFFFFF)).clickable {
+                        Box(Modifier.height(40.dp).glass(RoundedCornerShape(20.dp), 0.8f).clickable {
                             if (busy) return@clickable
                             busy = true; Toast.makeText(ctx, "Loading $m songs...", Toast.LENGTH_SHORT).show()
                             scope.launch {
@@ -292,7 +292,7 @@ fun LibTiles(favId: Long?, onPlaylist: (Long, String) -> Unit, setChip: (String)
         all.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { t ->
-                    Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0x22FFFFFF)).clickable(onClick = t.go).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).glass(RoundedCornerShape(12.dp), 0.8f).clickable(onClick = t.go).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(W.Grad), contentAlignment = Alignment.Center) { Icon(painterResource(t.icon), null, Modifier.size(22.dp), tint = Color.White) }
                         Column(Modifier.padding(start = 10.dp)) { Text(t.n, style = ts(14, FontWeight.SemiBold), maxLines = 1); Text(t.sub, style = ts(11, color = Color(0xB3FFFFFF)), maxLines = 1) }
                     }
@@ -340,7 +340,7 @@ fun FriendsNow(pc: PlayerConnection?) {
         HomeHead("Friends listening now", "Live from people you follow")
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             itemsIndexed(l) { _, (_, name, t) ->
-                Row(Modifier.width(250.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x22FFFFFF)).clickable { playTracks(pc, listOf(t), 0, "Friends listening now") }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.width(250.dp).glass(RoundedCornerShape(14.dp), 0.8f).clickable { playTracks(pc, listOf(t), 0, "Friends listening now") }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(t.cover, 56.dp, 8)
                     Column(Modifier.padding(start = 10.dp)) {
                         Text(name, style = ts(12, color = W.Pink), maxLines = 1, overflow = TextOverflow.Ellipsis)

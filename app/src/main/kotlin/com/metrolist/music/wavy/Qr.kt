@@ -83,7 +83,7 @@ fun QrShowDialog(code: String, onClose: () -> Unit) {
                 Text(code, Modifier.padding(top = 14.dp), style = ts(26, androidx.compose.ui.text.font.FontWeight.Bold, W.Pink))
                 Text("Only Wavy can use this. Open Wavy > Party > Scan QR to join.", Modifier.padding(top = 4.dp).widthIn(max = 260.dp), style = ts(12, color = Color(0xFFCFC8D9)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 val ctx = LocalContext.current
-                Text("Share QR image", Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable {
+                Text("Share QR image", Modifier.padding(top = 12.dp).glass(RoundedCornerShape(50), 0.8f).clickable {
                     try {
                         val f = java.io.File(ctx.cacheDir, "wavy-room-$code.png")
                         f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -198,7 +198,7 @@ fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
             if (msg != null) Text(msg!!, Modifier.align(Alignment.Center).padding(top = 360.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xCC1A1620)).padding(horizontal = 22.dp, vertical = 14.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.SemiBold, Color.White))
             androidx.compose.foundation.layout.Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 110.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                 Text(if (torch) "Torch on" else "Torch", Modifier.clip(RoundedCornerShape(50)).background(if (torch) Color(0x669B6BFF) else Color(0x33FFFFFF)).clickable { torch = !torch; try { cam?.cameraControl?.enableTorch(torch) } catch (e: Exception) { } }.padding(horizontal = 22.dp, vertical = 12.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.Medium, Color.White))
-                Text("From gallery", Modifier.clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).clickable { pick.launch("image/*") }.padding(horizontal = 22.dp, vertical = 12.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.Medium, Color.White))
+                Text("From gallery", Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { pick.launch("image/*") }.padding(horizontal = 22.dp, vertical = 12.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.Medium, Color.White))
             }
             Text("Enter room code instead", Modifier.align(Alignment.BottomCenter).padding(bottom = 44.dp).clip(RoundedCornerShape(50)).clickable(onClick = onClose).padding(horizontal = 20.dp, vertical = 10.dp), style = ts(15, androidx.compose.ui.text.font.FontWeight.SemiBold, W.Pink))
         }

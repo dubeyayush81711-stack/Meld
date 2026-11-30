@@ -108,7 +108,7 @@ fun PodcastsTab(pc: PlayerConnection?) {
                 Cover(o.art, 96.dp, 12)
                 Column(Modifier.padding(start = 14.dp)) { Text(o.name, style = ts(20, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(o.author, style = ts(14, color = W.Dim), maxLines = 1) }
             }
-            Text("Back to podcasts", Modifier.padding(vertical = 12.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { open = null }.padding(16.dp, 8.dp), style = ts(14, FontWeight.Medium))
+            Text("Back to podcasts", Modifier.padding(vertical = 12.dp).glass(RoundedCornerShape(50), 0.8f).clickable { open = null }.padding(16.dp, 8.dp), style = ts(14, FontWeight.Medium))
             val e = eps
             if (e == null) Text("Loading episodes...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
             else if (e.isEmpty()) Text("This feed has no playable episodes.", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
@@ -122,7 +122,7 @@ fun PodcastsTab(pc: PlayerConnection?) {
                 }
             }
         } else {
-            Row(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(48.dp).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
                     if (term.isEmpty()) Text("Search podcasts", style = ts(16, color = Color(0xAAFFFFFF)))
                     BasicTextField(term, { term = it }, singleLine = true, textStyle = ts(16), cursorBrush = SolidColor(W.Pink), modifier = Modifier.fillMaxWidth(),

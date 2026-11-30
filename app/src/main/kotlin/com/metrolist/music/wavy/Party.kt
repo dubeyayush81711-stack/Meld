@@ -161,7 +161,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (i in 0 until 6) {
                                 val on = i == code.length.coerceAtMost(5)
-                                Box(Modifier.weight(1f).height(62.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x1AFFFFFF)).border(if (on) 2.dp else 1.dp, if (on) accent else Color(0x44FFFFFF), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                                Box(Modifier.weight(1f).height(62.dp).glass(RoundedCornerShape(16.dp), 0.8f).border(if (on) 2.dp else 1.dp, if (on) accent else Color(0x44FFFFFF), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
                                     Text(code.getOrNull(i)?.toString() ?: "", style = ts(26, FontWeight.Bold))
                                 }
                             }
@@ -390,11 +390,11 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 Text("Room code", style = ts(12, color = Color(0xFFCFC8D9)))
                 Text(s.optString("code"), style = ts(30, FontWeight.Bold, W.Pink), maxLines = 1, softWrap = false)
                 Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", s.optString("code"))); Toast.makeText(ctx, "Code copied", Toast.LENGTH_SHORT).show() }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Copy", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
+                Box(Modifier.height(40.dp).glass(RoundedCornerShape(50), 0.8f).clickable { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", s.optString("code"))); Toast.makeText(ctx, "Code copied", Toast.LENGTH_SHORT).show() }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Copy", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Join my Wavy party! Room code: ${s.optString("code")}\n\nGet the app (Android, tap the APK, allow install from this source if asked): $WAVY_DOWNLOAD\n\nThen open Wavy > Party, type the code or tap Scan QR."), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Invite", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
+                Box(Modifier.height(40.dp).glass(RoundedCornerShape(50), 0.8f).clickable { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Join my Wavy party! Room code: ${s.optString("code")}\n\nGet the app (Android, tap the APK, allow install from this source if asked): $WAVY_DOWNLOAD\n\nThen open Wavy > Party, type the code or tap Scan QR."), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Invite", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.height(40.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { showQr = true }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("QR", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
+                Box(Modifier.height(40.dp).glass(RoundedCornerShape(50), 0.8f).clickable { showQr = true }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("QR", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
                 }
             }
             // now playing
@@ -412,7 +412,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val st = PartyClock.state
-                Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x1AFFFFFF)).clickable { calOpen = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { calOpen = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(when (st) { "done" -> Color(0xFF5BE38A); "failed" -> Color(0xFFFFB454); else -> W.Pink }))
                     Text(when (st) { "done" -> "In sync"; "failed" -> "Sync limited"; else -> "Syncing with the room" }, Modifier.padding(start = 8.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
                 }
@@ -473,7 +473,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         item { plList() }
                         if (q.length < 2 && cur != null) {
                             item { Text("Now playing", Modifier.padding(start = 20.dp, top = 6.dp, bottom = 4.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9))) }
-                            item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(18.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(18.dp), 0.8f).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(18.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Cover(cur.cover, 48.dp, 8)
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(cur.title, style = ts(16, FontWeight.SemiBold), maxLines = 1); Text(cur.artist, style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 1) }
                             } }
@@ -550,7 +550,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             val older = chatList.getOrNull(idx + 1); val newer = chatList.getOrNull(idx - 1)
                             val zNow = msgTime(m); val zOld = older?.let { msgTime(it) }
                             if (zNow != null && (zOld == null || zOld.toLocalDate() != zNow.toLocalDate())) Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                                Text(dayLabel(zNow), Modifier.clip(RoundedCornerShape(50)).background(Color(0x1FFFFFFF)).padding(horizontal = 12.dp, vertical = 4.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
+                                Text(dayLabel(zNow), Modifier.glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 12.dp, vertical = 4.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
                             }
                             val groupedWithOlder = older != null && isPlainMsg(older) && isPlainMsg(m) && older.optString("user_id") == m.optString("user_id") && zOld != null && zNow != null && zOld.toLocalDate() == zNow.toLocalDate() && java.time.Duration.between(zOld, zNow).abs().toMinutes() < 5
                             val groupedWithNewer = newer != null && isPlainMsg(newer) && isPlainMsg(m) && newer.optString("user_id") == m.optString("user_id") && msgTime(newer).let { zn -> zn != null && zNow != null && zn.toLocalDate() == zNow.toLocalDate() && java.time.Duration.between(zNow, zn).abs().toMinutes() < 5 }
@@ -567,7 +567,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                     Row(Modifier.padding(top = 4.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Cover(cv, 52.dp, 8)
                                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(ti, style = ts(15, FontWeight.SemiBold), maxLines = 1); Text(ar, style = ts(12, color = Color(0xFFCFC8D9)), maxLines = 1) }
-                                        Text("Add", Modifier.clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(50)).clickable { scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to vid, "p_title" to ti, "p_artist" to ar, "p_cover" to cv, "p_dur" to du); tick++; Toast.makeText(ctx, "Added to the queue", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }.padding(16.dp, 8.dp), style = ts(14, FontWeight.SemiBold, Color.White))
+                                        Text("Add", Modifier.glass(RoundedCornerShape(50), 0.8f).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(50)).clickable { scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to vid, "p_title" to ti, "p_artist" to ar, "p_cover" to cv, "p_dur" to du); tick++; Toast.makeText(ctx, "Added to the queue", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }.padding(16.dp, 8.dp), style = ts(14, FontWeight.SemiBold, Color.White))
                                     }
                                 }
                             } else if (body.startsWith("\uD83C\uDF99VOICE|")) {
@@ -604,7 +604,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                                     drawLine(if (i.toFloat() / n < vProg) Color.White else Color(0x66FFFFFF), androidx.compose.ui.geometry.Offset(i * gap + gap / 2, (size.height - h) / 2), androidx.compose.ui.geometry.Offset(i * gap + gap / 2, (size.height + h) / 2), strokeWidth = gap * 0.55f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                                                 }
                                             }
-                                            Text(if (vSpeed == 1f) "1x" else if (vSpeed == 2f) "2x" else "1.5x", Modifier.clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).clickable {
+                                            Text(if (vSpeed == 1f) "1x" else if (vSpeed == 2f) "2x" else "1.5x", Modifier.glass(RoundedCornerShape(50), 0.8f).clickable {
                                                 vSpeed = if (vSpeed == 1f) 1.5f else if (vSpeed == 1.5f) 2f else 1f
                                                 try { hold[0]?.let { it.playbackParams = it.playbackParams.setSpeed(vSpeed) } } catch (e: Exception) { }
                                             }.padding(horizontal = 8.dp, vertical = 3.dp), style = ts(11, FontWeight.SemiBold))
@@ -662,7 +662,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         PMenuItem(text = { Text("Delete for me") }, onClick = { hidden = hidden + mm.optString("id"); S.put("pm_hidden_$pid", hidden.joinToString(",")); menuMsg = null })
                         if (mm.optString("user_id") == Api.uid && mm.optString("body") != DEL_TAG) PMenuItem(text = { Text("Delete for everyone", color = Color(0xFFFF6B8A)) }, onClick = { menuMsg = null; scope.launch { try { call("party_delete_message", "p_party" to pid, "p_id" to mm.optLong("id")); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } })
                     } } }
-                    if (reqMode) Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0x26FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(bottom = 6.dp)) {
+                    if (reqMode) Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp), 0.8f).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(bottom = 6.dp)) {
                         Row(Modifier.padding(start = 16.dp, top = 10.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("Suggest a song", Modifier.weight(1f), style = ts(16, FontWeight.SemiBold))
                             Text("Close", Modifier.clip(RoundedCornerShape(50)).clickable { reqMode = false; q = "" }.padding(horizontal = 12.dp, vertical = 6.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
@@ -1002,7 +1002,7 @@ fun PSheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.
 @Composable
 fun PGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Text(title, Modifier.padding(start = 6.dp, top = 22.dp, bottom = 8.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9)))
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)), content = content)
+    Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp), 0.8f).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)), content = content)
 }
 
 @Composable
@@ -1033,7 +1033,7 @@ private fun dayLabel(z: java.time.ZonedDateTime): String { val today = java.time
 
 @Composable
 fun PMenuItem(text: @Composable () -> Unit, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x1AFFFFFF)).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp)) { ProvideTextStyle(ts(17, FontWeight.Medium)) { text() } }
+    Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp).glass(RoundedCornerShape(14.dp), 0.8f).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp)) { ProvideTextStyle(ts(17, FontWeight.Medium)) { text() } }
 }
 
 /** Real clock calibration against the server: many tiny timed round trips, keep the fastest ones (least network noise), take their median offset. Nothing here is estimated from thin air; every number shown is a measurement taken on this phone. */
@@ -1095,7 +1095,7 @@ fun CalibrationCard(scope: kotlinx.coroutines.CoroutineScope, onClose: () -> Uni
             }, Modifier.padding(top = 6.dp), style = ts(14, color = Color(0xFFCFC8D9)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             if (st != "running") Row(Modifier.padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (st == "failed") Box(Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { scope.launch { try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { } } }.padding(horizontal = 24.dp, vertical = 11.dp)) { Text("Retry", style = ts(15, FontWeight.SemiBold)) }
-                Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable(onClick = onClose).padding(horizontal = 24.dp, vertical = 11.dp)) { Text("Close", style = ts(15, FontWeight.SemiBold)) }
+                Box(Modifier.glass(RoundedCornerShape(50), 0.8f).clickable(onClick = onClose).padding(horizontal = 24.dp, vertical = 11.dp)) { Text("Close", style = ts(15, FontWeight.SemiBold)) }
             }
         }
     }

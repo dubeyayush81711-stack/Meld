@@ -131,7 +131,7 @@ fun UpdatePage(u: UpdateInfo, onLater: () -> Unit) {
             Text("Update available", Modifier.padding(top = 36.dp), style = ts(32, FontWeight.Bold))
             Text("Wavy test ${u.build}  ·  you have $WAVY_BUILD", Modifier.padding(top = 8.dp), style = ts(15, color = W.Dim))
             if (u.size > 0) Text("Update size: " + Updater.mb(u.size), Modifier.padding(top = 4.dp), style = ts(14, color = W.Dim))
-            Column(Modifier.weight(1f).padding(vertical = 20.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x1FFFFFFF)).verticalScroll(rememberScrollState()).padding(20.dp)) {
+            Column(Modifier.weight(1f).padding(vertical = 20.dp).glass(RoundedCornerShape(26.dp), 0.8f).verticalScroll(rememberScrollState()).padding(20.dp)) {
                 val notes = u.notes.ifBlank { "Fixes and improvements." }.replace(Regex("(?m)^#+\\s*"), "").replace("**", "")
                 Text(notes, style = ts(15, color = Color(0xFFE6E1EC)))
             }
@@ -142,7 +142,7 @@ fun UpdatePage(u: UpdateInfo, onLater: () -> Unit) {
                 Text((Updater.progress * 100).toInt().toString() + "%  ·  " + Updater.mb(Updater.gotBytes) + " of " + Updater.mb(if (Updater.totalBytes > 0) Updater.totalBytes else u.size), Modifier.padding(top = 6.dp, bottom = 10.dp), style = ts(13, color = W.Dim))
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable(enabled = !Updater.busy) { onLater() }, contentAlignment = Alignment.Center) { Text("Later", style = ts(16, FontWeight.SemiBold)) }
+                Box(Modifier.weight(1f).height(54.dp).glass(RoundedCornerShape(50), 0.8f).clickable(enabled = !Updater.busy) { onLater() }, contentAlignment = Alignment.Center) { Text("Later", style = ts(16, FontWeight.SemiBold)) }
                 Box(Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(50)).background(W.Pink).clickable(enabled = !Updater.busy) {
                     Updater.error = null; needPerm = false
                     scope.launch {
