@@ -100,3 +100,34 @@ object Recent {
         Thread { S.put(key(), snap) }.start()
     }
 }
+
+/** Chart seeds stay inside each selected language, never the India-wide feed. */
+suspend fun selectedChartPicks(perLanguage: Int = 18): List<Track> = kotlinx.coroutines.coroutineScope {
+    val selected = LangGuard.selected().map { LangGuard.canonical(it) }.distinct()
+    if (selected.isEmpty()) return@coroutineScope emptyList()
+    val lists = selected.map { code -> async {
+        try {
+            val rows = (Api.rpc("language_top", JSONObject().put("p_lang", code).put("p_limit", perLanguage)) as? JSONArray).tracks()
+            LangGuard.rememberChart(code, rows)
+            rows.filter { LangGuard.matches(it, code) }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList<Track>() }
+    } }.map { it.await() }
+    val out = ArrayList<Track>()
+    for (i in 0 until perLanguage) lists.forEach { it.getOrNull(i)?.let(out::add) }
+    out.distinctBy { it.id }
+}
+
+suspend fun Feed.withLanguageCharts(): Feed {
+    val chart = selectedChartPicks()
+    if (chart.isEmpty()) return this
+    val made = sections.firstOrNull { it.type == "made_for_you" }
+    val mixed = ArrayList<Track>(); val personal = made?.tracks.orEmpty()
+    for (i in 0 until maxOf(personal.size, chart.size)) {
+        personal.getOrNull(i)?.let(mixed::add)
+        if (i % 2 == 0) chart.getOrNull(i / 2)?.let(mixed::add)
+    }
+    val daily = (made ?: Section("made_for_you", "made_for_you", "Made for you", "Your languages", null, emptyList(), emptyList(), emptyList()))
+        .copy(tracks = mixed.distinctBy { it.id }.take(40))
+    val regional = Section("language_hits", "trending", "Hits in your languages", "From language charts", chart.firstOrNull()?.cover, chart, emptyList(), emptyList())
+    return copy(sections = listOf(daily, regional) + sections.filter { it.type != "made_for_you" && it.type != "trending" })
+}

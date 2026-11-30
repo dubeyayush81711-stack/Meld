@@ -147,6 +147,9 @@ object TasteProfile {
         // Meld quick-picks idea: seeds are the latest plays plus older favourites ("forgotten favourites"), so one binge does not take over
         for (t in good) if (LangGuard.ok(t) && sk.add(key(t.artist))) { seeds.add(t); if (seeds.size >= 5) break }
         for (t in good.drop(12).reversed()) if (LangGuard.ok(t) && sk.add(key(t.artist))) { seeds.add(t); if (seeds.size >= 8) break }
+        if (seeds.isEmpty()) {
+            for (t in selectedChartPicks(4)) if (sk.add(key(t.artist))) { seeds.add(t); if (seeds.size >= 6) break }
+        }
         if (seeds.isEmpty()) return@withContext emptyList()
         val lists = coroutineScope { seeds.map { s -> async { try { withTimeoutOrNull(8000) { YouTube.next(WatchEndpoint(videoId = s.id, playlistId = "RDAMVM${s.id}")).getOrNull()?.items?.map { it.toTrack() } } ?: emptyList() } catch (e: Exception) { emptyList<Track>() } } }.map { it.await() } }
         val score = HashMap<String, Double>(); val by = HashMap<String, Track>(); val referred = HashMap<String, Int>()

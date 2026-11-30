@@ -365,6 +365,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
             runCatching { userLanguages() }; LangGuard.reset()
             val raw = Api.rpc("home_feed") as JSONObject
             feed = parseFeed(raw)
+            feed = feed?.withLanguageCharts()
             try { val s = raw.toString(); if (s.length < 400_000) S.put("home_feed_cache_" + Api.uid, s) } catch (_: Exception) { }
             val p = Api.get("profiles?id=eq.${Api.uid}&select=name") as? JSONArray
             name = p?.optJSONObject(0)?.optString("name").orEmpty().ifBlank { Api.email.substringBefore("@") }
