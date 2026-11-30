@@ -177,7 +177,7 @@ fun FullLyrics(pc: PlayerConnection, title: String, artist: String, lines: List<
     LaunchedEffect(cur) { if (cur >= 0) st.animateScrollToItem((cur - 1).coerceAtLeast(0)) }
     Column(Modifier.fillMaxSize().background(PX.lyricsCard).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.expand_more), null, Modifier.size(32.dp).clickable(onClick = onClose), tint = Color.White)
+            Icon(painterResource(R.drawable.wi_down), null, Modifier.size(32.dp).clickable(onClick = onClose), tint = Color.White)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(title, style = ts(17, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(artist, style = ts(14, color = Color(0xFFF5C8D6)), maxLines = 1, overflow = TextOverflow.Ellipsis)

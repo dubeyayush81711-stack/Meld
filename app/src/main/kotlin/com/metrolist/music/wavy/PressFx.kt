@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 
 /** Cheap press feedback: the card shrinks a little under the finger and springs back. Watches touches without consuming them, so taps and scrolls still work. */
@@ -21,4 +22,19 @@ fun Modifier.pressScale(): Modifier = composed {
     val s = animateFloatAsState(if (down) 0.96f else 1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "press")
     this.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); down = true; waitForUpOrCancellation(); down = false } }
         .graphicsLayer { scaleX = s.value; scaleY = s.value }
+}
+
+/** Press feedback for small tappables: they swell a touch under the finger and spring back. Watches touches without consuming them, so taps and scrolls still work. */
+fun Modifier.pressSwell(): Modifier = composed {
+    var down by remember { mutableStateOf(false) }
+    val s = animateFloatAsState(if (down) 1.07f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "swell")
+    this.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); down = true; waitForUpOrCancellation(); down = false } }
+        .graphicsLayer { scaleX = s.value; scaleY = s.value }
+}
+
+/** Convex-lens look for small glass elements: a soft specular spot near the top and a dimmer lower rim, like light on curved glass. Cheap: one radial gradient, drawn once per layout. */
+fun Modifier.lens(): Modifier = this.drawBehind {
+    val r = size.minDimension
+    drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.26f), androidx.compose.ui.graphics.Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.28f), radius = r * 0.9f))
+    drawLine(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f), androidx.compose.ui.graphics.Color.Transparent)), androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height - 1f), androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height - 1f), strokeWidth = 1f)
 }

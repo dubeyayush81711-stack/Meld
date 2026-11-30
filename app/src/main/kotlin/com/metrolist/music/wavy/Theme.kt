@@ -28,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-267"
+const val WAVY_BUILD = "dev-268"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -103,6 +103,24 @@ fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = t
         .then(if (blur) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(h!!), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(32.dp) }) else Modifier)
         .background(if (frosted) Color(0xCC130E1B) else if (blur) Color(0xF2130E1B) else GlassSheet)
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.06f))), shape)
+}
+
+/** App-wide sheet host rendered at the root, so menus frost the real screen instead of living in a Dialog window that cannot blur. */
+object SheetHost {
+    var content by androidx.compose.runtime.mutableStateOf<(@Composable () -> Unit)?>(null)
+    var owner by androidx.compose.runtime.mutableIntStateOf(0)
+}
+
+/** Shows [sheet] at the app root while this stays composed. [dismiss] removes it; [onGone] runs then, so callers can reset their own state. */
+@Composable
+fun ShowSheet(onGone: () -> Unit = {}, sheet: @Composable (dismiss: () -> Unit) -> Unit) {
+    val id = androidx.compose.runtime.remember { ++SheetHost.owner }
+    val cur = androidx.compose.runtime.rememberUpdatedState(sheet)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        SheetHost.owner = id
+        SheetHost.content = { cur.value { if (SheetHost.owner == id) SheetHost.content = null; onGone() } }
+        onDispose { if (SheetHost.owner == id) SheetHost.content = null }
+    }
 }
 
 val GlassSheet: Color get() = Theming.cur().sheet

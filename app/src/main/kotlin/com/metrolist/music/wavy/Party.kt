@@ -183,7 +183,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp), 0.8f).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.text.BasicTextField(name, { name = it.take(30) }, Modifier.weight(1f), singleLine = true, textStyle = ts(16),
                     cursorBrush = SolidColor(accent), decorationBox = { inner -> if (name.isEmpty()) Text("Start your own room", style = ts(16, color = Color(0x99FFFFFF))); inner() })
-                Box(Modifier.size(46.dp).clip(CircleShape).background(accent).clickable { step = 1 }, contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.arrow_upward), "Set up room", Modifier.size(22.dp).graphicsLayer { rotationZ = 90f }, tint = Color.White) }
+                Box(Modifier.size(46.dp).clip(CircleShape).background(accent).clickable { step = 1 }, contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wi_up), "Set up room", Modifier.size(22.dp).graphicsLayer { rotationZ = 90f }, tint = Color.White) }
             }
             if (scanOpen) QrScanDialog(onCode = { c -> scanOpen = false; code = c; joinWith(c) }, onClose = { scanOpen = false })
             Spacer(Modifier.height(32.dp))
@@ -485,7 +485,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         }
                         if (q.length >= 2) items(found) { t -> TrackRow(t, null) { scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to t.id, "p_title" to t.title, "p_artist" to t.artist, "p_cover" to (t.cover ?: ""), "p_dur" to t.dur); q = ""; tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }
                         else if (queue.length() == 0) item { Column(Modifier.fillMaxWidth().padding(top = 36.dp, start = 32.dp, end = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(painterResource(R.drawable.queue_music), null, Modifier.size(56.dp), tint = Color(0x66FFFFFF))
+                            Icon(painterResource(R.drawable.wi_queue), null, Modifier.size(56.dp), tint = Color(0x66FFFFFF))
                             Text("The queue is empty", Modifier.padding(top = 14.dp), style = ts(18, FontWeight.SemiBold))
                             Text("Search a song above, or add one of your playlists. Everyone in the room can vote on what plays next.", Modifier.padding(top = 6.dp), style = ts(13, color = Color(0xFFCFC8D9)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         } }
@@ -495,7 +495,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 Cover(t.cover, 52.dp, 8)
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(t.title, style = ts(16, FontWeight.SemiBold), maxLines = 1); Text("${t.artist} · added by ${it2.optString("added_by_name")}", style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 1) }
                                 Text("${it2.optInt("votes")}", style = ts(14, color = if (it2.optBoolean("voted")) W.Pink else Color.White))
-                                Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 6.dp).size(26.dp).clickable { scope.launch { try { call("party_vote", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { } } }, tint = if (it2.optBoolean("voted")) W.Pink else Color.White)
+                                Icon(painterResource(R.drawable.wi_up), null, Modifier.padding(start = 6.dp).size(26.dp).clickable { scope.launch { try { call("party_vote", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { } } }, tint = if (it2.optBoolean("voted")) W.Pink else Color.White)
                                 if (can) Icon(painterResource(R.drawable.wavy_play), null, Modifier.padding(start = 8.dp).size(28.dp).clickable { scope.launch { try { call("party_play_now", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { } } }, tint = Color.White)
                                 run {
                                     var rm by remember { mutableStateOf(false) }
@@ -646,7 +646,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     if (!atBottom) {
                         val unread = (chatList.size - lastSeen).coerceAtLeast(0)
                         Box(Modifier.align(Alignment.BottomEnd).padding(14.dp).size(44.dp).glass(CircleShape).clickable { scope.launch { chatState.animateScrollToItem(0) } }, contentAlignment = Alignment.Center) {
-                            Icon(painterResource(R.drawable.arrow_upward), null, Modifier.size(22.dp).rotate(180f), tint = Color.White)
+                            Icon(painterResource(R.drawable.wi_up), null, Modifier.size(22.dp).rotate(180f), tint = Color.White)
                             if (unread > 0) Text(if (unread > 99) "99+" else "$unread", Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).clip(CircleShape).background(W.Pink).padding(horizontal = 6.dp, vertical = 1.dp), style = ts(11, FontWeight.Bold))
                         }
                     }
@@ -762,7 +762,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             }
                         }, tint = if (rec != null) Color(0xFFFF4D6D) else Color.White)
                         if (rec != null) Row(Modifier.weight(1f).height(58.dp).glass(RoundedCornerShape(50)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (locked) Icon(painterResource(R.drawable.delete), "Delete", Modifier.size(32.dp).clip(CircleShape).clickable { cancelRec() }.padding(4.dp), tint = Color(0xFFFF6B8A))
+                            if (locked) Icon(painterResource(R.drawable.wi_trash), "Delete", Modifier.size(32.dp).clip(CircleShape).clickable { cancelRec() }.padding(4.dp), tint = Color(0xFFFF6B8A))
                             else Text("\u25CF", style = ts(14, color = Color(0xFFFF4D6D)))
                             Text("${recSecs / 60}:${"%02d".format(recSecs % 60)}", Modifier.padding(start = 8.dp), style = ts(15, FontWeight.Medium))
                             if (locked) androidx.compose.foundation.Canvas(Modifier.weight(1f).height(30.dp).padding(horizontal = 12.dp)) {
@@ -773,9 +773,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 Text("\u2039 Slide to cancel", Modifier.weight(1f).padding(start = 12.dp), style = ts(14, color = Color(0xFFCFC8D9)))
                                 Icon(painterResource(R.drawable.lock_open), "Slide up to lock", Modifier.size(22.dp), tint = Color(0xFFCFC8D9))
                             }
-                            if (locked) Icon(painterResource(R.drawable.arrow_upward), "Send", Modifier.size(36.dp).clip(CircleShape).background(W.Pink).clickable { stopAndSend() }.padding(6.dp), tint = Color.White)
+                            if (locked) Icon(painterResource(R.drawable.wi_up), "Send", Modifier.size(36.dp).clip(CircleShape).background(W.Pink).clickable { stopAndSend() }.padding(6.dp), tint = Color.White)
                         } else Box(Modifier.weight(1f)) { PillField(msg, { msg = it; val tn = System.currentTimeMillis(); if (it.isNotEmpty() && meName.isNotBlank() && tn - lastTypeSent > 2500) { lastTypeSent = tn; PartyRealtime.typing(meName) } }, "Message") }
-                        if (rec == null && msg.isNotBlank()) Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 10.dp).size(30.dp).clickable { if (msg.isNotBlank()) { val rt = replyTo; val b = if (rt != null) "$REPLY_TAG${rt.optString("id")}|${rt.optString("name").replace("|", " ").take(30)}|${shownText(rt.optString("body")).replace("|", " ").take(60)}|$msg" else msg; msg = ""; replyTo = null; scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to b.take(500)); tick++
+                        if (rec == null && msg.isNotBlank()) Icon(painterResource(R.drawable.wi_up), null, Modifier.padding(start = 10.dp).size(30.dp).clickable { if (msg.isNotBlank()) { val rt = replyTo; val b = if (rt != null) "$REPLY_TAG${rt.optString("id")}|${rt.optString("name").replace("|", " ").take(30)}|${shownText(rt.optString("body")).replace("|", " ").take(60)}|$msg" else msg; msg = ""; replyTo = null; scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to b.take(500)); tick++
                             if (b.trimStart().startsWith("@ultron", ignoreCase = true)) {
                                 val nowMs = System.currentTimeMillis()
                                 if (nowMs - lastUltronAsk < 15000) Toast.makeText(ctx, "Ultron needs a few seconds between questions.", Toast.LENGTH_SHORT).show()

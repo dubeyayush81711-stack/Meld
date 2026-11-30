@@ -166,12 +166,12 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().background(GlassBar)) { BackBar(title, onBack) }
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), state = st, verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 14.dp, bottom = 14.dp)) {
-                itemsIndexed(msgs) { idx, (role, text) ->
+                itemsIndexed(msgs, key = { idx, _ -> idx }) { idx, (role, text) ->
                     val me = role == "user"
                     val body = if (idx == typing) text.take(shown) else text
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (me) Alignment.End else Alignment.Start) {
+                    Column(Modifier.animateItem().fillMaxWidth(), horizontalAlignment = if (me) Alignment.End else Alignment.Start) {
                         if (me) Text(body, Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(18.dp)).background(W.Pink).padding(horizontal = 14.dp, vertical = 10.dp), style = ts(15, color = Color.White))
-                        else Text(markdown(body), Modifier.fillMaxWidth().padding(end = 12.dp), style = ts(15, color = Color.White))
+                        else Text(markdown(body), Modifier.fillMaxWidth().padding(end = 12.dp).glass(RoundedCornerShape(18.dp), 0.6f).padding(horizontal = 14.dp, vertical = 10.dp), style = ts(15, color = Color.White))
                         reacts[idx]?.let { Text(it, Modifier.padding(top = 2.dp, end = 6.dp).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(13)) }
                         if (!me && idx == msgs.lastIndex && idx > 0 && !busy && typing < 0) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             ChatAction("Copy") {

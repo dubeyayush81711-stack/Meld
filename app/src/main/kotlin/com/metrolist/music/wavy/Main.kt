@@ -239,6 +239,7 @@ if (!chat && page != "party") NavBar(tab, if (GlassBlur.full && CanBlur) haze el
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))) {
             if (pc != null) PlayerScreen(pc) { full = false }
         }
+        CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.full && CanBlur) haze else null)) { SheetHost.content?.invoke() }
         StrobeOverlay()
     }
 }
@@ -261,13 +262,13 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
             Box(Modifier.padding(4.dp).offset(x = ind).width(tabW).height(56.dp)
                 // while it travels the bubble stretches a little and flattens, like a drop of liquid in motion
                 .graphicsLayer { val d = (kotlin.math.abs(ind.toPx() - (tabW * sel).toPx()) / tabW.toPx()).coerceIn(0f, 1f); scaleX = 1f + 0.2f * d; scaleY = 1f - 0.06f * d }
-                .glass(RoundedCornerShape(28.dp), 1.5f))
+                .glass(RoundedCornerShape(28.dp), 1.5f).lens())
             Row(Modifier.fillMaxWidth().padding(4.dp)) {
                 tabs.forEachIndexed { i, (name, icon) ->
                     val on = i == sel
                     val col by animateColorAsState(if (on) W.Pink else Color(0xFFD2CDD9), tween(200), label = "c")
                     val sc by androidx.compose.animation.core.animateFloatAsState(if (on) 1.12f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f), label = "sc")
-                Column(Modifier.weight(1f).height(56.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); val now = System.currentTimeMillis(); onSel(i); if (lastTap.first == i && now - lastTap.second < 400) { onDouble(i); lastTap = -1 to 0L } else lastTap = i to now }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).height(56.dp).pressSwell().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); val now = System.currentTimeMillis(); onSel(i); if (lastTap.first == i && now - lastTap.second < 400) { onDouble(i); lastTap = -1 to 0L } else lastTap = i to now }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(painterResource(if (i == 0 && on) R.drawable.wi_home_filled else icon), null, Modifier.size(26.dp).graphicsLayer { scaleX = sc; scaleY = sc }, tint = col)
                         Text(name, style = ts(11, FontWeight.Medium, col), maxLines = 1)
                     }
@@ -652,10 +653,11 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
             if (menu) {
                 val dls by (WDl.util?.downloads ?: kotlinx.coroutines.flow.MutableStateFlow(emptyMap())).collectAsState()
                 val isDone = WDl.doneIds(dls).contains(t.id)
-                androidx.compose.ui.window.Dialog(onDismissRequest = { menu = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-                    val sdM = rememberSheetDrag { menu = false }
-                    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { menu = false; pick = false }) {
-                        Column(Modifier.align(Alignment.BottomCenter).then(sdM.mod).fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(viceOr(Color(0xD91A1424))).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 12.dp)) {
+                ShowSheet({ menu = false }) { close ->
+                    BackHandler { close() }
+                    val sdM = rememberSheetDrag { close() }
+                    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close(); pick = false }) {
+                        Column(Modifier.align(Alignment.BottomCenter).then(sdM.mod).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 12.dp)) {
                             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
                             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Cover(t.cover, 56.dp, 10)
@@ -666,25 +668,25 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                             }
                             @Composable fun R2(icon: Int, title: String, sub: String?, red: Boolean = false, go: () -> Unit) {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable(onClick = go).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(36.dp).clip(CircleShape).background(if (red) Color(0x33FF6B8A) else Color(0x22FFFFFF)), contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(20.dp), tint = if (red) Color(0xFFFF6B8A) else Color(0xFFE9E4EE)) }
+                                    Box(Modifier.size(36.dp).clip(CircleShape).background(if (red) Color(0x33FF6B8A) else Color(0x22FFFFFF)).lens(), contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(20.dp), tint = if (red) Color(0xFFFF6B8A) else Color(0xFFE9E4EE)) }
                                     Column(Modifier.padding(start = 14.dp)) {
                                         Text(title, style = ts(16, FontWeight.Medium, if (red) Color(0xFFFF6B8A) else Color.White))
                                         if (sub != null) Text(sub, style = ts(12, color = Color(0xFF9F98AB)))
                                     }
                                 }
                             }
-                                R2(R.drawable.wavy_next, "Play next", "Plays right after this song") { menu = false; pc?.playNext(t.toMeta().toMediaItem()) }
-                                R2(R.drawable.queue_music, "Add to queue", "Adds to the end of the queue") { menu = false; pc?.addToQueue(t.toMeta().toMediaItem()) }
-                                if (onRemove != null) R2(R.drawable.delete, "Remove from this playlist", null, red = true) { menu = false; onRemove() }
-                                R2(R.drawable.wi_music, "Ringtone cutter", "Trim the song and save it as a ringtone") { menu = false; cutOpen = true }
-                                R2(R.drawable.playlist_add, "Add to playlist", "Pick one of your playlists") { menu = false; pick = true }
-                                R2(R.drawable.wi_heart, "Like", "Add to Favourites") { menu = false; scope.launch { Toast.makeText(ctx, if (likeTrack(t.id)) "Added to Favourites" else "Could not add. Try again.", Toast.LENGTH_SHORT).show() } }
-                                R2(R.drawable.share, "Share", "Send the song link") {
-                                    menu = false
+                                R2(R.drawable.wavy_next, "Play next", "Plays right after this song") { close(); pc?.playNext(t.toMeta().toMediaItem()) }
+                                R2(R.drawable.wi_queue, "Add to queue", "Adds to the end of the queue") { close(); pc?.addToQueue(t.toMeta().toMediaItem()) }
+                                if (onRemove != null) R2(R.drawable.wi_trash, "Remove from this playlist", null, red = true) { close(); onRemove() }
+                                R2(R.drawable.wi_music, "Ringtone cutter", "Trim the song and save it as a ringtone") { close(); cutOpen = true }
+                                R2(R.drawable.wi_listplus, "Add to playlist", "Pick one of your playlists") { close(); pick = true }
+                                R2(R.drawable.wi_heart, "Like", "Add to Favourites") { close(); scope.launch { Toast.makeText(ctx, if (likeTrack(t.id)) "Added to Favourites" else "Could not add. Try again.", Toast.LENGTH_SHORT).show() } }
+                                R2(R.drawable.wi_share, "Share", "Send the song link") {
+                                    close()
                                     ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                                         .putExtra(android.content.Intent.EXTRA_TEXT, "${t.title} - ${t.artist}\nhttps://music.youtube.com/watch?v=${t.id}"), "Share").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                                 }
-                                if (isDone) R2(R.drawable.delete, "Remove download", "Delete the offline copy", red = true) { menu = false; WDl.remove(ctx, t.id); Toast.makeText(ctx, "Removed from Downloads", Toast.LENGTH_SHORT).show() }
+                                if (isDone) R2(R.drawable.wi_trash, "Remove download", "Delete the offline copy", red = true) { close(); WDl.remove(ctx, t.id); Toast.makeText(ctx, "Removed from Downloads", Toast.LENGTH_SHORT).show() }
                         }
                     }
                 }

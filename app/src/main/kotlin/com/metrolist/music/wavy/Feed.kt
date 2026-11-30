@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
@@ -312,8 +314,9 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             if (p.isPlaying && p.currentPosition >= start + 25_000 && pager.settledPage < tracks.size - 1) { userMoved = true; pager.animateScrollToPage(pager.settledPage + 1); return@LaunchedEffect }
         }
     }
+    val sheetHaze = rememberHazeState()
     Box(Modifier.fillMaxSize()) {
-        VerticalPager(pager, Modifier.fillMaxSize().then(if ((showFx || showOpts)) Modifier.blur(20.dp) else Modifier).nestedScroll(nsc), userScrollEnabled = true) { page ->
+        VerticalPager(pager, Modifier.fillMaxSize().hazeSource(sheetHaze).then(if ((showFx || showOpts)) Modifier.blur(20.dp) else Modifier).nestedScroll(nsc), userScrollEnabled = true) { page ->
             val t = tracks[page]
             var tint by remember(t.id) { mutableStateOf(Color(0xFF7A1B3A)) }
             var liked by remember(t.id) { mutableStateOf(false) }
@@ -325,6 +328,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
                 } catch (e: Exception) { }
             }
             val bg by animateColorAsState(tint, tween(500), label = "fb")
+            if (active && pager.settledPage == page) { androidx.compose.runtime.SideEffect { MiniTint.c = tint }; androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (MiniTint.c == tint) MiniTint.c = Color.Transparent } } }
             var diag by remember(t.id) { mutableStateOf("") }
             var pos by remember(t.id) { mutableLongStateOf(0L) }
             LaunchedEffect(page, meta?.id) { while (true) { pos = if (meta?.id == t.id) (pc?.player?.currentPosition ?: 0L) else 0L; delay(250) } }
@@ -396,7 +400,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     Row(Modifier.clip(RoundedCornerShape(50)).clickable { showLang = true }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         val nowLang = remember(pager.currentPage, tracks.size) { tracks.getOrNull(pager.currentPage)?.let { LangGuard.lang(it) }?.replaceFirstChar { c -> c.uppercase() } }
                         Text(nowLang ?: (if (langs.isEmpty()) "For You" else langs.joinToString(" + ")), style = ts(18, FontWeight.SemiBold), maxLines = 1)
-                        Icon(painterResource(R.drawable.expand_more), null, Modifier.size(22.dp), tint = Color.White)
+                        Icon(painterResource(R.drawable.wi_down), null, Modifier.size(22.dp), tint = Color.White)
                     }
                     Spacer(Modifier.weight(1f))
                     if (reloading) androidx.compose.material3.CircularProgressIndicator(Modifier.padding(8.dp).size(24.dp), color = W.Pink, strokeWidth = 2.dp) else Icon(painterResource(R.drawable.refresh), null, Modifier.clickable(enabled = !reloading) { FeedRot.next(); seed = System.currentTimeMillis().toString(); queueOwned = false; userMoved = true; first = null; refreshN++ }.padding(8.dp).size(24.dp), tint = if (reloading) W.Pink else Color.White)
@@ -414,7 +418,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         @Composable fun Act(icon: Int, tint: Color = Color.White, on: () -> Unit) = Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0x22FFFFFF)).clickable { on() }, contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = tint) }
                         Act(if (liked) R.drawable.wi_heart_filled else R.drawable.wi_heart, if (liked) W.Pink else Color.White) { liked = true; scope.launch { likeTrack(t.id) } }
-                        Act(R.drawable.share) { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${t.title} - ${t.artist}\nhttps://music.youtube.com/watch?v=${t.id}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        Act(R.drawable.wi_share) { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${t.title} - ${t.artist}\nhttps://music.youtube.com/watch?v=${t.id}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
                     Spacer(Modifier.height(10.dp))
                     val dur = ((if (meta?.id == t.id) pc?.player?.duration?.takeIf { it > 0 } else null) ?: (t.dur * 1000L)).coerceAtLeast(1)
@@ -433,25 +437,25 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
             if (bufState == androidx.media3.common.Player.STATE_BUFFERING && meta != null && !playing)
                 androidx.compose.material3.CircularProgressIndicator(Modifier.align(Alignment.Center).size(38.dp), color = Color.White.copy(alpha = 0.85f), strokeWidth = 3.dp)
         }
-        if (showLang) {
+        if (showLang) CompositionLocalProvider(LocalSheetHaze provides sheetHaze) {
             var titles by remember { mutableStateOf<List<String>>(emptyList()) }
             LaunchedEffect(Unit) { titles = languageTiles().map { it.second } }
             Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { showLang = false })
             val sdL = rememberSheetDrag { showLang = false }
-            Column(Modifier.align(Alignment.BottomCenter).then(sdL.mod).fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(viceOr(Color(0xF0121016))).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 112.dp)) {
+            Column(Modifier.align(Alignment.BottomCenter).then(sdL.mod).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 112.dp)) {
                 Box(Modifier.fillMaxWidth().height(30.dp).pointerInput(Unit) { detectVerticalDragGestures { _, d -> if (d > 10f) showLang = false } }, contentAlignment = Alignment.Center) { Box(Modifier.size(width = 40.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF))) }
                 Text("What do you want to hear?", style = ts(18, FontWeight.SemiBold))
                 Text("Pick one or more. The feed follows them.", Modifier.padding(top = 4.dp, bottom = 14.dp), style = ts(13, color = Color(0xFFB9B2C4)))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    @Composable fun Chip(label: String, on: Boolean, click: () -> Unit) = Text(label, Modifier.then(if (on) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { click() }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium))
+                    @Composable fun Chip(label: String, on: Boolean, click: () -> Unit) = Text(label, Modifier.then(if (on) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f).lens()).clickable { click() }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium))
                     Chip("Mixed", langs.isEmpty()) { langs = emptyList(); S.put("feed_langs", ""); showLang = false }
                     titles.forEach { t -> val on = langs.any { it.equals(t, true) }
                         Chip(t, on) { langs = if (on) langs.filterNot { it.equals(t, true) } else langs + t; S.put("feed_langs", langs.joinToString(",")) } }
                 }
             }
         }
-        if (showOpts && pc != null) PlayerOptions(pc, onBoost = {}, onClose = { showOpts = false })
-        if (showFx) {
+        if (showOpts && pc != null) CompositionLocalProvider(LocalSheetHaze provides sheetHaze) { PlayerOptions(pc, onBoost = {}, onClose = { showOpts = false }) }
+        if (showFx) CompositionLocalProvider(LocalSheetHaze provides sheetHaze) {
             Box(Modifier.fillMaxSize().background(Color(0x66000000)).pointerInput(Unit) { detectVerticalDragGestures { _, d -> if (d > 10f) showFx = false } }.clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { showFx = false })
             BoxWithConstraints(Modifier.align(Alignment.BottomCenter).padding(start = 8.dp, end = 8.dp, bottom = 96.dp)) {
             val fxScroll = rememberScrollState()
@@ -475,9 +479,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 }
                 override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity = available
             } }
-            Column(Modifier.fillMaxWidth().heightIn(max = maxHeight * 0.80f).offset { androidx.compose.ui.unit.IntOffset(0, fxDrag.value.toInt()) }.clip(RoundedCornerShape(26.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xEE1E1626), Color(0xEB100B16))))
-                .border(1.dp, Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x14FFFFFF))), RoundedCornerShape(26.dp))
+            Column(Modifier.fillMaxWidth().heightIn(max = maxHeight * 0.80f).offset { androidx.compose.ui.unit.IntOffset(0, fxDrag.value.toInt()) }.glassPanel(RoundedCornerShape(26.dp))
                 .nestedScroll(eat)
                 .verticalScroll(fxScroll).padding(top = 14.dp, bottom = 20.dp)) {
                 Box(Modifier.fillMaxWidth().height(30.dp).pointerInput(Unit) { detectVerticalDragGestures(onDragEnd = { fxScope.launch { if (fxDrag.value > 200f) { fxDrag.animateTo(2400f, androidx.compose.animation.core.tween(160)); showFx = false } else fxDrag.animateTo(0f) } }) { _, d -> fxScope.launch { fxDrag.snapTo((fxDrag.value + d).coerceAtLeast(0f)) } } }, contentAlignment = Alignment.Center) { Box(Modifier.size(width = 40.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF))) }
