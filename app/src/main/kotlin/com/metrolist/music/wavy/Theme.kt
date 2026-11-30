@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +24,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.getValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-250"
+const val WAVY_BUILD = "dev-251"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -55,17 +56,22 @@ val Poppins = FontFamily(
 fun ts(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = Color.White) =
     TextStyle(fontFamily = Theming.family(), fontSize = (size * 0.92f).sp, fontWeight = weight, color = color, lineHeight = (size * 0.92f * 1.25f).sp)
 
-/** Liquid-glass surface (from the glass design reference): translucent gradient, light rim, soft shadow. Central place to restyle. */
+/** Liquid-glass surface: clear fill that is lighter at the top-left, a rim that catches light on the top-left and bounces it back at the bottom-right, a thin highlight just under the top edge and a faint glow at the bottom. No blur, so it stays cheap in lists. */
 fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 1f): Modifier = this
     .clip(shape)
-    .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.13f * strength), Color.White.copy(alpha = 0.08f * strength), Color.White.copy(alpha = 0.10f * strength))))
-    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.12f))), shape)
+    .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.18f * strength), Color.White.copy(alpha = 0.07f * strength), Color.White.copy(alpha = 0.11f * strength))))
+    .drawBehind {
+        val w = size.width; val h = size.height
+        drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.42f * strength), Color.Transparent), startX = w * 0.1f, endX = w * 0.9f), Offset(w * 0.1f, 1.5.dp.toPx()), Offset(w * 0.9f, 1.5.dp.toPx()), strokeWidth = 1.dp.toPx())
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.07f * strength)), startY = h * 0.6f, endY = h))
+    }
+    .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.60f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.34f))), shape)
 
 /** For dialogs and pop-ups: a dialog sits in its own window with nothing blurred behind it, so a see-through glass lets the screen show through the text. Same rim as glass, solid fill. */
 fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = this
     .clip(shape)
     .background(Brush.verticalGradient(listOf(Color(0xFF241A2E), Color(0xFF181220))))
-    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.08f))), shape)
+    .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.28f))), shape)
 
 val GlassSheet: Color get() = Theming.cur().sheet
 val GlassBar = Color(0x99111B21)
