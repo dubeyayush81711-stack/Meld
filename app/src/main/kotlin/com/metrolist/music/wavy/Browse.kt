@@ -221,7 +221,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                             Text(m.title, style = ts(18, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(if (playing) "Playing" else "Paused", style = ts(14, color = Color(0xFFFFD6E4)))
                         }
-                        Icon(painterResource(if (playing) R.drawable.pause else R.drawable.play), null, Modifier.size(34.dp), tint = Color.White)
+                        Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(34.dp), tint = Color.White)
                     }
                     Spacer(Modifier.height(26.dp))
                 }
@@ -612,10 +612,10 @@ fun FavPlayer(pc: PlayerConnection) {
                 Text(m.title, style = ts(18, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(m.artists.joinToString { it.name }, style = ts(14, color = W.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Icon(painterResource(R.drawable.skip_previous), null, Modifier.size(34.dp).clickable { pc.seekToPrevious() }, tint = Color.White)
+            Icon(painterResource(R.drawable.wavy_prev), null, Modifier.size(34.dp).clickable { pc.seekToPrevious() }, tint = Color.White)
             Box(Modifier.padding(horizontal = 8.dp).size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White).clickable { if (pc.player.isPlaying) pc.player.pause() else pc.player.play() }, contentAlignment = Alignment.Center) {
-                Icon(painterResource(if (playing) R.drawable.pause else R.drawable.play), null, Modifier.size(26.dp), tint = Color.Black) }
-            Icon(painterResource(R.drawable.skip_next), null, Modifier.size(34.dp).clickable { pc.seekToNext() }, tint = Color.White)
+                Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(26.dp), tint = Color.Black) }
+            Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(34.dp).clickable { pc.seekToNext() }, tint = Color.White)
         }
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().height(3.dp).background(Color(0x55FFFFFF))) { Box(Modifier.fillMaxWidth((pos.toFloat() / dur).coerceIn(0f, 1f)).fillMaxHeight().background(W.Pink)) }

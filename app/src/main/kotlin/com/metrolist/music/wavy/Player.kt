@@ -163,9 +163,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
-                Icon(painterResource(R.drawable.skip_previous), null, Modifier.size(56.dp).pressScale().clickable { pc.seekToPrevious() }, tint = Color.White)
-                Box(Modifier.size(68.dp).pressScale().clip(CircleShape).clickable { pc.togglePlayPause() }.padding(6.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.pause else R.drawable.play), null, Modifier.fillMaxSize(), tint = Color.White) } }
-                Icon(painterResource(R.drawable.skip_next), null, Modifier.size(56.dp).pressScale().clickable { pc.seekToNext() }, tint = Color.White)
+                Icon(painterResource(R.drawable.wavy_prev), null, Modifier.size(56.dp).pressScale().clickable { pc.seekToPrevious() }, tint = Color.White)
+                Box(Modifier.size(68.dp).pressScale().clip(CircleShape).clickable { pc.togglePlayPause() }.padding(6.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.fillMaxSize(), tint = Color.White) } }
+                Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(56.dp).pressScale().clickable { pc.seekToNext() }, tint = Color.White)
             }
             Spacer(Modifier.height(20.dp))
             Spacer(Modifier.height(24.dp))
@@ -198,7 +198,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             var miniLiked by remember(m.id) { mutableStateOf(S.b("liked_${m.id}")) }
             Icon(painterResource(if (miniLiked) R.drawable.favorite else R.drawable.favorite_border), null, Modifier.size(30.dp).clickable { val want = !miniLiked; miniLiked = want; S.put("liked_${m.id}", want); scope.launch { if (want) likeTrack(m.id) else unlikeTrack(m.id) } }, tint = if (miniLiked) W.Pink else Color.White)
             Spacer(Modifier.width(16.dp))
-            Icon(painterResource(if (playing) R.drawable.pause else R.drawable.play), null, Modifier.size(30.dp).clickable { if (pc.player.isPlaying) pc.player.pause() else pc.player.play() }, tint = Color.White)
+            Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(30.dp).clickable { if (pc.player.isPlaying) pc.player.pause() else pc.player.play() }, tint = Color.White)
         }
         }
         fullLy?.let { FullLyrics(pc, m?.title ?: "", m?.artists?.joinToString { it.name } ?: "", it) { fullLy = null } }

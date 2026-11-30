@@ -93,10 +93,10 @@ fun AdvancedPlayer(pc: PlayerConnection, onClose: () -> Unit) {
             }
             Row(Modifier.fillMaxWidth().offset(y = (-6).dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.replay), null, Modifier.size(38.dp).clickable { pc.player.seekTo((pc.player.currentPosition - 10000).coerceAtLeast(0)) }, tint = Color.White)
-                Icon(painterResource(R.drawable.skip_previous), null, Modifier.size(40.dp).clickable { pc.seekToPrevious() }, tint = Color.White)
+                Icon(painterResource(R.drawable.wavy_prev), null, Modifier.size(40.dp).clickable { pc.seekToPrevious() }, tint = Color.White)
                 Box(Modifier.size(72.dp).clip(CircleShape).background(Color(0x33FFFFFF)).border(1.dp, Color(0x55FFFFFF), CircleShape).clickable { pc.player.let { if (it.isPlaying) it.pause() else it.play() } }, contentAlignment = Alignment.Center) {
-                    Icon(painterResource(if (playing) R.drawable.pause else R.drawable.play), null, Modifier.size(36.dp), tint = Color.White) }
-                Icon(painterResource(R.drawable.skip_next), null, Modifier.size(40.dp).clickable { pc.seekToNext() }, tint = Color.White)
+                    Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(36.dp), tint = Color.White) }
+                Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(40.dp).clickable { pc.seekToNext() }, tint = Color.White)
                 Icon(painterResource(R.drawable.fast_forward), null, Modifier.size(38.dp).clickable { pc.player.seekTo(pc.player.currentPosition + 10000) }, tint = Color.White)
             }
             Spacer(Modifier.height(26.dp))

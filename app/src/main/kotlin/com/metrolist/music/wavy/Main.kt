@@ -317,8 +317,8 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
                 Text(m.title, style = ts(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(m.artists.joinToString { it.name }, style = ts(11, color = Color(0xB0FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Icon(painterResource(if (playing) R.drawable.pause else R.drawable.play), null, Modifier.size(38.dp).pressScale().clip(CircleShape).clickable { pc.togglePlayPause() }.padding(7.dp), tint = Color.White)
-            Icon(painterResource(R.drawable.skip_next), null, Modifier.size(38.dp).pressScale().clip(CircleShape).clickable { pc.seekToNext() }.padding(7.dp), tint = Color.White)
+            Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(38.dp).pressScale().clip(CircleShape).clickable { pc.togglePlayPause() }.padding(7.dp), tint = Color.White)
+            Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(38.dp).pressScale().clip(CircleShape).clickable { pc.seekToNext() }.padding(7.dp), tint = Color.White)
         }
         Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp).padding(bottom = 5.dp).fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(Color(0x2EFFFFFF))) {
             Box(Modifier.fillMaxWidth((pos.toFloat() / dur.coerceAtLeast(1)).coerceIn(0f, 1f)).fillMaxHeight().background(Brush.horizontalGradient(listOf(Theming.cur().accent2, Theming.cur().accent))))
@@ -481,7 +481,7 @@ fun Hero(f: Feed, pc: PlayerConnection?) {
                 Text(s.title, Modifier.padding(top = 6.dp), style = ts(16, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(s.tracks.take(3).joinToString(", ") { it.artist }, style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Box(Modifier.size(50.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(W.Pink, W.Pink2))), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.play), null, Modifier.size(24.dp), tint = Color.White) }
+            Box(Modifier.size(50.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(W.Pink, W.Pink2))), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wavy_play), null, Modifier.size(24.dp), tint = Color.White) }
         }
     }
     Spacer(Modifier.height(26.dp))
@@ -670,7 +670,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                                     }
                                 }
                             }
-                                R2(R.drawable.skip_next, "Play next", "Plays right after this song") { menu = false; pc?.playNext(t.toMeta().toMediaItem()) }
+                                R2(R.drawable.wavy_next, "Play next", "Plays right after this song") { menu = false; pc?.playNext(t.toMeta().toMediaItem()) }
                                 R2(R.drawable.queue_music, "Add to queue", "Adds to the end of the queue") { menu = false; pc?.addToQueue(t.toMeta().toMediaItem()) }
                                 if (onRemove != null) R2(R.drawable.delete, "Remove from this playlist", null, red = true) { menu = false; onRemove() }
                                 R2(R.drawable.music_note, "Ringtone cutter", "Trim the song and save it as a ringtone") { menu = false; cutOpen = true }

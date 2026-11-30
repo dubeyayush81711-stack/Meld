@@ -117,7 +117,7 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
                     Box(Modifier.size(48.dp).glass(CircleShape).clickable { if (popular.isNotEmpty()) playTracks(pc, popular.shuffled(), 0, aName) }, contentAlignment = Alignment.Center) {
                         Icon(painterResource(R.drawable.shuffle), null, Modifier.size(24.dp), tint = Color.White) }
                     Box(Modifier.size(56.dp).clip(CircleShape).background(W.Pink).clickable { if (popular.isNotEmpty()) playTracks(pc, popular, 0, aName) }, contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.play), null, Modifier.size(30.dp), tint = Color.White) }
+                        Icon(painterResource(R.drawable.wavy_play), null, Modifier.size(30.dp), tint = Color.White) }
                 }
             }
             if (popular.isNotEmpty()) {
@@ -160,7 +160,7 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
                         Text(latest.title, style = ts(17, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(listOfNotNull(latest.year?.toString(), "Release").joinToString(" - "), style = ts(13, color = W.Dim))
                     }
-                    Box(Modifier.size(44.dp).glass(CircleShape, 2.2f), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.play), null, Modifier.size(24.dp), tint = Color.White) }
+                    Box(Modifier.size(44.dp).glass(CircleShape, 2.2f), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wavy_play), null, Modifier.size(24.dp), tint = Color.White) }
                 }
                 Spacer(Modifier.height(26.dp))
             }

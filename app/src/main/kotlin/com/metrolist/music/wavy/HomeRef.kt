@@ -160,7 +160,7 @@ fun KeepListening(pc: PlayerConnection?) {
                             Box {
                                 Cover(t.cover, 150.dp, 8, Modifier.fillMaxWidth().height(110.dp))
                                 Box(Modifier.align(Alignment.Center).size(34.dp).clip(CircleShape).background(Color(0x66000000)), contentAlignment = Alignment.Center) {
-                                    Icon(painterResource(R.drawable.play), null, Modifier.size(20.dp), tint = Color.White)
+                                    Icon(painterResource(R.drawable.wavy_play), null, Modifier.size(20.dp), tint = Color.White)
                                 }
                             }
                             Text(t.title, Modifier.padding(top = 6.dp), style = ts(15, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)

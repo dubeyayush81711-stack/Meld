@@ -404,9 +404,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     Text(cur?.title ?: "Nothing playing yet", style = ts(17, FontWeight.SemiBold), maxLines = 1)
                     Text(cur?.artist ?: "Add a song to the queue", style = ts(13, color = Color(0xFFCFC8D9)), maxLines = 1) }
                 if (cur != null) {
-                    if (can) Icon(painterResource(if (playing) R.drawable.pause else R.drawable.play), null, Modifier.size(40.dp).clickable { scope.launch { try { call("party_set_playback", "p_party" to pid, "p_is_playing" to !playing, "p_position_ms" to (pc?.player?.currentPosition ?: 0L)); tick++ } catch (e: Exception) { } } }, tint = Color.White)
+                    if (can) Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(40.dp).clickable { scope.launch { try { call("party_set_playback", "p_party" to pid, "p_is_playing" to !playing, "p_position_ms" to (pc?.player?.currentPosition ?: 0L)); tick++ } catch (e: Exception) { } } }, tint = Color.White)
                     Spacer(Modifier.width(10.dp))
-                    Icon(painterResource(R.drawable.skip_next), null, Modifier.size(34.dp).clickable { scope.launch { try { if (can) call("party_next", "p_party" to pid, "p_ended_queue" to qid) else call("party_skip_vote", "p_party" to pid); tick++ } catch (e: Exception) { } } }, tint = Color.White)
+                    Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(34.dp).clickable { scope.launch { try { if (can) call("party_next", "p_party" to pid, "p_ended_queue" to qid) else call("party_skip_vote", "p_party" to pid); tick++ } catch (e: Exception) { } } }, tint = Color.White)
                 }
             }
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
@@ -496,7 +496,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(t.title, style = ts(16, FontWeight.SemiBold), maxLines = 1); Text("${t.artist} · added by ${it2.optString("added_by_name")}", style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 1) }
                                 Text("${it2.optInt("votes")}", style = ts(14, color = if (it2.optBoolean("voted")) W.Pink else Color.White))
                                 Icon(painterResource(R.drawable.arrow_upward), null, Modifier.padding(start = 6.dp).size(26.dp).clickable { scope.launch { try { call("party_vote", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { } } }, tint = if (it2.optBoolean("voted")) W.Pink else Color.White)
-                                if (can) Icon(painterResource(R.drawable.play), null, Modifier.padding(start = 8.dp).size(28.dp).clickable { scope.launch { try { call("party_play_now", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { } } }, tint = Color.White)
+                                if (can) Icon(painterResource(R.drawable.wavy_play), null, Modifier.padding(start = 8.dp).size(28.dp).clickable { scope.launch { try { call("party_play_now", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { } } }, tint = Color.White)
                                 run {
                                     var rm by remember { mutableStateOf(false) }
                                     var plPick by remember { mutableStateOf(false) }
@@ -595,7 +595,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                                     mp.start(); try { mp.playbackParams = mp.playbackParams.setSpeed(vSpeed) } catch (e: Exception) { }; vState = 2
                                                 } catch (e: Exception) { vState = 0; Toast.makeText(ctx, "This voice clip is not available.", Toast.LENGTH_SHORT).show() } } }
                                             }, contentAlignment = Alignment.Center) {
-                                                if (vState == 1) Text("\u2026", style = ts(16, FontWeight.Bold)) else Icon(painterResource(if (vState == 2) R.drawable.pause else R.drawable.play), null, Modifier.size(22.dp), tint = Color.White)
+                                                if (vState == 1) Text("\u2026", style = ts(16, FontWeight.Bold)) else Icon(painterResource(if (vState == 2) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(22.dp), tint = Color.White)
                                             }
                                             androidx.compose.foundation.Canvas(Modifier.padding(horizontal = 10.dp).width(116.dp).height(30.dp)) {
                                                 val real = wave.length >= 8; val n = if (real) wave.length else 28; val gap = size.width / n
