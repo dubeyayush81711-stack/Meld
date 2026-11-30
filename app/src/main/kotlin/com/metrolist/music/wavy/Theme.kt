@@ -28,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-260"
+const val WAVY_BUILD = "dev-261"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -89,7 +89,12 @@ val LocalSheetHaze = androidx.compose.runtime.compositionLocalOf<dev.chrisbanes.
 fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = this.composed {
     val h = LocalSheetHaze.current
     val blur = h != null && GlassBlur.full
-    this.clip(shape)
+    // the sheet rises with a soft spring, like liquid settling, instead of snapping in
+    var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
+    val rise by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 320f), label = "rise")
+    this.graphicsLayer { translationY = (1f - rise) * 90.dp.toPx(); alpha = rise.coerceIn(0f, 1f) }
+        .clip(shape)
         .then(if (blur) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(h!!), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(32.dp) }) else Modifier)
         .background(if (blur) Color(0xCC130E1B) else GlassSheet)
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.06f))), shape)

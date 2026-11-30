@@ -196,7 +196,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 }
             }
         }
-        AnimatedVisibility(page != null, enter = slideInHorizontally(tween(300)) { it / 3 } + fadeIn(tween(250)), exit = slideOutHorizontally(tween(250)) { it / 3 } + fadeOut(tween(200))) {
+        AnimatedVisibility(page != null, enter = slideInHorizontally(androidx.compose.animation.core.spring(0.82f, 380f)) { it / 3 } + fadeIn(tween(220)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(0.9f, 400f), initialScale = 0.96f), exit = slideOutHorizontally(tween(250)) { it / 3 } + fadeOut(tween(200))) {
             val p = remember { page ?: "" }.let { page ?: it }
             Box(Modifier.fillMaxSize().background(W.Bg)) {
                 when {
