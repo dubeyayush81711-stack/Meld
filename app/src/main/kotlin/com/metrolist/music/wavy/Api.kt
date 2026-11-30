@@ -273,12 +273,13 @@ suspend fun onboardingDone(): Boolean {
 fun humanErr(e: Exception): String {
     val m = (e.message ?: "").lowercase()
     return when {
+        e !is ApiError && (e is java.io.IOException) -> "No connection. Check your internet and try again."
         "row-level security" in m || "not allowed" in m -> "This account is not allowed yet. Ask Ayush to add your email."
         "locked by host" in m -> "The host has locked this."
         "listen-only" in m -> "You are listen-only in this room."
         "muted" in m -> "The host muted you."
         "at least 3" in m -> "Pick at least 3 artists."
-        "network" in m || "unable to resolve" in m || "timeout" in m || "failed to connect" in m -> "No connection. Check your internet and try again."
+        "network" in m || "unable to resolve" in m || "timeout" in m || "timed out" in m || "failed to connect" in m -> "No connection. Check your internet and try again."
         "invalid login" in m || "invalid_credentials" in m -> "Wrong email or password."
         "already registered" in m || "already been registered" in m -> "This email already has an account. Sign in instead."
         else -> "Something went wrong. Please try again."
