@@ -391,6 +391,8 @@ suspend fun loadPlaylistTracks(id: Long, newestFirst: Boolean = false): List<Tra
 @Composable
 fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Long, String) -> Unit, onAddArtists: () -> Unit) {
     var lists by remember { mutableStateOf<List<Triple<Long, String, String?>>>(emptyList()) }
+    var playlistCounts by remember { mutableStateOf<Map<Long, Int>>(emptyMap()) }
+    var playlistError by remember { mutableStateOf(false) }
     var artists by remember { mutableStateOf<List<ArtistItem>>(emptyList()) }
     var chip by remember { mutableStateOf("Playlists") }
     androidx.activity.compose.BackHandler(enabled = chip != "Playlists") { chip = "Playlists" }
@@ -415,10 +417,12 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
         try {
             val s = Api.rpc("profile_stats") as? JSONObject
             val a = s?.optJSONArray("playlists")
+            if (a != null) playlistCounts = (0 until a.length()).map { a.getJSONObject(it) }.associate { it.getLong("id") to it.optInt("track_count") }
+            playlistError = a == null
             if (a != null) lists = (0 until a.length()).map { a.getJSONObject(it) }.map { Triple(it.getLong("id"), if (it.optBoolean("is_favourite")) "Favourites" else it.optString("name"), if (it.isNull("cover_url")) null else it.optString("cover_url")) }.let { l -> applyOrder(l) }
             artists = (Api.get("user_artists?select=artists(id,name,thumbnail_url)&order=created_at.asc") as? JSONArray)?.let { r ->
                 (0 until r.length()).mapNotNull { r.getJSONObject(it).optJSONObject("artists") }.map { ArtistItem(it.optString("id"), it.optString("name"), if (it.isNull("thumbnail_url")) null else it.optString("thumbnail_url")) } } ?: emptyList()
-        } catch (e: Exception) { }
+        } catch (e: Exception) { playlistError = true }
     }
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
@@ -512,7 +516,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     Row(Modifier.fillMaxWidth().combinedClickable(onClick = { onPlaylist(id, name) }, onLongClick = { menuFor = Triple(id, name, cover) }).padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (cover != null) Cover(cover, 64.dp, 12) else Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(W.Grad), contentAlignment = Alignment.Center) {
                             Icon(painterResource(R.drawable.wi_heart_filled), null, Modifier.size(30.dp), tint = Color.White) }
-                        Column(Modifier.padding(start = 16.dp)) { Text(name, style = ts(17, FontWeight.SemiBold)); Text("Playlist", style = ts(14, color = W.Dim)) }
+                        Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(name, style = ts(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis); Text("${playlistCounts[id] ?: 0} songs", style = ts(14, color = W.Dim)) }
                     } } }
                 if (lists.size > 1) col { Text("Hold a playlist to move or delete it", Modifier.padding(20.dp, 6.dp), style = ts(13, color = W.Dim)) }
                 if (q.isEmpty()) col {
@@ -523,7 +527,8 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         rl.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, rl, i, "Recently played") } }
                     }
                 }
-                if (lists.isEmpty()) col { Text("Songs you like (the heart) land in Favourites. Playlists you add show here.", Modifier.padding(24.dp), style = ts(15, color = W.Dim)) }
+                if (playlistError) col { Text("Could not load playlists. Tap to retry.", Modifier.padding(20.dp).clickable { reloadN++ }, style = ts(14, color = W.Pink)) }
+                if (lists.isEmpty() && !playlistError) col { Text("Songs you like (the heart) land in Favourites. Playlists you add show here.", Modifier.padding(24.dp), style = ts(15, color = W.Dim)) }
             } else col {
                 val shown = (if (az) artists.sortedBy { it.name.lowercase() } else artists).filter { q.isEmpty() || it.name.lowercase().contains(q) }
                 if (asList) {
