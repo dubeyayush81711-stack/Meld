@@ -175,6 +175,35 @@ fun saveToDownloads(ctx: Context, f: File, name: String, ext: String, mime: Stri
     return u
 }
 
+/** Saves the whole song as a normal audio file in the phone's Music/Wavy folder (visible in file managers and music apps). Android 10+ uses MediaStore and needs no permission; Android 9 and older write the file directly and need Storage permission, asked by the caller. */
+suspend fun saveSongToPhone(ctx: Context, pc: PlayerConnection, t: Track, onPct: (Int) -> Unit): Uri? {
+    val f = fetchAudio(ctx, pc, t.id, onPct)
+    val mimeIn = withContext(Dispatchers.IO) {
+        val ex = MediaExtractor()
+        try { ex.setDataSource(f.absolutePath); (0 until ex.trackCount).mapNotNull { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME) }.firstOrNull { it.startsWith("audio") } ?: "audio/mp4a-latm" } finally { ex.release() }
+    }
+    val (ext, mime) = if (mimeIn.contains("mp4a") || mimeIn.contains("aac")) "m4a" to "audio/mp4" else if (mimeIn.contains("opus") || mimeIn.contains("vorbis")) "webm" to "audio/webm" else "m4a" to "audio/mp4"
+    val name = (t.title + " - " + t.artist).replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().take(80).ifBlank { t.id }
+    return withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT < 29) {
+            val dir = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC), "Wavy"); dir.mkdirs()
+            val d = File(dir, "$name.$ext"); f.copyTo(d, true)
+            android.media.MediaScannerConnection.scanFile(ctx, arrayOf(d.absolutePath), arrayOf(mime), null)
+            Uri.fromFile(d)
+        } else {
+            val v = ContentValues().apply {
+                put(MediaStore.Audio.Media.DISPLAY_NAME, "$name.$ext"); put(MediaStore.Audio.Media.TITLE, t.title); put(MediaStore.Audio.Media.ARTIST, t.artist)
+                put(MediaStore.Audio.Media.MIME_TYPE, mime); put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/Wavy"); put(MediaStore.Audio.Media.IS_MUSIC, true); put(MediaStore.Audio.Media.IS_PENDING, 1)
+            }
+            val u = ctx.contentResolver.insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v) ?: return@withContext null
+            try { ctx.contentResolver.openOutputStream(u)?.use { o -> f.inputStream().use { it.copyTo(o) } } ?: run { ctx.contentResolver.delete(u, null, null); return@withContext null } }
+            catch (e: Exception) { ctx.contentResolver.delete(u, null, null); throw e }
+            ctx.contentResolver.update(u, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
+            u
+        }
+    }
+}
+
 fun setToneAs(ctx: Context, u: Uri, type: Int, label: String) {
     try {
         if (Settings.System.canWrite(ctx)) { RingtoneManager.setActualDefaultRingtoneUri(ctx, type, u); Toast.makeText(ctx, "$label set", Toast.LENGTH_SHORT).show() }

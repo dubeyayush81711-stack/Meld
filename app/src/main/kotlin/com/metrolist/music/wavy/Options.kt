@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 package com.metrolist.music.wavy
 
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
@@ -91,6 +92,26 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onClose: () -> Unit
                 OptRow(R.drawable.offline, "Remove download", if (done) "Delete the offline copy" else "Not downloaded") {
                     if (dst != null) { WDl.remove(ctx, t.id); Toast.makeText(ctx, "Removed from Downloads", Toast.LENGTH_SHORT).show() }
                     else Toast.makeText(ctx, "This song is not downloaded", Toast.LENGTH_SHORT).show()
+                }
+                var savingPhone by remember { mutableStateOf(false) }
+                val scopeSave = androidx.compose.runtime.rememberCoroutineScope()
+                fun doSavePhone() {
+                    savingPhone = true; Toast.makeText(ctx, "Saving to phone storage...", Toast.LENGTH_SHORT).show()
+                    scopeSave.launch {
+                        try {
+                            val u = saveSongToPhone(ctx, pc, t) { }
+                            Toast.makeText(ctx, if (u != null) "Saved in Internal storage > Music > Wavy" else "Could not save the song", Toast.LENGTH_LONG).show()
+                        } catch (e: Exception) { Toast.makeText(ctx, "Could not save the song: " + (e.message ?: "error"), Toast.LENGTH_LONG).show() }
+                        savingPhone = false
+                    }
+                }
+                val permSave = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+                    if (ok) doSavePhone() else Toast.makeText(ctx, "Storage permission was denied. Allow Storage for Wavy in Settings, then try again.", Toast.LENGTH_LONG).show()
+                }
+                OptRow(R.drawable.download, if (savingPhone) "Saving..." else "Save to phone storage", "A file in Music/Wavy, visible in your files") {
+                    if (savingPhone) { Toast.makeText(ctx, "Still saving", Toast.LENGTH_SHORT).show(); return@OptRow }
+                    if (android.os.Build.VERSION.SDK_INT < 29 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) permSave.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    else doSavePhone()
                 }
                 OptDivider()
                 var three by remember { mutableStateOf(false) }
