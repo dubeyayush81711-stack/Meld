@@ -96,7 +96,9 @@ for page in 'Content and display' 'Display' 'Playback' 'Data-saving and offline'
   done
   [ "$found" = 1 ] || { echo "FAILED settings page $page"; exit 1; }
   sleep 2; snap "settings_${page// /_}_top"
+  python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_top.json" || exit 1
   swipe_up; sleep 1; snap "settings_${page// /_}_bottom"
+  python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_bottom.json" || exit 1
   adb shell input keyevent 4; sleep 2; assert_ui '^Settings$' settings_return
  done
 # New shortcut routes, including a second Intent delivered to the running activity.

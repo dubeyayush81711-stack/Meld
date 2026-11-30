@@ -30,7 +30,7 @@ jobs:
           DEMO_EMAIL: ${{ secrets.DEMO_EMAIL }}
           DEMO_PASS: ${{ secrets.DEMO_PASS }}
         with:
-          api-level: 30
+          api-level: 31
           arch: x86_64
           target: google_apis
           profile: pixel_5
