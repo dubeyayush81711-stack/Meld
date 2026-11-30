@@ -136,6 +136,30 @@ adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wa
 sleep 3
 c=$(python3 .github/demo/ui.py edit 0) && { tap $c; typeslow 'kesariya'; adb shell input keyevent 66; }
 sleep 10; snap final_search
+# Search speed and accuracy probe: five queries in different languages (romanised, adb cannot type other scripts).
+# Time is wall clock from pressing Enter until the result list shows, polled with uiautomator dumps (about 1 s resolution), on a CI emulator.
+: > dumps/search_probe.txt
+for q in 'tum hi ho' 'vaathi coming' 'excuse me ap dhillon' 'blinding lights' 'dynamite bts'; do
+  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route search; sleep 3
+  c=$(python3 .github/demo/ui.py edit 0) && { tap $c; typeslow "$q"; }
+  t0=$(date +%s.%N); adb shell input keyevent 66
+  got=0
+  for i in $(seq 1 30); do
+    python3 .github/demo/ui.py find 'Top result|^Songs$' >/dev/null 2>&1 && { got=1; break; }
+  done
+  t1=$(date +%s.%N)
+  echo "QUERY $q results_shown=$got seconds=$(python3 -c "print(round($t1-$t0,1))")" >> dumps/search_probe.txt
+  adb exec-out cat /sdcard/u.xml | python3 -c "
+import sys,re
+x=sys.stdin.read()
+t=[m for m in re.findall(r'text=\"([^\"]+)\"',x) if m.strip()]
+print('  texts:', ' | '.join(t[:22]))
+" >> dumps/search_probe.txt
+done
+cat dumps/search_probe.txt
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route search; sleep 3
+c=$(python3 .github/demo/ui.py edit 0) && { tap $c; typeslow 'kesariya'; adb shell input keyevent 66; }
+sleep 10
 # Song options is an explicit accessible target, not a guessed icon coordinate.
 if tapt '^Song options$'; then
   sleep 2; snap song_options
