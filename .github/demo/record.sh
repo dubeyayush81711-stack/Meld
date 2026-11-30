@@ -95,7 +95,11 @@ for page in 'Content and display' 'Display' 'Playback' 'Data-saving and offline'
     swipe_up; sleep 1
   done
   [ "$found" = 1 ] || { echo "FAILED settings page $page"; exit 1; }
-  sleep 2; snap "settings_${page// /_}_top"
+  sleep 2; assert_ui "^$page$" "settings_${page// /_}"; snap "settings_${page// /_}_top"
+  if [ "$page" = Display ]; then
+    # Explicitly enable optional blur for API31 visual evidence, then restore after capture.
+    if tapq '^Full glass blur$'; then sleep 2; snap glass_blur_enabled; tapq '^Full glass blur$'; fi
+  fi
   python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_top.json" || exit 1
   swipe_up; sleep 1; snap "settings_${page// /_}_bottom"
   python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_bottom.json" || exit 1

@@ -20,7 +20,7 @@ if mode=='find':   # print center of first node whose text/desc matches
             m=re.findall(r'\d+',n.get('bounds',''))
             if len(m)==4:
                 a,b,c,d=map(int,m)
-                if c>a and d>b:
+                if c>a and d>b and (n is target or n.get('clickable')=='true'):
                     print((a+c)//2,(b+d)//2); sys.exit(0)
             n=parents.get(n)
 

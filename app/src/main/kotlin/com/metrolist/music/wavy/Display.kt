@@ -83,6 +83,7 @@ fun DisplaySettings(onBack: () -> Unit) {
     val sel = Theming.cur().id; val font = Theming.fontKey()
     SPage("Display", onBack) {
         SNote("Only changes how Wavy looks. The default is the look you already have. Songs and audio are never touched.")
+        SToggle("Full glass blur", "Background-adaptive blur and lenses. Falls back to lighter glass if frames are slow.", GlassBlur.state)
         SSection("Theme")
         Theming.themes.forEach { t ->
             val desc = when (t.id) {
