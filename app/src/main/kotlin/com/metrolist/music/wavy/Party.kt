@@ -244,7 +244,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val pb = s?.optJSONObject("playback") ?: return@LaunchedEffect; val tr = pb.optJSONObject("track")?.toTrack() ?: return@LaunchedEffect
         if (pc == null) return@LaunchedEffect
         if (pc.mediaMetadata.value?.id != tr.id) playTracks(pc, listOf(tr), 0, "Party")
-        val pos = (PartyClock.roomPosition(pb) ?: (pb.optLong("position_ms") + PartyClock.oneWay)) + PartyClock.seekLead + PartyClock.latency(); if (kotlin.math.abs(pc.player.currentPosition - pos) > 250) pc.player.seekTo(pos)
+        val running = pb.optBoolean("is_playing")
+        val pos = (PartyClock.roomPosition(pb) ?: (pb.optLong("position_ms") + if (running) PartyClock.oneWay else 0L)) + if (running) PartyClock.seekLead + PartyClock.latency() else 0L
+        if (kotlin.math.abs(pc.player.currentPosition - pos) > 250) pc.player.seekTo(pos.coerceAtLeast(0L))
         if (pb.optBoolean("is_playing")) pc.player.play() else pc.player.pause()
     }
     // continuous drift correction: the server position is as of the reply; add half the round trip, compare with this phone, nudge the speed a little instead of jumping
@@ -270,7 +272,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         if (seekAt[1] == 1L && since in 700..8000) { PartyClock.seekLead = (PartyClock.seekLead - (raw * 0.6f).toLong()).coerceIn(0L, 2500L); seekAt[1] = 0L; PartyLog.add("seek landed ${raw} ms off, lead now ${PartyClock.seekLead} ms") }
         if (a > 300 && since > 2500) {
             PartyLog.add("hard seek, was $drift ms off (aiming ${PartyClock.seekLead} ms ahead)")
-            p.seekTo(expected + PartyClock.seekLead); seekAt[0] = now; seekAt[1] = 1L; driftHist.clear()
+            p.seekTo((expected + PartyClock.seekLead + PartyClock.latency()).coerceAtLeast(0L)); seekAt[0] = now; seekAt[1] = 1L; driftHist.clear()
             p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f))
         }
         // a gentle nudge only: at most 4 percent, and nothing at all inside 40 ms, so a small constant offset can never leave the song audibly slow
@@ -1060,7 +1062,7 @@ object PartyClock {
         if (state != "done") return null
         val stamp = pb.optString("server_time").takeIf { it.isNotBlank() } ?: return null
         val at = try { java.time.OffsetDateTime.parse(stamp).toInstant().toEpochMilli() } catch (e: Exception) { return null }
-        val passed = (System.currentTimeMillis() + offsetMs - at).coerceIn(0L, 15000L)
+        val passed = if (pb.optBoolean("is_playing")) (System.currentTimeMillis() + offsetMs - at).coerceIn(0L, 15000L) else 0L
         return pb.optLong("position_ms") + passed
     }
     /** What is playing out of this phone right now: Bluetooth earphones add a delay between the player's position and the sound reaching the ear, a speaker or a wire adds almost none. */
