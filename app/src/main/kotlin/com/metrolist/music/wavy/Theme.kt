@@ -1,5 +1,6 @@
 package com.metrolist.music.wavy
 
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -34,7 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-294"
+const val WAVY_BUILD = "dev-295"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -157,7 +158,17 @@ fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = t
     var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
     val t by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 300f), label = "pop")
-    this.graphicsLayer { alpha = t.coerceIn(0f, 1f); translationY = (1f - t) * 56.dp.toPx(); val k = 0.94f + 0.06f * t; scaleX = k; scaleY = k }
+    val box = androidx.compose.runtime.remember { floatArrayOf(0f, 0f, 1f, 1f) }
+    val fromTap = androidx.compose.runtime.remember { TapOrigin.fresh() && !Reduce.on }   // decided once, when the dialog opens
+    this.onGloballyPositioned { c -> val p = c.positionInWindow(); box[0] = p.x; box[1] = p.y; box[2] = c.size.width.toFloat().coerceAtLeast(1f); box[3] = c.size.height.toFloat().coerceAtLeast(1f) }
+        .graphicsLayer {
+            alpha = t.coerceIn(0f, 1f)
+            if (fromTap) {
+                // opens out of the tapped control: scale from the touch point as seen from the dialog
+                translationY = (1f - t) * 16.dp.toPx(); val k = 0.8f + 0.2f * t; scaleX = k; scaleY = k
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(((TapOrigin.at.x - box[0]) / box[2]).coerceIn(0f, 1f), ((TapOrigin.at.y - box[1]) / box[3]).coerceIn(-0.5f, 1.5f))
+            } else { translationY = (1f - t) * 56.dp.toPx(); val k = 0.94f + 0.06f * t; scaleX = k; scaleY = k }
+        }
         .clip(shape)
         .background(Brush.verticalGradient(listOf(Color(0xFF241A2E), Color(0xFF181220))))
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.16f))), shape)
