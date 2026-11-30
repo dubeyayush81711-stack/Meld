@@ -243,7 +243,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val pb = s?.optJSONObject("playback") ?: return@LaunchedEffect; val tr = pb.optJSONObject("track")?.toTrack() ?: return@LaunchedEffect
         if (pc == null) return@LaunchedEffect
         if (pc.mediaMetadata.value?.id != tr.id) playTracks(pc, listOf(tr), 0, "Party")
-        val pos = pb.optLong("position_ms") + PartyClock.oneWay + PartyClock.seekLead; if (kotlin.math.abs(pc.player.currentPosition - pos) > 250) pc.player.seekTo(pos)
+        val pos = (PartyClock.roomPosition(pb) ?: (pb.optLong("position_ms") + PartyClock.oneWay)) + PartyClock.seekLead; if (kotlin.math.abs(pc.player.currentPosition - pos) > 250) pc.player.seekTo(pos)
         if (pb.optBoolean("is_playing")) pc.player.play() else pc.player.pause()
     }
     // continuous drift correction: the server position is as of the reply; add half the round trip, compare with this phone, nudge the speed a little instead of jumping
@@ -256,8 +256,10 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val activeN = live.optJSONArray("members")?.let { m -> (0 until m.length()).count { m.getJSONObject(it).optString("status") == "active" } } ?: 0
         // the host's phone is the reference and a room with nobody else has nobody to follow: sync never seeks, pauses or changes the speed there
         if (activeN <= 1 || live.optString("my_role") == "admin") { if (p.playbackParameters.speed != own) p.setPlaybackSpeed(own); return@drift }
-        if (!pb.optBoolean("is_playing") || pc?.mediaMetadata?.value?.id != tr.id || p.playbackState != androidx.media3.common.Player.STATE_READY || syncT[0] > 800L) return@drift
-        val expected = pb.optLong("position_ms") + (if (PartyClock.oneWay > 0) minOf(PartyClock.oneWay, syncT[0] / 2 + 150) else syncT[0] / 2)
+        if (!pb.optBoolean("is_playing") || pc?.mediaMetadata?.value?.id != tr.id || p.playbackState != androidx.media3.common.Player.STATE_READY) return@drift
+        val stamped = PartyClock.roomPosition(pb)
+        if (stamped == null && syncT[0] > 800L) return@drift
+        val expected = stamped ?: (pb.optLong("position_ms") + (if (PartyClock.oneWay > 0) minOf(PartyClock.oneWay, syncT[0] / 2 + 150) else syncT[0] / 2))
         val raw = (p.currentPosition - expected).toInt()
         driftHist.add(raw); if (driftHist.size > 3) driftHist.removeAt(0)
         val drift = driftHist.sorted()[driftHist.size / 2]   // median of the last 3 readings, so one slow reply does not cause a seek
@@ -270,8 +272,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             p.seekTo(expected + PartyClock.seekLead); seekAt[0] = now; seekAt[1] = 1L; driftHist.clear()
             p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f))
         }
-        // a gentle nudge only: at most 2 percent, and nothing at all inside 40 ms, so a small constant offset can never leave the song audibly slow
-        else if (a > 40) p.setPlaybackSpeed(own * (1f - (drift / 3000f).coerceIn(-0.02f, 0.02f)))
+        // a gentle nudge only: at most 4 percent, and nothing at all inside 40 ms, so a small constant offset can never leave the song audibly slow
+        else if (a > 40) p.setPlaybackSpeed(own * (1f - (drift / 2000f).coerceIn(-0.04f, 0.04f)))
         else p.setPlaybackSpeed(own)
     } }
     // gapless: keep the room's next song loaded right behind the current one on every phone, so the change needs no new load
@@ -1049,6 +1051,14 @@ object PartyClock {
     @Volatile var seekLead = 500L                  // learned: how far behind a seek lands (ms), so the next seek aims ahead by this much
     @Volatile var oneWay = 0L                      // best-case one-way delay used for sync, ms (0 = not calibrated)
     @Volatile private var lastDone = 0L
+    /** Where the room is right now, from the server's own stamp: position as of its clock time plus the time that has passed since by the calibrated clock. Independent of how long this reply took to arrive. Null until the clock is calibrated. */
+    fun roomPosition(pb: JSONObject): Long? {
+        if (state != "done") return null
+        val stamp = pb.optString("server_time").takeIf { it.isNotBlank() } ?: return null
+        val at = try { java.time.OffsetDateTime.parse(stamp).toInstant().toEpochMilli() } catch (e: Exception) { return null }
+        val passed = (System.currentTimeMillis() + offsetMs - at).coerceIn(0L, 15000L)
+        return pb.optLong("position_ms") + passed
+    }
     suspend fun run(force: Boolean = true) {
         if (!force && state == "done" && android.os.SystemClock.elapsedRealtime() - lastDone < 300_000L) return
         val prev = state
@@ -1066,7 +1076,7 @@ object PartyClock {
             }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
         if (offs.size < 4) { if (prev != "done") state = "failed"; PartyLog.add("clock calibration failed (${offs.size} samples)"); return }
-        val fast = offs.sortedBy { it.first }.take(maxOf(3, offs.size / 2))
+        val fast = offs.sortedBy { it.first }.take(maxOf(3, offs.size / 3))
         bestRtt = fast.first().first.toInt(); medRtt = fast.map { it.first }.sorted()[fast.size / 2].toInt()
         offsetMs = fast.map { it.second }.sorted()[fast.size / 2]
         oneWay = maxOf(1L, fast.first().first / 2)
