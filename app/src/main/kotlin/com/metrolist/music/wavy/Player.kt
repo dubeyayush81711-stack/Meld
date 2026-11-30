@@ -163,9 +163,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
-                Icon(painterResource(R.drawable.wavy_prev), null, Modifier.size(56.dp).pressScale().clickable { pc.seekToPrevious() }, tint = Color.White)
-                Box(Modifier.size(68.dp).pressScale().clip(CircleShape).clickable { pc.togglePlayPause() }.padding(6.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.fillMaxSize(), tint = Color.White) } }
-                Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(56.dp).pressScale().clickable { pc.seekToNext() }, tint = Color.White)
+                Icon(painterResource(R.drawable.wavy_prev), null, Modifier.size(56.dp).pressScale().glass(CircleShape, 0.8f).clickable { pc.seekToPrevious() }.padding(13.dp), tint = Color.White)
+                Box(Modifier.size(68.dp).pressScale().glass(CircleShape, 1.1f).clickable { pc.togglePlayPause() }.padding(6.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.fillMaxSize(), tint = Color.White) } }
+                Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(56.dp).pressScale().glass(CircleShape, 0.8f).clickable { pc.seekToNext() }.padding(13.dp), tint = Color.White)
             }
             Spacer(Modifier.height(20.dp))
             Spacer(Modifier.height(24.dp))
