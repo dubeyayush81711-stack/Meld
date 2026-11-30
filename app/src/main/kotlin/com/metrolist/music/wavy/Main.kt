@@ -257,7 +257,7 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
     val pill = RoundedCornerShape(34.dp)
     // a soft dark fade so the floating pill stays readable over any list, then the glass pill itself
     // the system gesture strip is mostly empty glass below the labels, so only a third of it is kept as a gap: the bar sits nearer the screen edge
-    val gap = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() } * 0.3f + 2.dp
+    val gap = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() }.let { inset -> if (inset >= 40.dp) inset + 2.dp else inset * 0.3f + 2.dp }   // gesture bar: sit close to the edge; three-button bar: stay clear of the system buttons
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val tabW = (maxWidth - 36.dp - 8.dp) / tabs.size
         val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f), label = "ind")
