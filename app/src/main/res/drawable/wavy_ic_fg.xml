@@ -2,8 +2,13 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <group android:scaleX="0.62" android:scaleY="0.62" android:translateX="20.5" android:translateY="20.5">
-        <path android:pathData="M21,32C23,56 27,72 36,72 45,72 47,52 50,44 53,52 55,72 64,72 73,72 77,56 79,32"
-            android:strokeColor="#FFFFE6EF" android:strokeWidth="10.5" android:strokeLineCap="round" android:strokeLineJoin="round"
-            android:fillColor="#00000000"/>
+        <!-- back glass layer: offset, soft, gives depth -->
+        <group android:translateX="4" android:translateY="6">
+            <path android:pathData="M21,32C23,56 27,72 36,72C45,72 47,52 50,44C53,52 55,72 64,72C73,72 77,56 79,32" android:strokeColor="#733A0838" android:strokeWidth="12" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+        </group>
+        <!-- front glass layer: bright rim, tinted body, specular line -->
+        <path android:pathData="M21,32C23,56 27,72 36,72C45,72 47,52 50,44C53,52 55,72 64,72C73,72 77,56 79,32" android:strokeColor="#B3FFFFFF" android:strokeWidth="11.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+        <path android:pathData="M21,32C23,56 27,72 36,72C45,72 47,52 50,44C53,52 55,72 64,72C73,72 77,56 79,32" android:strokeColor="#66E0307A" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+        <path android:pathData="M20,33C21.5,52 24.5,64 30,68" android:strokeColor="#CCFFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:fillColor="#00000000"/>
     </group>
 </vector>
