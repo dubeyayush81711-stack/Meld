@@ -58,7 +58,9 @@ class SearchEvalTest {
         fun add(engine: String, kind: String, rank: Int) { val a = tally.getOrPut("$engine|$kind") { IntArray(3) }; a[2]++; if (rank == 0) a[0]++; if (rank in 0..2) a[1]++ }
         runBlocking {
             for (q in set) {
-                val items = (YouTube.search(q.q, YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty().filterIsInstance<SongItem>())
+                val res = YouTube.search(q.q, YouTube.SearchFilter.FILTER_SONG)
+                if (n == 0 && res.isFailure) out.append("FIRST ERROR: " + res.exceptionOrNull()?.toString()?.take(300) + "\n")
+                val items = (res.getOrNull()?.items.orEmpty().filterIsInstance<SongItem>())
                 val raw = items
                 val ranked = rankTyped(q.q, items).filterIsInstance<SongItem>()
                 val smart = rankSmart(q.q, items).filterIsInstance<SongItem>()
