@@ -230,7 +230,7 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
                 var repQ by remember { mutableIntStateOf(p.repeatMode) }
                 Icon(painterResource(R.drawable.shuffle), null, Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).background(if (shufQ) W.Pink else Color(0x22FFFFFF)).clickable { p.shuffleModeEnabled = !shufQ; shufQ = !shufQ }.padding(8.dp), tint = Color.White)
                 Icon(painterResource(if (repQ == 1) R.drawable.repeat_one else R.drawable.repeat), null, Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).background(if (repQ != 0) W.Pink else Color(0x22FFFFFF)).clickable { p.repeatMode = when (repQ) { 0 -> 2; 2 -> 1; else -> 0 }; repQ = p.repeatMode }.padding(8.dp), tint = Color.White)
-                Text(if (locked) "Locked. Tap to unlock" else "Lock order", Modifier.clip(RoundedCornerShape(50)).background(if (locked) W.Pink else Color(0x22FFFFFF)).clickable { locked = !locked; S.put("queue_locked", locked) }.padding(14.dp, 7.dp), style = ts(12, FontWeight.Medium))
+                Text(if (locked) "Locked. Tap to unlock" else "Lock order", Modifier.then(if (locked) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { locked = !locked; S.put("queue_locked", locked) }.padding(14.dp, 7.dp), style = ts(12, FontWeight.Medium))
             }
             Text("${items.size} songs" + if (total > 0) " \u00B7 ${if (total >= 3600) "${total / 3600} hr " else ""}${(total % 3600) / 60} min" else "", Modifier.padding(start = 22.dp, bottom = 10.dp), style = ts(13, color = W.Dim))
             LazyColumn(Modifier.navigationBarsPadding()) {

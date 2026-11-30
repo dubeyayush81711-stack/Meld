@@ -57,7 +57,7 @@ fun MoodAgentTab(pc: PlayerConnection?) {
         Text("How are you feeling?", style = ts(22, FontWeight.Bold))
         Text("Pick a mood or type it. I find real songs for it. I only build a mix. I never change your settings.", Modifier.padding(top = 4.dp, bottom = 12.dp), style = ts(13, color = W.Dim))
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MOODS.forEach { (n, _) -> Text(n, Modifier.clip(RoundedCornerShape(50)).background(if (mood == n) W.Pink else Color(0x22FFFFFF)).clickable { text = n; run(n) }.padding(16.dp, 9.dp), style = ts(14, FontWeight.Medium)) }
+            MOODS.forEach { (n, _) -> Text(n, Modifier.then(if (mood == n) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { text = n; run(n) }.padding(16.dp, 9.dp), style = ts(14, FontWeight.Medium)) }
         }
         Row(Modifier.padding(top = 14.dp).fillMaxWidth().height(48.dp).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {

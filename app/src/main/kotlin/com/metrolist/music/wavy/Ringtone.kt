@@ -246,7 +246,7 @@ fun RingtoneCutter(t: Track, pc: PlayerConnection?, onClose: () -> Unit) {
                     }
                     Spacer(Modifier.height(12.dp))
                     // waveform timeline with two draggable handles and a playhead
-                    Box(Modifier.fillMaxWidth().height(120.dp).glass(RoundedCornerShape(18.dp), 0.8f).border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(18.dp))
+                    Box(Modifier.fillMaxWidth().height(120.dp).glass(RoundedCornerShape(18.dp), 0.8f)
                         .pointerInput(total) {
                             var which = 0
                             detectDragGestures(

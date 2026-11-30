@@ -662,7 +662,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                                 }
                             }
                             @Composable fun R2(icon: Int, title: String, sub: String?, red: Boolean = false, go: () -> Unit) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(16.dp)).clickable(onClick = go).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable(onClick = go).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(36.dp).clip(CircleShape).background(if (red) Color(0x33FF6B8A) else Color(0x22FFFFFF)), contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(20.dp), tint = if (red) Color(0xFFFF6B8A) else Color(0xFFE9E4EE)) }
                                     Column(Modifier.padding(start = 14.dp)) {
                                         Text(title, style = ts(16, FontWeight.Medium, if (red) Color(0xFFFF6B8A) else Color.White))

@@ -678,7 +678,7 @@ fun LangListScreen(title: String, code: String, pc: PlayerConnection?, onBack: (
             BackBar(title, onBack)
             Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf("Most viewed", "Latest hits").forEachIndexed { i, s ->
-                    Text(s, Modifier.clip(RoundedCornerShape(50)).background(if (tab == i) W.Pink else Color(0x22FFFFFF)).clickable { tab = i }.padding(horizontal = 18.dp, vertical = 9.dp), style = ts(14, FontWeight.Medium))
+                    Text(s, Modifier.then(if (tab == i) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { tab = i }.padding(horizontal = 18.dp, vertical = 9.dp), style = ts(14, FontWeight.Medium))
                 }
             }
             if (l.isEmpty()) Text(if (pager.exhausted) "Nothing here yet." else "Loading...", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
@@ -694,4 +694,4 @@ fun LangListScreen(title: String, code: String, pc: PlayerConnection?, onBack: (
 }
 
 @Composable
-fun EmptyCard(text: String) = Text(text, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).glass(RoundedCornerShape(20.dp), 0.8f).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(20.dp), style = ts(15, color = W.Dim))
+fun EmptyCard(text: String) = Text(text, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).glass(RoundedCornerShape(20.dp), 0.8f).padding(20.dp), style = ts(15, color = W.Dim))

@@ -202,7 +202,7 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
                     textStyle = ts(15, color = Color.White), maxLines = 5, cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink), decorationBox = { inner -> if (input.isEmpty()) Text("Message", style = ts(15, color = W.Dim)); inner() })
                 Spacer(Modifier.width(10.dp))
                 val working = busy || typing >= 0
-                Text(if (working) "Stop" else "Send", Modifier.clip(RoundedCornerShape(50)).background(if (working || input.isNotBlank()) W.Pink else Color(0x33FFFFFF)).clickable { if (working) stop() else send(input) }.padding(horizontal = 18.dp, vertical = 12.dp), style = ts(15, FontWeight.SemiBold))
+                Text(if (working) "Stop" else "Send", Modifier.then(if (working || input.isNotBlank()) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { if (working) stop() else send(input) }.padding(horizontal = 18.dp, vertical = 12.dp), style = ts(15, FontWeight.SemiBold))
             }
         }
     }

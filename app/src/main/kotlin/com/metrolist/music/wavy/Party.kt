@@ -422,8 +422,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             } }
             val tabsBlock: @Composable () -> Unit = {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Queue", "Chat", "People").forEachIndexed { i, n -> Box(Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (tab == i) W.Pink else Color(0x2EFFFFFF)).clickable { tab = i }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text(n, style = ts(14, FontWeight.SemiBold), maxLines = 1) } }
-                Box(Modifier.weight(1f).clip(RoundedCornerShape(50)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showUltron = true }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text("Ultron", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
+                listOf("Queue", "Chat", "People").forEachIndexed { i, n -> Box(Modifier.weight(1f).then(if (tab == i) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { tab = i }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text(n, style = ts(14, FontWeight.SemiBold), maxLines = 1) } }
+                Box(Modifier.weight(1f).glass(RoundedCornerShape(50), 0.8f).clickable { showUltron = true }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text("Ultron", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
             }
             }
             if (!hideTop && tab != 0) headerBlock()
@@ -473,7 +473,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         item { plList() }
                         if (q.length < 2 && cur != null) {
                             item { Text("Now playing", Modifier.padding(start = 20.dp, top = 6.dp, bottom = 4.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9))) }
-                            item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(18.dp), 0.8f).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(18.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            item { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(18.dp), 0.8f).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Cover(cur.cover, 48.dp, 8)
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(cur.title, style = ts(16, FontWeight.SemiBold), maxLines = 1); Text(cur.artist, style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 1) }
                             } }
@@ -567,7 +567,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                     Row(Modifier.padding(top = 4.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Cover(cv, 52.dp, 8)
                                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(ti, style = ts(15, FontWeight.SemiBold), maxLines = 1); Text(ar, style = ts(12, color = Color(0xFFCFC8D9)), maxLines = 1) }
-                                        Text("Add", Modifier.glass(RoundedCornerShape(50), 0.8f).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(50)).clickable { scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to vid, "p_title" to ti, "p_artist" to ar, "p_cover" to cv, "p_dur" to du); tick++; Toast.makeText(ctx, "Added to the queue", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }.padding(16.dp, 8.dp), style = ts(14, FontWeight.SemiBold, Color.White))
+                                        Text("Add", Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to vid, "p_title" to ti, "p_artist" to ar, "p_cover" to cv, "p_dur" to du); tick++; Toast.makeText(ctx, "Added to the queue", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }.padding(16.dp, 8.dp), style = ts(14, FontWeight.SemiBold, Color.White))
                                     }
                                 }
                             } else if (body.startsWith("\uD83C\uDF99VOICE|")) {
@@ -651,7 +651,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         }
                     }
                     }
-                    menuMsg?.let { mm -> androidx.compose.ui.window.Dialog({ menuMsg = null }) { Column(Modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xF01B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(22.dp)).padding(vertical = 6.dp)) {
+                    menuMsg?.let { mm -> androidx.compose.ui.window.Dialog({ menuMsg = null }) { Column(Modifier.glassSolid(RoundedCornerShape(22.dp)).padding(vertical = 6.dp)) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("\uD83D\uDC4D", "\u2764\uFE0F", "\uD83D\uDE02", "\uD83D\uDE2E", "\uD83D\uDE4F", "\uD83D\uDD25").forEach { e ->
                                 Text(e, Modifier.clip(CircleShape).background(Color(0x1AFFFFFF)).clickable { val cur = reacts[mm.optString("id")]?.get(Api.uid); sendReact(mm.optString("id"), if (cur == e) "-" else e); menuMsg = null }.padding(8.dp), style = ts(22))
@@ -662,7 +662,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         PMenuItem(text = { Text("Delete for me") }, onClick = { hidden = hidden + mm.optString("id"); S.put("pm_hidden_$pid", hidden.joinToString(",")); menuMsg = null })
                         if (mm.optString("user_id") == Api.uid && mm.optString("body") != DEL_TAG) PMenuItem(text = { Text("Delete for everyone", color = Color(0xFFFF6B8A)) }, onClick = { menuMsg = null; scope.launch { try { call("party_delete_message", "p_party" to pid, "p_id" to mm.optLong("id")); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } })
                     } } }
-                    if (reqMode) Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp), 0.8f).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).padding(bottom = 6.dp)) {
+                    if (reqMode) Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp), 0.8f).padding(bottom = 6.dp)) {
                         Row(Modifier.padding(start = 16.dp, top = 10.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("Suggest a song", Modifier.weight(1f), style = ts(16, FontWeight.SemiBold))
                             Text("Close", Modifier.clip(RoundedCornerShape(50)).clickable { reqMode = false; q = "" }.padding(horizontal = 12.dp, vertical = 6.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
@@ -855,7 +855,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             PRow(m.optString("name"), when { !m.optBoolean("can_control") -> "Listen only"; m.optBoolean("muted") -> "Chat muted"; else -> "Can control" }, {
                                 Box {
                                     Icon(painterResource(R.drawable.more_vert), null, Modifier.size(28.dp), tint = Color.White)
-                                    if (menu) androidx.compose.ui.window.Dialog({ menu = false }) { Column(Modifier.clip(RoundedCornerShape(22.dp)).background(Color(0xF01B1626)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(22.dp)).padding(vertical = 6.dp)) {
+                                    if (menu) androidx.compose.ui.window.Dialog({ menu = false }) { Column(Modifier.glassSolid(RoundedCornerShape(22.dp)).padding(vertical = 6.dp)) {
                                         listOf(if (m.optBoolean("can_control")) "listen_only" to "Listen only" else "allow_control" to "Allow control", if (m.optBoolean("muted")) "unmute" to "Unmute chat" else "mute" to "Mute chat", "remove" to "Remove").forEach { (a, l) ->
                                             PMenuItem(text = { Text(l) }, onClick = { menu = false; scope.launch { try { call("party_member_action", "p_party" to pid, "p_user" to uid, "p_action" to a); tick++ } catch (e: Exception) { } } }) }
                                         val gr = lockInfo?.optJSONObject("members")?.optJSONArray(uid)
@@ -1002,7 +1002,7 @@ fun PSheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.
 @Composable
 fun PGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Text(title, Modifier.padding(start = 6.dp, top = 22.dp, bottom = 8.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFCFC8D9)))
-    Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp), 0.8f).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)), content = content)
+    Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp), 0.8f), content = content)
 }
 
 @Composable

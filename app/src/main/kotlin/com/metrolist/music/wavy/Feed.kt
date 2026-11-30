@@ -443,7 +443,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 Text("What do you want to hear?", style = ts(18, FontWeight.SemiBold))
                 Text("Pick one or more. The feed follows them.", Modifier.padding(top = 4.dp, bottom = 14.dp), style = ts(13, color = Color(0xFFB9B2C4)))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    @Composable fun Chip(label: String, on: Boolean, click: () -> Unit) = Text(label, Modifier.clip(RoundedCornerShape(50)).background(if (on) W.Pink else Color(0x22FFFFFF)).clickable { click() }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium))
+                    @Composable fun Chip(label: String, on: Boolean, click: () -> Unit) = Text(label, Modifier.then(if (on) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { click() }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium))
                     Chip("Mixed", langs.isEmpty()) { langs = emptyList(); S.put("feed_langs", ""); showLang = false }
                     titles.forEach { t -> val on = langs.any { it.equals(t, true) }
                         Chip(t, on) { langs = if (on) langs.filterNot { it.equals(t, true) } else langs + t; S.put("feed_langs", langs.joinToString(",")) } }
@@ -491,7 +491,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 SToggle("Reduce effects", "Turns off blur, the drifting background and the moving wave. Smoother on slower phones.", Reduce.state)
                 val cur = meta
                 if (cur != null) {
-                    @Composable fun Row2(title: String, sub: String, on: () -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(16.dp)).clickable { on() }.padding(horizontal = 16.dp, vertical = 12.dp)) { Text(title, style = ts(17, FontWeight.Medium)); Text(sub, style = ts(13, color = Color(0xFFB9B2C4))) }
+                    @Composable fun Row2(title: String, sub: String, on: () -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { on() }.padding(horizontal = 16.dp, vertical = 12.dp)) { Text(title, style = ts(17, FontWeight.Medium)); Text(sub, style = ts(13, color = Color(0xFFB9B2C4))) }
                     Row2("Copy link", "Copy the link of this song.") {
                         (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("song", "https://music.youtube.com/watch?v=${cur.id}")); showFx = false
                     }
