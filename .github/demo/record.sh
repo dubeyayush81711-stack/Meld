@@ -57,8 +57,9 @@ tapt 'Listen Together'; sleep 4; snap pty0
 tapt 'Set up room'; sleep 2
 c=$(python3 .github/demo/ui.py edit 0) && { tap $c; adb shell input text "ciroom"; adb shell input keyevent 4; }
 snap pty1
-tapq 'Create room'; sleep 7; snap pty2
-assert_ui 'Ultron|Members|Invite|Room code' party_created
+swipe_up; sleep 2; snap pty1_scrolled
+tapt '^Create room$'; sleep 7; snap pty2
+assert_ui '^Ultron$' party_created
 tapt '^Ultron$'; sleep 2; snap pty_ultron0
 c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 2; adb shell input text "hello"; sleep 2; snap pty_ultron_kb; tapt '^Send$'; sleep 3; snap pty_ultron_sent; sleep 25; snap pty_ultron_after; }
 adb shell input keyevent 4; sleep 1
@@ -71,7 +72,7 @@ for i in $(seq 1 20); do
   pss=$(adb shell dumpsys meminfo com.wavy.app | grep -m1 'TOTAL PSS' | awk '{print $3}')
   echo "$i,$pss" >> dumps/party_loop.csv
   tapt 'Rejoin|Listen Together|Go to room'; sleep 3
-  assert_ui 'Ultron|Members|Invite|Room code' "party_$i"
+  assert_ui '^Ultron$' "party_$i"
   [ $i = 1 ] && snap pty_back1
   [ $i = 20 ] && snap pty_back20
 done

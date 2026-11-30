@@ -10,7 +10,7 @@ class LanguageGuardTest {
         assertEquals("bhojpuri", LangGuard.lang(song("Nach Nagin Jaisan", "Raushan Rohi & Khushi Kakkar")))
         assertEquals("bhojpuri", LangGuard.lang(song("Haranawe Dhai Dhai Dabata", "Samar Singh")))
         assertEquals("haryanvi", LangGuard.lang(song("Fortuner", "Raj Mawar & Ruchika Jangid")))
-        assertEquals("haryanvi", LangGuard.lang(song("Boom Shaka", "KR$NA & Dhanda Nyoliwala")))
+        assertEquals("haryanvi", LangGuard.lang(song("Boom Shaka", "KR\$NA & Dhanda Nyoliwala")))
         assertEquals("international", LangGuard.lang(song("Shape of You", "Ed Sheeran")))
         assertEquals("hindi", LangGuard.lang(song("Tum Hi Ho", "Arijit Singh")))
         assertEquals("punjabi", LangGuard.lang(song("Softly", "Karan Aujla & Ikky")))
