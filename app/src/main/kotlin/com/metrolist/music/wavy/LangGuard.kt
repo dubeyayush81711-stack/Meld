@@ -42,13 +42,17 @@ object LangGuard {
         keyed = key; allowed = if (l.isEmpty()) null else if ("south" in l) l + south else l
         return allowed
     }
-    fun selected(): List<String> = allow()?.filter { it !in south }.orEmpty().toList()
+    fun selected(): List<String> = allow()?.let { a -> if ("south" in a) a.filter { it !in south } else a.toList() }.orEmpty().toList()
     /** Call after the saved language list changes. */
     fun reset() { keyed = null }
 
     fun lang(t: Track): String? {
         chartLang[t.id]?.let { return it }
         val txt = t.title + " " + t.artist
+        // Explicit language labels outrank a shared playback singer or composer.
+        listOf("tamil", "telugu", "kannada", "malayalam", "bhojpuri", "haryanvi", "punjabi").firstOrNull {
+            Regex("(?i)(?<![a-z])" + it + "(?![a-z])").containsMatchIn(t.title)
+        }?.let { return it }
         scripts.firstOrNull { it.second.containsMatchIn(txt) }?.let { return it.first }
         words.firstOrNull { it.second.containsMatchIn(txt) }?.let { return it.first }
         if (english.containsMatchIn(t.artist)) return "international"

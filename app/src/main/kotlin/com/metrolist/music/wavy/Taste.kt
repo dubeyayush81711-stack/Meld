@@ -137,7 +137,8 @@ object TasteProfile {
         val out = ArrayList<Track>(); for (i in 0 until 4) lists.forEach { l -> l.getOrNull(i)?.let { out.add(it) } }
         ar.map { it.second } to Played.filter(out)
     }
-    fun cached(): List<Track> = cache?.takeIf { System.currentTimeMillis() - it.first < 20 * 60_000L }?.second ?: emptyList()
+    private var cacheLanguages = ""
+    fun cached(): List<Track> = cache?.takeIf { cacheLanguages == LangGuard.selected().sorted().joinToString() }?.takeIf { System.currentTimeMillis() - it.first < 20 * 60_000L }?.second ?: emptyList()
 
     /** Picks for this user. Seeds = recently finished or liked songs from different artists; candidates = YouTube Music radio of each seed. */
     suspend fun recommend(n: Int = 30): List<Track> = withContext(Dispatchers.IO) {
@@ -186,7 +187,7 @@ object TasteProfile {
             pool.remove(pick); out.add(pick); cnt[key(pick.artist)] = (cnt[key(pick.artist)] ?: 0) + 1
         }
         val checked = AiGate.verify(out)
-        if (checked.isNotEmpty()) cache = System.currentTimeMillis() to checked
+        if (checked.isNotEmpty()) { cacheLanguages = LangGuard.selected().sorted().joinToString(); cache = System.currentTimeMillis() to checked }
         checked
     }
 

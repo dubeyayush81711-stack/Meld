@@ -23,6 +23,7 @@ jobs:
         env:
           METROLIST_APPLICATION_ID: com.wavy.app
           METROLIST_APP_NAME: Wavy
+      - run: ./gradlew --console=plain testFossReleaseUnitTest --tests com.metrolist.music.wavy.LanguageGuardTest -x lint
       - run: mkdir -p apk && cp app/build/outputs/apk/foss/release/*.apk apk/
       - name: Enable KVM
         run: |
