@@ -164,7 +164,6 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 Icon(painterResource(R.drawable.skip_next), null, Modifier.size(56.dp).pressScale().clickable { pc.seekToNext() }, tint = Color.White)
             }
             Spacer(Modifier.height(20.dp))
-            VolumeRow()
             Spacer(Modifier.height(24.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 val dev by WavyFx.device
