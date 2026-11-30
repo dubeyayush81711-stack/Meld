@@ -175,7 +175,7 @@ fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = t
     var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
     val rise by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 320f), label = "rise")
-    this.graphicsLayer { translationY = (1f - rise) * 90.dp.toPx(); alpha = rise.coerceIn(0f, 1f) }
+    this.graphicsLayer { translationY = (1f - rise) * 90.dp.toPx(); alpha = rise.coerceIn(0f, 1f); val k = 0.96f + 0.04f * rise.coerceIn(0f, 1f); scaleX = k; scaleY = k; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) }   // grows out of its edge like a bubble opening, not a plain slide
         .clip(shape)
         .then(if (blur) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(h!!), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(32.dp) }) else Modifier)
         // without the optional full blur the sheet is a see-through tinted glass (the screen behind shows faintly) with a light sheen at the top, not a flat solid
