@@ -1,5 +1,6 @@
 package com.metrolist.music.wavy
 
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-293"
+const val WAVY_BUILD = "dev-294"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -75,6 +76,8 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 
         drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.20f * strength), Color.Transparent), startX = w * 0.18f, endX = w * 0.82f), Offset(w * 0.18f, 2.dp.toPx()), Offset(w * 0.82f, 2.dp.toPx()), strokeWidth = 1.5.dp.toPx())
         // soft shade where the edge curves away at the bottom, so the rim reads as a lens, not paint
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f * strength)), startY = h * 0.72f, endY = h))
+        // a soft specular spot that slides with the phone's tilt, like light moving over curved glass
+        if (Tilt.active) drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.11f * strength), Color.Transparent), center = Offset(w * (0.5f + 0.4f * Tilt.x), h * (0.25f + 0.2f * Tilt.y)), radius = maxOf(w, h) * 0.55f))
     }
     .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.16f))), shape)
 
@@ -175,12 +178,26 @@ fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = t
     var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
     val rise by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 320f), label = "rise")
-    this.graphicsLayer { translationY = (1f - rise) * 90.dp.toPx(); alpha = rise.coerceIn(0f, 1f); val k = 0.96f + 0.04f * rise.coerceIn(0f, 1f); scaleX = k; scaleY = k; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) }   // grows out of its edge like a bubble opening, not a plain slide
+    val box = androidx.compose.runtime.remember { floatArrayOf(0f, 0f, 1f, 1f) }   // left, top, width, height in root coordinates
+    this.onGloballyPositioned { c -> val p = c.positionInRoot(); box[0] = p.x; box[1] = p.y; box[2] = c.size.width.toFloat().coerceAtLeast(1f); box[3] = c.size.height.toFloat().coerceAtLeast(1f) }
+        // the sheet grows out of the thing that was just tapped: its scale origin is the tap point seen from the sheet, falling back to the bottom edge when nothing was tapped
+        .graphicsLayer {
+            val r = rise.coerceIn(0f, 1f)
+            val tapped = TapOrigin.fresh() && !Reduce.on
+            val ox = if (tapped) ((TapOrigin.at.x - box[0]) / box[2]).coerceIn(0f, 1f) else 0.5f
+            val oy = if (tapped) ((TapOrigin.at.y - box[1]) / box[3]).coerceIn(-0.4f, 1f) else 1f
+            translationY = (1f - r) * (if (tapped) 24.dp.toPx() else 90.dp.toPx()); alpha = r
+            val k = (if (tapped) 0.82f else 0.96f) + (if (tapped) 0.18f else 0.04f) * r; scaleX = k; scaleY = k
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(ox, oy)
+        }   // grows out of the tapped element like a bubble opening, not a plain slide
+        // shadow follows the backdrop: darker and wider over a bright wallpaper, barely there on near black
+        .then(if (Reduce.on) Modifier else Modifier.shadow((10 + 22 * BackdropLuma.v).dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.35f + 0.5f * BackdropLuma.v), spotColor = Color.Black.copy(alpha = 0.35f + 0.5f * BackdropLuma.v)))
         .clip(shape)
         .then(if (blur) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(h!!), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(32.dp) }) else Modifier)
         // without the optional full blur the sheet is a see-through tinted glass (the screen behind shows faintly) with a light sheen at the top, not a flat solid
         .background(if (frosted) Color(0xCC130E1B) else if (blur) Color(0xF2130E1B) else GlassSheet.copy(alpha = 0.88f))
         .then(if (frosted) Modifier else Modifier.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), endY = 420f)))
+        .drawBehind { if (Tilt.active) drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.09f), Color.Transparent), center = Offset(size.width * (0.5f + 0.4f * Tilt.x), size.height * (0.12f + 0.1f * Tilt.y)), radius = size.width * 0.7f)) }
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.06f))), shape)
 }
 

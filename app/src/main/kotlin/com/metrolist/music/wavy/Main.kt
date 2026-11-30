@@ -198,8 +198,9 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     BackHandler(!full && page != null) { page = when { page == "set:hub" -> null; page!!.startsWith("set:") -> "set:hub"; else -> null } }
     BackHandler(!full && page == null && tab != 0) { tab = 0 }
     val haze = dev.chrisbanes.haze.rememberHazeState()
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().trackTap()) {
         WatchLensBudget()
+        WatchTilt()
         val lensLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
         Box(Modifier.fillMaxSize().then(if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) Modifier.hazeSource(haze).drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
