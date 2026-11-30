@@ -211,9 +211,13 @@ fun RingtoneCutter(t: Track, pc: PlayerConnection?, onClose: () -> Unit) {
     var playF by remember { mutableFloatStateOf(0f) }
     var attempt by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) { onDispose { try { mp?.release() } catch (_: Exception) { }; try { File(ctx.cacheDir, "cut_${t.id}.bin").delete(); File(ctx.cacheDir, "cut_out.tmp").delete() } catch (_: Exception) { } } }
-    // Android 8 and 9 need the storage permission to write into the public Ringtones and Downloads folders.
-    val storagePerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
-    LaunchedEffect(Unit) { if (Build.VERSION.SDK_INT < 29 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) storagePerm.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) }
+    // Android 9 and older need the storage permission to write into the public Ringtones folder. It is asked at the moment of saving, not when the screen opens. Android 10 and newer save through MediaStore and need no permission.
+    var pendingCut by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val storagePerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        val go = pendingCut; pendingCut = null
+        if (ok) go?.invoke() else err = "Storage permission was denied, so the ringtone cannot be saved. Allow Storage for Wavy in Settings, then tap Done again."
+    }
+    val needStoragePerm = Build.VERSION.SDK_INT < 29 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED
     LaunchedEffect(t.id, attempt) {
         err = null; cut = null; wave = null
         if (pc == null) { err = "Player is not ready yet. Play a song first."; return@LaunchedEffect }
@@ -297,7 +301,7 @@ fun RingtoneCutter(t: Track, pc: PlayerConnection?, onClose: () -> Unit) {
                             }
                         }
                         CutBtn(if (busy) "Cutting..." else if (saved != null) "Cut again" else "Done", Modifier.weight(1f), accent = true, enabled = !busy) {
-                            busy = true; stopPreview(); saved = null; dl = false
+                            val go = { busy = true; stopPreview(); saved = null; dl = false; err = null
                             scope.launch {
                                 try {
                                     val tmp = File(ctx.cacheDir, "cut_out.tmp")
@@ -308,6 +312,8 @@ fun RingtoneCutter(t: Track, pc: PlayerConnection?, onClose: () -> Unit) {
                                 } catch (e: Exception) { err = "Could not cut this song: ${e.message ?: "error"}" }
                                 busy = false
                             }
+                            Unit }
+                            if (needStoragePerm) { pendingCut = go; storagePerm.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) } else go()
                         }
                     }
                     if (err != null) Text(err!!, Modifier.padding(top = 12.dp), style = ts(13, color = W.Dim))
