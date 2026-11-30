@@ -57,6 +57,10 @@ class WavyActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); handleLink(intent) }
 
     private fun handleLink(i: Intent?) {
+        i?.getStringExtra("wavy_widget_route")?.let { route ->
+            if (route in setOf("search", "party", "recent", "settings")) WidgetRoute.value.value = route
+            i.removeExtra("wavy_widget_route")
+        }
         val d = i?.data ?: return
         if (d.scheme != "com.wavy.app" || (d.host != "login" && d.host != "reset")) return
         // Only accept a link this phone asked for (Google tap or reset request in the last 2 hours), so a crafted link cannot sign the user into someone else's account.
@@ -94,3 +98,5 @@ class WavyActivity : ComponentActivity() {
         super.onDestroy()
     }
 }
+
+object WidgetRoute { val value = androidx.compose.runtime.mutableStateOf<String?>(null) }

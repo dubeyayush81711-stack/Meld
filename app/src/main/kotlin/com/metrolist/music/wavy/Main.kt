@@ -104,6 +104,16 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     var full by remember { mutableStateOf(false) }
     var musicSeen by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<String?>(null) }
+    val widgetRoute by WidgetRoute.value
+    LaunchedEffect(widgetRoute) {
+        when (widgetRoute) {
+            "search" -> { page = null; tab = 1 }
+            "party" -> page = "party"
+            "recent" -> page = "recent"
+            "settings" -> page = "set:hub"
+        }
+        WidgetRoute.value.value = null
+    }
     val meta by (pc?.mediaMetadata ?: remember { kotlinx.coroutines.flow.MutableStateFlow(null) }).collectAsState()
     val ctx = LocalContext.current
     val micLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { WavyFx.refresh() }

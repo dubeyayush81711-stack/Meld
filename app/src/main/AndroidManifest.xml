@@ -204,7 +204,7 @@
         <receiver
             android:name=".widget.MusicWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_music_player">
+            android:label="Wavy • Now playing">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.metrolist.music.widget.PLAY_PAUSE" />
@@ -222,7 +222,7 @@
         <receiver
             android:name=".widget.PlaylistWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_playlists">
+            android:label="Wavy • Quick play">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -236,7 +236,7 @@
         <receiver
             android:name=".widget.TurntableWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_turntable">
+            android:label="Wavy • Record">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.metrolist.music.widget.TURNTABLE_PLAY_PAUSE" />
@@ -288,6 +288,9 @@
             </intent-filter>
         </service>
 
+        <receiver android:name=".wavy.WavySearchWidget" android:exported="true" android:label="Wavy • Search"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wavy_search_widget"/></receiver>
+        <receiver android:name=".wavy.WavyPartyWidget" android:exported="true" android:label="Wavy • Party"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wavy_party_widget"/></receiver>
+        <receiver android:name=".wavy.WavyRecentWidget" android:exported="true" android:label="Wavy • Recent songs"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wavy_recent_widget"/></receiver>
     </application>
 
 </manifest>
