@@ -48,7 +48,8 @@ fun SPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.()
 
 @Composable
 fun SToggle(title: String, desc: String, state: MutableState<Boolean>) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { state.value = !state.value }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); state.value = !state.value }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) { Text(title, style = ts(17, FontWeight.Medium)); Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
         Switch2(state.value)
     }
@@ -56,9 +57,13 @@ fun SToggle(title: String, desc: String, state: MutableState<Boolean>) {
 
 @Composable
 fun Switch2(on: Boolean) {
-    val x by androidx.compose.animation.core.animateDpAsState(if (on) 22.dp else 2.dp, label = "sw")
-    Box(Modifier.width(54.dp).height(32.dp).clip(CircleShape).background(if (on) W.Grad else androidx.compose.ui.graphics.SolidColor(Color(0x55FFFFFF)), CircleShape)) {
-        Box(Modifier.offset(x = x, y = 2.dp).size(28.dp).clip(CircleShape).background(Color.White))
+    val x by androidx.compose.animation.core.animateDpAsState(if (on) 24.dp else 2.dp, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 520f), label = "sw")
+    // the thumb stretches while it travels and settles round, like a drop of glass
+    val travel = kotlin.math.abs(x.value - (if (on) 24f else 2f)) / 22f
+    val thumbW = 28.dp + 8.dp * travel.coerceIn(0f, 1f)
+    val track by androidx.compose.animation.animateColorAsState(if (on) W.Pink else Color(0x44FFFFFF), androidx.compose.animation.core.tween(220), label = "swc")
+    Box(Modifier.width(58.dp).height(32.dp).clip(CircleShape).background(track, CircleShape).border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)) {
+        Box(Modifier.offset(x = x, y = 2.dp).width(thumbW).height(28.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFE9E4EF)))).border(0.8.dp, Color.White.copy(alpha = 0.7f), CircleShape))
     }
 }
 

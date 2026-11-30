@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -22,9 +23,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-253"
+const val WAVY_BUILD = "dev-254"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -68,10 +70,16 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 
     .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.60f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.34f))), shape)
 
 /** For dialogs and pop-ups: a dialog sits in its own window with nothing blurred behind it, so a see-through glass lets the screen show through the text. Same rim as glass, solid fill. */
-fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = this
-    .clip(shape)
-    .background(Brush.verticalGradient(listOf(Color(0xFF241A2E), Color(0xFF181220))))
-    .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.28f))), shape)
+fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = androidx.compose.ui.composed {
+    // dialogs rise in from below with a small spring and a touch of scale, instead of just appearing
+    var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
+    val t by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 300f), label = "pop")
+    this.graphicsLayer { alpha = t.coerceIn(0f, 1f); translationY = (1f - t) * 56.dp.toPx(); val k = 0.94f + 0.06f * t; scaleX = k; scaleY = k }
+        .clip(shape)
+        .background(Brush.verticalGradient(listOf(Color(0xFF241A2E), Color(0xFF181220))))
+        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.28f))), shape)
+}
 
 val GlassSheet: Color get() = Theming.cur().sheet
 val GlassBar = Color(0x99111B21)

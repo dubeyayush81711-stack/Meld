@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -431,8 +432,11 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             when (tab) {
                 0 -> Column(Modifier.weight(1f)) {
                     val searchRow: @Composable () -> Unit = {
-                    Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).glass(RoundedCornerShape(50), 0.8f).padding(start = 18.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.foundation.text.BasicTextField(q, { q = it }, Modifier.weight(1f), singleLine = true, textStyle = ts(15),
+                    var qFocus by remember { mutableStateOf(false) }
+                    val qFocusA by animateFloatAsState(if (qFocus) 1f else 0f, tween(220), label = "qfocus")
+                    Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).graphicsLayer { val k = 1f + 0.015f * qFocusA; scaleX = k; scaleY = k }.glass(RoundedCornerShape(50), 0.9f + 0.7f * qFocusA).padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.search), null, Modifier.padding(end = 10.dp).size(20.dp), tint = Color(0xB3FFFFFF))
+                        androidx.compose.foundation.text.BasicTextField(q, { q = it }, Modifier.weight(1f).onFocusChanged { qFocus = it.isFocused }, singleLine = true, textStyle = ts(15),
                             cursorBrush = SolidColor(W.Pink), decorationBox = { inner -> if (q.isEmpty()) Text("Search a song to add", style = ts(15, color = Color(0x99FFFFFF))); inner() })
                         Icon(painterResource(R.drawable.mic), "Voice search", tint = Color.White, modifier = Modifier.size(34.dp).clip(CircleShape).clickable { showMic = true }.padding(5.dp))
                     }
