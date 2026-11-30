@@ -126,9 +126,15 @@ fun saveToRingtones(ctx: Context, f: File, name: String, ext: String, mime: Stri
         put(MediaStore.Audio.Media.DISPLAY_NAME, "$name.$ext"); put(MediaStore.Audio.Media.TITLE, name); put(MediaStore.Audio.Media.MIME_TYPE, mime)
         put(MediaStore.Audio.Media.RELATIVE_PATH, "Ringtones/Wavy"); put(MediaStore.Audio.Media.IS_RINGTONE, true); put(MediaStore.Audio.Media.IS_NOTIFICATION, true); put(MediaStore.Audio.Media.IS_ALARM, true); put(MediaStore.Audio.Media.IS_MUSIC, false)
     }
-    val u = ctx.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, v) ?: return null
-    ctx.contentResolver.openOutputStream(u)?.use { o -> f.inputStream().use { it.copyTo(o) } }
-    return u
+    v.put(MediaStore.Audio.Media.IS_PENDING, 1)
+    val u = ctx.contentResolver.insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v) ?: return null
+    return try {
+        val output = ctx.contentResolver.openOutputStream(u) ?: error("Could not open ringtone storage")
+        output.use { o -> f.inputStream().use { it.copyTo(o) } }
+        check(f.length() > 0) { "Empty ringtone" }
+        ctx.contentResolver.update(u, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
+        u
+    } catch (e: Exception) { ctx.contentResolver.delete(u, null, null); throw e }
 }
 
 /** Rough loudness shape of the song for the timeline. Reads the size of each compressed audio frame (bigger frames mean busier or louder audio), no decoding. */
@@ -316,16 +322,14 @@ fun RingtoneCutter(t: Track, pc: PlayerConnection?, onClose: () -> Unit) {
                         }
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CutBtn(if (dl) "Downloaded" else "Download", Modifier.weight(1f), enabled = !dl) {
+                            CutBtn(if (dl) "Saved" else "Download", Modifier.weight(1f), enabled = !dl) {
+                                // Done already wrote this exact clip into shared Ringtones, not the app sandbox.
                                 scope.launch {
-                                    try {
-                                        val tmp = File(ctx.cacheDir, "cut_out.tmp")
-                                        val ext = ctx.contentResolver.getType(u)?.let { if (it.contains("ogg")) "ogg" else if (it.contains("webm")) "webm" else "m4a" } ?: "m4a"
-                                        val mt = ctx.contentResolver.getType(u) ?: "audio/mp4"
-                                        val nm = toneName(t.title)
-                                        val r = withContext(Dispatchers.IO) { if (tmp.exists()) saveToDownloads(ctx, tmp, nm, ext, mt) else null }
-                                        if (r != null) { dl = true; Toast.makeText(ctx, "Saved in Downloads/Wavy", Toast.LENGTH_SHORT).show() } else Toast.makeText(ctx, "Could not download", Toast.LENGTH_SHORT).show()
-                                    } catch (e: Exception) { Toast.makeText(ctx, "Could not download", Toast.LENGTH_SHORT).show() }
+                                    val exists = withContext(Dispatchers.IO) {
+                                        try { ctx.contentResolver.openAssetFileDescriptor(u, "r")?.use { it.length != 0L } ?: false } catch (_: Exception) { false }
+                                    }
+                                    if (exists) { dl = true; Toast.makeText(ctx, "Saved in Internal storage > Ringtones > Wavy", Toast.LENGTH_LONG).show() }
+                                    else Toast.makeText(ctx, "Clip is missing. Tap Cut again to save it.", Toast.LENGTH_LONG).show()
                                 }
                             }
                             CutBtn("Share", Modifier.weight(1f)) { shareTone(ctx, u) }

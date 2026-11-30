@@ -81,14 +81,14 @@ class VideoBridge(val onTime: (Float) -> Unit, val onErr: (Int) -> Unit) {
     @JavascriptInterface fun onState(c: Int) {}
 }
 
-private val videoCandCache = HashMap<String, Pair<Long, List<VCand>>>()
+private val videoCandCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<VCand>>>()
 
 @Composable
 fun StreamVideo(id: String, pc: PlayerConnection?, modifier: Modifier, onDiag: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     var cands by remember(id) { mutableStateOf<List<VCand>>(videoCandCache[id]?.takeIf { System.currentTimeMillis() - it.first < 90 * 60_000L }?.second ?: emptyList()) }
     var idx by remember(id) { mutableIntStateOf(0) }
-    var ready by remember(id) { mutableStateOf(false) }
+    var ready by remember(id, idx) { mutableStateOf(false) }
     var arOv by remember(id) { mutableFloatStateOf(0f) }
     LaunchedEffect(id) {
         if (cands.isNotEmpty()) return@LaunchedEffect
@@ -100,6 +100,7 @@ fun StreamVideo(id: String, pc: PlayerConnection?, modifier: Modifier, onDiag: (
     val cap = S.s("reel_vq", "auto").toIntOrNull() ?: 0
     val ordered = remember(cands, cap) { if (cap <= 0) cands else cands.filter { it.h in 1..cap }.sortedByDescending { it.h } + cands.filter { it.h !in 1..cap }.sortedBy { it.h } }
     val cand = ordered.getOrNull(idx) ?: return
+    val frameAlpha by animateFloatAsState(if (ready) 1f else 0f, tween(if (Reduce.on) 0 else 220), label = "videoFrame")
     val ex = remember(cand.url) {
         androidx.media3.exoplayer.ExoPlayer.Builder(ctx).build().apply {
             volume = 0f
@@ -115,21 +116,27 @@ fun StreamVideo(id: String, pc: PlayerConnection?, modifier: Modifier, onDiag: (
         val l = object : androidx.media3.common.Player.Listener {
             override fun onRenderedFirstFrame() { ready = true; onDiag("playing via ${cand.client} ${if (cand.hls) "HLS" else cand.h.toString() + "p"}${if (cand.chunked) "" else " plain"} (${idx + 1}/${cands.size})") }
             override fun onVideoSizeChanged(vs: androidx.media3.common.VideoSize) { if (vs.height > 0 && vs.width > 0) arOv = vs.width * vs.pixelWidthHeightRatio / vs.height }
-            override fun onPlayerError(e: androidx.media3.common.PlaybackException) { val code = (generateSequence(e as Throwable?) { it.cause }.filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>().firstOrNull())?.responseCode
+            override fun onPlayerError(e: androidx.media3.common.PlaybackException) { ready = false; val code = (generateSequence(e as Throwable?) { it.cause }.filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>().firstOrNull())?.responseCode
                 onDiag("video err ${e.errorCodeName} ${code ?: ""} ${cand.client} ${if (cand.hls) "HLS" else cand.h.toString() + "p"}${if (cand.chunked) "" else " plain"} (${idx + 1}/${cands.size})"); if (idx < cands.size - 1) idx++ }
         }
         ex.addListener(l)
         onDispose { ex.removeListener(l); ex.release() }
     }
     LaunchedEffect(ex, pc) {
+        var bufferingSince = 0L
         while (true) {
             val p = pc?.player
             if (p != null) {
                 val want = p.currentPosition
                 ex.playWhenReady = p.isPlaying
-                if (kotlin.math.abs(ex.currentPosition - want) > 350) ex.seekTo(want)
+                // A seek while buffering restarts loading on slow links and can leave video stuck forever.
+                if (ex.playbackState == androidx.media3.common.Player.STATE_READY && kotlin.math.abs(ex.currentPosition - want) > 900) ex.seekTo(want)
+                if (p.isPlaying && ex.playbackState == androidx.media3.common.Player.STATE_BUFFERING) {
+                    if (bufferingSince == 0L) bufferingSince = android.os.SystemClock.elapsedRealtime()
+                    if (android.os.SystemClock.elapsedRealtime() - bufferingSince > 12000L && idx < ordered.lastIndex) { ready = false; idx++; break }
+                } else bufferingSince = 0L
             }
-            delay(150)
+            delay(250)
         }
     }
     val tvRef = remember(ex) { mutableStateOf<android.view.TextureView?>(null) }
@@ -149,16 +156,16 @@ fun StreamVideo(id: String, pc: PlayerConnection?, modifier: Modifier, onDiag: (
     LaunchedEffect(ex) {
         for (d in longArrayOf(300, 700, 1500)) {
             delay(d)
-            tvRef.value?.let { try { ex.setVideoTextureView(it) } catch (_: Exception) {} }
+            if (!ready) tvRef.value?.let { try { ex.setVideoTextureView(it) } catch (_: Exception) {} }
             try { if (ex.playbackState == androidx.media3.common.Player.STATE_IDLE) ex.prepare() } catch (_: Exception) {}
-            pc?.player?.let { p -> try { if (kotlin.math.abs(ex.currentPosition - p.currentPosition) > 600) ex.seekTo(p.currentPosition); ex.playWhenReady = p.isPlaying } catch (_: Exception) {} }
+            pc?.player?.let { p -> try { if (!ready) ex.seekTo(p.currentPosition); ex.playWhenReady = p.isPlaying } catch (_: Exception) {} }
         }
     }
     val ar = if (arOv > 0f) arOv else cand.w.toFloat() / cand.h.coerceAtLeast(1)
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.clipToBounds()) {
         val h = maxHeight
         val fh = minOf(h * 0.9f, (maxWidth / ar) * 2f); val fw = fh * ar
-        AndroidView(modifier = Modifier.align(Alignment.Center).offset(y = -(h * 0.04f)).requiredSize(fw, fh), factory = { c -> android.view.TextureView(c).also { tvRef.value = it; ex.setVideoTextureView(it) } })
+        AndroidView(modifier = Modifier.graphicsLayer { alpha = frameAlpha }.align(Alignment.Center).offset(y = -(h * 0.04f)).requiredSize(fw, fh), factory = { c -> android.view.TextureView(c).also { tvRef.value = it; ex.setVideoTextureView(it) } })
     }
 }
 
@@ -236,6 +243,17 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     var lastDriven by remember { mutableIntStateOf(-1) }
     val pager = rememberPagerState { tracks.size }
     WatchScroll(pager.isScrollInProgress)
+    LaunchedEffect(pager.settledPage, videoOn, active) {
+        if (!videoOn || !active) return@LaunchedEffect
+        val next = tracks.getOrNull(pager.settledPage + 1) ?: return@LaunchedEffect
+        if (videoCandCache[next.id]?.let { System.currentTimeMillis() - it.first < 90 * 60_000L } == true) return@LaunchedEffect
+        delay(500)
+        val (candidates, _) = fetchVideoCandidates(next.id)
+        if (candidates.isNotEmpty()) {
+            if (videoCandCache.size > 24) videoCandCache.clear()
+            videoCandCache[next.id] = System.currentTimeMillis() to candidates
+        }
+    }
     LaunchedEffect(pager.settledPage, tracks.size) {
         if (tracks.size - pager.settledPage <= 5 && !loadingMore && feed.size < 200) {
             loadingMore = true
@@ -317,7 +335,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     }
     val sheetHaze = rememberHazeState()
     Box(Modifier.fillMaxSize()) {
-        VerticalPager(pager, Modifier.fillMaxSize().hazeSource(sheetHaze).then(if ((showFx || showOpts)) Modifier.blur(20.dp) else Modifier).nestedScroll(nsc), userScrollEnabled = true) { page ->
+        VerticalPager(pager, Modifier.fillMaxSize().hazeSource(sheetHaze).then(if ((showFx || showOpts)) Modifier.blur(20.dp) else Modifier).nestedScroll(nsc), userScrollEnabled = true, beyondViewportPageCount = 1, key = { tracks[it].id }) { page ->
             val t = tracks[page]
             var tint by remember(t.id) { mutableStateOf(Color(0xFF7A1B3A)) }
             var liked by remember(t.id) { mutableStateOf(false) }
@@ -355,7 +373,9 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
                     }) }) {
                 if (glowPref.value && page == pager.settledPage && active && playing) ReelGlow(bg)
                 if (videoOn) {
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF0B0A10), 1f to Color(0xFF000000))))
+                    // Keep real cover art behind the surface until the first video frame, including failures.
+                    AsyncImage(hiRes(t.cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x66000000), 1f to Color(0xCC000000))))
                     if (page == pager.settledPage && active) StreamVideo(t.id, pc, Modifier.fillMaxSize()) { diag = it }
                     if (glowPref.value && page == pager.settledPage && active && playing) ReelGlow(bg, 0.55f)
                     run {
