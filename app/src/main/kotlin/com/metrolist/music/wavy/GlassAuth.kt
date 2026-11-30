@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -67,10 +68,23 @@ private val AuthBrush = Brush.verticalGradient(listOf(Color(0xFF070409), Color(0
 
 @Composable
 private fun AuthBg(content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(AuthBrush).drawBehind {
-        drawCircle(Brush.radialGradient(listOf(Color(0x59C8196E), Color.Transparent), center = Offset(size.width * 0.82f, size.height * 0.70f), radius = size.width * 0.75f), radius = size.width * 0.75f, center = Offset(size.width * 0.82f, size.height * 0.70f))
-        drawCircle(Brush.radialGradient(listOf(Color(0x478C1496), Color.Transparent), center = Offset(size.width * 0.10f, size.height * 0.92f), radius = size.width * 0.62f), radius = size.width * 0.62f, center = Offset(size.width * 0.10f, size.height * 0.92f))
-    }, content = content)
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        // the purple swirl from the first welcome screen; slightly oversized so the rounded corners baked into the picture fall outside the screen
+        Image(painterResource(R.drawable.wv_bg), null, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x66000000), Color.Transparent, Color(0x99000000)))))
+        content()
+    }
+}
+
+/** The headphone picture from the first welcome screen, its square edges faded out so it floats on the swirl. */
+@Composable
+private fun AuthHeadphone(width: Int) {
+    Image(painterResource(R.drawable.wv_hp2), null, Modifier.width(width.dp).aspectRatio(640f / 736f)
+        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(Brush.radialGradient(0f to Color.Black, 0.72f to Color.Black, 1f to Color.Transparent, center = center, radius = size.minDimension / 2f), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
 }
 
 /** App icon on a pink halo. */
@@ -90,7 +104,7 @@ fun WelcomeUi(onStart: () -> Unit) {
     AuthBg {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(1.1f))
-            Box(Modifier.rise(enterT(80))) { AuthLogo(96) }
+            Box(Modifier.rise(enterT(80))) { AuthHeadphone(250) }
             Text("wavy", Modifier.rise(enterT(180)).padding(top = 18.dp), style = ts(34, FontWeight.Bold))
             Spacer(Modifier.weight(1f))
             Column(Modifier.rise(enterT(320)).fillMaxWidth()) {
