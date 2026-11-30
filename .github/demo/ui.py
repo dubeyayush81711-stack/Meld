@@ -7,7 +7,8 @@ def nodes(r):
     for n in r.iter('node'):
         m=re.findall(r'\d+',n.get('bounds'))
         if len(m)==4:
-            a,b,c,d=map(int,m); yield n,((a+c)//2,(b+d)//2)
+            a,b,c,d=map(int,m)
+            if c > a and d > b: yield n,((a+c)//2,(b+d)//2)
 mode,pat=sys.argv[1],sys.argv[2]
 r=dump()
 if mode=='find':   # print center of first node whose text/desc matches

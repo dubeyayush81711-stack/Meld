@@ -18,7 +18,12 @@ object AiGate {
                 val r = withTimeoutOrNull(6000) { Api.fn("wavy-verify", body) } ?: return@withContext list
                 val rm = r.optJSONArray("remove") ?: return@withContext list
                 val drop = (0 until rm.length()).map { rm.optString(it) }.toSet()
-                val out = list.filter { it.id !in drop }
+                val seedLanguage = now?.let { LangGuard.lang(it) }
+                val out = list.filter { t ->
+                    // The model sometimes rejects real regional hits (52 Gaj Ka Daman in the regression run).
+                    // Verified chart/artist language wins over a model's language guess, never over junk checks.
+                    t.id !in drop || (seedLanguage != null && LangGuard.lang(t) == seedLanguage && LangGuard.quality(t))
+                }
                 if (out.size < 3) list else out
             }
         } catch (e: Exception) { list }

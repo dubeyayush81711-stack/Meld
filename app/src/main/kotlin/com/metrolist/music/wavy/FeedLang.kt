@@ -122,7 +122,7 @@ suspend fun Feed.withLanguageCharts(): Feed {
     if (chart.isEmpty()) return this
     val made = sections.firstOrNull { it.type == "made_for_you" }
     val mixed = ArrayList<Track>(); val personal = made?.tracks.orEmpty()
-    for (i in 0 until maxOf(personal.size, chart.size)) {
+    for (i in 0 until maxOf(personal.size, chart.size * 2)) {
         personal.getOrNull(i)?.let(mixed::add)
         if (i % 2 == 0) chart.getOrNull(i / 2)?.let(mixed::add)
     }
