@@ -49,6 +49,8 @@ class WavyActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // when the phone is busy elsewhere, the thread that draws our frames gets the CPU first (a phone may refuse; then nothing changes)
+        try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY) } catch (_: Exception) {}
         // ask for the screen's highest refresh rate at the current resolution; phones that top out at 60 or 90 Hz simply keep that
         try { val d = if (android.os.Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay; val cur = d?.mode; val best = d?.supportedModes?.filter { cur != null && it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }?.maxByOrNull { it.refreshRate }; if (best != null) window.attributes = window.attributes.also { it.preferredDisplayModeId = best.modeId } } catch (_: Exception) {}
         enableEdgeToEdge()

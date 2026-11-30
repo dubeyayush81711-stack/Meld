@@ -731,6 +731,9 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                                     ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                                         .putExtra(android.content.Intent.EXTRA_TEXT, "${t.title} - ${t.artist}\nhttps://music.youtube.com/watch?v=${t.id}"), "Share").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                                 }
+                                R2(R.drawable.download, if (isDone) "Downloaded" else "Download", "Saved in app storage, plays offline") { close(); if (isDone) Toast.makeText(ctx, "Already downloaded", Toast.LENGTH_SHORT).show() else { WDl.start(t); Toast.makeText(ctx, "Downloading...", Toast.LENGTH_SHORT).show() } }
+                                val saveToPhone = rememberSaveToPhone(pc, t) { close() }
+                                R2(R.drawable.download, "Save to phone storage", "A file in Music/Wavy, visible in your files") { saveToPhone() }
                                 if (isDone) R2(R.drawable.wi_trash, "Remove download", "Delete the offline copy", red = true) { close(); WDl.remove(ctx, t.id); Toast.makeText(ctx, "Removed from Downloads", Toast.LENGTH_SHORT).show() }
                         }
                     }

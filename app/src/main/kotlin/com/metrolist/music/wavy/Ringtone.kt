@@ -376,3 +376,27 @@ fun RingtoneCutter(t: Track, pc: PlayerConnection?, onClose: () -> Unit) {
         }
     }
 }
+
+
+/** One tap "Save to phone storage" for list menus: asks Storage only on Android 9 and older, saves into Music/Wavy and tells where it went. */
+@androidx.compose.runtime.Composable
+fun rememberSaveToPhone(pc: PlayerConnection?, t: Track, onStart: () -> Unit = {}): () -> Unit {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // the save must outlive the menu that started it, so it does not use the menu's own scope
+    val scope = androidx.compose.runtime.remember { kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main) }
+    fun go() {
+        if (pc == null) { Toast.makeText(ctx, "Start the song once, then try again", Toast.LENGTH_SHORT).show(); return }
+        onStart(); Toast.makeText(ctx, "Saving to phone storage...", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            try { val u = saveSongToPhone(ctx, pc, t) { }; Toast.makeText(ctx, if (u != null) "Saved in Internal storage > Music > Wavy" else "Could not save the song", Toast.LENGTH_LONG).show() }
+            catch (e: Exception) { Toast.makeText(ctx, "Could not save the song: " + (e.message ?: "error"), Toast.LENGTH_LONG).show() }
+        }
+    }
+    val perm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) go() else Toast.makeText(ctx, "Storage permission was denied. Allow Storage for Wavy in Settings, then try again.", Toast.LENGTH_LONG).show()
+    }
+    return {
+        if (android.os.Build.VERSION.SDK_INT < 29 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) perm.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        else go()
+    }
+}
