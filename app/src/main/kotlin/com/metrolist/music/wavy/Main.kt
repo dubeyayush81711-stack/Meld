@@ -686,7 +686,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
     if (cutOpen) RingtoneCutter(t, pc) { cutOpen = false }
     val current by (pc?.mediaMetadata ?: kotlinx.coroutines.flow.MutableStateFlow<com.metrolist.music.models.MediaMetadata?>(null)).collectAsState()
     val isCurrent = current?.id == t.id
-    Row(Modifier.fillMaxWidth().pressScale().background(if (isCurrent) Brush.horizontalGradient(listOf(W.Pink.copy(alpha = 0.14f), Color.Transparent)) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+    Row(Modifier.fillMaxWidth().rowEnter().pressScale().background(if (isCurrent) Brush.horizontalGradient(listOf(W.Pink.copy(alpha = 0.14f), Color.Transparent)) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
         .clickable(onClick = onPlay).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(t.cover, 56.dp, 10)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {

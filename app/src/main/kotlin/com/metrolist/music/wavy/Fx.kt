@@ -34,7 +34,7 @@ import kotlin.math.sqrt
 object Reduce {
     var on by mutableStateOf(false)
     val state: MutableState<Boolean> = object : MutableState<Boolean> {
-        override var value: Boolean get() = on; set(v) { on = v; S.put("reduce_fx", v) }
+        override var value: Boolean get() = on; set(v) { on = v; S.put("reduce_fx", v); S.put("reduce_fx_user", true) }
         override fun component1() = value
         override fun component2(): (Boolean) -> Unit = { value = it }
     }
@@ -53,7 +53,7 @@ object GlassBlur {
 /** Simple persisted settings. Keys are plain strings. */
 object S {
     private var sp: android.content.SharedPreferences? = null
-    fun init(ctx: Context) { if (sp == null) { sp = ctx.applicationContext.getSharedPreferences("wavy_settings", Context.MODE_PRIVATE); if (!sp!!.getBoolean("fx_v110", false)) sp!!.edit().putBoolean("reduce_fx", true).putBoolean("fx_v110", true).apply(); if (!sp!!.getBoolean("fx_v151", false)) sp!!.edit().putBoolean("reduce_fx", false).putBoolean("fx_v151", true).apply(); Reduce.on = sp!!.getBoolean("reduce_fx", false) } }
+    fun init(ctx: Context) { if (sp == null) { sp = ctx.applicationContext.getSharedPreferences("wavy_settings", Context.MODE_PRIVATE); if (!sp!!.getBoolean("fx_v110", false)) sp!!.edit().putBoolean("reduce_fx", true).putBoolean("fx_v110", true).apply(); if (!sp!!.getBoolean("fx_v151", false)) sp!!.edit().putBoolean("reduce_fx", false).putBoolean("fx_v151", true).apply(); PerfProfile.detect(ctx); Reduce.on = if (sp!!.getBoolean("reduce_fx_user", false)) sp!!.getBoolean("reduce_fx", false) else PerfProfile.lite } }
     fun clearPrefix(vararg p: String) { val e = sp?.edit() ?: return; sp?.all?.keys?.filter { k -> p.any { k.startsWith(it) } }?.forEach { e.remove(it) }; e.apply() }
     fun keysWithPrefix(p: String): List<String> = sp?.all?.keys?.filter { it.startsWith(p) } ?: emptyList()
     fun b(k: String, d: Boolean = false) = sp?.getBoolean(k, d) ?: d

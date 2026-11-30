@@ -1,0 +1,39 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
+package com.metrolist.music.wavy
+
+import android.app.ActivityManager
+import android.content.Context
+import android.os.Build
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+
+/** Picks a lighter look from fixed device facts, not from timing. The manual "Reduce animations" switch always wins. */
+object PerfProfile {
+    /** Pure and unit-tested. memClassMb is ActivityManager.memoryClass. */
+    fun isLite(lowRam: Boolean, memClassMb: Int, sdk: Int): Boolean = lowRam || memClassMb in 1..127 || sdk < 26
+
+    @Volatile var lite: Boolean = false
+        private set
+
+    fun detect(ctx: Context) {
+        val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        lite = isLite(am?.isLowRamDevice == true, am?.memoryClass ?: 0, Build.VERSION.SDK_INT)
+    }
+
+    /** Animation length scaled for the profile: 1x normally, 0.6x on a lite device. */
+    fun ms(base: Int): Int = if (lite) (base * 0.6f).toInt() else base
+}
+
+/** A short fade when a row first appears. Skipped with Reduce animations and on lite devices. */
+@Composable
+fun Modifier.rowEnter(): Modifier {
+    if (Reduce.on || PerfProfile.lite) return this
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { a.animateTo(1f, tween(PerfProfile.ms(180))) }
+    return this.graphicsLayer { alpha = a.value }
+}
