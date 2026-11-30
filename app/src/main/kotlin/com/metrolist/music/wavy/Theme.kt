@@ -28,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-270"
+const val WAVY_BUILD = "dev-271"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -103,6 +103,16 @@ fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = t
         .then(if (blur) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(h!!), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(32.dp) }) else Modifier)
         .background(if (frosted) Color(0xCC130E1B) else if (blur) Color(0xF2130E1B) else GlassSheet)
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.06f))), shape)
+}
+
+/** True while a main list or pager is being scrolled, so the bottom bar can drift apart and float like the reference. */
+object UiScroll { var busy by androidx.compose.runtime.mutableStateOf(false) }
+
+/** Feeds one list or pager's scroll state into [UiScroll]; resets when the screen leaves. */
+@Composable
+fun WatchScroll(scrolling: Boolean) {
+    androidx.compose.runtime.LaunchedEffect(scrolling) { UiScroll.busy = scrolling }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { UiScroll.busy = false } }
 }
 
 /** App-wide sheet host rendered at the root, so menus frost the real screen instead of living in a Dialog window that cannot blur. */

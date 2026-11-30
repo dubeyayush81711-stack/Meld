@@ -227,10 +227,13 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
             val chat = page == "agent" || page == "support"
-            if (meta != null && pc != null && tab != 2 && !chat && page != "party") MiniPlayer(pc, if (GlassBlur.full && CanBlur) haze else null) { full = true }
+            val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party"
+            // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
+            val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
+            if (miniShown) MiniPlayer(pc, if (GlassBlur.full && CanBlur) haze else null) { full = true }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party") NavBar(tab, if (GlassBlur.full && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it }
+if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((2 + sep * 9).dp)); NavBar(tab, if (GlassBlur.full && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
         }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
@@ -251,18 +254,10 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
     val pill = RoundedCornerShape(34.dp)
     // a soft dark fade so the floating pill stays readable over any list, then the glass pill itself
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, 0.5f to Color(0xB3000000), 1f to Color(0xE6000000)))) {
-        val inner = maxWidth - 36.dp - 8.dp
-        val tabW = inner / tabs.size
-        val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f), label = "ind")
-        Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 8.dp).navigationBarsPadding().fillMaxWidth()
+        Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 8.dp).navigationBarsPadding().fillMaxWidth()
             .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(28.dp) }) else Modifier)
             .background(Color(if (haze != null) 0x99141019L else 0xEE141019L), pill).glass(pill, 0.9f)) {
             Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.35f), Color.Transparent))))
-            // the selected tab sits in its own glass bubble that slides to the next one
-            Box(Modifier.padding(4.dp).offset(x = ind).width(tabW).height(56.dp)
-                // while it travels the bubble stretches a little and flattens, like a drop of liquid in motion
-                .graphicsLayer { val d = (kotlin.math.abs(ind.toPx() - (tabW * sel).toPx()) / tabW.toPx()).coerceIn(0f, 1f); scaleX = 1f + 0.2f * d; scaleY = 1f - 0.06f * d }
-                .glass(RoundedCornerShape(28.dp), 1.5f).lens())
             Row(Modifier.fillMaxWidth().padding(4.dp)) {
                 tabs.forEachIndexed { i, (name, icon) ->
                     val on = i == sel
@@ -304,13 +299,14 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
         } catch (_: Exception) {}
     }
     val tintA by androidx.compose.animation.animateColorAsState(tint, label = "tint")
+    val fl by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "fl")
     SideEffect { MiniTint.c = tintA }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { MiniTint.c = Color.Transparent } }
     var addDlg by remember { mutableStateOf(false) }   // long-press the mini player to add the song to a playlist
-    val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
+    val shape = RoundedCornerShape(percent = 50)   // a full pill, like the navbar below it
     val spin by androidx.compose.animation.core.rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(14000, easing = androidx.compose.animation.core.LinearEasing)), label = "sp")
     val ta = if (haze != null) 0.6f else 1f   // with real blur behind it the tint lets the page show through
-    Box(Modifier.padding(horizontal = 11.dp).fillMaxWidth().height(62.dp).clip(shape)
+    Box(Modifier.padding(horizontal = 13.dp).fillMaxWidth().height(62.dp).graphicsLayer { scaleX = 1f - 0.02f * fl; scaleY = 1f - 0.02f * fl }.clip(shape)
         .then(if (haze != null) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(24.dp) }) else Modifier)
         .background(Color(0xFF15111A).copy(alpha = if (haze != null) 0.5f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent)))
         .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.10f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true })) {
@@ -324,7 +320,7 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
             Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(38.dp).pressScale().clip(CircleShape).clickable { pc.togglePlayPause() }.padding(7.dp), tint = Color.White)
             Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(38.dp).pressScale().clip(CircleShape).clickable { pc.seekToNext() }.padding(7.dp), tint = Color.White)
         }
-        Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp).padding(bottom = 5.dp).fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(Color(0x2EFFFFFF))) {
+        Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp).padding(bottom = 6.dp).fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(Color(0x2EFFFFFF))) {
             Box(Modifier.fillMaxWidth((pos.toFloat() / dur.coerceAtLeast(1)).coerceIn(0f, 1f)).fillMaxHeight().background(Brush.horizontalGradient(listOf(Theming.cur().accent2, Theming.cur().accent))))
         }
     }
@@ -373,6 +369,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
             try { chill = LangGuard.filter((Api.rpc("search_all", JSONObject().put("p_q", "chill").put("p_limit", 30)) as? JSONObject)?.optJSONArray("songs").tracks()); if (chill.isEmpty()) chillFail = true } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { chillFail = true } }
     }
     val st = rememberLazyListState()
+    WatchScroll(st.isScrollInProgress)
     val shift = if (st.firstVisibleItemIndex == 0) st.firstVisibleItemScrollOffset else 4000
     // Default Home look "Midnight": Spotify-dark #121212 base (sampled from the reference screenshot) with a very soft tonal lift at the top and a faint vignette. Static, so it costs nothing on slow phones. "Aurora" is the old multicolour look, chosen in Settings > Display.
     val aurora = S.s("home_look", "midnight") == "aurora"

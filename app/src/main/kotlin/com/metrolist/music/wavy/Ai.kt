@@ -104,6 +104,7 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
     var style by remember { mutableStateOf(S.s("ultron_style", "flirty")) }
     var gender by remember { mutableStateOf(S.s("ultron_gender", "")) }
     val st = rememberLazyListState()
+    WatchScroll(st.isScrollInProgress)
     var genJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var typing by remember { mutableIntStateOf(-1) }   // index of the reply being revealed
     var shown by remember { mutableIntStateOf(0) }

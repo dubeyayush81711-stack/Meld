@@ -664,6 +664,7 @@ fun LangListScreen(title: String, code: String, pc: PlayerConnection?, onBack: (
     val lists = remember(code) { listOf(mutableStateListOf<Track>(), mutableStateListOf<Track>()) }
     var loading by remember { mutableStateOf(false) }
     val state = rememberLazyListState()
+    WatchScroll(state.isScrollInProgress)
     val pager = pagers[tab]; val l = lists[tab]
     LaunchedEffect(tab, l.size) {
         if (loading || pager.exhausted) return@LaunchedEffect

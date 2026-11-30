@@ -235,6 +235,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     var queueOwned by remember { mutableStateOf(false) }
     var lastDriven by remember { mutableIntStateOf(-1) }
     val pager = rememberPagerState { tracks.size }
+    WatchScroll(pager.isScrollInProgress)
     LaunchedEffect(pager.settledPage, tracks.size) {
         if (tracks.size - pager.settledPage <= 5 && !loadingMore && feed.size < 200) {
             loadingMore = true

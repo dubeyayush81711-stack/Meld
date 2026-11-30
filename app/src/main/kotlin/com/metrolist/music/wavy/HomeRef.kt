@@ -117,6 +117,7 @@ fun SpeedDial(pc: PlayerConnection?) {
     val songs = remember(rec) { rec.sortedByDescending { PlayCount.of(it.id) }.take(17) }
     val pages = remember(songs) { (songs.map<Track, Track?> { it } + listOf<Track?>(null)).chunked(9) }
     val ps = rememberPagerState { pages.size }
+    WatchScroll(ps.isScrollInProgress)
     Column {
         HomeHead("Quick access")
         HorizontalPager(ps, contentPadding = PaddingValues(horizontal = 16.dp), pageSpacing = 8.dp) { p ->

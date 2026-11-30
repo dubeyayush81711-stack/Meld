@@ -174,6 +174,7 @@ fun FullLyrics(pc: PlayerConnection, title: String, artist: String, lines: List<
     val synced = lines.any { it.t >= 0 }
     val cur = if (synced) lines.indexOfLast { it.t in 0..pos }.coerceAtLeast(0) else -1
     val st = rememberLazyListState()
+    WatchScroll(st.isScrollInProgress)
     LaunchedEffect(cur) { if (cur >= 0) st.animateScrollToItem((cur - 1).coerceAtLeast(0)) }
     Column(Modifier.fillMaxSize().background(PX.lyricsCard).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

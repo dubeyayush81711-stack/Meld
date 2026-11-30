@@ -95,6 +95,7 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
         val latest = albumSecs.flatMap { it.items }.filterIsInstance<AlbumItem>().maxByOrNull { it.year ?: 0 }
         val aName = pg.artist.title
         val lst = androidx.compose.foundation.lazy.rememberLazyListState()
+        WatchScroll(lst.isScrollInProgress)
         LazyColumn(Modifier.fillMaxSize(), state = lst, contentPadding = PaddingValues(bottom = 210.dp)) {
             col {
                 Box(Modifier.fillMaxWidth().height(340.dp)) {

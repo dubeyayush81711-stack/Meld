@@ -525,6 +525,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     var replyTo by remember { mutableStateOf<JSONObject?>(null) }
                     val sendReact: (String, String) -> Unit = { mid, emo -> scope.launch { try { call("party_send_message", "p_party" to pid, "p_body" to "$REACT_TAG$mid|$emo"); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }
                     val chatState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    WatchScroll(chatState.isScrollInProgress)
                     val atBottom = chatState.firstVisibleItemIndex <= 1
                     var lastSeen by remember { mutableIntStateOf(chatList.size) }
                     LaunchedEffect(chatList.size, atBottom) { if (atBottom) { lastSeen = chatList.size; if (chatList.isNotEmpty()) chatState.animateScrollToItem(0) } }
