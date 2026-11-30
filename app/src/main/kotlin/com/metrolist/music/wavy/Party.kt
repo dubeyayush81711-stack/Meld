@@ -231,7 +231,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     LaunchedEffect(pid, tick) { try { lockInfo = call("party_locks", "p_party" to pid) as? JSONObject } catch (e: Exception) { } }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PartyState.full = false } }
     val partyLife = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(pid, tick) { partyLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { try { val t0 = android.os.SystemClock.elapsedRealtime(); val r = call("party_state", "p_party" to pid) as? JSONObject; val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; if (r != null) { livePulse.trySend(r); val pbo = r.optJSONObject("playback"); val keep = pbo?.opt("position_ms"); val kt = pbo?.opt("server_time"); pbo?.remove("position_ms"); pbo?.remove("server_time"); val key = r.toString(); if (key != lastKey[0]) { lastKey[0] = key; pbo?.put("position_ms", keep); pbo?.put("server_time", kt); st = r } else { pbo?.put("position_ms", keep); pbo?.put("server_time", kt) } } else st = null; if (t1 - t0 > 800) PartyLog.add("slow poll ${t1 - t0} ms") } catch (e: Exception) { PartyLog.add("poll failed: ${e.javaClass.simpleName}") }; delay(if (PartyState.foreground) 900L else 4500L) } } }
+    LaunchedEffect(pid, tick) { partyLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { try { val t0 = android.os.SystemClock.elapsedRealtime(); val r = call("party_state", "p_party" to pid) as? JSONObject; val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; if (r != null) { livePulse.trySend(r); val pbo = r.optJSONObject("playback"); val keep = pbo?.opt("position_ms"); val kt = pbo?.opt("server_time"); pbo?.remove("position_ms"); pbo?.remove("server_time"); val key = r.toString(); if (key != lastKey[0]) { lastKey[0] = key; pbo?.put("position_ms", keep); pbo?.put("server_time", kt); st = r } else { pbo?.put("position_ms", keep); pbo?.put("server_time", kt) } } else st = null; if (t1 - t0 > 800) PartyLog.add("slow poll ${t1 - t0} ms") } catch (e: Exception) { PartyLog.add("poll failed: ${e.javaClass.simpleName}") }; delay(if (PartyState.foreground) 450L else 4500L) } } }
     // the room search uses the same ranking as the main search: songs from the live catalog first, our own table only as a fallback
     LaunchedEffect(q) { if (q.length < 2) { found = emptyList(); return@LaunchedEffect }; delay(200)
         val qq = q.trim()
@@ -243,7 +243,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val pb = s?.optJSONObject("playback") ?: return@LaunchedEffect; val tr = pb.optJSONObject("track")?.toTrack() ?: return@LaunchedEffect
         if (pc == null) return@LaunchedEffect
         if (pc.mediaMetadata.value?.id != tr.id) playTracks(pc, listOf(tr), 0, "Party")
-        val pos = pb.optLong("position_ms") + PartyClock.oneWay + PartyClock.seekLead; if (kotlin.math.abs(pc.player.currentPosition - pos) > 700) pc.player.seekTo(pos)
+        val pos = pb.optLong("position_ms") + PartyClock.oneWay + PartyClock.seekLead; if (kotlin.math.abs(pc.player.currentPosition - pos) > 250) pc.player.seekTo(pos)
         if (pb.optBoolean("is_playing")) pc.player.play() else pc.player.pause()
     }
     // continuous drift correction: the server position is as of the reply; add half the round trip, compare with this phone, nudge the speed a little instead of jumping
@@ -265,13 +265,13 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val a = kotlin.math.abs(drift)
         val now = android.os.SystemClock.elapsedRealtime(); val since = now - seekAt[0]
         if (seekAt[1] == 1L && since in 700..8000) { PartyClock.seekLead = (PartyClock.seekLead - (raw * 0.6f).toLong()).coerceIn(0L, 2500L); seekAt[1] = 0L; PartyLog.add("seek landed ${raw} ms off, lead now ${PartyClock.seekLead} ms") }
-        if (a > 450 && since > 2500) {
+        if (a > 300 && since > 2500) {
             PartyLog.add("hard seek, was $drift ms off (aiming ${PartyClock.seekLead} ms ahead)")
             p.seekTo(expected + PartyClock.seekLead); seekAt[0] = now; seekAt[1] = 1L; driftHist.clear()
             p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f))
         }
-        // a gentle nudge only: at most 2 percent, and nothing at all inside 80 ms, so a small constant offset can never leave the song audibly slow
-        else if (a > 80) p.setPlaybackSpeed(own * (1f - (drift / 3000f).coerceIn(-0.02f, 0.02f)))
+        // a gentle nudge only: at most 2 percent, and nothing at all inside 40 ms, so a small constant offset can never leave the song audibly slow
+        else if (a > 40) p.setPlaybackSpeed(own * (1f - (drift / 3000f).coerceIn(-0.02f, 0.02f)))
         else p.setPlaybackSpeed(own)
     } }
     // gapless: keep the room's next song loaded right behind the current one on every phone, so the change needs no new load
