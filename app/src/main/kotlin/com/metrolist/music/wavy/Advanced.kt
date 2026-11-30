@@ -50,7 +50,7 @@ fun AdvancedPlayer(pc: PlayerConnection, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1A0B2E), Color(0xFF0B0612), Color(0xFF220A22)))).pointerInput(Unit) { detectDragGestures { _, _ -> } }) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.arrow_back), null, Modifier.size(28.dp).clickable(onClick = onClose), tint = Color.White)
+                Icon(painterResource(R.drawable.wi_back), null, Modifier.size(28.dp).clickable(onClick = onClose), tint = Color.White)
                 Text("${m?.title ?: ""} - ${m?.artists?.joinToString { it.name } ?: ""}", Modifier.weight(1f).padding(horizontal = 12.dp), style = ts(17, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 Spacer(Modifier.size(28.dp))
             }

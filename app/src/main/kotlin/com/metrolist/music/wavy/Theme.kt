@@ -28,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-266"
+const val WAVY_BUILD = "dev-267"
 
 object W {
     val Pink get() = Theming.cur().accent

@@ -242,6 +242,6 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
 @Composable
 private fun BackDot(onBack: () -> Unit) {
     Box(Modifier.padding(14.dp).size(42.dp).clip(CircleShape).background(Color(0x66000000)).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-        Icon(painterResource(R.drawable.arrow_back), null, Modifier.size(24.dp), tint = Color.White)
+        Icon(painterResource(R.drawable.wi_back), null, Modifier.size(24.dp), tint = Color.White)
     }
 }

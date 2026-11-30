@@ -48,7 +48,7 @@ fun VideoQualityRow() {
             VQ.forEach { (k, l) ->
                 Row(Modifier.fillMaxWidth().clickable { vq = k; S.put("reel_vq", k); open = false }.padding(horizontal = 24.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(l, Modifier.weight(1f), style = ts(16, if (vq == k) FontWeight.SemiBold else FontWeight.Normal))
-                    if (vq == k) Icon(painterResource(R.drawable.check), null, Modifier.size(22.dp), tint = W.Pink)
+                    if (vq == k) Icon(painterResource(R.drawable.wi_check), null, Modifier.size(22.dp), tint = W.Pink)
                 }
             }
         }

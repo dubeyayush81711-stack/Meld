@@ -282,7 +282,7 @@ fun HomeShimmer() {
 fun LibTiles(favId: Long?, onPlaylist: (Long, String) -> Unit, setChip: (String) -> Unit) {
     data class T(val n: String, val sub: String, val icon: Int, val go: () -> Unit)
     val all = buildList {
-        if (favId != null) add(T("Liked songs", "Your favourites", R.drawable.favorite) { onPlaylist(favId, "Favourites") })
+        if (favId != null) add(T("Liked songs", "Your favourites", R.drawable.wi_heart_filled) { onPlaylist(favId, "Favourites") })
         add(T("Downloaded", "Plays offline", R.drawable.library_music) { setChip("Downloads") })
         add(T("Top 50 India", "Daily chart", R.drawable.trending_up) { setChip("India50") })
         add(T("My most played", "Top 50 on this phone", R.drawable.shuffle) { setChip("Top 50") })

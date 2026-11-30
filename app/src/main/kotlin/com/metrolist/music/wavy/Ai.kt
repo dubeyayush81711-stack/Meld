@@ -196,7 +196,7 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
                 }
             }
             Row(Modifier.fillMaxWidth().background(GlassBar).navigationBarsPadding().imePadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.mic), "Voice input", Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0x33FFFFFF)).clickable { showMic = true }.padding(12.dp).size(24.dp), tint = Color.White)
+                Icon(painterResource(R.drawable.wi_mic), "Voice input", Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Color(0x33FFFFFF)).clickable { showMic = true }.padding(12.dp).size(24.dp), tint = Color.White)
                 Spacer(Modifier.width(8.dp))
                 androidx.compose.foundation.text.BasicTextField(input, { input = it }, Modifier.weight(1f).glass(RoundedCornerShape(24.dp), 0.8f).padding(horizontal = 16.dp, vertical = 12.dp),
                     textStyle = ts(15, color = Color.White), maxLines = 5, cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink), decorationBox = { inner -> if (input.isEmpty()) Text("Message", style = ts(15, color = W.Dim)); inner() })

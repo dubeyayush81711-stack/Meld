@@ -68,7 +68,7 @@ private fun ObFrame(title: String, back: (() -> Unit)?, header: String? = null, 
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             if (header != null) Box(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)) {
-                if (back != null) Icon(painterResource(R.drawable.arrow_back), null, Modifier.padding(start = 20.dp).size(26.dp).clickable(onClick = back), tint = Color.White)
+                if (back != null) Icon(painterResource(R.drawable.wi_back), null, Modifier.padding(start = 20.dp).size(26.dp).clickable(onClick = back), tint = Color.White)
                 Text(header, Modifier.align(Alignment.Center), style = ts(16, FontWeight.SemiBold))
             }
             Text(title, Modifier.padding(start = 24.dp, top = if (header != null) 40.dp else 36.dp, end = 24.dp), style = ts(30, FontWeight.Bold).copy(lineHeight = 38.sp))
@@ -148,7 +148,7 @@ fun LanguagesScreen(t: Taste, onNext: () -> Unit) {
                     .clickable { if (on) t.langs.remove(n) else t.langs.add(n) }) {
                     Text(n, Modifier.padding(16.dp), style = ts(18, FontWeight.SemiBold))
                     Box(Modifier.align(Alignment.BottomEnd).offset(x = 20.dp, y = 30.dp).size(70.dp).clip(CircleShape).background(Color(0x33000000)))
-                    if (on) Icon(painterResource(R.drawable.check), null, Modifier.align(Alignment.BottomEnd).padding(10.dp).size(22.dp), tint = Color.White)
+                    if (on) Icon(painterResource(R.drawable.wi_check), null, Modifier.align(Alignment.BottomEnd).padding(10.dp).size(22.dp), tint = Color.White)
                 }
             }
         }

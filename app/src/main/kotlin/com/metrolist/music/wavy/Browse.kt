@@ -159,16 +159,16 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 // a soft focus: the bar swells a hair and its glass brightens while it is being typed in
                 val focusA by androidx.compose.animation.core.animateFloatAsState(if (searchFocused) 1f else 0f, androidx.compose.animation.core.tween(220), label = "sfocus")
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (page && q.isEmpty()) { Icon(painterResource(R.drawable.arrow_back), null, Modifier.padding(end = 12.dp).size(28.dp).clickable { page = false; q = ""; submitted = null }, tint = Color.White) }
+                    if (page && q.isEmpty()) { Icon(painterResource(R.drawable.wi_back), null, Modifier.padding(end = 12.dp).size(28.dp).clickable { page = false; q = ""; submitted = null }, tint = Color.White) }
                     Row(Modifier.weight(1f).height(56.dp).graphicsLayer { val k = 1f + 0.015f * focusA; scaleX = k; scaleY = k }.glass(RoundedCornerShape(50), 1f + 0.8f * focusA).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.search), null, Modifier.size(24.dp), tint = Color.White)
+                        Icon(painterResource(R.drawable.wi_search), null, Modifier.size(24.dp), tint = Color.White)
                         Spacer(Modifier.width(12.dp))
                         Box(Modifier.weight(1f)) {
                             if (q.isEmpty()) Text(if (page) "Songs, artists, albums" else "Search", style = ts(17, color = Color(0x99FFFFFF)), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                             BasicTextField(q, { q = it; submitted = null }, singleLine = true, textStyle = ts(18), cursorBrush = SolidColor(W.Pink), modifier = Modifier.fillMaxWidth().focusRequester(focusReq).onFocusChanged { searchFocused = it.isFocused }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search), keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { go(q) }))
                         }
-                        if (q.isNotEmpty()) Icon(painterResource(R.drawable.close), null, Modifier.size(22.dp).clickable { q = ""; submitted = null }, tint = Color.White)
-                        if (q.isEmpty()) Icon(painterResource(R.drawable.mic), null, Modifier.padding(start = 10.dp).size(24.dp).clickable { showMic = true }, tint = Color.White)
+                        if (q.isNotEmpty()) Icon(painterResource(R.drawable.wi_close), null, Modifier.size(22.dp).clickable { q = ""; submitted = null }, tint = Color.White)
+                        if (q.isEmpty()) Icon(painterResource(R.drawable.wi_mic), null, Modifier.padding(start = 10.dp).size(24.dp).clickable { showMic = true }, tint = Color.White)
                     }
                     if (!page) { Spacer(Modifier.width(12.dp)); Avatar(40, onProfile) }
                 }
@@ -190,7 +190,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                     Row(Modifier.fillMaxWidth().clickable { go(h) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.history), null, Modifier.size(20.dp), tint = W.Dim)
                         Text(h, Modifier.weight(1f).padding(start = 14.dp), style = ts(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Icon(painterResource(R.drawable.close), null, Modifier.size(34.dp).clip(CircleShape).clickable { hist = removeHistory(ctxS, h) }.padding(7.dp), tint = W.Dim)
+                        Icon(painterResource(R.drawable.wi_close), null, Modifier.size(34.dp).clip(CircleShape).clickable { hist = removeHistory(ctxS, h) }.padding(7.dp), tint = W.Dim)
                     }
                 }
                 Spacer(Modifier.height(14.dp))
@@ -269,7 +269,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 col {
                     (if (ql.isNotEmpty() && liveSongs.isNotEmpty()) rows.take(4) else rows).forEach { (sg, isHist) ->
                         Row(Modifier.fillMaxWidth().clickable { go(sg) }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(painterResource(if (isHist) R.drawable.history else R.drawable.search), null, Modifier.size(20.dp), tint = W.Dim)
+                            Icon(painterResource(if (isHist) R.drawable.history else R.drawable.wi_search), null, Modifier.size(20.dp), tint = W.Dim)
                             Text(sg, Modifier.weight(1f).padding(start = 14.dp), style = ts(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Icon(painterResource(R.drawable.arrow_forward), null, Modifier.size(18.dp).clickable { q = sg }, tint = W.Dim)
                         }
@@ -332,7 +332,7 @@ fun Avatar(size: Int, onClick: () -> Unit) {
 @Composable
 fun BackBar(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(R.drawable.arrow_back), null, Modifier.size(30.dp).clickable(onClick = onBack), tint = Color.White)
+        Icon(painterResource(R.drawable.wi_back), null, Modifier.size(30.dp).clickable(onClick = onBack), tint = Color.White)
         Text(title, Modifier.weight(1f), style = ts(20, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Spacer(Modifier.size(30.dp))
     }
@@ -433,11 +433,11 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 if (searching) {
                     BasicTextField(query, { query = it }, Modifier.padding(start = 14.dp).weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2A2A2A)).padding(12.dp, 9.dp), singleLine = true,
                         textStyle = ts(16), cursorBrush = SolidColor(Color.White))
-                    Icon(painterResource(R.drawable.close), null, Modifier.padding(start = 12.dp).size(28.dp).clickable { query = ""; searching = false }, tint = Color.White)
+                    Icon(painterResource(R.drawable.wi_close), null, Modifier.padding(start = 12.dp).size(28.dp).clickable { query = ""; searching = false }, tint = Color.White)
                 } else {
                     Text("Your Library", Modifier.padding(start = 14.dp).weight(1f), style = ts(24, FontWeight.Bold))
-                    Icon(painterResource(R.drawable.search), null, Modifier.size(30.dp).clickable { searching = true }, tint = Color.White)
-                    Icon(painterResource(R.drawable.add), if (chip == "Artists" || chip == "Following") "Add artists" else "New playlist", Modifier.padding(start = 22.dp).size(32.dp).clickable { if (chip == "Artists" || chip == "Following") onAddArtists() else newDlg = true }, tint = Color.White)
+                    Icon(painterResource(R.drawable.wi_search), null, Modifier.size(30.dp).clickable { searching = true }, tint = Color.White)
+                    Icon(painterResource(R.drawable.wi_add), if (chip == "Artists" || chip == "Following") "Add artists" else "New playlist", Modifier.padding(start = 22.dp).size(32.dp).clickable { if (chip == "Artists" || chip == "Following") onAddArtists() else newDlg = true }, tint = Color.White)
                 }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -511,7 +511,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 (if (az) lists.sortedBy { it.second.lowercase() } else lists).filter { q.isEmpty() || it.second.lowercase().contains(q) }.forEach { (id, name, cover) -> col {
                     Row(Modifier.fillMaxWidth().combinedClickable(onClick = { onPlaylist(id, name) }, onLongClick = { menuFor = Triple(id, name, cover) }).padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (cover != null) Cover(cover, 64.dp, 12) else Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(W.Grad), contentAlignment = Alignment.Center) {
-                            Icon(painterResource(R.drawable.favorite), null, Modifier.size(30.dp), tint = Color.White) }
+                            Icon(painterResource(R.drawable.wi_heart_filled), null, Modifier.size(30.dp), tint = Color.White) }
                         Column(Modifier.padding(start = 16.dp)) { Text(name, style = ts(17, FontWeight.SemiBold)); Text("Playlist", style = ts(14, color = W.Dim)) }
                     } } }
                 if (lists.size > 1) col { Text("Hold a playlist to move or delete it", Modifier.padding(20.dp, 6.dp), style = ts(13, color = W.Dim)) }
@@ -531,7 +531,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         Cover(a.thumb, 64.dp, 32)
                         Column(Modifier.padding(start = 16.dp)) { Text(a.name, style = ts(17, FontWeight.SemiBold), maxLines = 1); Text("Artist", style = ts(14, color = W.Dim)) } } }
                     Row(Modifier.fillMaxWidth().clickable(onClick = onAddArtists).padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(64.dp).clip(CircleShape).background(Color(0xFF2A2A2A)), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.add), null, Modifier.size(28.dp), tint = Color(0xFFBDB8C4)) }
+                        Box(Modifier.size(64.dp).clip(CircleShape).background(Color(0xFF2A2A2A)), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wi_add), null, Modifier.size(28.dp), tint = Color(0xFFBDB8C4)) }
                         Text("Add artists", Modifier.padding(start = 16.dp), style = ts(17, FontWeight.SemiBold)) }
                 } else {
                     val cells = shown.map { it as ArtistItem? } + listOf<ArtistItem?>(null)
@@ -541,7 +541,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                                 if (a != null) Column(Modifier.weight(1f).clickable { ArtistNav.open?.invoke(a.id, a.name) }) { Cover(a.thumb, 108.dp, 54, Modifier.align(Alignment.CenterHorizontally))
                                     Text(a.name, Modifier.padding(top = 8.dp), style = ts(16), maxLines = 2); Text("Artist", style = ts(14, color = W.Dim)) }
                                 else Column(Modifier.weight(1f).clickable(onClick = onAddArtists)) {
-                                    Box(Modifier.size(108.dp).align(Alignment.CenterHorizontally).clip(CircleShape).background(Color(0xFF2A2A2A)), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.add), null, Modifier.size(36.dp), tint = Color(0xFFBDB8C4)) }
+                                    Box(Modifier.size(108.dp).align(Alignment.CenterHorizontally).clip(CircleShape).background(Color(0xFF2A2A2A)), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wi_add), null, Modifier.size(36.dp), tint = Color(0xFFBDB8C4)) }
                                     Text("Add artists", Modifier.padding(top = 8.dp), style = ts(16)) }
                             }
                             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }

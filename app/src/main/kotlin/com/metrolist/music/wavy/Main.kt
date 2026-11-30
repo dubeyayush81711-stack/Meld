@@ -94,7 +94,7 @@ fun WavyApp(pc: PlayerConnection?) {
     }
 }
 
-private val tabs = listOf("Home" to R.drawable.home_outlined, "Search" to R.drawable.search, "Music" to R.drawable.music_note, "Your Library" to R.drawable.library_music_outlined)
+private val tabs = listOf("Home" to R.drawable.wi_home, "Search" to R.drawable.wi_search, "Music" to R.drawable.wi_music, "Your Library" to R.drawable.wi_library)
 
 @Composable
 fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
@@ -268,7 +268,7 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
                     val col by animateColorAsState(if (on) W.Pink else Color(0xFFD2CDD9), tween(200), label = "c")
                     val sc by androidx.compose.animation.core.animateFloatAsState(if (on) 1.12f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f), label = "sc")
                 Column(Modifier.weight(1f).height(56.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); val now = System.currentTimeMillis(); onSel(i); if (lastTap.first == i && now - lastTap.second < 400) { onDouble(i); lastTap = -1 to 0L } else lastTap = i to now }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(painterResource(if (i == 0 && on) R.drawable.home_filled else icon), null, Modifier.size(26.dp).graphicsLayer { scaleX = sc; scaleY = sc }, tint = col)
+                        Icon(painterResource(if (i == 0 && on) R.drawable.wi_home_filled else icon), null, Modifier.size(26.dp).graphicsLayer { scaleX = sc; scaleY = sc }, tint = col)
                         Text(name, style = ts(11, FontWeight.Medium, col), maxLines = 1)
                     }
                 }
@@ -445,7 +445,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
 fun QuickTiles(favId: Long?, tiles: List<Triple<Long, String, String?>>, onPlaylist: (Long, String) -> Unit, onParty: () -> Unit, onDaily: (() -> Unit)?) {
     data class Q(val n: String, val sub: String?, val cover: String?, val icon: Int, val go: () -> Unit)
     val all = buildList {
-        if (favId != null) add(Q("Liked Songs", null, null, R.drawable.favorite) { onPlaylist(favId, "Favourites") })
+        if (favId != null) add(Q("Liked Songs", null, null, R.drawable.wi_heart_filled) { onPlaylist(favId, "Favourites") })
         if (onDaily != null) add(Q("Daily Mix", "Made for you", null, R.drawable.library_music, onDaily))
         add(Q("Listen Together", "With friends", null, R.drawable.group_outlined, onParty))
         tiles.forEach { (id, n, c) -> add(Q(n, null, c, R.drawable.library_music) { onPlaylist(id, n) }) }
@@ -648,7 +648,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
             Text(t.artist, style = ts(13, color = Color(0xFFB9B2C4)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box {
-            Icon(painterResource(R.drawable.more_vert), null, Modifier.size(34.dp).clip(CircleShape).clickable { menu = true }.padding(4.dp), tint = Color(0xFFB9B2C4))
+            Icon(painterResource(R.drawable.wi_more), null, Modifier.size(34.dp).clip(CircleShape).clickable { menu = true }.padding(4.dp), tint = Color(0xFFB9B2C4))
             if (menu) {
                 val dls by (WDl.util?.downloads ?: kotlinx.coroutines.flow.MutableStateFlow(emptyMap())).collectAsState()
                 val isDone = WDl.doneIds(dls).contains(t.id)
@@ -676,9 +676,9 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                                 R2(R.drawable.wavy_next, "Play next", "Plays right after this song") { menu = false; pc?.playNext(t.toMeta().toMediaItem()) }
                                 R2(R.drawable.queue_music, "Add to queue", "Adds to the end of the queue") { menu = false; pc?.addToQueue(t.toMeta().toMediaItem()) }
                                 if (onRemove != null) R2(R.drawable.delete, "Remove from this playlist", null, red = true) { menu = false; onRemove() }
-                                R2(R.drawable.music_note, "Ringtone cutter", "Trim the song and save it as a ringtone") { menu = false; cutOpen = true }
+                                R2(R.drawable.wi_music, "Ringtone cutter", "Trim the song and save it as a ringtone") { menu = false; cutOpen = true }
                                 R2(R.drawable.playlist_add, "Add to playlist", "Pick one of your playlists") { menu = false; pick = true }
-                                R2(R.drawable.favorite_border, "Like", "Add to Favourites") { menu = false; scope.launch { Toast.makeText(ctx, if (likeTrack(t.id)) "Added to Favourites" else "Could not add. Try again.", Toast.LENGTH_SHORT).show() } }
+                                R2(R.drawable.wi_heart, "Like", "Add to Favourites") { menu = false; scope.launch { Toast.makeText(ctx, if (likeTrack(t.id)) "Added to Favourites" else "Could not add. Try again.", Toast.LENGTH_SHORT).show() } }
                                 R2(R.drawable.share, "Share", "Send the song link") {
                                     menu = false
                                     ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")

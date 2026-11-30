@@ -147,8 +147,8 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 var likedNow by remember(m?.id) { mutableStateOf(m?.id?.let { S.b("liked_$it") } ?: false) }
                 var plDlg by remember { mutableStateOf(false) }
                 LaunchedEffect(m?.id) { m?.id?.let { id -> val r = isLiked(id); if (r != null) { likedNow = r; S.put("liked_$id", r) } } }
-                Icon(painterResource(R.drawable.add), null, Modifier.padding(start = 18.dp).size(34.dp).clip(CircleShape).clickable { plDlg = true }.padding(4.dp), tint = Color.White)
-                Icon(painterResource(if (likedNow) R.drawable.favorite else R.drawable.favorite_border), null, Modifier.padding(start = 14.dp).size(38.dp).pressScale().clip(CircleShape).clickable { m?.let { x ->
+                Icon(painterResource(R.drawable.wi_add), null, Modifier.padding(start = 18.dp).size(34.dp).clip(CircleShape).clickable { plDlg = true }.padding(4.dp), tint = Color.White)
+                Icon(painterResource(if (likedNow) R.drawable.wi_heart_filled else R.drawable.wi_heart), null, Modifier.padding(start = 14.dp).size(38.dp).pressScale().clip(CircleShape).clickable { m?.let { x ->
                     val want = !likedNow; likedNow = want; S.put("liked_${x.id}", want)
                     scope.launch { val ok = if (want) likeTrack(x.id) else unlikeTrack(x.id); if (!ok) { likedNow = !want; S.put("liked_${x.id}", !want) } } } }.padding(4.dp), tint = if (likedNow) W.Pink else Color.White)
                 if (plDlg && m != null) AddToPlaylistDialog(m.id) { plDlg = false }
@@ -196,7 +196,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 Text(m.artists.joinToString { it.name }, style = ts(13, color = Color(0xFFD6CCD3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             var miniLiked by remember(m.id) { mutableStateOf(S.b("liked_${m.id}")) }
-            Icon(painterResource(if (miniLiked) R.drawable.favorite else R.drawable.favorite_border), null, Modifier.size(30.dp).clickable { val want = !miniLiked; miniLiked = want; S.put("liked_${m.id}", want); scope.launch { if (want) likeTrack(m.id) else unlikeTrack(m.id) } }, tint = if (miniLiked) W.Pink else Color.White)
+            Icon(painterResource(if (miniLiked) R.drawable.wi_heart_filled else R.drawable.wi_heart), null, Modifier.size(30.dp).clickable { val want = !miniLiked; miniLiked = want; S.put("liked_${m.id}", want); scope.launch { if (want) likeTrack(m.id) else unlikeTrack(m.id) } }, tint = if (miniLiked) W.Pink else Color.White)
             Spacer(Modifier.width(16.dp))
             Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(30.dp).clickable { if (pc.player.isPlaying) pc.player.pause() else pc.player.play() }, tint = Color.White)
         }
@@ -303,7 +303,7 @@ fun AddToPlaylistDialog(trackId: String, onClose: () -> Unit) {
                 }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.SemiBold))
             } else {
                 Row(Modifier.fillMaxWidth().clickable { creating = true }.padding(20.dp, 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.add), null, Modifier.size(22.dp), tint = W.Pink)
+                    Icon(painterResource(R.drawable.wi_add), null, Modifier.size(22.dp), tint = W.Pink)
                     Text("Create new playlist", Modifier.padding(start = 12.dp), style = ts(16, FontWeight.SemiBold, W.Pink))
                 }
                 val l = pls

@@ -34,7 +34,7 @@ fun ProfileScreen(onBack: () -> Unit, onSignOut: () -> Unit, onSettings: () -> U
     Box(Modifier.fillMaxSize().background(W.Base)) {
         Box(Modifier.fillMaxWidth().height(330.dp).background(Brush.verticalGradient(listOf(Color(0xFF8E2A70), Color(0xFF3B0C20), W.Base))))
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
-            Row(Modifier.padding(top = 14.dp)) { Icon(painterResource(R.drawable.arrow_back), null, Modifier.size(30.dp).clickable(onClick = onBack), tint = Color.White) }
+            Row(Modifier.padding(top = 14.dp)) { Icon(painterResource(R.drawable.wi_back), null, Modifier.size(30.dp).clickable(onClick = onBack), tint = Color.White) }
             Spacer(Modifier.height(28.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(100.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
@@ -73,7 +73,7 @@ fun EditProfile(name: String, onClose: () -> Unit, onSave: (String) -> Unit) {
     var n by remember { mutableStateOf(name) }
     Box(Modifier.fillMaxSize().background(Color(0xFF050507))) { Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.close), null, Modifier.size(30.dp).clickable(onClick = onClose), tint = Color.White)
+            Icon(painterResource(R.drawable.wi_close), null, Modifier.size(30.dp).clickable(onClick = onClose), tint = Color.White)
             Text("Edit profile", Modifier.weight(1f), style = ts(20, FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Text("Save", Modifier.clickable { if (n.isNotBlank()) onSave(n.trim()) }, style = ts(20, FontWeight.Bold, Color(0xFFFF3D8B)))
         }

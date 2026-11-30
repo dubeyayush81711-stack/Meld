@@ -221,7 +221,7 @@ fun RingtoneCutter(t: Track, pc: PlayerConnection?, onClose: () -> Unit) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF14101A), W.Bg))).clickable(enabled = false) {}) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.arrow_back), null, Modifier.size(28.dp).clickable { stopPreview(); onClose() }, tint = Color.White)
+                    Icon(painterResource(R.drawable.wi_back), null, Modifier.size(28.dp).clickable { stopPreview(); onClose() }, tint = Color.White)
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         Text("Ringtone cutter", style = ts(20, FontWeight.Bold))
                         Text(t.title + " - " + t.artist, style = ts(13, color = W.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)

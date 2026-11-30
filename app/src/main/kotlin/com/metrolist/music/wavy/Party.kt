@@ -379,7 +379,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val hideTop = imeOpen && tab == 1
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.arrow_back), null, Modifier.size(26.dp).clickable(onClick = onBack), tint = Color.White)
+                Icon(painterResource(R.drawable.wi_back), null, Modifier.size(26.dp).clickable(onClick = onBack), tint = Color.White)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(s.optString("name"), style = ts(20, FontWeight.Bold), maxLines = 1)
                     Text(if (admin) "You are the host  ·  ${members.length()} listening" else "${members.length()} listening", style = ts(13, color = Color(0xFFCFC8D9))) }
@@ -435,10 +435,10 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     var qFocus by remember { mutableStateOf(false) }
                     val qFocusA by animateFloatAsState(if (qFocus) 1f else 0f, tween(220), label = "qfocus")
                     Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).graphicsLayer { val k = 1f + 0.015f * qFocusA; scaleX = k; scaleY = k }.glass(RoundedCornerShape(50), 0.9f + 0.7f * qFocusA).padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.search), null, Modifier.padding(end = 10.dp).size(20.dp), tint = Color(0xB3FFFFFF))
+                        Icon(painterResource(R.drawable.wi_search), null, Modifier.padding(end = 10.dp).size(20.dp), tint = Color(0xB3FFFFFF))
                         androidx.compose.foundation.text.BasicTextField(q, { q = it }, Modifier.weight(1f).onFocusChanged { qFocus = it.isFocused }, singleLine = true, textStyle = ts(15),
                             cursorBrush = SolidColor(W.Pink), decorationBox = { inner -> if (q.isEmpty()) Text("Search a song to add", style = ts(15, color = Color(0x99FFFFFF))); inner() })
-                        Icon(painterResource(R.drawable.mic), "Voice search", tint = Color.White, modifier = Modifier.size(34.dp).clip(CircleShape).clickable { showMic = true }.padding(5.dp))
+                        Icon(painterResource(R.drawable.wi_mic), "Voice search", tint = Color.White, modifier = Modifier.size(34.dp).clip(CircleShape).clickable { showMic = true }.padding(5.dp))
                     }
                     }
                     if (showMic) MicScreen(onClose = { showMic = false }, onResult = { said -> showMic = false; q = said })
@@ -489,9 +489,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             Text("The queue is empty", Modifier.padding(top = 14.dp), style = ts(18, FontWeight.SemiBold))
                             Text("Search a song above, or add one of your playlists. Everyone in the room can vote on what plays next.", Modifier.padding(top = 6.dp), style = ts(13, color = Color(0xFFCFC8D9)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         } }
-                        else items((0 until queue.length()).map { queue.getJSONObject(it) }) { it2 ->
+                        else items((0 until queue.length()).map { queue.getJSONObject(it) }, key = { it.optLong("id") }) { it2 ->
                             val t = it2.getJSONObject("track").toTrack(); val id = it2.optLong("id")
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.animateItem().fillMaxWidth().padding(horizontal = 20.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Cover(t.cover, 52.dp, 8)
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(t.title, style = ts(16, FontWeight.SemiBold), maxLines = 1); Text("${t.artist} · added by ${it2.optString("added_by_name")}", style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 1) }
                                 Text("${it2.optInt("votes")}", style = ts(14, color = if (it2.optBoolean("voted")) W.Pink else Color.White))
@@ -503,7 +503,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                     if (plPick) AddToPlaylistDialog(t.id) { plPick = false }
                                     val mine = admin || (Api.uid.isNotEmpty() && it2.optString("added_by") == Api.uid)
                                     Box {
-                                        Icon(painterResource(R.drawable.more_vert), "More", Modifier.padding(start = 4.dp).size(30.dp).clip(CircleShape).clickable { rm = true }.padding(3.dp), tint = Color.White)
+                                        Icon(painterResource(R.drawable.wi_more), "More", Modifier.padding(start = 4.dp).size(30.dp).clip(CircleShape).clickable { rm = true }.padding(3.dp), tint = Color.White)
                                         DropdownMenu(rm, { rm = false }) {
                                             DropdownMenuItem(text = { Text("Add to playlist", style = ts(15)) }, onClick = { rm = false; plPick = true })
                                             if (mine) DropdownMenuItem(text = { Text("Remove from queue", style = ts(15, color = Color(0xFFFF6B8A))) }, onClick = {
@@ -545,7 +545,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     }
                     Box(Modifier.weight(1f)) {
                     LazyColumn(Modifier.fillMaxSize(), state = chatState, reverseLayout = true, contentPadding = PaddingValues(16.dp)) {
-                        itemsIndexed(chatList) { idx, m ->
+                        itemsIndexed(chatList, key = { _, m -> m.optLong("id") }) { idx, m ->
                             val body = m.optString("body")
                             val older = chatList.getOrNull(idx + 1); val newer = chatList.getOrNull(idx - 1)
                             val zNow = msgTime(m); val zOld = older?.let { msgTime(it) }
@@ -689,7 +689,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     var lastTypeSent by remember { mutableLongStateOf(0L) }
                     val meName = (0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("user_id") == Api.uid }?.optString("name") ?: ""
                     if (!muted) Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.music_note), null, Modifier.padding(end = 10.dp).size(28.dp).clickable { reqMode = !reqMode; q = "" }, tint = if (reqMode) W.Pink else Color.White)
+                        Icon(painterResource(R.drawable.wi_music), null, Modifier.padding(end = 10.dp).size(28.dp).clickable { reqMode = !reqMode; q = "" }, tint = if (reqMode) W.Pink else Color.White)
                         var rec by remember { mutableStateOf<android.media.MediaRecorder?>(null) }
                         var recFile by remember { mutableStateOf<java.io.File?>(null) }
                         var recStart by remember { mutableLongStateOf(0L) }
@@ -741,7 +741,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         // hold to record, slide up to lock, slide left to cancel, release to send
                         val lockPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }
                         val cancelPx = with(androidx.compose.ui.platform.LocalDensity.current) { 90.dp.toPx() }
-                        if (msg.isBlank() || rec != null) Icon(painterResource(R.drawable.mic), null, Modifier.padding(end = 10.dp).size(28.dp).pointerInput(Unit) {
+                        if (msg.isBlank() || rec != null) Icon(painterResource(R.drawable.wi_mic), null, Modifier.padding(end = 10.dp).size(28.dp).pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown()
                                 if (rec != null) { waitForUpOrCancellation(); return@awaitEachGesture }
@@ -799,9 +799,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     item {
                         Text("Listening (${members.length()})", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 2.dp), style = ts(18, FontWeight.Bold))
                     }
-                    items((0 until members.length()).map { members.getJSONObject(it) }) { m ->
+                    items((0 until members.length()).map { members.getJSONObject(it) }, key = { it.optString("user_id") }) { m ->
                         val uid = m.optString("user_id"); var menu by remember { mutableStateOf(false) }
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.animateItem().fillMaxWidth().padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(42.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
                                 val pav = if (uid == Api.uid) rememberAvatar(androidx.compose.ui.platform.LocalContext.current) else null
                                 if (pav != null) androidx.compose.foundation.Image(pav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
@@ -854,7 +854,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             val uid = m.optString("user_id"); var menu by remember(uid) { mutableStateOf(false) }
                             PRow(m.optString("name"), when { !m.optBoolean("can_control") -> "Listen only"; m.optBoolean("muted") -> "Chat muted"; else -> "Can control" }, {
                                 Box {
-                                    Icon(painterResource(R.drawable.more_vert), null, Modifier.size(28.dp), tint = Color.White)
+                                    Icon(painterResource(R.drawable.wi_more), null, Modifier.size(28.dp), tint = Color.White)
                                     if (menu) androidx.compose.ui.window.Dialog({ menu = false }) { Column(Modifier.glassSolid(RoundedCornerShape(22.dp)).padding(vertical = 6.dp)) {
                                         listOf(if (m.optBoolean("can_control")) "listen_only" to "Listen only" else "allow_control" to "Allow control", if (m.optBoolean("muted")) "unmute" to "Unmute chat" else "mute" to "Mute chat", "remove" to "Remove").forEach { (a, l) ->
                                             PMenuItem(text = { Text(l) }, onClick = { menu = false; scope.launch { try { call("party_member_action", "p_party" to pid, "p_user" to uid, "p_action" to a); tick++ } catch (e: Exception) { } } }) }

@@ -169,7 +169,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Text("Choose 3 or more\nartists you like.", Modifier.padding(start = 22.dp, top = 28.dp, end = 22.dp), style = ts(30, FontWeight.Bold).copy(lineHeight = 38.sp))
             Row(Modifier.padding(22.dp, 20.dp, 22.dp, 14.dp).fillMaxWidth().height(54.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.search), null, Modifier.size(22.dp), tint = Color(0xFF333333))
+                Icon(painterResource(R.drawable.wi_search), null, Modifier.size(22.dp), tint = Color(0xFF333333))
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) {
                     if (q.isEmpty()) Text("Search", style = ts(18, FontWeight.SemiBold, Color(0xFF444444)))
@@ -194,7 +194,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
                                     if (a.thumb != null) AsyncImage(a.thumb, a.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 }
                                 if (on) Box(Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape).background(W.Pink), contentAlignment = Alignment.Center) {
-                                    Icon(painterResource(R.drawable.check), null, Modifier.size(18.dp), tint = Color.White) }
+                                    Icon(painterResource(R.drawable.wi_check), null, Modifier.size(18.dp), tint = Color.White) }
                             }
                             Spacer(Modifier.height(8.dp))
                             Text(a.name, style = ts(14, FontWeight.SemiBold), textAlign = TextAlign.Center, maxLines = 2)
