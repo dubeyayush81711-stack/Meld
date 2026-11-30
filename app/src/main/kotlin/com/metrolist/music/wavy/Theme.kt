@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.composed
 import dev.chrisbanes.haze.blur.hazeBlur
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -27,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-257"
+const val WAVY_BUILD = "dev-258"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -71,7 +72,7 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 
     .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.60f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.34f))), shape)
 
 /** For dialogs and pop-ups: a dialog sits in its own window with nothing blurred behind it, so a see-through glass lets the screen show through the text. Same rim as glass, solid fill. */
-fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = androidx.compose.ui.composed {
+fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = this.composed {
     // dialogs rise in from below with a small spring and a touch of scale, instead of just appearing
     var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
@@ -85,7 +86,7 @@ fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = a
 val LocalSheetHaze = androidx.compose.runtime.compositionLocalOf<dev.chrisbanes.haze.HazeState?> { null }
 
 /** Bottom sheets: real blur of what is behind them when a blur source is provided, with a strong dark tint so text stays readable. */
-fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = androidx.compose.ui.composed {
+fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = this.composed {
     val h = LocalSheetHaze.current
     val blur = h != null && GlassBlur.full
     this.clip(shape)
