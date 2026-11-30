@@ -14,7 +14,9 @@ import androidx.compose.ui.composed
 import dev.chrisbanes.haze.blur.hazeBlur
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.drawLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.Brush
@@ -31,7 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-282"
+const val WAVY_BUILD = "dev-283"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -87,7 +89,7 @@ fun Modifier.lensMagnify(shape: androidx.compose.ui.graphics.Shape, zoom: Float 
         this.clip(shape)
             .onGloballyPositioned { origin = it.positionInRoot() }
             .drawBehind {
-                androidx.compose.ui.graphics.drawscope.withTransform({
+                withTransform({
                     scale(zoom, zoom, pivot = Offset(size.width / 2f, size.height / 2f))
                     translate(-origin.x, -origin.y)
                 }) { drawLayer(src) }
@@ -95,8 +97,8 @@ fun Modifier.lensMagnify(shape: androidx.compose.ui.graphics.Shape, zoom: Float 
                 val band = minOf(size.height * 0.55f, size.width / 3f)
                 for (end in 0..1) {
                     val l = if (end == 0) 0f else size.width - band
-                    androidx.compose.ui.graphics.drawscope.clipRect(l, 0f, l + band, size.height) {
-                        androidx.compose.ui.graphics.drawscope.withTransform({
+                    clipRect(l, 0f, l + band, size.height) {
+                        withTransform({
                             scale(zoom * 1.45f, zoom * 1.45f, pivot = Offset(if (end == 0) 0f else size.width, size.height / 2f))
                             translate(-origin.x, -origin.y)
                         }) { drawLayer(src) }
