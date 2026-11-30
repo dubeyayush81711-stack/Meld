@@ -177,7 +177,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
                 Text("Scan QR", Modifier.clip(RoundedCornerShape(50)).clickable(enabled = !busy) { scanOpen = true }.padding(horizontal = 6.dp, vertical = 6.dp), style = ts(13, FontWeight.Medium, accent))
             }
             Spacer(Modifier.height(18.dp))
-            Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(50)).background(if (code.length >= 4) accent else Color(0x22FFFFFF)).clickable(enabled = !busy && code.length >= 4) { joinWith(code) }, contentAlignment = Alignment.Center) { Text(if (busy) "Joining..." else "Join", style = ts(17, FontWeight.SemiBold)) }
+            Box(Modifier.fillMaxWidth().height(56.dp).then(if (code.length >= 4) Modifier.clip(RoundedCornerShape(50)).background(accent) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable(enabled = !busy && code.length >= 4) { joinWith(code) }, contentAlignment = Alignment.Center) { Text(if (busy) "Joining..." else "Join", style = ts(17, FontWeight.SemiBold)) }
             if (err != null) Text(err!!, Modifier.padding(top = 14.dp), style = ts(14, color = Color(0xFFFF6B8A)))
             Spacer(Modifier.height(44.dp))
             Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp), 0.8f).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {

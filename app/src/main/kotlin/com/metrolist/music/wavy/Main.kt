@@ -178,7 +178,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     BackHandler(!full && tab != 0) { tab = 0 }
     val haze = dev.chrisbanes.haze.rememberHazeState()
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().then(if (GlassBlur.full) Modifier.hazeSource(haze) else Modifier)) {
+        Box(Modifier.fillMaxSize().then(if (GlassBlur.full && CanBlur) Modifier.hazeSource(haze) else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
             if (tab == 2) musicSeen = true
             if (musicSeen) Box(Modifier.fillMaxSize()) {
@@ -227,10 +227,10 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
             val chat = page == "agent" || page == "support"
-            if (meta != null && pc != null && tab != 2 && !chat && page != "party") MiniPlayer(pc, if (GlassBlur.full) haze else null) { full = true }
+            if (meta != null && pc != null && tab != 2 && !chat && page != "party") MiniPlayer(pc, if (GlassBlur.full && CanBlur) haze else null) { full = true }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party") NavBar(tab, if (GlassBlur.full) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it }
+if (!chat && page != "party") NavBar(tab, if (GlassBlur.full && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it }
         }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
@@ -255,7 +255,7 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
         val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f), label = "ind")
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 8.dp).navigationBarsPadding().fillMaxWidth()
             .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(28.dp) }) else Modifier)
-            .background(Color(0x99141019), pill).glass(pill, 0.9f)) {
+            .background(Color(if (haze != null) 0x99141019L else 0xEE141019L), pill).glass(pill, 0.9f)) {
             Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.35f), Color.Transparent))))
             // the selected tab sits in its own glass bubble that slides to the next one
             Box(Modifier.padding(4.dp).offset(x = ind).width(tabW).height(56.dp).glass(RoundedCornerShape(28.dp), 1.5f))

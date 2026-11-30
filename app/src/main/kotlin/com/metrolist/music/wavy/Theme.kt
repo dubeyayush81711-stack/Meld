@@ -28,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-263"
+const val WAVY_BUILD = "dev-264"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -83,12 +83,17 @@ fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = t
         .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.28f))), shape)
 }
 
+/** Real blur needs Android 12 (API 31) RenderEffect. Below that the glass pieces fall back to a firmer tint. */
+val CanBlur: Boolean = android.os.Build.VERSION.SDK_INT >= 31
+
 val LocalSheetHaze = androidx.compose.runtime.compositionLocalOf<dev.chrisbanes.haze.HazeState?> { null }
 
 /** Bottom sheets: real blur of what is behind them when a blur source is provided, with a strong dark tint so text stays readable. */
 fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = this.composed {
     val h = LocalSheetHaze.current
     val blur = h != null && GlassBlur.full
+    // real blur needs Android 12 (API 31) RenderEffect; below that the sheet is nearly opaque so nothing behind it shows through unreadably
+    val frosted = blur && CanBlur
     // the sheet rises with a soft spring, like liquid settling, instead of snapping in
     var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
@@ -96,7 +101,7 @@ fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = t
     this.graphicsLayer { translationY = (1f - rise) * 90.dp.toPx(); alpha = rise.coerceIn(0f, 1f) }
         .clip(shape)
         .then(if (blur) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(h!!), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(32.dp) }) else Modifier)
-        .background(if (blur) Color(0xCC130E1B) else GlassSheet)
+        .background(if (frosted) Color(0xCC130E1B) else if (blur) Color(0xF2130E1B) else GlassSheet)
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.06f))), shape)
 }
 
