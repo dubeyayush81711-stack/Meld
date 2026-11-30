@@ -430,7 +430,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             }
             if (!hideTop && tab != 0) headerBlock()
             if (tab != 0) tabsBlock()
-            if (showUltron) androidx.compose.ui.window.Dialog({ showUltron = false }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) { Box(Modifier.fillMaxSize()) { AiChatScreen("agent", "Ultron", "Hey, it's Ultron. This chat is private: only you see it, even inside the room.") { showUltron = false } } }
+            // shown from the app root, not in a Dialog window: a Dialog got no status bar or keyboard insets, so the input sat under the keyboard and bubbles ran under the status bar
+            if (showUltron) ShowSheet(onGone = { showUltron = false }) { dismiss -> androidx.activity.compose.BackHandler(true) { dismiss() }; Box(Modifier.fillMaxSize()) { AiChatScreen("agent", "Ultron", "Hey, it's Ultron. This chat is private: only you see it, even inside the room.") { dismiss() } } }
             when (tab) {
                 0 -> Column(Modifier.weight(1f)) {
                     val searchRow: @Composable () -> Unit = {

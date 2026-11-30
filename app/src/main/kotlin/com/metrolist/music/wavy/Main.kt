@@ -178,7 +178,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     BackHandler(!full && tab != 0) { tab = 0 }
     val haze = dev.chrisbanes.haze.rememberHazeState()
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().then(if (GlassBlur.full && CanBlur) Modifier.hazeSource(haze) else Modifier)) {
+        val lensLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+        Box(Modifier.fillMaxSize().then(if (GlassBlur.full && CanBlur) Modifier.hazeSource(haze).drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
             if (tab == 2) musicSeen = true
             if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }) {
@@ -225,7 +226,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 }
             }
         }
-        Column(Modifier.align(Alignment.BottomCenter).background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000)))) {
+        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.full && CanBlur) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000)))) {
             val chat = page == "agent" || page == "support"
             val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party"
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
@@ -234,7 +235,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
 if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((14 + sep * 9).dp)); NavBar(tab, if (GlassBlur.full && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
-        }
+        } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
         if (PartyState.active && page != "party") { Box(Modifier.size(0.dp)) { PartyScreen(pc) { page = null } } }
@@ -256,10 +257,19 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
     // the system gesture strip is mostly empty glass below the labels, so only a third of it is kept as a gap: the bar sits nearer the screen edge
     val gap = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() } * 0.3f + 2.dp
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tabW = (maxWidth - 36.dp - 8.dp) / tabs.size
+        val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f), label = "ind")
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = gap).fillMaxWidth()
-            .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(28.dp) }) else Modifier)
-            .background(Color(if (haze != null) 0x99141019L else 0xEE141019L), pill).glassClassic(pill, 0.9f)) {
+            .then(if (haze != null) Modifier.lensMagnify(pill) else Modifier)
+            .background(Color(if (haze != null) 0xA6141019L else 0xEE141019L), pill).glassClassic(pill, 0.9f)) {
             Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.35f), Color.Transparent))))
+            // the selected tab sits in a clear glass lens that slides to the next one; no fill of its own, so no grey or brown haze beside the icon
+            val bubble = RoundedCornerShape(28.dp)
+            Box(Modifier.padding(4.dp).offset(x = ind).width(tabW).height(56.dp)
+                // while it travels the lens stretches a little and flattens, like a drop of liquid in motion
+                .graphicsLayer { val d = (kotlin.math.abs(ind.toPx() - (tabW * sel).toPx()) / tabW.toPx()).coerceIn(0f, 1f); scaleX = 1f + 0.2f * d; scaleY = 1f - 0.06f * d }
+                .then(if (haze != null) Modifier.lensMagnify(bubble, 1.3f) else Modifier)
+                .glassClassic(bubble, if (haze != null) 0.35f else 0.6f))
             Row(Modifier.fillMaxWidth().padding(4.dp)) {
                 tabs.forEachIndexed { i, (name, icon) ->
                     val on = i == sel
@@ -316,8 +326,8 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
     val shape = RoundedCornerShape(percent = 50)   // a full pill, like the navbar below it
     val ta = if (haze != null) 0.5f else 1f   // with real blur behind it the tint lets the page show through
     Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(62.dp).graphicsLayer { scaleX = 1f - 0.02f * fl; scaleY = 1f - 0.02f * fl }.clip(shape)
-        .then(if (haze != null) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(20.dp) }) else Modifier)
-        .background(Color(0xFF15111A).copy(alpha = if (haze != null) 0.32f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)))
+        .then(if (haze != null) Modifier.lensMagnify(shape) else Modifier)
+        .background(Color(0xFF15111A).copy(alpha = if (haze != null) 0.5f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)))
         .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true })) {
         if (addDlg) AddToPlaylistDialog(m.id) { addDlg = false }
         Row(Modifier.fillMaxSize().padding(start = 9.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {

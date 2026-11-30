@@ -14,6 +14,9 @@ import androidx.compose.ui.composed
 import dev.chrisbanes.haze.blur.hazeBlur
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.drawLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -28,7 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-278"
+const val WAVY_BUILD = "dev-279"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -72,6 +75,25 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f * strength)), startY = h * 0.72f, endY = h))
     }
     .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.16f))), shape)
+
+/** The screen content, recorded once into a layer, so glass sitting above it can show its own magnified copy. */
+val LocalLensSource = androidx.compose.runtime.compositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
+
+/** Concave-mirror glass: what is behind the glass shows again inside it, enlarged around the glass's centre, so it reads as a bulging lens instead of frosted paper. Costs one clipped replay of the recorded screen, no blur pass. Needs a source from [LocalLensSource], otherwise it does nothing. */
+fun Modifier.lensMagnify(shape: androidx.compose.ui.graphics.Shape, zoom: Float = 1.18f): Modifier = this.composed {
+    val src = LocalLensSource.current
+    if (src == null) this else {
+        var origin by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
+        this.clip(shape)
+            .onGloballyPositioned { origin = it.positionInRoot() }
+            .drawBehind {
+                androidx.compose.ui.graphics.drawscope.withTransform({
+                    scale(zoom, zoom, pivot = Offset(size.width / 2f, size.height / 2f))
+                    translate(-origin.x, -origin.y)
+                }) { drawLayer(src) }
+            }
+    }
+}
 
 /** The navbar's own glass, as it looked in build 270: lighter top-left fill, bright rim that catches light and bounces back, thin highlight under the top edge. */
 fun Modifier.glassClassic(shape: androidx.compose.ui.graphics.Shape, strength: Float = 1f): Modifier = this
