@@ -247,19 +247,27 @@ if (!chat && page != "party") NavBar(tab, haze, onDouble = { if (tabs[it].first 
 fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int) -> Unit = {}, onSel: (Int) -> Unit) {
     var lastTap by remember { mutableStateOf(-1 to 0L) }
     val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().then(if (haze != null) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(64.dp) }) else Modifier).then(if (haze != null) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color(0x00141019), 0.3f to Color(0xE6141019), 1f to Color(0xF0141019))) else Modifier.background(Color(0xEB141019)))) {
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.55f), MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.30f)))))
-        val tabW = maxWidth / tabs.size
-        val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel + (tabW - 36.dp) / 2, androidx.compose.animation.core.spring(dampingRatio = 0.65f, stiffness = 420f), label = "ind")
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 6.dp, bottom = 8.dp)) {
-            tabs.forEachIndexed { i, (name, icon) ->
-                val on = i == sel
-                val col by animateColorAsState(if (on) W.Pink else Color(0xFFBDB8C4), tween(200), label = "c")
-                val sc by androidx.compose.animation.core.animateFloatAsState(if (on) 1.18f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f), label = "sc")
-                Column(Modifier.weight(1f).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); val now = System.currentTimeMillis(); onSel(i); if (lastTap.first == i && now - lastTap.second < 400) { onDouble(i); lastTap = -1 to 0L } else lastTap = i to now }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(painterResource(if (i == 0 && on) R.drawable.home_filled else icon), null, Modifier.size(28.dp).graphicsLayer { scaleX = sc; scaleY = sc }, tint = col)
-                    Text(name, style = ts(12, FontWeight.Medium, col), maxLines = 1)
-                    Spacer(Modifier.height(2.dp))
+    val pill = RoundedCornerShape(34.dp)
+    // a soft dark fade so the floating pill stays readable over any list, then the glass pill itself
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, 0.5f to Color(0xB3000000), 1f to Color(0xE6000000)))) {
+        val inner = maxWidth - 36.dp - 8.dp
+        val tabW = inner / tabs.size
+        val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f), label = "ind")
+        Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 8.dp).navigationBarsPadding().fillMaxWidth()
+            .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(28.dp) }) else Modifier)
+            .background(Color(0x99141019), pill).glass(pill, 0.9f)) {
+            Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.35f), Color.Transparent))))
+            // the selected tab sits in its own glass bubble that slides to the next one
+            Box(Modifier.padding(4.dp).offset(x = ind).width(tabW).height(56.dp).glass(RoundedCornerShape(28.dp), 1.5f))
+            Row(Modifier.fillMaxWidth().padding(4.dp)) {
+                tabs.forEachIndexed { i, (name, icon) ->
+                    val on = i == sel
+                    val col by animateColorAsState(if (on) W.Pink else Color(0xFFD2CDD9), tween(200), label = "c")
+                    val sc by androidx.compose.animation.core.animateFloatAsState(if (on) 1.12f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f), label = "sc")
+                Column(Modifier.weight(1f).height(56.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); val now = System.currentTimeMillis(); onSel(i); if (lastTap.first == i && now - lastTap.second < 400) { onDouble(i); lastTap = -1 to 0L } else lastTap = i to now }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(painterResource(if (i == 0 && on) R.drawable.home_filled else icon), null, Modifier.size(26.dp).graphicsLayer { scaleX = sc; scaleY = sc }, tint = col)
+                        Text(name, style = ts(11, FontWeight.Medium, col), maxLines = 1)
+                    }
                 }
             }
         }
