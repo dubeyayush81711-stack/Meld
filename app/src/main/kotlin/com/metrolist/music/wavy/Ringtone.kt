@@ -219,7 +219,7 @@ fun RingtoneCutter(t: Track, pc: PlayerConnection?, onClose: () -> Unit) {
         try { val f = fetchAudio(ctx, pc, t.id) { pct = it }; val c = probe(f); cut = c
             val total = c.durUs / 1e6f; s0 = 0f; e0 = minOf(30f, total) / total
             wave = waveform(f, 140)
-        } catch (e: Exception) { err = "Could not get this song's audio (${e.message ?: "error"}). Check your connection and try again." }
+        } catch (e: Exception) { err = "Could not get this song's audio (${e.message ?: e.javaClass.simpleName}${(e.cause?.let { c -> ", " + (c.message ?: c.javaClass.simpleName) } ?: "")}). Check your connection and try again." }
     }
     fun fmt(us: Float): String { val s = (us / 1e6f).toInt(); return "%d:%02d".format(s / 60, s % 60) }
     fun stopPreview() { try { mp?.pause() } catch (_: Exception) { }; playing = false }
