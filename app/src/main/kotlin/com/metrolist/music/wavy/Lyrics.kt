@@ -6,6 +6,7 @@ import com.metrolist.music.lyrics.LyricsProvider
 import com.metrolist.music.lyrics.LyricsProviderRegistry
 import com.metrolist.music.lyrics.LyricsUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.togetherWith
@@ -36,22 +37,30 @@ suspend fun fetchLyrics(ctx: Context, id: String, title: String, artist: String,
     val ct = cleanSongTitle(title)
     // Artist names like "Simon & Garfunkel" are tried whole first, then just the first artist.
     val artistTries = listOf(artist.substringBefore(",").trim(), artist.substringBefore(",").substringBefore("&").trim()).filter { it.isNotEmpty() }.distinct().ifEmpty { listOf(artist.trim()) }
-    var plain: List<LyricLine> = emptyList()
-    for (n in names) {
-        val p: LyricsProvider = LyricsProviderRegistry.getProviderByName(n) ?: continue
+    // All providers are asked at the same time (each with its own 8 s limit), then read in priority order. On a slow connection the old one-by-one
+    // loop could spend over a minute timing out before it reached a provider that has synced lines, and fell back to plain text.
+    suspend fun ask(n: String): List<LyricLine> {
+        val p: LyricsProvider = LyricsProviderRegistry.getProviderByName(n) ?: return emptyList()
         var raw: String? = null
         for (ca in artistTries) {
-            raw = try { if (!p.isEnabled(ctx)) null else withTimeoutOrNull(6000) { p.getLyrics(ctx, id, ct, ca, durSec, album).getOrNull() } } catch (e: Exception) { null }
+            raw = try { if (!p.isEnabled(ctx)) null else withTimeoutOrNull(8000) { p.getLyrics(ctx, id, ct, ca, durSec, album).getOrNull() } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
             if (!raw.isNullOrBlank()) break
         }
-        if (raw.isNullOrBlank()) continue
-        val lines = try { parseLyrics(LyricsUtils.filterLyricsCreditLines(raw)) } catch (e: Exception) { emptyList() }
-        if (lines.isEmpty()) continue
-        if (lines.any { it.t >= 0 }) { val s = lines.filter { it.t >= 0 }; lyricCache[id] = s; return@withContext s }
-        if (plain.isEmpty()) plain = lines
+        if (raw.isNullOrBlank()) return emptyList()
+        return try { parseLyrics(LyricsUtils.filterLyricsCreditLines(raw)) } catch (e: Exception) { emptyList() }
     }
-    if (plain.isNotEmpty()) lyricCache[id] = plain
-    plain
+    kotlinx.coroutines.coroutineScope {
+        val jobs = names.map { n -> async { ask(n) } }
+        var plain: List<LyricLine> = emptyList()
+        for (j in jobs) {
+            val lines = j.await()
+            if (lines.isEmpty()) continue
+            if (lines.any { it.t >= 0 }) { val s = lines.filter { it.t >= 0 }; lyricCache[id] = s; jobs.forEach { it.cancel() }; return@coroutineScope s }
+            if (plain.isEmpty()) plain = lines
+        }
+        // Plain (unsynced) text is shown but not cached, so opening the song again tries for synced lines again.
+        plain
+    }
 }
 
 /** Caption styles for the reel lyrics, like story captions. Tap the lyrics to switch. */
