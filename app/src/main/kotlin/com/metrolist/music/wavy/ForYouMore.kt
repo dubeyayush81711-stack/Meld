@@ -21,6 +21,17 @@ import com.metrolist.music.playback.PlayerConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Radio results made fresher: official-style versions first (no previews, remixes or live cuts unless the seed song is one), at most two songs per lead artist so one singer cannot take over, same order otherwise. */
+fun List<Track>.sameVibe(seedTitle: String, take: Int): List<Track> {
+    val ver = Regex("(?i)\\b(remix|preview|live|instrumental|version)\\b")
+    val seedHas = ver.containsMatchIn(seedTitle)
+    val perArtist = HashMap<String, Int>()
+    return distinctBy { it.id }.filter { seedHas || !ver.containsMatchIn(it.title) }.filter {
+        val k = it.artist.split(",", "&").first().trim().lowercase()
+        val n = (perArtist[k] ?: 0) + 1; perArtist[k] = n; n <= 2
+    }.take(take)
+}
+
 private val relatedCache = HashMap<String, List<Track>>()
 private val bestCache = HashMap<String, List<Track>>()
 
@@ -34,7 +45,7 @@ fun RelatedShelf(pc: PlayerConnection?) {
         val got = withContext(Dispatchers.IO) {
             try {
                 val r = YouTube.next(WatchEndpoint(videoId = last.id, playlistId = "RDAMVM" + last.id)).getOrNull()
-                Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != last.id })).filter { TasteProfile.affinity(it.artist) >= -2.5 }.distinctBy { it.id }.take(15)
+                Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != last.id })).filter { TasteProfile.affinity(it.artist) >= -2.5 }.sameVibe(last.title, 15)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
         }
         if (got.isNotEmpty()) { relatedCache[last.id] = got; list = got }

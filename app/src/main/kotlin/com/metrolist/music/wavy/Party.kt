@@ -460,7 +460,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         sugg = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                             try {
                                 val r = com.metrolist.innertube.YouTube.next(com.metrolist.innertube.models.WatchEndpoint(videoId = curId, playlistId = "RDAMVM" + curId)).getOrNull()
-                                Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != curId })).filter { TasteProfile.affinity(it.artist) >= -2.5 }.distinctBy { it.id }.take(8)
+                                Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != curId })).filter { TasteProfile.affinity(it.artist) >= -2.5 }.sameVibe(cur?.title ?: "", 8)
                             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
                         }
                     }
