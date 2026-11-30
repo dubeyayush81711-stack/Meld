@@ -149,7 +149,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).graphicsLayer { alpha = enter; translationY = (1f - enter) * 40f }) {
             BackBar("Party", onBack)
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(24.dp))
             Text("Join a room", style = ts(32, FontWeight.Bold))
             Spacer(Modifier.height(22.dp))
                 BasicTextField(code, { v -> code = (partyCodeFrom(v) ?: v.uppercase().filter { it.isLetterOrDigit() }).take(6) }, singleLine = true,
@@ -179,14 +179,14 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
             Spacer(Modifier.height(18.dp))
             Box(Modifier.fillMaxWidth().height(56.dp).then(if (code.length >= 4) Modifier.clip(RoundedCornerShape(50)).background(accent) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable(enabled = !busy && code.length >= 4) { joinWith(code) }, contentAlignment = Alignment.Center) { Text(if (busy) "Joining..." else "Join", style = ts(17, FontWeight.SemiBold)) }
             if (err != null) Text(err!!, Modifier.padding(top = 14.dp), style = ts(14, color = Color(0xFFFF6B8A)))
-            Spacer(Modifier.height(44.dp))
+            Spacer(Modifier.height(28.dp))
             Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp), 0.8f).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.text.BasicTextField(name, { name = it.take(30) }, Modifier.weight(1f), singleLine = true, textStyle = ts(16),
                     cursorBrush = SolidColor(accent), decorationBox = { inner -> if (name.isEmpty()) Text("Start your own room", style = ts(16, color = Color(0x99FFFFFF))); inner() })
                 Box(Modifier.size(46.dp).clip(CircleShape).background(accent).clickable { step = 1 }, contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wi_up), "Set up room", Modifier.size(22.dp).graphicsLayer { rotationZ = 90f }, tint = Color.White) }
             }
             if (scanOpen) QrScanDialog(onCode = { c -> scanOpen = false; code = c; joinWith(c) }, onClose = { scanOpen = false })
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(20.dp))
         }
     }
 }
@@ -378,7 +378,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val imeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
         val hideTop = imeOpen && tab == 1
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.wi_back), null, Modifier.size(26.dp).clickable(onClick = onBack), tint = Color.White)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(s.optString("name"), style = ts(20, FontWeight.Bold), maxLines = 1)
@@ -386,10 +386,10 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 Spacer(Modifier.width(16.dp)); Icon(painterResource(R.drawable.settings), null, Modifier.size(24.dp).clickable { settings = true }, tint = Color.White)
             }
             val headerBlock: @Composable () -> Unit = { Column {
-            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp).fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text("Room code", style = ts(12, color = Color(0xFFCFC8D9)))
                 Text(s.optString("code"), style = ts(30, FontWeight.Bold, W.Pink), maxLines = 1, softWrap = false)
-                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.height(40.dp).glass(RoundedCornerShape(50), 0.8f).clickable { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", s.optString("code"))); Toast.makeText(ctx, "Code copied", Toast.LENGTH_SHORT).show() }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Copy", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.height(40.dp).glass(RoundedCornerShape(50), 0.8f).clickable { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Join my Wavy party! Room code: ${s.optString("code")}\n\nGet the app (Android, tap the APK, allow install from this source if asked): $WAVY_DOWNLOAD\n\nThen open Wavy > Party, type the code or tap Scan QR."), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Invite", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
@@ -410,7 +410,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
             }
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val st = PartyClock.state
                 Row(Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { calOpen = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(when (st) { "done" -> Color(0xFF5BE38A); "failed" -> Color(0xFFFFB454); else -> W.Pink }))
@@ -421,7 +421,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             }
             } }
             val tabsBlock: @Composable () -> Unit = {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Queue", "Chat", "People").forEachIndexed { i, n -> Box(Modifier.weight(1f).then(if (tab == i) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { tab = i }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text(n, style = ts(14, FontWeight.SemiBold), maxLines = 1) } }
                 Box(Modifier.weight(1f).glass(RoundedCornerShape(50), 0.8f).clickable { showUltron = true }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text("Ultron", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
             }
