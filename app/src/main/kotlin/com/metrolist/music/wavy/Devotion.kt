@@ -1,3 +1,4 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0-or-later.
 package com.metrolist.music.wavy
 
 /** Keyword check for devotional (bhakti) songs on title and artist. A rule list, so it can miss a song with no such words in its title. */

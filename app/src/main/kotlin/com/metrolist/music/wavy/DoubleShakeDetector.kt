@@ -1,3 +1,4 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0-or-later.
 package com.metrolist.music.wavy
 
 /** Two distinct firm acceleration pulses, with a quiet gap. Time is monotonic. */
