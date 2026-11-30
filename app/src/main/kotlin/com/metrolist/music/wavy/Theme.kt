@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import dev.chrisbanes.haze.blur.hazeBlur
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -26,7 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-255"
+const val WAVY_BUILD = "dev-256"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -79,6 +80,18 @@ fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = a
         .clip(shape)
         .background(Brush.verticalGradient(listOf(Color(0xFF241A2E), Color(0xFF181220))))
         .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.28f))), shape)
+}
+
+val LocalSheetHaze = androidx.compose.runtime.compositionLocalOf<dev.chrisbanes.haze.HazeState?> { null }
+
+/** Bottom sheets: real blur of what is behind them when a blur source is provided, with a strong dark tint so text stays readable. */
+fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = androidx.compose.ui.composed {
+    val h = LocalSheetHaze.current
+    val blur = h != null && GlassBlur.full
+    this.clip(shape)
+        .then(if (blur) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(h!!), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(32.dp) }) else Modifier)
+        .background(if (blur) Color(0xCC130E1B) else GlassSheet)
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.06f))), shape)
 }
 
 val GlassSheet: Color get() = Theming.cur().sheet
