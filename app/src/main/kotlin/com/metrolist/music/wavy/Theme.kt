@@ -170,8 +170,11 @@ fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = t
             } else { translationY = (1f - t) * 56.dp.toPx(); val k = 0.94f + 0.06f * t; scaleX = k; scaleY = k }
         }
         .clip(shape)
-        .background(Brush.verticalGradient(listOf(Color(0xFF241A2E), Color(0xFF181220))))
-        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.16f))), shape)
+        // same tint, top sheen, tilt highlight and rim as the glass sheets; a dialog window cannot blur the screen, so the fill is firmer
+        .background(Color(0xF2130E1B))
+        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), endY = 420f))
+        .drawBehind { if (Tilt.active) drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.09f), Color.Transparent), center = Offset(size.width * (0.5f + 0.4f * Tilt.x), size.height * (0.12f + 0.1f * Tilt.y)), radius = size.width * 0.7f)) }
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.06f))), shape)
 }
 
 /** Real blur needs Android 12 (API 31) RenderEffect. Below that the glass pieces fall back to a firmer tint. */
