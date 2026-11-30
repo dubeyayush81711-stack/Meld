@@ -56,10 +56,25 @@ tapt 'Kesariya'; sleep 12; snap s10_player
 sleep 10; snap s11_player2
 tap 400 1963; sleep 4; snap p_full1; sleep 6; snap p_full2; adb shell input tap 540 1500; sleep 2; snap p_paused; adb shell input swipe 540 700 540 1600 400; sleep 2; snap p_pulled
 rec_stop 05_search_play
-# ---- more screens (settings, party entry, profile, player menu), coordinates from the 1080x2400 emulator
-tap 135 2100; sleep 3
-tap 842 252; sleep 3; snap x_settings_hub; swipe_up; sleep 2; snap x_settings_hub2; adb shell input keyevent 4; sleep 2
-tap 792 558; sleep 4; snap x_party_entry; adb shell input keyevent 4; sleep 2
-tap 968 252; sleep 3; snap x_profile; adb shell input keyevent 4; sleep 2
-tap 400 1870; sleep 4; snap x_player_open; tap 960 270; sleep 3; snap x_player_menu
-adb logcat -d > dumps/logcat.txt; ls -la clips
+# ---- party: create a room, Ultron with the keyboard open, then Home <-> Party 20 times (memory and frame numbers each round)
+tapt '^Home$'; sleep 3
+tapt 'Listen Together'; sleep 4; snap pty0
+c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 1; adb shell input text "ciroom"; sleep 1; adb shell input keyevent 4; sleep 1; }
+snap pty0b
+tapq 'Set up room'; sleep 2; snap pty1
+tapq 'Create room'; sleep 7; snap pty2
+tapq '^Ultron$'; sleep 2; snap pty_ultron0
+c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 2; adb shell input text "hello"; sleep 2; snap pty_ultron_kb; adb shell input keyevent 66; sleep 3; snap pty_ultron_sent; sleep 25; snap pty_ultron_after; }
+adb shell input keyevent 4; sleep 1
+adb shell dumpsys gfxinfo com.wavy.app reset >/dev/null
+echo "round,pss_kb" > dumps/party_loop.csv
+for i in $(seq 1 20); do
+  adb shell input keyevent 4; sleep 2; [ $i = 1 ] && snap pty_home1
+  pss=$(adb shell dumpsys meminfo com.wavy.app | grep -m1 "TOTAL PSS" | awk '{print $3}'); [ -z "$pss" ] && pss=$(adb shell dumpsys meminfo com.wavy.app | grep -m1 "TOTAL" | awk '{print $2}')
+  echo "$i,$pss" >> dumps/party_loop.csv
+  tapq 'Rejoin|Listen Together' || echo "round $i: no entry button" >> dumps/party_loop.csv
+  sleep 3; [ $i = 1 ] && snap pty_back1; [ $i = 20 ] && snap pty_back20
+done
+adb shell dumpsys gfxinfo com.wavy.app | grep -E "Total frames|Janky|percentile" > dumps/gfx_party_loop.txt
+adb shell pidof com.wavy.app > dumps/pid_after.txt
+adb logcat -d > dumps/logcat.txt; grep -cE 'FATAL EXCEPTION|ANR in' dumps/logcat.txt > dumps/crash_count.txt; ls -la clips
