@@ -104,6 +104,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     var full by remember { mutableStateOf(false) }
     var musicSeen by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<String?>(null) }
+    var savedPlaylist by remember { mutableStateOf<SavedPlaylist?>(null) }
+    DisposableEffect(Unit) { SavedPlaylistNav.open = { savedPlaylist = it; page = "saved_playlist" }; onDispose { SavedPlaylistNav.open = null } }
     val widgetRoute by WidgetRoute.value
     LaunchedEffect(widgetRoute) {
         when (widgetRoute) {
@@ -217,6 +219,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p.startsWith("artist:") -> { val parts = p.split(":", limit = 3); key(p) { ArtistScreen(parts[1].ifBlank { null }, parts[2], pc) { page = null } } }
                     p.startsWith("lang:") -> { val parts = p.split(":"); LangListScreen(parts[2], parts[1], pc) { page = null } }
                     p.startsWith("pl:") -> { val parts = p.split(":", limit = 3); TrackListScreen(parts[2], pc, { page = null }, plId = parts[1].toLongOrNull()?.takeIf { parts[2] != "Favourites" }) { loadPlaylistTracks(parts[1].toLong(), parts[2] == "Favourites") } }
+                    p == "saved_playlist" -> savedPlaylist?.let { SavedPlaylistScreen(it, pc) { page = null } }
                     p == "recent" -> TrackListScreen("Recently played", pc, { page = null }) { Recent.list }
                     p == "picker" -> ArtistPicker(null) { page = null }
                     p == "party" -> PartyScreen(pc) { page = null }

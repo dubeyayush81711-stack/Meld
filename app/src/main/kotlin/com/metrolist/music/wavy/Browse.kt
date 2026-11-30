@@ -316,6 +316,11 @@ fun ResultRow(it0: com.metrolist.innertube.models.YTItem, pc: PlayerConnection?,
             Text(it0.title, style = ts(16, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(it0.sub(), style = ts(13, color = W.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (it0 is com.metrolist.innertube.models.PlaylistItem) {
+            val revision = SavedPlaylists.revision
+            val saved = remember(revision, it0.id) { SavedPlaylists.all().any { it.id == it0.id.removePrefix("VL") } }
+            Text(if (saved) "Saved" else "Save", Modifier.clickable { SavedPlaylists.toggle(it0) }.padding(12.dp), style = ts(13, FontWeight.SemiBold, W.Pink))
+        }
     }
 }
 
@@ -519,6 +524,19 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(name, style = ts(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis); Text("${playlistCounts[id] ?: 0} songs", style = ts(14, color = W.Dim)) }
                     } } }
                 if (lists.size > 1) col { Text("Hold a playlist to move or delete it", Modifier.padding(20.dp, 6.dp), style = ts(13, color = W.Dim)) }
+                val savedRevision = SavedPlaylists.revision
+                val savedLists = SavedPlaylists.all().filter { q.isEmpty() || it.name.lowercase().contains(q) }
+                if (savedLists.isNotEmpty()) col { Text("Saved playlists", Modifier.padding(16.dp, 20.dp, 16.dp, 8.dp), style = ts(22, FontWeight.Bold)) }
+                savedLists.forEach { saved -> col {
+                    Row(Modifier.fillMaxWidth().clickable { SavedPlaylistNav.open?.invoke(saved) }.padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Cover(saved.cover, 64.dp, 12)
+                        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                            Text(saved.name, style = ts(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(saved.count ?: "Saved playlist", style = ts(14, color = W.Dim))
+                        }
+                    }
+                } }
+
                 if (q.isEmpty()) col {
                     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Recent.load() } }
                     val rl = Recent.list.take(8)
