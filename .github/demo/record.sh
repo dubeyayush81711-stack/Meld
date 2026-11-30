@@ -56,4 +56,11 @@ tapt 'Kesariya'; sleep 12; snap s10_player
 sleep 10; snap s11_player2
 tap 400 1963; sleep 4; snap p_full1; sleep 6; snap p_full2; adb shell input tap 540 1500; sleep 2; snap p_paused; adb shell input swipe 540 700 540 1600 400; sleep 2; snap p_pulled
 rec_stop 05_search_play
+# ---- more screens (settings, profile, party entry, player menu)
+tap 135 2100; sleep 3
+tapq 'Settings'; sleep 3; snap x_settings_hub; swipe_up; sleep 2; snap x_settings_hub2; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+tap 135 2100; sleep 3
+tapq 'Listen Together'; sleep 4; snap x_party_entry; adb shell input keyevent 4; sleep 2
+tapq '^D$'; sleep 3; snap x_profile; adb shell input keyevent 4; sleep 2
+tap 400 1963; sleep 4; tap 960 270; sleep 3; snap x_player_menu; adb shell input keyevent 4; sleep 2; snap x_player_after
 adb logcat -d > dumps/logcat.txt; ls -la clips
