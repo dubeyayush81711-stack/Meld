@@ -124,3 +124,23 @@ fi
 adb shell dumpsys appwidget > dumps/appwidget.txt
 adb logcat -d > dumps/logcat_final.txt
 if grep -q 'FATAL EXCEPTION' dumps/logcat_final.txt; then echo 'FAIL: final crash'; exit 1; fi
+# Song/ringtone path after launcher checks.
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route search
+sleep 3
+c=$(python3 .github/demo/ui.py edit 0) && { tap $c; typeslow 'kesariya'; adb shell input keyevent 66; }
+sleep 10; snap final_search
+# Song options is an explicit accessible target, not a guessed icon coordinate.
+if tapt '^Song options$'; then
+  sleep 2; snap song_options
+  for i in 1 2 3; do
+    if tapq '^Ringtone cutter$'; then break; fi
+    swipe_up; sleep 1
+  done
+  sleep 20; snap ringtone_loaded
+  if tapt '^Done$'; then
+    sleep 10; snap ringtone_saved
+    assert_ui 'Saved to your phone' ringtone_saved
+    adb shell content query --uri content://media/external_primary/audio/media --projection _id:_display_name:relative_path:_size > dumps/ringtone_media.txt
+    grep -q 'Ringtones/Wavy' dumps/ringtone_media.txt || { echo 'FAIL: no shared ringtone'; exit 1; }
+  else echo 'FAIL: ringtone not ready'; exit 1; fi
+else echo 'FAIL: song options missing'; exit 1; fi

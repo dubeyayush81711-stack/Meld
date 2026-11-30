@@ -139,7 +139,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(qTitle ?: "Wavy", style = ts(15, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Icon(painterResource(R.drawable.wi_dots), null, Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
+                Icon(painterResource(R.drawable.wi_dots), "Player options", Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
             }
             Spacer(Modifier.height(10.dp))
             // Apple Music behaviour: the art shrinks a little when paused and springs back to full size on play
@@ -172,9 +172,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
-                Icon(painterResource(R.drawable.wavy_prev), null, Modifier.size(56.dp).pressScale().lensMagnify(CircleShape, 1.24f).glass(CircleShape, 0.8f).clickable { pc.seekToPrevious() }.padding(13.dp), tint = Color.White)
+                Icon(painterResource(R.drawable.wavy_prev), "Previous song", Modifier.size(56.dp).pressScale().lensMagnify(CircleShape, 1.24f).glass(CircleShape, 0.8f).clickable { pc.seekToPrevious() }.padding(13.dp), tint = Color.White)
                 Box(Modifier.size(68.dp).pressScale().lensMagnify(CircleShape, 1.24f).glass(CircleShape, 1.1f).clickable { pc.togglePlayPause() }.padding(6.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.fillMaxSize(), tint = Color.White) } }
-                Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(56.dp).pressScale().lensMagnify(CircleShape, 1.24f).glass(CircleShape, 0.8f).clickable { pc.seekToNext() }.padding(13.dp), tint = Color.White)
+                Icon(painterResource(R.drawable.wavy_next), "Next song", Modifier.size(56.dp).pressScale().lensMagnify(CircleShape, 1.24f).glass(CircleShape, 0.8f).clickable { pc.seekToNext() }.padding(13.dp), tint = Color.White)
             }
             Spacer(Modifier.height(20.dp))
             Spacer(Modifier.height(24.dp))
