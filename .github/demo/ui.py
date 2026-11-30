@@ -12,9 +12,18 @@ def nodes(r):
 mode,pat=sys.argv[1],sys.argv[2]
 r=dump()
 if mode=='find':   # print center of first node whose text/desc matches
-    for n,(x,y) in nodes(r):
-        if re.search(pat,n.get('text') or '',re.I) or re.search(pat,n.get('content-desc') or '',re.I):
-            print(x,y); sys.exit(0)
+    parents={child:parent for parent in r.iter() for child in parent}
+    for target in r.iter('node'):
+        if not (re.search(pat,target.get('text') or '',re.I) or re.search(pat,target.get('content-desc') or '',re.I)): continue
+        n=target
+        while n is not None:
+            m=re.findall(r'\d+',n.get('bounds',''))
+            if len(m)==4:
+                a,b,c,d=map(int,m)
+                if c>a and d>b:
+                    print((a+c)//2,(b+d)//2); sys.exit(0)
+            n=parents.get(n)
+
     sys.exit(1)
 if mode=='edit':   # nth EditText
     es=[c for n,c in nodes(r) if 'EditText' in n.get('class','')]
