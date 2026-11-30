@@ -258,7 +258,10 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
             .background(Color(if (haze != null) 0x99141019L else 0xEE141019L), pill).glass(pill, 0.9f)) {
             Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.35f), Color.Transparent))))
             // the selected tab sits in its own glass bubble that slides to the next one
-            Box(Modifier.padding(4.dp).offset(x = ind).width(tabW).height(56.dp).glass(RoundedCornerShape(28.dp), 1.5f))
+            Box(Modifier.padding(4.dp).offset(x = ind).width(tabW).height(56.dp)
+                // while it travels the bubble stretches a little and flattens, like a drop of liquid in motion
+                .graphicsLayer { val d = (kotlin.math.abs(ind.toPx() - (tabW * sel).toPx()) / tabW.toPx()).coerceIn(0f, 1f); scaleX = 1f + 0.2f * d; scaleY = 1f - 0.06f * d }
+                .glass(RoundedCornerShape(28.dp), 1.5f))
             Row(Modifier.fillMaxWidth().padding(4.dp)) {
                 tabs.forEachIndexed { i, (name, icon) ->
                     val on = i == sel
