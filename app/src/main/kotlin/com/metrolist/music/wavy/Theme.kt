@@ -33,7 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-290"
+const val WAVY_BUILD = "dev-291"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -178,8 +178,10 @@ fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = t
     this.graphicsLayer { translationY = (1f - rise) * 90.dp.toPx(); alpha = rise.coerceIn(0f, 1f) }
         .clip(shape)
         .then(if (blur) Modifier.hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(h!!), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(32.dp) }) else Modifier)
-        .background(if (frosted) Color(0xCC130E1B) else if (blur) Color(0xF2130E1B) else GlassSheet)
-        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))), shape)
+        // without the optional full blur the sheet is a see-through tinted glass (the screen behind shows faintly) with a light sheen at the top, not a flat solid
+        .background(if (frosted) Color(0xCC130E1B) else if (blur) Color(0xF2130E1B) else GlassSheet.copy(alpha = 0.88f))
+        .then(if (frosted) Modifier else Modifier.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), endY = 420f)))
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.06f))), shape)
 }
 
 /** True while a main list or pager is being scrolled, so the bottom bar can drift apart and float like the reference. */
