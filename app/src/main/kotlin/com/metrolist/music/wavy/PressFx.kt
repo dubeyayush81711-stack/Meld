@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
 
 /** Cheap press feedback: the card shrinks a little under the finger and springs back. Watches touches without consuming them, so taps and scrolls still work. */
@@ -42,3 +44,11 @@ fun Modifier.lens(): Modifier = this.drawBehind {
     drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f), androidx.compose.ui.graphics.Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.28f), radius = r * 0.9f))
     drawLine(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f), androidx.compose.ui.graphics.Color.Transparent)), androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height - 1f), androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height - 1f), strokeWidth = 1f)
 }
+
+/** Scroll-edge dissolve: content fades out toward the top edge instead of being cut off hard under the status bar. Uses one offscreen layer, so it turns off with Reduce animations or when the glass budget says the phone is slow. */
+fun Modifier.edgeFade(height: androidx.compose.ui.unit.Dp = 22.dp): Modifier = if (Reduce.on || !LensBudget.allowed) this else this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.Color.Transparent, 1f to androidx.compose.ui.graphics.Color.Black, endY = height.toPx()), size = androidx.compose.ui.geometry.Size(size.width, height.toPx()), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    }

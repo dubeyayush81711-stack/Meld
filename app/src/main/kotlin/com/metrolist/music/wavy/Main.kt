@@ -424,7 +424,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
             refreshing = true; clearMoodCache(); TasteProfile.invalidate(); HomeRefresh.n++; reload++
         }, modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        LazyColumn(state = st, contentPadding = PaddingValues(bottom = 210.dp), modifier = Modifier.fillMaxSize()) {
+        LazyColumn(state = st, contentPadding = PaddingValues(bottom = 210.dp), modifier = Modifier.fillMaxSize().edgeFade()) {
             col {
                 Row(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     var hr by remember { mutableIntStateOf(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) }
