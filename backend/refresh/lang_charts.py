@@ -15,7 +15,7 @@ LANGS = {
     "haryanvi": [("haryanvi", "Haryanvi Hitlist"), ("haryanvi", "Haryanvi Hits"), ("haryanvi", "Top Haryanvi songs"), ("haryanvi", "Trending Haryanvi songs")],
     "south": [("tamil", "Kollywood Hitlist"), ("tamil", "Tamil Hits"), ("telugu", "Tollywood Hitlist"), ("telugu", "Telugu Hits"),
               ("malayalam", "Mollywood Hitlist"), ("malayalam", "Malayalam Hits"), ("kannada", "Sandalwood Hitlist"), ("kannada", "Kannada Hits")],
-    "international": [("international", "Global Hits"), ("international", "Top English songs"), ("international", "Pop Hits")],
+    "international": [("international", "Pop hits US"), ("international", "English pop hits"), ("international", "PG Pop Hits")],
 }
 KEYWORDS = ("hitlist", "hits", "top ", "trending", "chartbusters", "biggest")
 PLAYLIST_FILTER = "EgeKAQQoADgBagwQDhAKEAMQBRAJEAQ%3D"
@@ -23,12 +23,15 @@ PER_LANG = 200
 
 REQUIRE = {"hindi": ("bollywood", "hindi"), "punjabi": ("punjabi",), "bhojpuri": ("bhojpuri",), "haryanvi": ("haryanvi",),
            "tamil": ("kollywood", "tamil"), "telugu": ("tollywood", "telugu"), "malayalam": ("mollywood", "malayalam"),
-           "kannada": ("sandalwood", "kannada"), "international": ("pop", "global", "hits of", "english", "top hits")}
+           "kannada": ("sandalwood", "kannada"), "international": ("pop", "english", "hits of", "top hits")}
 EXCLUDE = ("gospel", "j-pop", "k-pop", "edm", "chill", "worship", "kids", "lofi", "devotional", "instrumental", "iconic", "timeless",
            "essentials", "deutsch", "german", "french", "spanish", "korean", "turkish", "arabic", "afro", "romance", "heartbreak", "workout", "sleep", "focus", "latin", "reggaeton", "c-pop", "anime")
 
 def ok_title(t, sub):
     tl = t.lower()
+    if sub == "international":
+        # "Pop" alone also matched I-Pop and Pop Hits Brazil. Only the English-oriented shelves.
+        return tl in {"pop hits", "happy pop hits", "the happiest pop hits", "pg pop hits"}
     if not any(k in tl for k in REQUIRE[sub]): return False
     if any(k in tl for k in EXCLUDE): return False
     if not any(k in tl for k in KEYWORDS): return False
@@ -74,8 +77,21 @@ def build():
                     v = s["yt_video_id"]
                     meta.setdefault(v, dict(s, sub=sub))
                     score[v] = score.get(v, 0) + age * (120 - rank) / 120
-        for v in score:
-            if v in india: score[v] += 1.0 + (100 - india[v]) / 100
+        # India-wide rank used to overwhelm the language playlists, even for English.
+        # Regional playlist order is the source of truth for each language.
+        if lang == "international":
+            regional = {x["yt_video_id"] for k, rows in result.items() for x in rows}
+            regional_artists = {a.strip().casefold() for k, rows in result.items() for x in rows
+                                for a in re.split(r",| & | feat\. | ft\. ", x["artist"]) if len(a.strip()) > 2}
+            for v in list(score):
+                t = meta[v]
+                artists = {a.strip().casefold() for a in re.split(r",| & | feat\. | ft\. ", t["artist"])}
+                if v in regional or artists & regional_artists or re.search(r"[\u0900-\u0DFF]", t["title"]):
+                    score.pop(v)
+        junk = re.compile(r"\b(remix|mashup|teaser|trailer|promo|jukebox|slowed|reverb|sped up|karaoke|cover version|shorts?)\b", re.I)
+        for v in list(score):
+            t = meta[v]; dur = t.get("duration_s") or 0
+            if junk.search(t["title"]) or (dur and not 75 <= dur <= 600): score.pop(v)
         ranked = sorted(score, key=lambda v: -score[v])
         if lang == "south":   # keep every south language represented: interleave by sublanguage
             by = {}

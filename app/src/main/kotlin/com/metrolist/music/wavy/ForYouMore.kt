@@ -45,7 +45,7 @@ fun RelatedShelf(pc: PlayerConnection?) {
         val got = withContext(Dispatchers.IO) {
             try {
                 val r = YouTube.next(WatchEndpoint(videoId = last.id, playlistId = "RDAMVM" + last.id)).getOrNull()
-                Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != last.id })).filter { TasteProfile.affinity(it.artist) >= -2.5 }.sameVibe(last.title, 15)
+                Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != last.id && LangGuard.matches(it, LangGuard.lang(last)) })).filter { TasteProfile.affinity(it.artist) >= -2.5 }.sameVibe(last.title, 15)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
         }
         if (got.isNotEmpty()) { relatedCache[last.id] = got; list = got }

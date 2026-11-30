@@ -24,11 +24,11 @@ fun playTracks(pc: PlayerConnection?, list: List<Track>, index: Int, title: Stri
     if (PartyState.active && PartyState.pid != null && title != "Party") { PartyBridge.route(list[i]); return }
     // the room decides what comes next; a radio tail here would let the phone wander off to songs the room never chose
     if (title == "Party") { pc.playQueue(ListQueue(title, list.map { it.toMeta().toMediaItem() }, i)); return }
-    pc.playQueue(RadioTailQueue(title, list.map { it.toMeta().toMediaItem() }, i, list[i].id))
+    pc.playQueue(RadioTailQueue(title, list.map { it.toMeta().toMediaItem() }, i, list[i].id, LangGuard.lang(list[i])))
 }
 
 /** The list the user tapped, then endless songs: YouTube Music's radio for the tapped song (popular songs of the same style), added when the list is nearly done. The player's own filters (language, heard, junk) still apply. Stops after 4 pages. */
-class RadioTailQueue(val title: String?, val items: List<MediaItem>, val startIndex: Int, val seedId: String) : Queue {
+class RadioTailQueue(val title: String?, val items: List<MediaItem>, val startIndex: Int, val seedId: String, val seedLanguage: String? = null) : Queue {
     override val preloadItem: MediaMetadata? = null
     private var ep = WatchEndpoint(videoId = seedId, playlistId = "RDAMVM$seedId")
     private var cont: String? = null
@@ -41,7 +41,7 @@ class RadioTailQueue(val title: String?, val items: List<MediaItem>, val startIn
             val r = YouTube.next(ep, cont).getOrThrow()
             ep = r.endpoint; cont = r.continuation; pages++
             if (cont == null) pages = 99
-            QueueGate.filter(r.items.map { it.toMediaItem() }.filter { have.add(it.mediaId) })
+            QueueGate.filter(r.items.map { it.toMediaItem() }.filter { have.add(it.mediaId) }, language = seedLanguage)
         } catch (e: Exception) { pages += 2; emptyList() }
     }
 }

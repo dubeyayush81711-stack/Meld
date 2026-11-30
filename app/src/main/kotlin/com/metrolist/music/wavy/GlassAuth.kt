@@ -97,31 +97,6 @@ private fun AuthLogo(size: Int) {
 }
 
 /* ============================== WELCOME ============================== */
-@Composable
-fun WelcomeUi(onStart: () -> Unit) {
-    var leaving by remember { mutableStateOf(false) }
-    LaunchedEffect(leaving) { if (leaving) { delay(250); onStart() } }
-    AuthBg {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.weight(1.1f))
-            Box(Modifier.rise(enterT(80))) { AuthHeadphone(250) }
-            Text("wavy", Modifier.rise(enterT(180)).padding(top = 18.dp), style = ts(34, FontWeight.Bold))
-            Spacer(Modifier.weight(1f))
-            Column(Modifier.rise(enterT(320)).fillMaxWidth()) {
-                Text("Millions Of Songs", style = ts(30, FontWeight.SemiBold))
-                Text("Waiting For You.", style = ts(30, FontWeight.SemiBold))
-                Text("Discover New Artists, Trending Tracks,\nAnd Playlists Made For You.", Modifier.padding(top = 12.dp), style = ts(14, color = Color(0xCCB9B2C4)))
-            }
-            Box(Modifier.rise(enterT(460)).padding(top = 28.dp, bottom = 30.dp).fillMaxWidth().height(58.dp).pressSwell().glass(RoundedCornerShape(50), 1.1f)
-                .clickable(enabled = !leaving, interactionSource = remember { MutableInteractionSource() }, indication = null) { leaving = true }
-                .padding(horizontal = 24.dp), contentAlignment = Alignment.CenterStart) {
-                Text("Get Started", Modifier.align(Alignment.CenterStart), style = ts(16, FontWeight.SemiBold))
-                Icon(painterResource(R.drawable.wavy_next), null, Modifier.align(Alignment.CenterEnd).size(22.dp), tint = Color.White)
-            }
-        }
-    }
-}
-
 /* ============================== LOGIN ============================== */
 private val googleG = listOf(
     pathOf("M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z") to Color(0xFFEA4335),

@@ -17,9 +17,14 @@ object LangGuard {
         "kannada" to rx("kannada|sanjith hegde|vijay prakash"),
         "malayalam" to rx("malayalam|vineeth sreenivasan|sushin shyam"),
         "punjabi" to rx("punjabi|jatt|jatti|bhangra|karan aujla|ap dhillon|diljit dosanjh|sidhu moose ?wala|shubh|avvy sra|jasmine sandlas|gurnam bhullar|ammy virk|sharry mann|babbu maan|jazzy b|gippy grewal|b praak|harrdy sandhu|navaan sandhu|sunanda sharma|ninja|tegi pannu|satinder sartaaj|sartaaj|goldie sohel|mxrci"),
-        "haryanvi" to rx("haryanvi|vikram sarkar|vijay varma|sumit goswami|gulzaar chhaniwala|sandeep surila|amit saini rohtakiya|khasa aala chahar|ndee kundu|raj mawar|aman jaji|manisha sharma|renuka panwar|masoom sharma|sapna choudhary|ajay hooda|diler kharkiya|ruchika jangid|pranjal dahiya"),
-        "bhojpuri" to rx("bhojpuri|pawan singh|khesari lal|neelkamal singh|dinesh lal yadav"),
+        "haryanvi" to rx("haryanvi|dhanda nyoliwala|bintu pabra|manish sonipat aala|mitta ror|swara verma|vikram sarkar|vijay varma|sumit goswami|gulzaar chhaniwala|sandeep surila|amit saini rohtakiya|khasa aala chahar|ndee kundu|raj mawar|aman jaji|manisha sharma|renuka panwar|masoom sharma|sapna choudhary|ajay hooda|diler kharkiya|ruchika jangid|pranjal dahiya"),
+        "bhojpuri" to rx("bhojpuri|pawan singh|khesari lal|neelkamal singh|dinesh lal yadav|golu gold|shilpi raj|samar singh|ritesh pandey|pramod premi|raushan rohi|khushi kakkar|ankush raja|srishti bharti|priyanshu singh"),
         "marathi" to rx("marathi|ajay-atul|ajay atul"))
+    private val english = rx("ed sheeran|taylor swift|the weeknd|dua lipa|sabrina carpenter|ariana grande|billie eilish|bruno mars|lady gaga|miley cyrus|harry styles|justin bieber|selena gomez|post malone|olivia rodrigo|coldplay|imagine dragons|benson boone|tate mcrae|gracie abrams|chappell roan")
+    private val hindi = rx("arijit singh|shreya ghoshal|jubin nautiyal|vishal mishra|sachet tandon|sachin.jigar|pritam|amit trivedi|atif aslam|sonu nigam|udit narayan|kumar sanu|alka yagnik")
+    fun canonical(l: String) = when (val k = l.trim().lowercase()) { "english", "international" -> "international"; else -> k }
+    private val chartLang = java.util.concurrent.ConcurrentHashMap<String, String>()
+    fun rememberChart(lang: String, tracks: List<Track>) { tracks.forEach { chartLang[it.id] = canonical(lang) } }
     private val south = setOf("tamil", "telugu", "kannada", "malayalam")
     @Volatile private var allowed: Set<String>? = null
     @Volatile private var forUid: String? = null
@@ -33,7 +38,7 @@ object LangGuard {
         if (keyed == key) return allowed
         // The language chip on the Music tab is the live choice; the onboarding list is the fallback.
         val raw = if (feedSel.isNotBlank()) feedSel else saved
-        val l = raw.split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }.toSet()
+        val l = raw.split(",").map { canonical(it) }.filter { it.isNotBlank() }.toSet()
         keyed = key; allowed = if (l.isEmpty()) null else if ("south" in l) l + south else l
         return allowed
     }
@@ -42,15 +47,25 @@ object LangGuard {
     fun reset() { keyed = null }
 
     fun lang(t: Track): String? {
+        chartLang[t.id]?.let { return it }
         val txt = t.title + " " + t.artist
         scripts.firstOrNull { it.second.containsMatchIn(txt) }?.let { return it.first }
-        return words.firstOrNull { it.second.containsMatchIn(txt) }?.first
+        words.firstOrNull { it.second.containsMatchIn(txt) }?.let { return it.first }
+        if (english.containsMatchIn(t.artist)) return "international"
+        if (hindi.containsMatchIn(t.artist)) return "hindi"
+        return null
+    }
+    fun matches(t: Track, language: String?): Boolean {
+        if (!ok(t)) return false
+        if (language == null) return true
+        val found = lang(t) ?: return true
+        return found == canonical(language) || (language == "south" && found in south)
     }
     private val junk = Regex("(?i)\\b(mashup|teaser|trailer|audio launch|jukebox|full album|status video|whatsapp status|reaction|making of|behind the scenes|promo|nightcore|bass boosted|8d audio|slowed|reverb|sped up|karaoke|cover version|lyrical video mashup|dialogue|ringtone|bgm|shorts?)\\b")
     fun quality(t: Track): Boolean = !junk.containsMatchIn(t.title) && (t.dur <= 0 || (t.dur in 75..600))
     fun ok(t: Track): Boolean { if (!quality(t)) return false; return lang_ok(t) }
     private fun lang_ok(t: Track): Boolean { val a = allow() ?: return true; val l = lang(t) ?: return true; return l in a }
     fun filter(l: List<Track>): List<Track> = l.filter { ok(it) }
-    /** Like filter, but never returns nothing: if every song is outside the chosen languages the list is kept, so a tapped radio still plays. */
-    fun filterKeep(l: List<Track>): List<Track> = filter(l).ifEmpty { l }
+    /** Never reinsert known wrong-language songs when a recommendation source is empty. */
+    fun filterKeep(l: List<Track>): List<Track> = filter(l)
 }

@@ -35,12 +35,12 @@ suspend fun feedPage(titles: List<String>, offset: Int, seed: String): List<Trac
     }
     // The server lists are small (Hindi has about 120 songs) and heard songs are removed, so when few are left, fill up from live YouTube Music searches (rotating topics), still limited to the selected languages and never heard before.
     if (out.size < 20 && titles.isNotEmpty()) {
-        val topics = listOf("new %s songs 2026", "latest %s hit songs", "%s romantic songs", "%s sad songs", "%s party songs", "%s trending songs", "%s lofi chill songs", "%s old classic songs")
-        val base = Math.abs(seed.hashCode()) + FeedRot.n
+        val topics = listOf("new %s songs 2026", "latest %s hit songs", "%s romantic songs", "%s sad songs", "%s party songs", "%s trending songs", "%s old classic songs")
+        val base = (seed.hashCode() and Int.MAX_VALUE).toLong() + FeedRot.n
         val junk = Regex("(?i)cover|karaoke|slowed|reverb|8d|sped up|remix|instrumental")
         val extra = try { kotlinx.coroutines.coroutineScope {
             titles.flatMap { lg -> val l = when (lg.lowercase()) { "south" -> "tamil telugu"; "international" -> "english"; else -> lg.lowercase() }
-                (0 until 2).map { k -> async { try { kotlinx.coroutines.withTimeoutOrNull(8000) { liveSongs(topics[(base + k) % topics.size].format(l)).tracks() } ?: emptyList() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList<Track>() } } } }.map { it.await() }.flatten()
+                (0 until 2).map { k -> async { try { kotlinx.coroutines.withTimeoutOrNull(8000) { liveSongs(topics[((base + k) % topics.size).toInt()].format(l)).tracks() } ?: emptyList() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList<Track>() } } } }.map { it.await() }.flatten()
         } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
         for (t in Played.filter(LangGuard.filter(extra.filter { !junk.containsMatchIn(it.title) }))) if (seen.add(t.id)) out.add(t)
     }
@@ -57,7 +57,7 @@ private suspend fun rawPage(titles: List<String>, offset: Int, seed: String): Li
     if (codes.isEmpty()) return emptyList()
     val per = 24
     val lists = kotlinx.coroutines.coroutineScope {
-        codes.map { c -> async { try { kotlinx.coroutines.withTimeoutOrNull(8000) { (Api.rpc("language_top", JSONObject().put("p_lang", c).put("p_limit", per).put("p_offset", offset / codes.size + FeedRot.n * 8)) as? JSONArray).tracks() } ?: emptyList() } catch (e: Exception) { emptyList() } } }.map { it.await() }
+        codes.map { c -> async { try { kotlinx.coroutines.withTimeoutOrNull(8000) { (Api.rpc("language_top", JSONObject().put("p_lang", c).put("p_limit", per).put("p_offset", offset / codes.size + FeedRot.n * 8)) as? JSONArray).tracks().also { LangGuard.rememberChart(c, it) } } ?: emptyList() } catch (e: Exception) { emptyList() } } }.map { it.await() }
     }
     val out = ArrayList<Track>()
     for (i in 0 until per) for (l in lists) l.getOrNull(i)?.let { if (LangGuard.quality(it)) out.add(it) }

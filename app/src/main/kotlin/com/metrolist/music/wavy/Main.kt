@@ -236,7 +236,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             if (miniShown) MiniPlayer(pc, if (GlassBlur.full && CanBlur) haze else null) { full = true }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((14 + sep * 9).dp)); NavBar(tab, if (GlassBlur.full && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
+if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.full && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
         } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
@@ -658,7 +658,10 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
     val scope = rememberCoroutineScope()
     if (pick) AddToPlaylistDialog(t.id) { pick = false }
     if (cutOpen) RingtoneCutter(t, pc) { cutOpen = false }
-    Row(Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    val current by (pc?.mediaMetadata ?: kotlinx.coroutines.flow.MutableStateFlow<com.metrolist.music.models.MediaMetadata?>(null)).collectAsState()
+    val isCurrent = current?.id == t.id
+    Row(Modifier.fillMaxWidth().pressScale().background(if (isCurrent) Brush.horizontalGradient(listOf(W.Pink.copy(alpha = 0.14f), Color.Transparent)) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+        .clickable(onClick = onPlay).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(t.cover, 56.dp, 10)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(t.title, style = ts(16, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)

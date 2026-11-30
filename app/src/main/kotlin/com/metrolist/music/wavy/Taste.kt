@@ -153,7 +153,7 @@ object TasteProfile {
         val seedIds = seeds.map { it.id }.toSet(); val seedKeys = seeds.map { normKey(it) }.toSet()
         lists.forEachIndexed { si, l ->
             val sw = 1.0 - si * 0.12
-            l.forEachIndexed { pos, t ->
+            l.filter { LangGuard.matches(it, LangGuard.lang(seeds[si])) }.forEachIndexed { pos, t ->
                 if (t.id in seedIds || normKey(t) in seedKeys) return@forEachIndexed
                 val aff = affinity(t.artist)
                 if (aff < -2.5) return@forEachIndexed
