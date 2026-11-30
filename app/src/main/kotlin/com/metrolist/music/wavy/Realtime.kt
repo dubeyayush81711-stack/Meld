@@ -30,6 +30,9 @@ object PartyRealtime {
 
     @Synchronized private fun nextRef(): String = (++ref).toString()
 
+    /** Stops only if this owner still holds the connection: the old room screen is disposed after the new one has started, and must not close the new one's socket. */
+    fun stopFor(poke: () -> Unit) { if (onPoke === poke) stop() }
+
     fun start(pid: String, poke: () -> Unit) {
         stop(); active = true; onPoke = poke; topic = "realtime:party-$pid"; open()
         val th = Thread { try { while (active) { Thread.sleep(25000); ws?.send("{\"topic\":\"phoenix\",\"event\":\"heartbeat\",\"payload\":{},\"ref\":\"" + nextRef() + "\"}") } } catch (_: Exception) { } }; th.isDaemon = true; setBeat(th); th.start()

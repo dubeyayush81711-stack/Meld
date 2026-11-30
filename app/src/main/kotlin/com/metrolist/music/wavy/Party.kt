@@ -224,7 +224,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var found by remember { mutableStateOf<List<Track>>(emptyList()) }
     var tick by remember { mutableIntStateOf(0) }
     val pokedRemote = remember { booleanArrayOf(false) }
-    androidx.compose.runtime.DisposableEffect(pid) { val id = pid; if (id != null) PartyRealtime.start(id) { pokedRemote[0] = true; tick++ }; onDispose { PartyRealtime.stop() } }
+    androidx.compose.runtime.DisposableEffect(pid) { val id = pid; val poke: () -> Unit = { pokedRemote[0] = true; tick++ }; if (id != null) PartyRealtime.start(id, poke); onDispose { PartyRealtime.stopFor(poke) } }
     LaunchedEffect(tick) { if (tick > 0) { if (pokedRemote[0]) pokedRemote[0] = false else PartyRealtime.poke() } }
     var settings by remember { mutableStateOf(false) }
     var showMic by remember { mutableStateOf(false) }
@@ -787,7 +787,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 else { lastUltronAsk = nowMs
                                     val ask = b.trimStart().drop(7).trim().ifBlank { "Say hi to the room and tell what you can help with." }
                                     // "@ultron play blue eyes": a song request is searched and queued, it does not go to the chat model
-                                    val songAsk = SONG_ASK.find(ask)?.groupValues?.get(1)?.trim()
+                                    val songAsk = (SONG_ASK.find(ask) ?: SONG_ASK_AFTER.find(ask))?.groupValues?.get(1)?.trim()
                                     if (songAsk != null) {
                                         val hit = try { roomSearch(songAsk, 1).firstOrNull() } catch (e: Exception) { null }
                                         val said = if (hit == null) "I could not find \"${songAsk.take(40)}\". Try the artist name too."
@@ -1021,6 +1021,8 @@ fun PRow(title: String, desc: String, trailing: @Composable () -> Unit, onClick:
 private fun msgTime(m: JSONObject): java.time.ZonedDateTime? = try { java.time.OffsetDateTime.parse(m.optString("created_at")).atZoneSameInstant(java.time.ZoneId.systemDefault()) } catch (e: Exception) { null }
 private fun isPlainMsg(m: JSONObject): Boolean { val b = m.optString("body"); return !b.startsWith("\u266AREQ|") && !b.startsWith("\uD83C\uDF99VOICE|") && !b.startsWith(REACT_TAG) && !b.startsWith(ULTRON_TAG) }
 private val SONG_ASK = Regex("^(?:please\\s+)?(?:play|add|queue|chala|chalao|laga|lagao|baja|bajao)\\s+(?:the\\s+)?(?:song\\s+)?(.{2,80})$", RegexOption.IGNORE_CASE)
+/** The verb after the name, the way it is said in Hinglish: "pardesi sajanwa laga do", "kesariya play karo". */
+private val SONG_ASK_AFTER = Regex("^(?:(?:bhai|yaar|ultron|please)\\s+)*(?:the\\s+)?(.{2,80}?)\\s+(?:(?:song|gana|gaana)\\s+)?(?:laga|lagao|chala|chalao|baja|bajao|play|add|queue)(?:\\s+(?:do|de|dena|karo|kar|kardo|na|please|yaar|bhai))*$", RegexOption.IGNORE_CASE)
 private const val ULTRON_TAG = "\u26A1ULTRON|"
 private const val REACT_TAG = "\u2605REACT|"
 private const val REPLY_TAG = "\u21A9REPLY|"
