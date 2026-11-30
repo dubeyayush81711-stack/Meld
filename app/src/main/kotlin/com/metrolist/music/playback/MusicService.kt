@@ -1453,12 +1453,12 @@ class MusicService :
                 )
                 .setRenderersFactory(createRenderersFactory(normalizationProcessor, eqProcessor, silenceProcessor, useAudioTrackPlaybackParams))
                 .setLoadControl(
-                    // Start playback once ~750ms is buffered (media3's default is 1000ms) so first
-                    // audio is audible a touch sooner. min/max/after-rebuffer match the media3 1.x
-                    // defaults (50s / 50s / 2000ms) so buffering and post-stall recovery are unchanged.
+                    // Start playback once ~750ms is buffered so first audio is audible a touch sooner.
+                    // After a stall wait for 5s of audio before resuming (media3's default is 2s), so a slow
+                    // or weak connection gives one longer pause instead of repeated stop-and-go pieces.
                     DefaultLoadControl
                         .Builder()
-                        .setBufferDurationsMs(50_000, 50_000, 750, 2_000)
+                        .setBufferDurationsMs(50_000, 50_000, 750, 5_000)
                         .build(),
                 )
                 .setHandleAudioBecomingNoisy(true)
