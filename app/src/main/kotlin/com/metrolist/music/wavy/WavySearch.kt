@@ -247,5 +247,3 @@ suspend fun roomSearch(q: String, limit: Int = 15): List<Track> = withContext(Di
     ranked.filter { LangGuard.quality(it) }.ifEmpty { ranked }.take(limit)
 }
 
-/** Candidate ranking under test: starts as the current one, improved below. */
-fun rankSmart(q: String, items: List<YTItem>): List<YTItem> = rankTyped(q, items)

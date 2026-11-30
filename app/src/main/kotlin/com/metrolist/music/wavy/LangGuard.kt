@@ -25,7 +25,21 @@ object LangGuard {
     private val hindi = rx("arijit singh|shreya ghoshal|jubin nautiyal|vishal mishra|sachet tandon|sachin.jigar|pritam|amit trivedi|atif aslam|sonu nigam|udit narayan|kumar sanu|alka yagnik")
     fun canonical(l: String) = when (val k = l.trim().lowercase()) { "english", "international" -> "international"; else -> k }
     private val chartLang = java.util.concurrent.ConcurrentHashMap<String, String>()
-    fun rememberChart(lang: String, tracks: List<Track>) { tracks.forEach { chartLang[it.id] = canonical(lang) } }
+    /**
+     * A chart says which list a song came from, but the Hindi chart also carries Punjabi and English hits (seen in the real data:
+     * Avvy Sra and Karan Aujla in "Hindi"). When the text clearly names another language, that language wins, so a Hindi-only listener does not get them.
+     */
+    fun rememberChart(lang: String, tracks: List<Track>) {
+        val cl = canonical(lang)
+        tracks.forEach { t ->
+            val det = textLang(t)
+            chartLang[t.id] = when {
+                cl == "hindi" && det in setOf("punjabi", "haryanvi", "bhojpuri", "international") -> det!!
+                cl in setOf("punjabi", "haryanvi", "bhojpuri") && det == "international" -> det
+                else -> cl
+            }
+        }
+    }
     private val south = setOf("tamil", "telugu", "kannada", "malayalam")
     @Volatile private var allowed: Set<String>? = null
     @Volatile private var forUid: String? = null
@@ -47,8 +61,10 @@ object LangGuard {
     /** Call after the saved language list changes. */
     fun reset() { keyed = null }
 
-    fun lang(t: Track): String? {
-        chartLang[t.id]?.let { return it }
+    fun lang(t: Track): String? = chartLang[t.id] ?: textLang(t)
+
+    /** The language guessed from the title and artist alone. */
+    fun textLang(t: Track): String? {
         val txt = t.title + " " + t.artist
         // Explicit language labels outrank a shared playback singer or composer.
         listOf("tamil", "telugu", "kannada", "malayalam", "bhojpuri", "haryanvi", "punjabi").firstOrNull {

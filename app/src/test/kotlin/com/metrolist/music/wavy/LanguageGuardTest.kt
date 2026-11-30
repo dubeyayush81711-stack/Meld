@@ -29,4 +29,12 @@ class LanguageGuardTest {
         assertFalse(LangGuard.quality(song("Teaser", "Pawan Singh")))
         assertTrue(LangGuard.quality(song("Bindani", "Renuka Panwar")))
     }
+    @Test fun hindiChartDoesNotKeepPunjabiHits() {
+        val a = song("3 Shaukk", "Avvy Sra, Karan Aujla & Jyotica Tangri", "chart-punj-in-hindi")
+        LangGuard.rememberChart("hindi", listOf(a))
+        assertEquals("punjabi", LangGuard.lang(a))
+        val b = song("Tu Mil Jaaye", "Arijit Singh, Madhubanti Bagchi, Sachin-Jigar & Kumaar", "chart-hindi-ok")
+        LangGuard.rememberChart("hindi", listOf(b))
+        assertEquals("hindi", LangGuard.lang(b))
+    }
 }
