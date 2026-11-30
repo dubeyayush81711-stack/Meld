@@ -43,20 +43,22 @@ object PartyRealtime {
         val req = Request.Builder().url(Api.URL.replace("https://", "wss://") + "/realtime/v1/websocket?apikey=" + Api.KEY + "&vsn=1.0.0").build()
         ws = client.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (!active || ws !== webSocket) { webSocket.close(1000, null); return }
                 val join = JSONObject().put("topic", topic).put("event", "phx_join").put("ref", "1").put("join_ref", "1")
                     .put("payload", JSONObject().put("config", JSONObject().put("broadcast", JSONObject().put("self", false).put("ack", false)).put("presence", JSONObject().put("key", "")).put("private", false)))
                 webSocket.send(join.toString())
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
+                if (!active || ws !== webSocket) return
                 try {
                     val o = JSONObject(text); val ev = o.optString("event")
                     if (ev == "phx_reply" && o.optString("topic") == topic) connected = o.optJSONObject("payload")?.optString("status") == "ok"
-                    if (ev == "broadcast" && o.optJSONObject("payload")?.optString("event") == "poke") main.post { onPoke?.invoke() }
+                    if (ev == "broadcast" && o.optJSONObject("payload")?.optString("event") == "poke") main.post { if (active && ws === webSocket) { PartyLog.add("realtime update received"); onPoke?.invoke() } }
                     if (ev == "broadcast" && o.optJSONObject("payload")?.optString("event") == "typing") { val n = o.optJSONObject("payload")?.optJSONObject("payload")?.optString("name") ?: ""; if (n.isNotBlank()) main.post { onTyping?.invoke(n.take(30)) } }
                 } catch (_: Exception) { }
             }
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { connected = false; if (active) main.postDelayed({ if (active && ws === webSocket) open() }, 3000) }
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { connected = false; if (active) main.postDelayed({ if (active && ws === webSocket) open() }, 3000) }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { if (ws !== webSocket) return; connected = false; if (active) main.postDelayed({ if (active && ws === webSocket) open() }, 3000) }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (ws !== webSocket) return; connected = false; if (active) main.postDelayed({ if (active && ws === webSocket) open() }, 3000) }
         })
     }
 

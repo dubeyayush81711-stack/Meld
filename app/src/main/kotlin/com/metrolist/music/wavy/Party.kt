@@ -83,7 +83,14 @@ private suspend fun call(fn: String, vararg kv: Pair<String, Any?>): Any? {
         if (vid == lastAdd.first && now - lastAdd.second < 4000) return null
         lastAdd = vid to now
     }
-    val o = JSONObject(); kv.forEach { o.put(it.first, it.second ?: JSONObject.NULL) }; return Api.rpc(fn, o)
+    val o = JSONObject(); kv.forEach { o.put(it.first, it.second ?: JSONObject.NULL) }
+    val t0 = android.os.SystemClock.elapsedRealtime()
+    val result = Api.rpc(fn, o)
+    if (fn !in setOf("party_state", "party_time", "party_locks", "party_mine", "party_mark")) {
+        PartyRealtime.poke()
+        if (fn in setOf("party_set_playback", "party_next")) PartyLog.add("$fn saved in ${android.os.SystemClock.elapsedRealtime() - t0} ms; realtime=${PartyRealtime.connected}")
+    }
+    return result
 }
 
 @Composable
