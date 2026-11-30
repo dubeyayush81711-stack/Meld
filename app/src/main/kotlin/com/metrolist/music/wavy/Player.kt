@@ -222,7 +222,7 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
     var dragDy by remember { mutableFloatStateOf(0f) }
     val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.toPx() }
     val sd = rememberSheetDrag(onClose)
-    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = onClose)) {
+    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = sd.dismiss)) {
         Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).fillMaxWidth().fillMaxHeight(0.78f).glassPanel(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).clickable(enabled = false) {}.padding(top = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Playing Next", Modifier.padding(start = 22.dp).weight(1f), style = ts(22, FontWeight.Bold))

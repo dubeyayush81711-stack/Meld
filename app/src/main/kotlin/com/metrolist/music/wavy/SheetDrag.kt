@@ -22,7 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** Drag-to-close for sheets drawn over the player. The sheet follows the finger, a fast swipe or a long pull closes it, and the drag never reaches the player behind. */
-class SheetDrag(val mod: Modifier)
+class SheetDrag(val mod: Modifier, val dismiss: () -> Unit)
 
 @Composable
 fun rememberSheetDrag(onClose: () -> Unit): SheetDrag {
@@ -58,7 +58,9 @@ fun rememberSheetDrag(onClose: () -> Unit): SheetDrag {
         .offset { IntOffset(0, off.value.toInt()) }
         .nestedScroll(conn)
         .draggable(ds, Orientation.Vertical, onDragStopped = { v -> finish(scope, off, v, close.value) })
-    return SheetDrag(m)
+    // a tap on the dim area or a back press slides the sheet down first, then closes it
+    val dismiss = { scope.launch { off.animateTo(2600f, tween(240)); close.value() }; Unit }
+    return SheetDrag(m, dismiss)
 }
 
 private fun finish(scope: CoroutineScope, off: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, vy: Float, onClose: () -> Unit) {
