@@ -181,7 +181,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         Box(Modifier.fillMaxSize().then(if (GlassBlur.full && CanBlur) Modifier.hazeSource(haze) else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
             if (tab == 2) musicSeen = true
-            if (musicSeen) Box(Modifier.fillMaxSize()) {
+            if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }) {
                 MusicFeed(pc, onSearch = { tab = 1 }, active = tab == 2)
                 if (tab != 2) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
             }
@@ -237,7 +237,7 @@ if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((2 + sep *
         }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
-        if (PartyState.active && page != "party" && !full) { Box(Modifier.size(0.dp)) { PartyScreen(pc) { page = null } } }
+        if (PartyState.active && page != "party") { Box(Modifier.size(0.dp)) { PartyScreen(pc) { page = null } } }
         AnimatedVisibility(full && pc != null, enter = slideInVertically(androidx.compose.animation.core.spring(0.86f, 380f)) { it } + fadeIn(tween(200)),
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))) {
             if (pc != null) PlayerScreen(pc) { full = false }
