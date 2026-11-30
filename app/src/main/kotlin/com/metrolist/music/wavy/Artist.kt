@@ -97,7 +97,7 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
         val aName = pg.artist.title
         val lst = androidx.compose.foundation.lazy.rememberLazyListState()
         WatchScroll(lst.isScrollInProgress)
-        LazyColumn(Modifier.fillMaxSize(), state = lst, contentPadding = PaddingValues(bottom = 210.dp)) {
+        LazyColumn(Modifier.fillMaxSize().edgeFade(), state = lst, contentPadding = PaddingValues(bottom = 210.dp)) {
             col {
                 Box(Modifier.fillMaxWidth().height(340.dp)) {
                     // face fallback chain: artist photo, then the cover of their first song, then a plain initial

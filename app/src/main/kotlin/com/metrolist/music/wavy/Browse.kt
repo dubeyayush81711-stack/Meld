@@ -356,7 +356,7 @@ fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, pl
             val l = list
             if (l == null) Text(err ?: "Loading...", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
             else if (l.isEmpty()) Text("Nothing here yet.", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
-            else LazyColumn(contentPadding = PaddingValues(bottom = 210.dp)) {
+            else LazyColumn(Modifier.edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
                 if (title == "Favourites" && pc != null) col { FavPlayer(pc) }
                 col { Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${l.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
@@ -707,7 +707,7 @@ fun LangListScreen(title: String, code: String, pc: PlayerConnection?, onBack: (
                 }
             }
             if (l.isEmpty()) Text(if (pager.exhausted) "Nothing here yet." else "Loading...", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
-            else LazyColumn(state = state, contentPadding = PaddingValues(bottom = 210.dp)) {
+            else LazyColumn(Modifier.edgeFade(), state = state, contentPadding = PaddingValues(bottom = 210.dp)) {
                 col { Row(Modifier.padding(20.dp, 8.dp, 20.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(name, Modifier.weight(1f), style = ts(14, color = W.Dim))
                     Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, l.toList(), 0, name) }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold)) } }
