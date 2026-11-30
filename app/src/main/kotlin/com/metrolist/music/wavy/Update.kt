@@ -65,7 +65,7 @@ object Updater {
                     var url = ""; var size = 0L; var sha = ""
                     for (k in 0 until assets.length()) { val s = assets.getJSONObject(k); if (url.isEmpty() && s.optString("name").endsWith(".apk")) { url = s.optString("browser_download_url"); size = s.optLong("size"); sha = s.optString("digest").removePrefix("sha256:").lowercase() } }
                     if (url.isEmpty()) continue
-                    if (best == null || n > best.build) best = UpdateInfo(n, tag, r.optString("body"), url, size, sha)
+                    if (best == null || n > best.build) best = UpdateInfo(n, tag, (if (r.isNull("body")) "" else r.optString("body")), url, size, sha)
                 }
                 best
             }
@@ -132,8 +132,8 @@ fun UpdatePage(u: UpdateInfo, onLater: () -> Unit) {
             Text("Update available", Modifier.padding(top = 36.dp), style = ts(32, FontWeight.Bold))
             Text("Wavy test ${u.build}  ·  you have $WAVY_BUILD", Modifier.padding(top = 8.dp), style = ts(15, color = W.Dim))
             if (u.size > 0) Text("Update size: " + Updater.mb(u.size), Modifier.padding(top = 4.dp), style = ts(14, color = W.Dim))
-            Column(Modifier.weight(1f).padding(vertical = 20.dp).glass(RoundedCornerShape(26.dp), 0.8f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-                val notes = u.notes.ifBlank { "Fixes and improvements." }.replace(Regex("(?m)^#+\\s*"), "").replace("**", "")
+            Column(Modifier.fillMaxWidth().weight(1f, fill = false).padding(vertical = 20.dp).glass(RoundedCornerShape(26.dp), 0.8f).verticalScroll(rememberScrollState()).padding(20.dp)) {
+                val notes = u.notes.trim().takeIf { it.isNotBlank() && !it.equals("null", true) } ?: "Fixes and improvements.".replace(Regex("(?m)^#+\\s*"), "").replace("**", "")
                 Text(notes, style = ts(15, color = Color(0xFFE6E1EC)))
             }
             if (Updater.error != null) Text(Updater.error!!, Modifier.padding(bottom = 10.dp), style = ts(13, color = Color(0xFFFF6B8A)))
