@@ -57,7 +57,7 @@ private suspend fun rawPage(titles: List<String>, offset: Int, seed: String): Li
     if (codes.isEmpty()) return emptyList()
     val per = 24
     val lists = kotlinx.coroutines.coroutineScope {
-        codes.map { c -> async { try { kotlinx.coroutines.withTimeoutOrNull(8000) { (Api.rpc("language_top", JSONObject().put("p_lang", c).put("p_limit", per).put("p_offset", offset / codes.size + FeedRot.n * 8)) as? JSONArray).tracks().also { LangGuard.rememberChart(c, it) } } ?: emptyList() } catch (e: Exception) { emptyList() } } }.map { it.await() }
+        codes.map { c -> async { try { kotlinx.coroutines.withTimeoutOrNull(8000) { (Api.rpc("language_top", JSONObject().put("p_lang", c).put("p_limit", per).put("p_offset", offset / codes.size + FeedRot.n * 8)) as? JSONArray).chartTracks(c) } ?: emptyList() } catch (e: Exception) { emptyList() } } }.map { it.await() }
     }
     val out = ArrayList<Track>()
     for (i in 0 until per) for (l in lists) l.getOrNull(i)?.let { if (LangGuard.quality(it)) out.add(it) }
@@ -101,14 +101,21 @@ object Recent {
     }
 }
 
+/** Preserve the actual sublanguage on the combined South chart. */
+private fun JSONArray?.chartTracks(code: String): List<Track> {
+    if (this == null) return emptyList()
+    return (0 until length()).mapNotNull { i -> optJSONObject(i)?.let { row ->
+        row.toTrack().also { LangGuard.rememberChart(row.optString("sublang").ifBlank { code }, listOf(it)) }
+    } }
+}
+
 /** Chart seeds stay inside each selected language, never the India-wide feed. */
 suspend fun selectedChartPicks(perLanguage: Int = 18): List<Track> = kotlinx.coroutines.coroutineScope {
     val selected = LangGuard.selected().map { LangGuard.canonical(it) }.distinct()
     if (selected.isEmpty()) return@coroutineScope emptyList()
     val lists = selected.map { code -> async {
         try {
-            val rows = (Api.rpc("language_top", JSONObject().put("p_lang", code).put("p_limit", perLanguage)) as? JSONArray).tracks()
-            LangGuard.rememberChart(code, rows)
+            val rows = (Api.rpc("language_top", JSONObject().put("p_lang", code).put("p_limit", perLanguage)) as? JSONArray).chartTracks(code)
             rows.filter { LangGuard.matches(it, code) }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList<Track>() }
     } }.map { it.await() }
