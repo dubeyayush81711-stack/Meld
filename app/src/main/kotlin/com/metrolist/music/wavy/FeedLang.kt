@@ -53,11 +53,12 @@ object FeedRot { @Volatile var n = 0; fun next() { n = (n + 1) % 12 } }
 private suspend fun rawPage(titles: List<String>, offset: Int, seed: String): List<Track> {
     if (titles.isEmpty()) return (Api.rpc("player_feed_ig", JSONObject().put("p_limit", 30).put("p_offset", offset).put("p_region", "IN").put("p_seed", seed)) as? JSONArray).tracks()
     val tiles = languageTiles()
-    val codes = titles.mapNotNull { t -> tiles.firstOrNull { it.second.equals(t, true) || it.first.equals(t, true) }?.first }
+    val southLanguages = setOf("tamil", "telugu", "kannada", "malayalam")
+    val codes = titles.mapNotNull { t -> if (t.lowercase() in southLanguages) t.lowercase() else tiles.firstOrNull { it.second.equals(t, true) || it.first.equals(t, true) }?.first }
     if (codes.isEmpty()) return emptyList()
     val per = 24
     val lists = kotlinx.coroutines.coroutineScope {
-        codes.map { c -> async { try { kotlinx.coroutines.withTimeoutOrNull(8000) { (Api.rpc("language_top", JSONObject().put("p_lang", c).put("p_limit", per).put("p_offset", offset / codes.size + FeedRot.n * 8)) as? JSONArray).chartTracks(c) } ?: emptyList() } catch (e: Exception) { emptyList() } } }.map { it.await() }
+        codes.map { c -> async { try { kotlinx.coroutines.withTimeoutOrNull(8000) { (Api.rpc("language_top", JSONObject().put("p_lang", if (c in southLanguages) "south" else c).put("p_limit", per).put("p_offset", offset / codes.size + FeedRot.n * 8).also { if (c in southLanguages) it.put("p_sublang", c) }) as? JSONArray).chartTracks(c) } ?: emptyList() } catch (e: Exception) { emptyList() } } }.map { it.await() }
     }
     val out = ArrayList<Track>()
     for (i in 0 until per) for (l in lists) l.getOrNull(i)?.let { if (LangGuard.quality(it)) out.add(it) }

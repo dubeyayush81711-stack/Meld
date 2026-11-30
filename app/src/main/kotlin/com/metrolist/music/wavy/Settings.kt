@@ -118,7 +118,6 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
     var explicit by rememberPreference(HideExplicitKey, false)
     SPage("Content and display", onBack) {
         SSection("Videos and Canvas")
-        SNote("It may take some time for your experience to update.")
         SToggle("Song videos", "Play the music video behind the song in the Music tab.", boolPref("reel_video", false))
         SNote("When off, Music tab plays audio only.")
         SDivider()
@@ -127,7 +126,6 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
         SToggle("Allow explicit content", "Explicit content (labeled with the E tag) is playable. When off, explicit songs are skipped.", object : MutableState<Boolean> {
             override var value: Boolean get() = !explicit; set(v) { explicit = !v }
             override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        SNote("It may take some time for your experience to update.")
         val shareNow = boolPref("share_now", false)
         SToggle("Share what I'm listening to", "People you follow see the song you are playing under Friends listening now. Off by default. Turning it off removes it right away.", object : MutableState<Boolean> {
             override var value: Boolean get() = shareNow.value; set(v) { shareNow.value = v; if (!v) NowPlaying.clearAsync() }
@@ -156,8 +154,6 @@ fun PlaybackSettings(onBack: () -> Unit) {
         SSection("Listening controls")
         SToggle("Autoplay", "Similar songs will play when what you're listening to ends.", object : MutableState<Boolean> {
             override var value: Boolean get() = auto; set(v) { auto = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        SDivider()
-        SSection("Video controls")
     }
 }
 

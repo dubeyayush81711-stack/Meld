@@ -80,3 +80,4 @@ adb shell pidof com.wavy.app > dumps/pid_after.txt
 adb logcat -d > dumps/logcat.txt
 grep -cE 'FATAL EXCEPTION|ANR in' dumps/logcat.txt > dumps/crash_count.txt
 true
+# additional checks are appended in the next combined-build run after Party assertions pass
