@@ -204,7 +204,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var calOpen by remember(pid) { mutableStateOf(false) }
     LaunchedEffect(pid) { if (pid == null) return@LaunchedEffect; PartyClock.run(false); while (true) { delay(60000); val keep = PartyClock.state; try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }; if (PartyClock.state == "failed" && keep == "done") PartyClock.state = "done" } }
     if (calOpen && pid != null) CalibrationCard(scope) { calOpen = false }
-    LaunchedEffect(pid) { PartyState.pid = pid.toString(); PartyState.appCtx = ctx.applicationContext; PartyState.active = true; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { } }
+    // The room screen is rebuilt each time the user goes Home and comes back (a hidden copy keeps the room alive in between). Only a real first entry clears the user's own queue; a re-attach keeps the room song playing and just adopts the server's track and position on the next poll.
+    LaunchedEffect(pid) { val attached = PartyState.active && PartyState.pid == pid; PartyState.pid = pid.toString(); PartyState.appCtx = ctx.applicationContext; PartyState.active = true; if (!attached) try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { } }
     var st by remember { mutableStateOf<JSONObject?>(null) }
     var tab by remember { mutableIntStateOf(0) }
     val driftHist = remember { ArrayList<Int>() }; val seekAt = remember { longArrayOf(0L, 0L) }
@@ -239,7 +240,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         found = if (live.isNotEmpty()) live else try { ((Api.rpc("search_all", JSONObject().put("p_q", qq).put("p_limit", 20)) as? JSONObject)?.optJSONArray("tracks")).tracks() } catch (e: Exception) { emptyList() } }
     val s = st
     // keep this phone in step with the room
-    LaunchedEffect(s?.optJSONObject("playback")?.optInt("version"), s?.optJSONObject("playback")?.optString("queue_id")) {
+    LaunchedEffect(s?.optJSONObject("playback")?.optInt("version"), s?.optJSONObject("playback")?.optString("queue_id"), s?.optJSONObject("playback")?.optJSONObject("track")?.optString("id")) {
         val pb = s?.optJSONObject("playback") ?: return@LaunchedEffect; val tr = pb.optJSONObject("track")?.toTrack() ?: return@LaunchedEffect
         if (pc == null) return@LaunchedEffect
         if (pc.mediaMetadata.value?.id != tr.id) playTracks(pc, listOf(tr), 0, "Party")
