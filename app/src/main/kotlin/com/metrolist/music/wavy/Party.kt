@@ -243,7 +243,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val pb = s?.optJSONObject("playback") ?: return@LaunchedEffect; val tr = pb.optJSONObject("track")?.toTrack() ?: return@LaunchedEffect
         if (pc == null) return@LaunchedEffect
         if (pc.mediaMetadata.value?.id != tr.id) playTracks(pc, listOf(tr), 0, "Party")
-        val pos = (PartyClock.roomPosition(pb) ?: (pb.optLong("position_ms") + PartyClock.oneWay)) + PartyClock.seekLead; if (kotlin.math.abs(pc.player.currentPosition - pos) > 250) pc.player.seekTo(pos)
+        val pos = (PartyClock.roomPosition(pb) ?: (pb.optLong("position_ms") + PartyClock.oneWay)) + PartyClock.seekLead + PartyClock.latency(); if (kotlin.math.abs(pc.player.currentPosition - pos) > 250) pc.player.seekTo(pos)
         if (pb.optBoolean("is_playing")) pc.player.play() else pc.player.pause()
     }
     // continuous drift correction: the server position is as of the reply; add half the round trip, compare with this phone, nudge the speed a little instead of jumping
@@ -260,7 +260,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val stamped = PartyClock.roomPosition(pb)
         if (stamped == null && syncT[0] > 800L) return@drift
         val expected = stamped ?: (pb.optLong("position_ms") + (if (PartyClock.oneWay > 0) minOf(PartyClock.oneWay, syncT[0] / 2 + 150) else syncT[0] / 2))
-        val raw = (p.currentPosition - expected).toInt()
+        val raw = (p.currentPosition - expected - PartyClock.latency()).toInt()
         driftHist.add(raw); if (driftHist.size > 3) driftHist.removeAt(0)
         val drift = driftHist.sorted()[driftHist.size / 2]   // median of the last 3 readings, so one slow reply does not cause a seek
         driftMs = drift
@@ -1060,6 +1060,20 @@ object PartyClock {
         val passed = (System.currentTimeMillis() + offsetMs - at).coerceIn(0L, 15000L)
         return pb.optLong("position_ms") + passed
     }
+    /** What is playing out of this phone right now: Bluetooth earphones add a delay between the player's position and the sound reaching the ear, a speaker or a wire adds almost none. */
+    private fun output(): Pair<String, Boolean> {
+        val am = PartyState.appCtx?.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return "phone" to false
+        val bt = try { am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == 8 || it.type == 26 || it.type == 27 || it.type == 23 } } catch (e: Exception) { null }
+        return if (bt != null) ("bt_" + bt.productName.toString().lowercase().take(24)) to true else "phone" to false
+    }
+    /** Automatic part: a typical Bluetooth delay, because Android does not report the real one reliably. */
+    fun autoLatency(): Long = if (output().second) 180L else 0L
+    /** Manual part, saved per output (each Bluetooth earphone by name, speaker and wire together). */
+    fun manualMs(): Long = S.f("party_lat_" + output().first, 0f).toLong()
+    fun setManualMs(v: Long) { S.put("party_lat_" + output().first, v.coerceIn(-300L, 600L).toFloat()) }
+    fun outputName(): String = output().let { if (it.second) it.first.removePrefix("bt_").ifBlank { "Bluetooth" } else "Speaker or wire" }
+    /** Total delay this phone's sound has behind its player position; the player is aimed that far ahead of the room so the sound lands together. */
+    fun latency(): Long = autoLatency() + manualMs()
     suspend fun run(force: Boolean = true) {
         if (!force && state == "done" && android.os.SystemClock.elapsedRealtime() - lastDone < 300_000L) return
         val prev = state
@@ -1105,6 +1119,18 @@ fun CalibrationCard(scope: kotlinx.coroutines.CoroutineScope, onClose: () -> Uni
                 "failed" -> "Couldn't reach the room clock. Playback still follows the room, just less exactly."
                 else -> "This only takes a few seconds."
             }, Modifier.padding(top = 6.dp), style = ts(14, color = Color(0xFFCFC8D9)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            run {
+                var adj by remember { mutableStateOf(PartyClock.manualMs()) }
+                Column(Modifier.padding(top = 18.dp).fillMaxWidth().glass(RoundedCornerShape(18.dp), 0.8f).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Sound delay on ${PartyClock.outputName()}", style = ts(13, color = Color(0xFFCFC8D9)))
+                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Box(Modifier.size(40.dp).glass(CircleShape, 0.8f).clickable { adj -= 20; PartyClock.setManualMs(adj) }, contentAlignment = Alignment.Center) { Text("\u2212", style = ts(20, FontWeight.SemiBold)) }
+                        Text("${PartyClock.autoLatency() + adj} ms", Modifier.widthIn(min = 84.dp), style = ts(18, FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Box(Modifier.size(40.dp).glass(CircleShape, 0.8f).clickable { adj += 20; PartyClock.setManualMs(adj) }, contentAlignment = Alignment.Center) { Text("+", style = ts(20, FontWeight.SemiBold)) }
+                    }
+                    Text("If this phone sounds late, press +. If early, press \u2212.", Modifier.padding(top = 8.dp), style = ts(12, color = W.Dim), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
             if (st != "running") Row(Modifier.padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (st == "failed") Box(Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { scope.launch { try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { } } }.padding(horizontal = 24.dp, vertical = 11.dp)) { Text("Retry", style = ts(15, FontWeight.SemiBold)) }
                 Box(Modifier.glass(RoundedCornerShape(50), 0.8f).clickable(onClick = onClose).padding(horizontal = 24.dp, vertical = 11.dp)) { Text("Close", style = ts(15, FontWeight.SemiBold)) }

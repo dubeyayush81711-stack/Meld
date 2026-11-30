@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
     if (items.length === 0) return empty("no items");
     const prompt = `Listener languages: ${langs.length ? langs.join(", ") : "any"}. Now playing: ${String(b.now?.title ?? "").slice(0, 120)} by ${String(b.now?.artist ?? "").slice(0, 80)}.
 Upcoming songs (JSON): ${JSON.stringify(items)}
-Return ONLY JSON {"remove":[ids]} listing songs that are clearly NOT in one of the listener languages, or are mashups, teasers, trailers, reactions, karaoke or other low-quality uploads. When unsure, keep the song. Never list more than half of the songs.`;
+Return ONLY JSON {"remove":[ids]}. First decide the language and style of the song now playing (Hindi, Punjabi, Bhojpuri, Haryanvi, Tamil, Telugu, English and so on; Hindi, Punjabi and Bhojpuri are different languages even in Latin letters). List songs that are clearly in a DIFFERENT language than the song now playing, even when that language is also one of the listener languages. Also list mashups, teasers, previews, trailers, reactions, karaoke, slowed or sped up edits and other low-quality uploads. Songs by the same artist, or by artists from the same regional scene, as the song now playing count as the same language. When unsure about a song, keep it. Never list more than three quarters of the songs.`
     let r: Response | null = null; let last = 0;
     for (const model of ["openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-120b"]) {
       const x = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -30,7 +30,7 @@ Return ONLY JSON {"remove":[ids]} listing songs that are clearly NOT in one of t
     const txt = String(j.choices?.[0]?.message?.content ?? ""); const m = txt.match(/\{[\s\S]*\}/); if (!m) return empty("no json"); const out = JSON.parse(m[0]);
     const ids = new Set(items.map((x: any) => x.id));
     let remove: string[] = (Array.isArray(out.remove) ? out.remove : []).map(String).filter((x: string) => ids.has(x));
-    if (remove.length > items.length / 2) remove = [];
+    if (remove.length > items.length * 0.75) remove = [];
     return new Response(JSON.stringify({ remove }), { headers: { ...cors, "Content-Type": "application/json" } });
   } catch (e) {
     return empty("err " + String(e).slice(0, 80));
