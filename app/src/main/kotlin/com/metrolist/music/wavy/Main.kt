@@ -225,7 +225,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 }
             }
         }
-        Column(Modifier.align(Alignment.BottomCenter)) {
+        Column(Modifier.align(Alignment.BottomCenter).background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000)))) {
             val chat = page == "agent" || page == "support"
             val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party"
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
@@ -233,7 +233,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             if (miniShown) MiniPlayer(pc, if (GlassBlur.full && CanBlur) haze else null) { full = true }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((2 + sep * 9).dp)); NavBar(tab, if (GlassBlur.full && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
+if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((14 + sep * 9).dp)); NavBar(tab, if (GlassBlur.full && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
         }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
@@ -253,10 +253,12 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
     val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
     val pill = RoundedCornerShape(34.dp)
     // a soft dark fade so the floating pill stays readable over any list, then the glass pill itself
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, 0.5f to Color(0xB3000000), 1f to Color(0xE6000000)))) {
-        Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp).navigationBarsPadding().fillMaxWidth()
-            .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(24.dp) }) else Modifier)
-            .background(Color(if (haze != null) 0x66141019L else 0xEE141019L), pill).glass(pill, 0.9f)) {
+    // the system gesture strip is mostly empty glass below the labels, so only a third of it is kept as a gap: the bar sits nearer the screen edge
+    val gap = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() } * 0.3f + 2.dp
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = gap).fillMaxWidth()
+            .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(28.dp) }) else Modifier)
+            .background(Color(if (haze != null) 0x99141019L else 0xEE141019L), pill).glassClassic(pill, 0.9f)) {
             Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(MiniTint.c.copy(alpha = if (MiniTint.c == Color.Transparent) 0f else 0.35f), Color.Transparent))))
             Row(Modifier.fillMaxWidth().padding(4.dp)) {
                 tabs.forEachIndexed { i, (name, icon) ->

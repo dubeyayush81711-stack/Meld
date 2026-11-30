@@ -28,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-277"
+const val WAVY_BUILD = "dev-278"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -72,6 +72,17 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f * strength)), startY = h * 0.72f, endY = h))
     }
     .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.16f))), shape)
+
+/** The navbar's own glass, as it looked in build 270: lighter top-left fill, bright rim that catches light and bounces back, thin highlight under the top edge. */
+fun Modifier.glassClassic(shape: androidx.compose.ui.graphics.Shape, strength: Float = 1f): Modifier = this
+    .clip(shape)
+    .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.18f * strength), Color.White.copy(alpha = 0.07f * strength), Color.White.copy(alpha = 0.11f * strength))))
+    .drawBehind {
+        val w = size.width; val h = size.height
+        drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.42f * strength), Color.Transparent), startX = w * 0.1f, endX = w * 0.9f), Offset(w * 0.1f, 1.5.dp.toPx()), Offset(w * 0.9f, 1.5.dp.toPx()), strokeWidth = 1.dp.toPx())
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.07f * strength)), startY = h * 0.6f, endY = h))
+    }
+    .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.60f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.34f))), shape)
 
 /** For dialogs and pop-ups: a dialog sits in its own window with nothing blurred behind it, so a see-through glass lets the screen show through the text. Same rim as glass, solid fill. */
 fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = this.composed {
