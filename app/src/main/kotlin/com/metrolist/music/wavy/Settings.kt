@@ -110,12 +110,6 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Pro audio", "Equalizer, spatial audio, beat effects") { go("set:pro") }
         SNav("Advanced options", "Sleep timer, speed, pocket mode, smart controls") { go("set:adv") }
         SNav("Most played", "Your most played songs on this phone, by real play count") { go("set:mostplayed") }
-        var focusOpen by remember { mutableStateOf(false) }
-        SNav("Focus timer", "Study or work in timed rounds: music pauses when a round ends, then a 5-minute break. 90 min suits deep work. The clock stops if the app is closed.", if (!Focus.active) "Off" else if (Focus.onBreak) "Break" else "On") { focusOpen = !focusOpen }
-        if (focusOpen) Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(0, 15, 25, 45, 60, 90).forEach { m ->
-                Text(if (m == 0) "Off" else "$m min", Modifier.clip(RoundedCornerShape(50)).background(if ((m == 0 && !Focus.active) || (m != 0 && Focus.active && !Focus.onBreak && Focus.roundMin == m)) W.Pink else Color(0x2EFFFFFF)).clickable { if (m == 0) Focus.stop() else Focus.start(m) }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium)) }
-        }
         SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
         SNav("About and support", "Version and licenses") { go("set:about") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
@@ -313,6 +307,7 @@ fun AppsSettings(onBack: () -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AdvancedSettings(pc: PlayerConnection?, onBack: () -> Unit) {
     var xf by rememberPreference(CrossfadeEnabledKey, false)
@@ -323,12 +318,19 @@ fun AdvancedSettings(pc: PlayerConnection?, onBack: () -> Unit) {
     SPage("Advanced options", onBack) {
         SSection("Listening")
         SNav("Sleep timer", "Music stops automatically.", sleepLabel) { sleepOpen = !sleepOpen }
-        if (sleepOpen) Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (sleepOpen) androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(0, 15, 30, 45, 60).forEach { m ->
                 Text(if (m == 0) "Off" else "$m min", Modifier.clip(RoundedCornerShape(50)).background(if (sleepLabel == (if (m == 0) "Off" else "$m min")) W.Pink else Color(0x2EFFFFFF)).clickable {
                     sleepLabel = if (m == 0) "Off" else "$m min"
                     try { if (m == 0) pc?.service?.sleepTimer?.clear() else pc?.service?.sleepTimer?.start(m) } catch (e: Exception) { }
                 }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium)) }
+        }
+        // Focus timer lives here (Ayush: move it out of the main Settings list into Advanced). FlowRow wraps chips so none is cut on narrow phones.
+        var focusOpen by remember { mutableStateOf(false) }
+        SNav("Focus timer", "Study or work in timed rounds: music pauses when a round ends, then a 5-minute break. 90 min suits deep work. The clock stops if the app is closed.", if (!Focus.active) "Off" else if (Focus.onBreak) "Break" else "On") { focusOpen = !focusOpen }
+        if (focusOpen) androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0, 15, 25, 45, 60, 90).forEach { m ->
+                Text(if (m == 0) "Off" else "$m min", Modifier.clip(RoundedCornerShape(50)).background(if ((m == 0 && !Focus.active) || (m != 0 && Focus.active && !Focus.onBreak && Focus.roundMin == m)) W.Pink else Color(0x2EFFFFFF)).clickable { if (m == 0) Focus.stop() else Focus.start(m) }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium)) }
         }
         SNote("Playback speed: %.1fx. Adjust from 0.5x to 2x below.".format(speed))
         SSlider("Speed", (speed - 0.5f) / 1.5f) { speed = (0.5f + it * 1.5f).let { s -> (s * 10).toInt() / 10f } }
