@@ -53,13 +53,22 @@ object GlassBlur {
 /** Simple persisted settings. Keys are plain strings. */
 object S {
     private var sp: android.content.SharedPreferences? = null
-    fun init(ctx: Context) { if (sp == null) { sp = ctx.applicationContext.getSharedPreferences("wavy_settings", Context.MODE_PRIVATE); if (!sp!!.getBoolean("fx_v110", false)) sp!!.edit().putBoolean("reduce_fx", true).putBoolean("fx_v110", true).apply(); if (!sp!!.getBoolean("fx_v151", false)) sp!!.edit().putBoolean("reduce_fx", false).putBoolean("fx_v151", true).apply(); PerfProfile.detect(ctx); Reduce.on = if (sp!!.getBoolean("glass_blur", false)) false else if (sp!!.getBoolean("reduce_fx_user", false)) sp!!.getBoolean("reduce_fx", false) else PerfProfile.lite } }
+    fun init(ctx: Context) { SettingsSync.init(ctx); if (sp == null) { sp = ctx.applicationContext.getSharedPreferences("wavy_settings", Context.MODE_PRIVATE); if (!sp!!.getBoolean("fx_v110", false)) sp!!.edit().putBoolean("reduce_fx", true).putBoolean("fx_v110", true).apply(); if (!sp!!.getBoolean("fx_v151", false)) sp!!.edit().putBoolean("reduce_fx", false).putBoolean("fx_v151", true).apply(); PerfProfile.detect(ctx); Reduce.on = if (sp!!.getBoolean("glass_blur", false)) false else if (sp!!.getBoolean("reduce_fx_user", false)) sp!!.getBoolean("reduce_fx", false) else PerfProfile.lite } }
+    fun allSettings(): Map<String, Any> = sp?.all?.filterValues { it != null }?.mapValues { it.value as Any } ?: emptyMap()
+    fun removeSettings(match: (String) -> Boolean) { val e = sp?.edit() ?: return; sp?.all?.keys?.filter(match)?.forEach { e.remove(it) }; e.apply() }
+    fun putAllRaw(m: Map<String, Any>) { val e = sp?.edit() ?: return; m.forEach { (k, v) -> when (v) { is Boolean -> e.putBoolean(k, v); is Float -> e.putFloat(k, v); is Number -> e.putFloat(k, v.toFloat()); is String -> e.putString(k, v) } }; e.apply() }
+    /** Re-reads the settings that live in memory (after an account change). */
+    fun reloadStates() {
+        GlassBlur.full = b("glass_blur", false)
+        Reduce.on = if (b("glass_blur", false)) false else if (b("reduce_fx_user", false)) b("reduce_fx", false) else PerfProfile.lite
+        Theming.reload(); LensBudget.allowed = true; WavyFx.refresh()
+    }
     fun clearPrefix(vararg p: String) { val e = sp?.edit() ?: return; sp?.all?.keys?.filter { k -> p.any { k.startsWith(it) } }?.forEach { e.remove(it) }; e.apply() }
     fun keysWithPrefix(p: String): List<String> = sp?.all?.keys?.filter { it.startsWith(p) } ?: emptyList()
     fun b(k: String, d: Boolean = false) = sp?.getBoolean(k, d) ?: d
     fun f(k: String, d: Float = 0f) = sp?.getFloat(k, d) ?: d
     fun s(k: String, d: String = "") = sp?.getString(k, d) ?: d
-    fun put(k: String, v: Any) { val e = sp?.edit() ?: return; when (v) { is Boolean -> e.putBoolean(k, v); is Float -> e.putFloat(k, v); is String -> e.putString(k, v) }; e.apply(); if (QUIET.none { k.startsWith(it) }) WavyFx.refresh() }
+    fun put(k: String, v: Any) { val e = sp?.edit() ?: return; when (v) { is Boolean -> e.putBoolean(k, v); is Float -> e.putFloat(k, v); is String -> e.putString(k, v) }; e.apply(); SettingsSync.changed(k); if (QUIET.none { k.startsWith(it) }) WavyFx.refresh() }
     // data caches and UI-only prefs: writing them must not reconfigure the audio chain (that was a source of stutter, and it ran on whatever thread saved)
     private val QUIET = listOf("saved_playlists_", "pend_", "played_hist", "recent_tracks_", "feed_cache_", "home_feed_cache_", "taste_v1", "liked_", "hide_", "queue_locked", "feed_langs", "fname_", "fthumb_", "follow_", "fame_cache", "my_langs_", "mood_", "home_look", "lyric_style", "reel_vq", "party_theme_", "ui_font", "theme")
 }

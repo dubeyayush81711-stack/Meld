@@ -60,6 +60,7 @@ object Api {
     }
 
     fun signOut() {
+        SettingsSync.onSignOut()
         access = ""; refresh = ""; uid = ""; email = ""
         prefs?.let { clearSession(it) }
     }

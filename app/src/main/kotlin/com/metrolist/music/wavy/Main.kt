@@ -71,8 +71,11 @@ fun WavyApp(pc: PlayerConnection?) {
             if (onboardingDone()) "main" else "ob1"
         } catch (e: Exception) { if (Api.signedIn) "main" else "welcome" }
     }
+    // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
+    LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync() } catch (_: Exception) { } }
     val d0 = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d0.density, minOf(d0.fontScale, 1f))) {
+    androidx.compose.runtime.key(SettingsSync.epoch) {
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         run {
             AnimatedContent(stage, transitionSpec = {
@@ -93,6 +96,7 @@ fun WavyApp(pc: PlayerConnection?) {
         val rl by ResetAuth.link
         val rsScope = rememberCoroutineScope()
         rl?.let { NewPasswordScreen(it) { ok -> ResetAuth.link.value = null; if (ok) rsScope.launch { stage = if (onboardingDone()) "main" else "ob1" } } }
+    }
     }
     }
 }

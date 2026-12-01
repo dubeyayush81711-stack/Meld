@@ -53,6 +53,7 @@ object Theming {
     private val themeId = mutableStateOf("hotpink")
     private val fontId = mutableStateOf("figtree")
     private fun load() { if (loaded) return; val sp = S.s("theme", ""); if (sp.isNotEmpty() || S.s("ui_font", "").isNotEmpty() || true) { loaded = true; if (!S.b("pink_back")) { S.put("pink_back", true); S.put("theme", "hotpink") }; themeId.value = S.s("theme", "hotpink"); fontId.value = S.s("ui_font", "figtree") } }
+    fun reload() { loaded = false; load() }
     fun cur(): WavyTheme { load(); return themes.firstOrNull { it.id == themeId.value } ?: themes[0] }
     fun fontKey(): String { load(); return fontId.value }
     fun setTheme(t: WavyTheme) { load(); themeId.value = t.id; S.put("theme", t.id); S.put("home_look", t.home); if (t.id == "vice" || t.id == "leonida") setFont("outfit") }
@@ -127,6 +128,9 @@ object Wallpaper {
     var version by mutableIntStateOf(0)
     private fun file(c: Context) = java.io.File(c.filesDir, "wallpaper.jpg")
     fun has(c: Context) = file(c).exists()
+    fun bytes(c: Context): ByteArray = file(c).readBytes()
+    fun writeBytes(c: Context, b: ByteArray) { file(c).writeBytes(b) }
+    fun deleteFile(c: Context) { file(c).delete() }
     fun load(c: Context): android.graphics.Bitmap? = try { file(c).takeIf { it.exists() }?.let { android.graphics.BitmapFactory.decodeFile(it.path) } } catch (t: Throwable) { null }
     fun blur(@Suppress("UNUSED_PARAMETER") v: Int): Float = S.s("wp_blur", "0.25").toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.25f
     fun setBlur(x: Float) { S.put("wp_blur", "%.2f".format(java.util.Locale.US, x)); version++ }
@@ -142,9 +146,9 @@ object Wallpaper {
         c.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
         var sample = 1; while (maxOf(o.outWidth, o.outHeight) / sample > 1600) sample *= 2
         val bmp = c.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) }
-        if (bmp == null) false else { file(c).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, it) }; version++; true }
+        if (bmp == null) false else { file(c).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, it) }; version++; SettingsSync.wallpaperChanged(c); true }
     } catch (t: Throwable) { false }
-    fun clear(c: Context) { file(c).delete(); S.put("wp_places", "home"); S.put("wp_blur", "0.25"); version++ }
+    fun clear(c: Context) { file(c).delete(); S.put("wp_places", "home"); S.put("wp_blur", "0.25"); version++; SettingsSync.wallpaperChanged(c) }
     fun places(@Suppress("UNUSED_PARAMETER") v: Int): Set<String> = S.s("wp_places", "home").split(',').filter { it.isNotBlank() }.toSet()
     fun toggle(p: String) { val s = places(0).toMutableSet(); if (!s.add(p)) s.remove(p); S.put("wp_places", s.joinToString(",")); version++ }
 }
