@@ -229,19 +229,19 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val ver = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (e: Exception) { "1.0.0" } }
     SPage("About and support", onBack) {
-        Row(Modifier.padding(20.dp, 20.dp, 20.dp, 0.dp), verticalAlignment = Alignment.CenterVertically) { Text("Developer", Modifier.weight(1f), style = ts(18, FontWeight.Medium)); Text("Ayush Dubey", Modifier.clip(RoundedCornerShape(50)).background(W.Pink.copy(alpha = 0.22f)).border(1.dp, W.Pink, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 5.dp), style = ts(14, FontWeight.SemiBold)) }
+        Row(Modifier.padding(20.dp, 20.dp, 20.dp, 0.dp), verticalAlignment = Alignment.CenterVertically) { Text("Developer", Modifier.weight(1f), style = ts(18, FontWeight.Medium)); Text("Ayush Dubey", Modifier, style = ts(16, FontWeight.Medium)) }
         Row(Modifier.padding(20.dp, 14.dp, 20.dp, 0.dp), verticalAlignment = Alignment.CenterVertically) { val c0 = androidx.compose.ui.platform.LocalContext.current
             Text("Follow", Modifier.weight(1f), style = ts(18, FontWeight.Medium))
-            Text("@theayush.ad", Modifier.clip(RoundedCornerShape(50)).clickable { try { c0.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://instagram.com/theayush.ad")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { } }.background(Color(0x14FFFFFF)).padding(horizontal = 14.dp, vertical = 5.dp), style = ts(14, FontWeight.SemiBold, W.Pink)) }
+            Text("@theayush.ad", Modifier.clickable { try { c0.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://instagram.com/theayush.ad")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { } }.padding(vertical = 5.dp), style = ts(16, FontWeight.Normal, Color(0xFFB9B2C4))) }
         Row(Modifier.padding(20.dp, 20.dp, 20.dp, 0.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Designer", Modifier.weight(1f), style = ts(18, FontWeight.Medium))
-            Text("Naman Verma", Modifier.clip(RoundedCornerShape(50)).background(W.Pink.copy(alpha = 0.22f)).border(1.dp, W.Pink, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 5.dp), style = ts(14, FontWeight.SemiBold))
+            Text("Naman Verma", Modifier, style = ts(16, FontWeight.Medium))
         }
         Row(Modifier.padding(20.dp, 14.dp, 20.dp, 0.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Follow", Modifier.weight(1f), style = ts(18, FontWeight.Medium))
-            Text("@aaa_aaryann", Modifier.clip(RoundedCornerShape(50)).clickable {
+            Text("@aaa_aaryann", Modifier.clickable {
                 try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://instagram.com/aaa_aaryann"))) } catch (_: Exception) { }
-            }.background(Color(0x14FFFFFF)).padding(horizontal = 14.dp, vertical = 5.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
+            }.padding(vertical = 5.dp), style = ts(16, FontWeight.Normal, Color(0xFFB9B2C4)))
         }
         Row(Modifier.padding(20.dp, 28.dp)) { Text("Version", Modifier.weight(1f), style = ts(18, FontWeight.Medium)); Text("${ver ?: ""} ($WAVY_BUILD)", style = ts(15, color = Color(0xFFB9B2C4))) }
         SDivider()
