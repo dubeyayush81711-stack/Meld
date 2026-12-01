@@ -252,7 +252,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 }
             }
         }
-        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000)))) {
+        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).then(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp) Modifier.widthIn(max = 520.dp) else Modifier).background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000)))) {
             val chat = page == "agent" || page == "support"
             val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party"
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
