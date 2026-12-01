@@ -106,7 +106,10 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
                     val heroUrl = if (!photoBad && !pg.artist.thumbnail.isNullOrBlank()) pg.artist.thumbnail else songThumb
                     if (heroUrl != null) AsyncImage(heroUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, onError = { if (heroUrl == pg.artist.thumbnail) photoBad = true })
                     else Box(Modifier.fillMaxSize().background(W.Grad), contentAlignment = Alignment.Center) { Text(aName.take(1).uppercase(), style = ts(96, FontWeight.Bold, Color(0x55FFFFFF))) }
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x66000000), 0.35f to Color.Transparent, 1f to W.Bg)))
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                        0f to Color(0x59000000), 0.22f to Color(0x14000000), 0.34f to Color.Transparent,
+                        0.58f to Color.Transparent, 0.72f to W.Bg.copy(alpha = 0.30f), 0.84f to W.Bg.copy(alpha = 0.68f),
+                        0.93f to W.Bg.copy(alpha = 0.92f), 1f to W.Bg)))
                     Box(Modifier.statusBarsPadding()) { BackDot(onBack) }
                     Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp)) {
                         Text(aName, style = ts(30, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
