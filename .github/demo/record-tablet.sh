@@ -38,8 +38,8 @@ nav 7; snap tab_r1_library
 nav 1; sleep 2
 tapt 'Play all' || true; sleep 5
 d=$(dims); W=${d%x*}; H=${d#*x}
-tap $((W / 2 + 80)) $((H - 175)); sleep 4; snap tab_r1_player
-rot 0; sleep 2; snap tab_r0_player_land
+if c=$(python3 .github/demo/ui.py pill x); then tap $c; else tap $((W / 2)) $((H - 175)); fi; sleep 4; snap tab_r1_player
+rot 0; sleep 3; snap tab_r0_player_land
 sleep 2; tapq '^Allow$'; snap tab_r0_home
 nav 3; snap tab_r0_search
 nav 5; snap tab_r0_music

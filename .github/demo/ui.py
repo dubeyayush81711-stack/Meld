@@ -34,6 +34,15 @@ if mode=='find':   # print center of first node whose text/desc matches
             n=parents.get(n)
 
     sys.exit(1)
+if mode=='pill':   # widest clickable node in the bottom 30% of the screen (the mini player)
+    best=None; H=max(int(re.findall(r'\d+',n.get('bounds'))[3]) for n in r.iter('node') if n.get('bounds') and len(re.findall(r'\d+',n.get('bounds')))==4)
+    for n in r.iter('node'):
+        m=re.findall(r'\d+',n.get('bounds') or '')
+        if len(m)==4 and n.get('clickable')=='true':
+            a,b,c,d=map(int,m)
+            if b>H*0.7 and d<H*0.99 and c-a>300 and (best is None or c-a>best[0]): best=(c-a,(a+c)//2-100,(b+d)//2)
+    if best: print(best[1],best[2]); sys.exit(0)
+    sys.exit(1)
 if mode=='edit':   # nth EditText
     es=[c for n,c in nodes(r) if 'EditText' in n.get('class','')]
     i=int(pat)
