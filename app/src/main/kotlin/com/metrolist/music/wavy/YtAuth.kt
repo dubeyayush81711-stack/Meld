@@ -177,7 +177,7 @@ fun YtSignInPage(onDone: () -> Unit, onBack: () -> Unit) {
             Text("Try again", Modifier.clickable { failed = false; web?.loadUrl("https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com") }.padding(10.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            AndroidView(Modifier.fillMaxSize(), factory = { c ->
+            AndroidView(factory = { c ->
                 WebView(c).apply {
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -204,7 +204,7 @@ fun YtSignInPage(onDone: () -> Unit, onBack: () -> Unit) {
                     loadUrl("https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com")
                     web = this
                 }
-            })
+            }, modifier = Modifier.fillMaxSize())
             if (busy && !failed) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator(color = W.Pink)
                 Text("Finishing sign-in...", Modifier.padding(top = 14.dp), style = ts(15, color = W.Dim))

@@ -206,7 +206,9 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     val haze = dev.chrisbanes.haze.rememberHazeState()
     // landscape: keep every section in a centred column so nothing stretches, clips behind a camera cut-out or crowds the bars
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
-    val sideGap = if (cfg.screenWidthDp > cfg.screenHeightDp) ((cfg.screenWidthDp - 760) / 2).coerceAtLeast(0).dp else 0.dp
+    // wide screens (tablets, landscape): keep sections in a centred column so nothing stretches; tablets get a wider column
+    val capDp = if (cfg.screenWidthDp > cfg.screenHeightDp) (if (cfg.screenWidthDp >= 1000) 900 else 760) else if (cfg.screenWidthDp >= 600) 600 else 0
+    val sideGap = if (capDp > 0) ((cfg.screenWidthDp - capDp) / 2).coerceAtLeast(0).dp else 0.dp
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).trackTap()) {
         WatchLensBudget()
         WatchTilt()
@@ -366,7 +368,7 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
         .then(if (haze != null) Modifier.clip(shape).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
         .then(if (haze != null) Modifier.lensMagnify(shape) else Modifier)
         .background(Color(0xFF131313).copy(alpha = if (haze != null) 0.5f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)))
-        .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true })).liquidPress()) {
+        .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true }).liquidPress()) {
         if (addDlg) AddToPlaylistDialog(m.id) { addDlg = false }
         Row(Modifier.fillMaxSize().padding(start = 9.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(m.thumbnailUrl?.let { u -> if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w192-h192-l90-rj" else u }, null, Modifier.size(45.dp).clip(RoundedCornerShape(13.dp)).background(W.Card), contentScale = ContentScale.Crop)
