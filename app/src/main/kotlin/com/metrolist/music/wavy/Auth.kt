@@ -45,16 +45,10 @@ import org.json.JSONObject
 
 @Composable
 fun SplashScreen() {
-    val s = remember { Animatable(0.6f) }; val a = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        launch { a.animateTo(1f, tween(500)) }
-        s.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 120f))
-    }
-    val pulse = rememberInfiniteTransition(label = "p").animateFloat(1f, 1.08f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pp")
+    // Ayush's entry look: the rounded-square W icon with its soft glow on dark, static, nothing else
     Box(Modifier.fillMaxSize().background(W.Bg), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(260.dp).scale(pulse.value).alpha(a.value * 0.5f)
-            .background(Brush.radialGradient(listOf(Color(0x66FF2D78), Color.Transparent)), CircleShape))
-        Image(painterResource(R.mipmap.ic_launcher_static), null, Modifier.size(112.dp).scale(s.value).alpha(a.value).clip(RoundedCornerShape(28.dp)))
+        Box(Modifier.size(260.dp).alpha(0.5f).background(Brush.radialGradient(listOf(Color(0x66FF2D78), Color.Transparent)), CircleShape))
+        Image(painterResource(R.mipmap.ic_launcher_static), null, Modifier.size(112.dp).clip(RoundedCornerShape(28.dp)))
     }
 }
 
