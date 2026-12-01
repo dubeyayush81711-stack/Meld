@@ -11,8 +11,12 @@ internal class DoubleShakeDetector {
 
     fun sample(g: Float, now: Long): Boolean {
         if (first >= 0 && now - first > 1500L) first = -1L
-        if (g < 1.6f) armed = true
-        if (!armed || g < 3.2f || now < cooldownUntil) return false
+        // Re-arm once the hand settles back near rest. 1.6 was too strict: during a real
+        // double shake the magnitude rarely dips that low, so the second pulse never armed.
+        if (g < 1.35f) armed = true
+        // Pulse at 2.4g (was 3.2): a firm shake peaks around 2.5-3g on most phones, so 3.2
+        // almost never fired and read as "shake to skip does not work" (Ayush, Vivo A12).
+        if (!armed || g < 2.4f || now < cooldownUntil) return false
         armed = false
         if (first >= 0 && now - first in 250L..1500L) {
             first = -1L
