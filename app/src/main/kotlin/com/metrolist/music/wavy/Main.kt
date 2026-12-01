@@ -199,7 +199,10 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     BackHandler(!full && page != null) { page = when { page == "set:hub" -> null; page!!.startsWith("set:") -> "set:hub"; else -> null } }
     BackHandler(!full && page == null && tab != 0) { tab = 0 }
     val haze = dev.chrisbanes.haze.rememberHazeState()
-    Box(Modifier.fillMaxSize().trackTap()) {
+    // landscape: keep every section in a centred column so nothing stretches, clips behind a camera cut-out or crowds the bars
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val sideGap = if (cfg.screenWidthDp > cfg.screenHeightDp) ((cfg.screenWidthDp - 760) / 2).coerceAtLeast(0).dp else 0.dp
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).trackTap()) {
         WatchLensBudget()
         WatchTilt()
         val lensLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
