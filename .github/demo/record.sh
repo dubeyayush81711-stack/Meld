@@ -70,6 +70,8 @@ adb shell dumpsys gfxinfo com.wavy.app reset > dumps/gfx_reset.txt
 echo "round,pss_kb" > dumps/party_loop.csv
 for i in $(seq 1 20); do
   adb shell input keyevent 4; sleep 2
+  # the keyboard and the Ultron sheet can each eat one back press; leave the room for real before asserting
+  python3 .github/demo/ui.py find 'Rejoin|Listen Together|Go to room' >/dev/null || { adb shell input keyevent 4; sleep 2; }
   assert_ui 'Rejoin|Listen Together|Go to room' "home_$i"
   [ $i = 1 ] && snap pty_home1
   pss=$(adb shell dumpsys meminfo com.wavy.app | grep -m1 'TOTAL PSS' | awk '{print $3}')
