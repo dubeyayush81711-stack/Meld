@@ -930,9 +930,13 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
 /** Party screens sit on pure black. The room colour is only a faint glow at the top. */
 @Composable
 fun PartyBackdrop(tint: Color, bg: androidx.compose.ui.graphics.ImageBitmap? = null, blur: Int = 0, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    // the default "Wavy" room theme is plain black; the colour washes only appear when a room picks another theme
+    val plain = tint == PARTY_THEMES.first().second
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(W.Bg).drawBehind {
-        drawRect(Brush.verticalGradient(listOf(tint.copy(alpha = 0.16f), Color.Transparent), 0f, size.height * 0.4f))
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, W.Pink.copy(alpha = 0.16f)), size.height * 0.62f, size.height))
+        if (!plain) {
+            drawRect(Brush.verticalGradient(listOf(tint.copy(alpha = 0.16f), Color.Transparent), 0f, size.height * 0.4f))
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, W.Pink.copy(alpha = 0.16f)), size.height * 0.62f, size.height))
+        }
     }) {
         if (bg != null) {
             androidx.compose.foundation.Image(bg, null, Modifier.fillMaxSize().then(if (blur > 0) Modifier.blur((blur / 4).dp) else Modifier), contentScale = androidx.compose.ui.layout.ContentScale.Crop)

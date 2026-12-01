@@ -217,7 +217,7 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             itemsIndexed(vids) { i, t ->
                                 Column(Modifier.width(240.dp).clickable { playTracks(pc, vids, i, "$aName clips") }) {
-                                    AsyncImage(t.cover, null, Modifier.width(240.dp).height(135.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1A1620)), contentScale = ContentScale.Crop)
+                                    AsyncImage(t.cover, null, Modifier.width(240.dp).height(135.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF181818)), contentScale = ContentScale.Crop)
                                     Text(t.title, Modifier.padding(top = 8.dp), style = ts(14, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }

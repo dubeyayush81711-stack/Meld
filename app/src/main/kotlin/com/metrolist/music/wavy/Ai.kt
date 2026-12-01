@@ -166,7 +166,7 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
     }
     var showMic by remember { mutableStateOf(false) }
     if (showMic) MicScreen(onClose = { showMic = false }, onResult = { said -> showMic = false; send(said) })
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050507), Color(0xFF09090D), Color(0xFF0B0B10))))) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050507), Color(0xFF0A0A0A), Color(0xFF0B0B0D))))) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().background(GlassBar)) { BackBar(title, onBack) }
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), state = st, verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 14.dp, bottom = 14.dp)) {

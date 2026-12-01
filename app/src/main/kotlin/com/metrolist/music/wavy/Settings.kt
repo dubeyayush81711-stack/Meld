@@ -35,7 +35,7 @@ import com.metrolist.music.utils.rememberPreference
 
 @Composable
 fun SPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050507), Color(0xFF09090D), Color(0xFF0B0B10))))) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050507), Color(0xFF0A0A0A), Color(0xFF0B0B0D))))) {
         Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x14E91E63), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1000f, 0f), radius = 1100f)))
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().background(Color(0xFF050507))) { BackBar(title, onBack) }

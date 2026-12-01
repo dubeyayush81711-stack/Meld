@@ -76,7 +76,7 @@ fun MicScreen(onClose: () -> Unit, onResult: (String) -> Unit) {
     }
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val bg = if (tab == 0) Modifier.background(Color(0xFF0B090E)) else Modifier.background(Brush.verticalGradient(listOf(Color(0xFF0B090E), Color(0xFF1E1030), Color(0xFF2B0B3A))))
+        val bg = if (tab == 0) Modifier.background(Color(0xFF0B0B0D)) else Modifier.background(Brush.verticalGradient(listOf(Color(0xFF0B0B0D), Color(0xFF1C1C1C), Color(0xFF161616))))
         Box(Modifier.fillMaxSize().then(bg).statusBarsPadding().navigationBarsPadding()) {
             Icon(painterResource(R.drawable.wi_close), "Close", Modifier.padding(start = 20.dp, top = 22.dp).size(30.dp).clickable { onClose() }, tint = Color.White)
             Text("Voice search", Modifier.align(Alignment.TopCenter).padding(top = 24.dp), style = ts(17, FontWeight.Medium, Color(0xDDFFFFFF)))

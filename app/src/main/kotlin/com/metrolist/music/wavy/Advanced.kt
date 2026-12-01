@@ -48,7 +48,7 @@ fun AdvancedPlayer(pc: PlayerConnection, onClose: () -> Unit) {
     var vib by boolPref("fx_vibrate")
     var strobe by boolPref("fx_strobe")
     LaunchedEffect(m?.id, boost) { Booster.apply(pc, boost) }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1A0B2E), Color(0xFF0B0612), Color(0xFF220A22)))).pointerInput(Unit) { detectDragGestures { _, _ -> } }) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF161616), Color(0xFF0B0B0D), Color(0xFF111111)))).pointerInput(Unit) { detectDragGestures { _, _ -> } }) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.wi_back), null, Modifier.size(28.dp).clickable(onClick = onClose), tint = Color.White)

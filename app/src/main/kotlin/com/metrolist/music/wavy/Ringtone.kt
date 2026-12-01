@@ -258,7 +258,7 @@ fun RingtoneCutter(t: Track, pc: PlayerConnection?, onClose: () -> Unit) {
     fun fmt(us: Float): String { val s = (us / 1e6f).toInt(); return "%d:%02d".format(s / 60, s % 60) }
     fun stopPreview() { try { mp?.pause() } catch (_: Exception) { }; playing = false }
     Dialog(onDismissRequest = { stopPreview(); onClose() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF14101A), W.Bg))).clickable(enabled = false) {}) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF121212), W.Bg))).clickable(enabled = false) {}) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.wi_back), null, Modifier.size(28.dp).clickable { stopPreview(); onClose() }, tint = Color.White)
