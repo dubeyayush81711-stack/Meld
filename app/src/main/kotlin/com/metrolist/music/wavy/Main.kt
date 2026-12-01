@@ -67,10 +67,14 @@ fun WavyApp(pc: PlayerConnection?) {
     var stage by remember { mutableStateOf("splash") }
     val taste = remember { Taste() }
     LaunchedEffect(Unit) {
-        delay(1500)
-        stage = if (!Api.signedIn) "welcome" else try {
-            if (onboardingDone()) "main" else "ob1"
+        // Open fast: decide where to go while the logo shows, then leave after a short minimum (was a fixed 1.5 s wait).
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val dest = if (!Api.signedIn) "welcome" else try {
+            kotlinx.coroutines.withTimeoutOrNull(4000L) { if (onboardingDone()) "main" else "ob1" } ?: "main"
         } catch (e: Exception) { if (Api.signedIn) "main" else "welcome" }
+        val left = 650L - (android.os.SystemClock.elapsedRealtime() - t0)
+        if (left > 0) delay(left)
+        stage = dest
     }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
     LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore() } catch (_: Exception) { } }
@@ -85,10 +89,10 @@ fun WavyApp(pc: PlayerConnection?) {
             when (s) {
                 "splash" -> SplashScreen()
                 "welcome" -> WelcomeScreen { stage = "login" }
-                "login" -> LoginScreen { needs -> stage = if (needs) "ob1" else "main" }
-                "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
-                "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
-                "ob3" -> LanguagesScreen(taste) { stage = "picker" }
+                "login" -> Narrow { LoginScreen { needs -> stage = if (needs) "ob1" else "main" } }
+                "ob1" -> Narrow { DobScreen(taste, { stage = "login" }) { stage = "ob2" } }
+                "ob2" -> Narrow { GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" } }
+                "ob3" -> Narrow { LanguagesScreen(taste) { stage = "picker" } }
                 "picker" -> ArtistPicker(taste) { stage = "main" }
                 else -> Box(Modifier.fillMaxSize()) { Shell(pc) { try { pc?.player?.let { it.pause(); it.stop(); it.clearMediaItems() } } catch (_: Exception) {}; Api.signOut(); stage = "welcome" }; UpdateGate() }
             }
@@ -213,9 +217,13 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     // landscape: keep every section in a centred column so nothing stretches, clips behind a camera cut-out or crowds the bars
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     // wide screens (tablets, landscape): keep sections in a centred column so nothing stretches; tablets get a wider column
-    val capDp = if (cfg.screenWidthDp > cfg.screenHeightDp) (if (cfg.screenWidthDp >= 1000) 900 else 760) else if (cfg.screenWidthDp >= 600) 600 else 0
-    val sideGap = if (capDp > 0) ((cfg.screenWidthDp - capDp) / 2).coerceAtLeast(0).dp else 0.dp
+    // wide = tablets and phones in landscape: a left navigation rail and full-width content (no phone-strip, no bottom bar)
+    val wide = cfg.screenWidthDp >= 600
+    val capDp = 0
+    val sideGap = 0.dp
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).trackTap()) {
+        // rail space: everything below draws to the right of it
+        Box(Modifier.fillMaxSize().padding(start = if (wide) 84.dp else 0.dp)) {
         WatchLensBudget()
         WatchTilt()
         FocusHost(pc)
@@ -271,7 +279,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 }
             }
         }
-        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).then(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp) Modifier.widthIn(max = 520.dp) else Modifier).background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000)))) {
+        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).then(if (wide) Modifier.widthIn(max = 560.dp).padding(bottom = 10.dp) else Modifier).background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000)))) {
             val chat = page == "agent" || page == "support"
             val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party"
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
@@ -279,7 +287,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             if (miniShown) MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null) { full = true }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
+if (!chat && page != "party" && !wide) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
         } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
@@ -290,6 +298,8 @@ if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep *
         }
         CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.active && CanBlur) haze else null)) { SheetHost.content?.invoke() }
         StrobeOverlay()
+        }
+        if (wide) WideRail(tab, Modifier.align(Alignment.CenterStart)) { page = null; full = false; tab = it }
     }
 }
 
@@ -818,3 +828,30 @@ fun RecentShelf(pc: PlayerConnection?) {
 }
 
 object RecentNav { var open: (() -> Unit)? = null }
+
+
+/** Left navigation rail for tablets and phones in landscape: the same four tabs as the bottom bar, as glass icons with labels. */
+@Composable
+fun WideRail(sel: Int, modifier: Modifier = Modifier, onSel: (Int) -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Column(modifier.padding(start = 10.dp).width(68.dp).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)
+        .clip(shape).background(Color(0xEE141414), shape).glassClassic(shape, 0.9f).padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        tabs.forEachIndexed { i, (name, icon) ->
+            val on = i == sel
+            val col = if (on) W.Pink else Color(0xB3FFFFFF)
+            Column(Modifier.width(60.dp).clip(RoundedCornerShape(18.dp)).background(if (on) Color(0x26FF2D78) else Color.Transparent)
+                .clickable { onSel(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(painterResource(if (i == 0 && on) R.drawable.wi_home_filled else icon), null, Modifier.size(24.dp), tint = col)
+                Text(name.removePrefix("Your "), style = ts(10, FontWeight.Medium, col), maxLines = 1)
+            }
+        }
+    }
+}
+
+
+/** Sign-in and set-up screens keep a comfortable form width on tablets and landscape phones, centred, instead of stretching edge to edge. */
+@Composable
+fun Narrow(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 520.dp).fillMaxHeight()) { content() } }
+}

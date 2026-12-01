@@ -40,7 +40,7 @@ fun SPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.()
         Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x14E91E63), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1000f, 0f), radius = 1100f)))
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().background(Color(0xFF050507))) { BackBar(title, onBack) }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 210.dp), content = content)
+            Column(Modifier.weight(1f).fillMaxWidth().widthIn(max = 760.dp).align(Alignment.CenterHorizontally).verticalScroll(rememberScrollState()).padding(bottom = 210.dp), content = content)
         }
     }
 }
