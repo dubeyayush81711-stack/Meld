@@ -72,7 +72,7 @@ fun WavyApp(pc: PlayerConnection?) {
         } catch (e: Exception) { if (Api.signedIn) "main" else "welcome" }
     }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
-    LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync() } catch (_: Exception) { } }
+    LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore() } catch (_: Exception) { } }
     val d0 = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d0.density, minOf(d0.fontScale, 1f))) {
     androidx.compose.runtime.key(SettingsSync.epoch) {
@@ -110,7 +110,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     var musicSeen by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<String?>(null) }
     var savedPlaylist by remember { mutableStateOf<SavedPlaylist?>(null) }
-    DisposableEffect(Unit) { SavedPlaylistNav.open = { savedPlaylist = it; page = "saved_playlist" }; onDispose { SavedPlaylistNav.open = null } }
+    var savedFromYt by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { SavedPlaylistNav.open = { sp, yt -> savedPlaylist = sp; savedFromYt = yt; page = "saved_playlist" }; onDispose { SavedPlaylistNav.open = null } }
     val widgetRoute by WidgetRoute.value
     LaunchedEffect(widgetRoute, pc) {
         if (widgetRoute?.startsWith("recent:") == true && pc == null) return@LaunchedEffect
@@ -222,7 +223,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     0 -> HomeScreen(pc, onSearch = { tab = 1 }, onSignOut = onSignOut, onProfile = { page = "editprofile" }, onParty = { page = "party" }, onSettings = { page = "set:hub" }, onPlaylist = { id, n -> page = "pl:$id:$n" })
                     1 -> SearchScreen(pc, onLang = { l -> page = "lang:" + l.lang + ":" + l.title }, onProfile = { page = "editprofile" }, initial = "")
                     2 -> Box(Modifier.fillMaxSize())
-                    3 -> LibraryScreen(pc, onProfile = { page = "editprofile" }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onAddArtists = { page = "picker" })
+                    3 -> LibraryScreen(pc, onProfile = { page = "editprofile" }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onAddArtists = { page = "picker" }, onYtSignIn = { page = "yt_signin" })
                     else -> Backdrop { Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.Center) {
                         Text(tabs[t].first + " is coming in the next build.", style = ts(16, color = W.Dim)) } }
                 }
@@ -235,7 +236,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p.startsWith("artist:") -> { val parts = p.split(":", limit = 3); key(p) { ArtistScreen(parts[1].ifBlank { null }, parts[2], pc) { page = null } } }
                     p.startsWith("lang:") -> { val parts = p.split(":"); LangListScreen(parts[2], parts[1], pc) { page = null } }
                     p.startsWith("pl:") -> { val parts = p.split(":", limit = 3); TrackListScreen(parts[2], pc, { page = null }, plId = parts[1].toLongOrNull()?.takeIf { parts[2] != "Favourites" }) { loadPlaylistTracks(parts[1].toLong(), parts[2] == "Favourites") } }
-                    p == "saved_playlist" -> savedPlaylist?.let { SavedPlaylistScreen(it, pc) { page = null } }
+                    p == "saved_playlist" -> savedPlaylist?.let { SavedPlaylistScreen(it, pc, savedFromYt) { page = null } }
+                    p == "yt_signin" -> YtSignInPage(onDone = { page = null }, onBack = { page = null })
                     p == "recent" -> TrackListScreen("Recently played", pc, { page = null }) { Recent.list }
                     p == "picker" -> ArtistPicker(null) { page = null }
                     p == "party" -> PartyScreen(pc) { page = null }

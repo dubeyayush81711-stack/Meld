@@ -395,7 +395,7 @@ suspend fun loadPlaylistTracks(id: Long, newestFirst: Boolean = false): List<Tra
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Long, String) -> Unit, onAddArtists: () -> Unit) {
+fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Long, String) -> Unit, onAddArtists: () -> Unit, onYtSignIn: () -> Unit = {}) {
     var lists by remember { mutableStateOf<List<Triple<Long, String, String?>>>(emptyList()) }
     var playlistCounts by remember { mutableStateOf<Map<Long, Int>>(emptyMap()) }
     var playlistError by remember { mutableStateOf(false) }
@@ -529,7 +529,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 val savedLists = SavedPlaylists.all().filter { q.isEmpty() || it.name.lowercase().contains(q) }
                 if (savedLists.isNotEmpty()) col { Text("Saved playlists", Modifier.padding(16.dp, 20.dp, 16.dp, 8.dp), style = ts(22, FontWeight.Bold)) }
                 savedLists.forEach { saved -> col {
-                    Row(Modifier.fillMaxWidth().clickable { SavedPlaylistNav.open?.invoke(saved) }.padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { SavedPlaylistNav.open?.invoke(saved, false) }.padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Cover(saved.cover, 64.dp, 12)
                         Column(Modifier.weight(1f).padding(start = 16.dp)) {
                             Text(saved.name, style = ts(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -538,6 +538,36 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     }
                 } }
 
+                col {
+                    val ytEpoch = YtAuth.epoch
+                    var ytLists by remember { mutableStateOf(YtAuth.cachedPlaylists()) }
+                    var ytFailed by remember { mutableStateOf(false) }
+                    LaunchedEffect(ytEpoch, reloadN) {
+                        YtAuth.restore()
+                        if (YtAuth.connected) ytLists = try { val l = YtAuth.loadPlaylists(); ytFailed = false; l } catch (e: Exception) { ytFailed = true; YtAuth.cachedPlaylists() }
+                    }
+                    if (q.isEmpty()) Row(Modifier.fillMaxWidth().padding(16.dp, 20.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("YouTube", Modifier.weight(1f), style = ts(22, FontWeight.Bold))
+                        if (YtAuth.connected) Text("Disconnect", Modifier.clickable { YtAuth.signOut() }.padding(8.dp), style = ts(13, color = W.Dim))
+                    }
+                    if (!YtAuth.connected) { if (q.isEmpty()) Row(Modifier.fillMaxWidth().padding(16.dp, 0.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { onYtSignIn() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.wi_add), null, Modifier.size(26.dp), tint = W.Pink)
+                        Column(Modifier.padding(start = 14.dp)) {
+                            Text("Sign in with Google", style = ts(16, FontWeight.SemiBold))
+                            Text("Your YouTube playlists show here. The login stays encrypted on this phone.", style = ts(12, color = W.Dim))
+                        }
+                    } } else {
+                        if (YtAuth.accountName.isNotBlank() && q.isEmpty()) Text(YtAuth.accountName + (if (YtAuth.accountEmail.isNotBlank()) "  ·  " + YtAuth.accountEmail else ""), Modifier.padding(16.dp, 0.dp, 16.dp, 6.dp), style = ts(12, color = W.Dim))
+                        if (ytLists.isEmpty()) Text(if (ytFailed) "Could not load your YouTube playlists. Check your connection, or sign in again." else "Loading your YouTube playlists...", Modifier.padding(16.dp, 6.dp).clickable { reloadN++ }, style = ts(14, color = if (ytFailed) W.Pink else W.Dim))
+                        ytLists.filter { q.isEmpty() || it.name.lowercase().contains(q) }.forEach { saved -> Row(Modifier.fillMaxWidth().clickable { SavedPlaylistNav.open?.invoke(saved, true) }.padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Cover(saved.cover, 64.dp, 12)
+                            Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                                Text(saved.name, style = ts(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text((saved.count ?: "Playlist") + "  ·  YouTube", style = ts(14, color = W.Dim))
+                            }
+                        } }
+                    }
+                }
                 if (q.isEmpty()) col {
                     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Recent.load() } }
                     val rl = Recent.list.take(8)

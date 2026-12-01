@@ -47,7 +47,7 @@ object SavedPlaylists {
 }
 
 @Composable
-fun SavedPlaylistScreen(p: SavedPlaylist, pc: PlayerConnection?, onBack: () -> Unit) {
+fun SavedPlaylistScreen(p: SavedPlaylist, pc: PlayerConnection?, fromYouTube: Boolean = false, onBack: () -> Unit) {
     var songs by remember(p.id) { mutableStateOf<List<com.metrolist.innertube.models.SongItem>>(emptyList()) }
     var continuation by remember(p.id) { mutableStateOf<String?>(null) }
     var busy by remember(p.id) { mutableStateOf(true) }
@@ -75,8 +75,8 @@ fun SavedPlaylistScreen(p: SavedPlaylist, pc: PlayerConnection?, onBack: () -> U
                 Cover(p.cover, 92.dp, 16)
                 Column {
                     Text(p.count ?: "Saved playlist", style = ts(14, color = W.Dim))
-                    Text("Saved on this device", style = ts(12, color = W.Dim))
-                    Text("Remove from Library", Modifier.clickable { SavedPlaylists.remove(p.id); onBack() }.padding(vertical = 8.dp), style = ts(13, color = W.Pink))
+                    Text(if (fromYouTube) "From your YouTube account" else "Saved on this device", style = ts(12, color = W.Dim))
+                    if (!fromYouTube) Text("Remove from Library", Modifier.clickable { SavedPlaylists.remove(p.id); onBack() }.padding(vertical = 8.dp), style = ts(13, color = W.Pink))
                 }
             } }
             if (songs.isNotEmpty()) item {
@@ -109,4 +109,4 @@ fun SavedPlaylistScreen(p: SavedPlaylist, pc: PlayerConnection?, onBack: () -> U
 }
 private fun Modifier.clipForPlaylist() = this.background(W.Pink, RoundedCornerShape(50))
 
-object SavedPlaylistNav { var open: ((SavedPlaylist) -> Unit)? = null }
+object SavedPlaylistNav { var open: ((SavedPlaylist, Boolean) -> Unit)? = null }
