@@ -216,11 +216,11 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 val m = meta
                 if (m != null) col {
                     Text("Continue Listening", style = ts(24, FontWeight.SemiBold)); Spacer(Modifier.height(12.dp))
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(W.Pink).clickable { pc?.togglePlayPause() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(16.dp), 0.9f).clickable { pc?.togglePlayPause() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Cover(m.thumbnailUrl, 56.dp, 8)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                             Text(m.title, style = ts(18, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(if (playing) "Playing" else "Paused", style = ts(14, color = Color(0xFFFFD6E4)))
+                            Text(if (playing) "Playing" else "Paused", style = ts(14, color = W.Pink))
                         }
                         Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(34.dp), tint = Color.White)
                     }
