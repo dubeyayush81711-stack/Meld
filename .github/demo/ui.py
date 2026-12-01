@@ -40,7 +40,7 @@ if mode=='pill':   # widest clickable node in the bottom 30% of the screen (the 
         m=re.findall(r'\d+',n.get('bounds') or '')
         if len(m)==4 and n.get('clickable')=='true':
             a,b,c,d=map(int,m)
-            if b>H*0.7 and d<H*0.99 and c-a>300 and (best is None or c-a>best[0]): best=(c-a,(a+c)//2-100,(b+d)//2)
+            if d>H*0.9 and d<H*0.985 and c-a>300 and (best is None or c-a>best[0]): best=(c-a,(a+c)//2-100,(b+d)//2)
     if best: print(best[1],best[2]); sys.exit(0)
     sys.exit(1)
 if mode=='edit':   # nth EditText
