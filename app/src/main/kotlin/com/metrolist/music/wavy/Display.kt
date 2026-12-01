@@ -84,7 +84,13 @@ fun DisplaySettings(onBack: () -> Unit) {
     val sel = Theming.cur().id; val font = Theming.fontKey()
     SPage("Display", onBack) {
         SNote("Only changes how Wavy looks. The default is the look you already have. Songs and audio are never touched.")
-        SToggle("Full glass blur", "Background-adaptive blur and lenses. Falls back to lighter glass if frames are slow.", GlassBlur.state)
+        SToggle("Full glass blur", when {
+            !CanBlur -> "Real blur needs Android 12 or newer. This phone shows frosted glass instead."
+            GlassBlur.full && Reduce.on -> "On, but Reduce animations is switched on, so blur is paused. Turn Reduce animations off."
+            GlassBlur.full && !LensBudget.allowed -> "Blur is on. The extra lens effect was paused this session because frames were slow."
+            GlassBlur.full -> "Blur is on: navbar, mini player and sheets blur what is behind them."
+            else -> "Turn on for real background blur on the navbar, mini player and sheets."
+        }, GlassBlur.state)
         SSection("Theme")
         Theming.themes.forEach { t ->
             val desc = when (t.id) {

@@ -206,7 +206,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         WatchLensBudget()
         WatchTilt()
         val lensLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
-        Box(Modifier.fillMaxSize().then(if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) Modifier.hazeSource(haze).drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier)) {
+        Box(Modifier.fillMaxSize().then(if (GlassBlur.full && CanBlur && !Reduce.on) Modifier.hazeSource(haze).then(if (LensBudget.allowed) Modifier.drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier) else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
             if (tab == 2) musicSeen = true
             if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }) {
@@ -260,10 +260,10 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party"
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
-            if (miniShown) MiniPlayer(pc, if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) haze else null) { full = true }
+            if (miniShown) MiniPlayer(pc, if (GlassBlur.full && CanBlur && !Reduce.on) haze else null) { full = true }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
+if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.full && CanBlur && !Reduce.on) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
         } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
@@ -272,7 +272,7 @@ if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep *
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))) {
             if (pc != null) PlayerScreen(pc) { full = false }
         }
-        CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) haze else null)) { SheetHost.content?.invoke() }
+        CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.full && CanBlur && !Reduce.on) haze else null)) { SheetHost.content?.invoke() }
         StrobeOverlay()
     }
 }
@@ -289,6 +289,7 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
         val tabW = (maxWidth - 36.dp - 8.dp) / tabs.size
         val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f), label = "ind")
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = gap).fillMaxWidth()
+            .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
             .then(if (haze != null) Modifier.lensMagnify(pill) else Modifier)
             .background(Color(if (haze != null) 0x70141019L else 0xEE141019L), pill).glassClassic(pill, 0.9f)) {
             val navTint by animateColorAsState(if (MiniTint.c == Color.Transparent) Theming.cur().accent2.copy(alpha = 0.10f) else MiniTint.c.copy(alpha = 0.30f), tween(600), label = "navTint")
@@ -356,6 +357,7 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
     val shape = RoundedCornerShape(percent = 50)   // a full pill, like the navbar below it
     val ta = if (haze != null) 0.5f else 1f   // with real blur behind it the tint lets the page show through
     Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(62.dp).graphicsLayer { scaleX = 1f - 0.02f * fl; scaleY = 1f - 0.02f * fl }.clip(shape)
+        .then(if (haze != null) Modifier.clip(shape).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
         .then(if (haze != null) Modifier.lensMagnify(shape) else Modifier)
         .background(Color(0xFF15111A).copy(alpha = if (haze != null) 0.5f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)))
         .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true })) {

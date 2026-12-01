@@ -36,7 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-315"
+const val WAVY_BUILD = "dev-316"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -127,13 +127,16 @@ fun WatchLensBudget() {
     androidx.compose.runtime.LaunchedEffect(GlassBlur.full, Reduce.on) {
         if (!GlassBlur.full || Reduce.on || !CanBlur || !LensBudget.allowed) return@LaunchedEffect
         kotlinx.coroutines.delay(2500)
-        var prev = 0L; var slow = 0; var samples = 0
+        var prev = 0L; var slow = 0; var samples = 0; var bad = 0
         while (LensBudget.allowed) {
             val now = androidx.compose.runtime.withFrameNanos { it }
             if (prev != 0L) {
-                if (now - prev > 32_000_000L) slow++
-                if (++samples >= 60) {
-                    if (slow >= 18) LensBudget.allowed = false
+                val gap = now - prev
+                // a gap over 250 ms is the screen sitting idle, not slow drawing
+                if (gap in 40_000_001L..250_000_000L) slow++
+                if (++samples >= 90) {
+                    bad = if (slow >= 45) bad + 1 else 0
+                    if (bad >= 3) LensBudget.allowed = false
                     slow = 0; samples = 0
                 }
             }
