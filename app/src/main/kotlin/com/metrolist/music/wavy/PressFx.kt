@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.changedToUp
 
 /** Cheap press feedback: the card shrinks a little under the finger and springs back. Watches touches without consuming them, so taps and scrolls still work. */
 fun Modifier.pressScale(): Modifier = composed {
@@ -53,3 +54,39 @@ fun Modifier.edgeFade(height: androidx.compose.ui.unit.Dp = 22.dp): Modifier = i
         drawContent()
         drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.Color.Transparent, 1f to androidx.compose.ui.graphics.Color.Black, endY = height.toPx()), size = androidx.compose.ui.geometry.Size(size.width, height.toPx()), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
     }
+
+/** Liquid-touch press: the surface squashes under the finger (a touch wider, visibly flatter) and springs back with
+ * a soft overshoot, while a small specular spot gathers under the fingertip, like pressing water under glass.
+ * Watches touches without consuming them, so taps and scrolls keep working; the squash lets go the moment the
+ * finger starts a scroll. Lighter version (quick plain scale, no specular) with Reduce animations or a low-end phone. */
+fun Modifier.liquidPress(): Modifier = composed {
+    if (Reduce.on || PerfProfile.lite || !LensBudget.allowed) {
+        var downL by remember { mutableStateOf(false) }
+        val sl = animateFloatAsState(if (downL) 0.98f else 1f, androidx.compose.animation.core.tween(90), label = "lp")
+        this@composed.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); downL = true; waitForUpOrCancellation(); downL = false } }
+            .graphicsLayer { scaleX = sl.value; scaleY = sl.value }
+    } else {
+        var down by remember { mutableStateOf(false) }
+        var touch by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        val sx = animateFloatAsState(if (down) 1.015f else 1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "lpx")
+        val sy = animateFloatAsState(if (down) 0.94f else 1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "lpy")
+        val gl = animateFloatAsState(if (down) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "lpg")
+        this@composed.pointerInput(Unit) {
+            awaitEachGesture {
+                val d = awaitFirstDown(requireUnconsumed = false)
+                down = true; touch = d.position
+                var active = true
+                while (active) {
+                    val ch = awaitPointerEvent().changes.firstOrNull { it.id == d.id }
+                    if (ch == null || ch.changedToUp() || (ch.position - d.position).getDistance() > viewConfiguration.touchSlop) active = false
+                }
+                down = false
+            }
+        }
+            .graphicsLayer { scaleX = sx.value; scaleY = sy.value }
+            .drawWithContent {
+                drawContent()
+                if (gl.value > 0.01f) drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f * gl.value), androidx.compose.ui.graphics.Color.Transparent), center = touch, radius = size.minDimension * 0.7f), center = touch, radius = size.minDimension * 0.7f)
+            }
+    }
+}

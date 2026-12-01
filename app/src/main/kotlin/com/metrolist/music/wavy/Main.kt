@@ -297,7 +297,7 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = gap).fillMaxWidth()
             .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
             .then(if (haze != null) Modifier.lensMagnify(pill) else Modifier)
-            .background(Color(if (haze != null) 0x70141414L else 0xEE141414L), pill).glassClassic(pill, 0.9f)) {
+            .background(Color(if (haze != null) 0x70141414L else 0xEE141414L), pill).glassClassic(pill, 0.9f).liquidPress()) {
             val navTint by animateColorAsState(if (MiniTint.c == Color.Transparent) Theming.cur().accent2.copy(alpha = 0.10f) else MiniTint.c.copy(alpha = 0.30f), tween(600), label = "navTint")
             Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(navTint, navTint.copy(alpha = navTint.alpha * 0.25f)))))
             // the selected tab sits in a clear glass lens that slides to the next one; no fill of its own, so no grey or brown haze beside the icon
@@ -366,7 +366,7 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
         .then(if (haze != null) Modifier.clip(shape).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
         .then(if (haze != null) Modifier.lensMagnify(shape) else Modifier)
         .background(Color(0xFF131313).copy(alpha = if (haze != null) 0.5f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)))
-        .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true })) {
+        .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true })).liquidPress()) {
         if (addDlg) AddToPlaylistDialog(m.id) { addDlg = false }
         Row(Modifier.fillMaxSize().padding(start = 9.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(m.thumbnailUrl?.let { u -> if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w192-h192-l90-rj" else u }, null, Modifier.size(45.dp).clip(RoundedCornerShape(13.dp)).background(W.Card), contentScale = ContentScale.Crop)

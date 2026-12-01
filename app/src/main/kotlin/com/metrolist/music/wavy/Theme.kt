@@ -36,7 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-323"
+const val WAVY_BUILD = "dev-324"
 
 object W {
     val Pink get() = Theming.cur().accent
@@ -82,6 +82,7 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 
         if (Tilt.active) drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.11f * strength), Color.Transparent), center = Offset(w * (0.5f + 0.4f * Tilt.x), h * (0.25f + 0.2f * Tilt.y)), radius = maxOf(w, h) * 0.55f))
     }
     .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.16f))), shape)
+    .liquidPress()
 
 /** The screen content, recorded once into a layer, so glass sitting above it can show its own magnified copy. */
 val LocalLensSource = androidx.compose.runtime.compositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
@@ -179,6 +180,7 @@ fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = t
         .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), endY = 420f))
         .drawBehind { if (Tilt.active) drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.09f), Color.Transparent), center = Offset(size.width * (0.5f + 0.4f * Tilt.x), size.height * (0.12f + 0.1f * Tilt.y)), radius = size.width * 0.7f)) }
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.06f))), shape)
+        .liquidPress()
 }
 
 /** Real blur needs Android 12 (API 31) RenderEffect. Below that the glass pieces fall back to a firmer tint. */
