@@ -100,7 +100,7 @@ fun QrShowDialog(code: String, onClose: () -> Unit) {
 
 /** Camera scanner, opened only when tapped; asks for the camera permission then. Nothing is saved or sent. */
 @Composable
-fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
+fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit, resultMsg: String? = null, resultTick: Int = 0) {
     val ctx = LocalContext.current
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val view = androidx.compose.ui.platform.LocalView.current
@@ -118,6 +118,8 @@ fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
     var locked by remember { mutableStateOf<String?>(null) }
     DisposableEffect(Unit) { onDispose { try { provider?.unbindAll() } catch (e: Exception) { }; exec.shutdown() } }
     LaunchedEffect(msgAt) { if (msgAt > 0L) { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); kotlinx.coroutines.delay(2200); msg = null } }
+    // the server said no (ended room, unknown code): say so and go back to scanning
+    LaunchedEffect(resultTick) { if (resultTick > 0) { locked = null; done.set(false); msg = resultMsg ?: "That code did not work"; msgAt = System.currentTimeMillis() } }
     LaunchedEffect(locked) { val c = locked; if (c != null) { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); kotlinx.coroutines.delay(450); onCode(c) } }
     // Called on the main thread with the text of a QR, from the camera or from a picked picture.
     val onText: (String?) -> Unit = { t ->
@@ -144,14 +146,21 @@ fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
                     try {
                         val prov = fut.get(); provider = prov
                         val prev = Preview.Builder().build().also { it.setSurfaceProvider(pv.surfaceProvider) }
-                        val ana = ImageAnalysis.Builder().setTargetResolution(android.util.Size(1280, 720)).setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
-                        val reader = MultiFormatReader().also { it.setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE), DecodeHintType.TRY_HARDER to true)) }
+                        val ana = ImageAnalysis.Builder().setTargetResolution(android.util.Size(640, 480)).setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+                        // fast pass on every frame; the slower "try harder" pass only on every 5th frame
+                        val reader = MultiFormatReader().also { it.setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE))) }
+                        val hard = MultiFormatReader().also { it.setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE), DecodeHintType.TRY_HARDER to true)) }
+                        var frameNo = 0
                         ana.setAnalyzer(exec) { img ->
                             try {
                                 if (!done.get()) {
                                     val pl = img.planes[0]; val buf = pl.buffer; val data = ByteArray(buf.remaining()); buf.get(data)
-                                    val src = PlanarYUVLuminanceSource(data, pl.rowStride, img.height, 0, 0, minOf(pl.rowStride, img.width), img.height, false)
-                                    val res = reader.decodeWithState(BinaryBitmap(HybridBinarizer(src)))
+                                    // only the middle square (what the frame shows) is read: fewer pixels, faster
+                                    val side = (minOf(img.width, img.height) * 0.86f).toInt()
+                                    val src = PlanarYUVLuminanceSource(data, pl.rowStride, img.height, (img.width - side) / 2, (img.height - side) / 2, side, side, false)
+                                    val bb = BinaryBitmap(HybridBinarizer(src))
+                                    frameNo++
+                                    val res = try { reader.decodeWithState(bb) } catch (e: Exception) { if (frameNo % 5 == 0) hard.decodeWithState(bb) else throw e }
                                     val ok = partyCodeFrom(res.text) != null
                                     if (ok || System.currentTimeMillis() - lastWrong.get() > 2500) {
                                         if (!ok) lastWrong.set(System.currentTimeMillis())
@@ -159,11 +168,19 @@ fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit) {
                                         Handler(Looper.getMainLooper()).post { onText(txt) }
                                     }
                                 }
-                            } catch (e: Exception) { } finally { reader.reset(); img.close() }
+                            } catch (e: Exception) { } finally { reader.reset(); hard.reset(); img.close() }
                         }
                         prov.unbindAll()
                         val camera = prov.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, prev, ana)
                         cam = camera
+                        // focus on the middle straight away and keep refocusing there until a code is found (QR codes are held close)
+                        val centre = androidx.camera.core.SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(0.5f, 0.5f)
+                        fun refocus() {
+                            if (done.get()) return
+                            try { camera.cameraControl.startFocusAndMetering(androidx.camera.core.FocusMeteringAction.Builder(centre, androidx.camera.core.FocusMeteringAction.FLAG_AF or androidx.camera.core.FocusMeteringAction.FLAG_AE).build()) } catch (e: Exception) { }
+                            pv.postDelayed({ refocus() }, 2500)
+                        }
+                        refocus()
                         pv.setOnTouchListener { v, ev ->
                             if (ev.action == android.view.MotionEvent.ACTION_UP) {
                                 try { camera.cameraControl.startFocusAndMetering(androidx.camera.core.FocusMeteringAction.Builder(pv.meteringPointFactory.createPoint(ev.x, ev.y)).build()) } catch (e: Exception) { }

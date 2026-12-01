@@ -147,12 +147,15 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val enter by animateFloatAsState(if (shown) 1f else 0f, tween(500, easing = FastOutSlowInEasing), label = "enter")
-    val joinWith: (String) -> Unit = { c ->
+    var scanTick by remember { mutableStateOf(0) }
+    var scanMsg by remember { mutableStateOf<String?>(null) }
+    var scanOpen by remember { mutableStateOf(false) }
+    val joinWith: (String, Boolean) -> Unit = { c, fromScan ->
         busy = true; err = null
         scope.launch { try { val r = call("party_join", "p_code" to c) as JSONObject
-            if (r.optString("status") == "pending") { err = "Waiting for the host to approve you. Try again in a moment." ; Toast.makeText(ctx, "Join request sent", Toast.LENGTH_SHORT).show() } else pid = r.optString("id") } catch (e: Exception) { err = partyErr(e) }; busy = false }
+            scanOpen = false
+            if (r.optString("status") == "pending") { err = "Waiting for the host to approve you. Try again in a moment." ; Toast.makeText(ctx, "Join request sent", Toast.LENGTH_SHORT).show() } else pid = r.optString("id") } catch (e: Exception) { err = partyErr(e); if (fromScan) { scanMsg = err; scanTick++ } else Toast.makeText(ctx, err, Toast.LENGTH_SHORT).show() }; busy = false }
     }
-    var scanOpen by remember { mutableStateOf(false) }
     val accent = W.Pink
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).graphicsLayer { alpha = enter; translationY = (1f - enter) * 40f }) {
@@ -163,7 +166,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
                 BasicTextField(code, { v -> code = (partyCodeFrom(v) ?: v.uppercase().filter { it.isLetterOrDigit() }).take(6) }, singleLine = true,
                     textStyle = ts(1, color = Color.Transparent), cursorBrush = SolidColor(Color.Transparent),
                     keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { if (code.length >= 4 && !busy) joinWith(code) }),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { if (code.length >= 4 && !busy) joinWith(code, false) }),
                     decorationBox = { inner ->
                       Box {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -185,7 +188,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
                 Text("Scan QR", Modifier.clip(RoundedCornerShape(50)).clickable(enabled = !busy) { scanOpen = true }.padding(horizontal = 6.dp, vertical = 6.dp), style = ts(13, FontWeight.Medium, accent))
             }
             Spacer(Modifier.height(18.dp))
-            Box(Modifier.fillMaxWidth().height(56.dp).then(if (code.length >= 4) Modifier.clip(RoundedCornerShape(50)).background(accent) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable(enabled = !busy && code.length >= 4) { joinWith(code) }, contentAlignment = Alignment.Center) { Text(if (busy) "Joining..." else "Join", style = ts(17, FontWeight.SemiBold)) }
+            Box(Modifier.fillMaxWidth().height(56.dp).then(if (code.length >= 4) Modifier.clip(RoundedCornerShape(50)).background(accent) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable(enabled = !busy && code.length >= 4) { joinWith(code, false) }, contentAlignment = Alignment.Center) { Text(if (busy) "Joining..." else "Join", style = ts(17, FontWeight.SemiBold)) }
             if (err != null) Text(err!!, Modifier.padding(top = 14.dp), style = ts(14, color = Color(0xFFFF6B8A)))
             Spacer(Modifier.height(28.dp))
             Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp), 0.8f).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -193,14 +196,14 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
                     cursorBrush = SolidColor(accent), decorationBox = { inner -> if (name.isEmpty()) Text("Start your own room", style = ts(16, color = Color(0x99FFFFFF))); inner() })
                 Box(Modifier.size(46.dp).clip(CircleShape).background(accent).clickable { step = 1 }, contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wi_up), "Set up room", Modifier.size(22.dp).graphicsLayer { rotationZ = 90f }, tint = Color.White) }
             }
-            if (scanOpen) QrScanDialog(onCode = { c -> scanOpen = false; code = c; joinWith(c) }, onClose = { scanOpen = false })
+            if (scanOpen) QrScanDialog(onCode = { c -> code = c; joinWith(c, true) }, onClose = { scanOpen = false }, resultMsg = scanMsg, resultTick = scanTick)
             Spacer(Modifier.height(20.dp))
         }
     }
 }
 
 fun partyErr(e: Exception): String { val m = (e.message ?: "").lowercase(); return when {
-    "party not found" in m -> "No room with that code."; "invite locked" in m -> "The host locked this room."; "party full" in m -> "This room is full."
+    "party not found" in m -> "No room with that code, or that room has ended."; "invite locked" in m -> "The host locked this room."; "party full" in m -> "This room is full."
     "removed" in m -> "You were removed from this room."; else -> humanErr(e) } }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
