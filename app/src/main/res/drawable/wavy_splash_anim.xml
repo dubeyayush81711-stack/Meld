@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch: the round Wavy logo simply fades in once, at one fixed size. No motion. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/wavy_splash">
+    <target android:name="logo" android:animation="@anim/wavy_splash_alpha" />
+</animated-vector>

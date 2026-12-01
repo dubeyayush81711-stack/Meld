@@ -32,7 +32,7 @@ fun HeadphoneHero(modifier: Modifier = Modifier) {
     }) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width; val h = size.height
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFC2288A).copy(alpha = 0.55f * glow), Color(0xFF5B2AD8).copy(alpha = 0.18f * glow), Color.Transparent), center = Offset(w * 0.55f, h * 0.55f), radius = w * 0.62f), w * 0.62f, Offset(w * 0.55f, h * 0.55f))
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFC2288A).copy(alpha = 0.55f * glow), Color(0xFF12060C).copy(alpha = 0.18f * glow), Color.Transparent), center = Offset(w * 0.55f, h * 0.55f), radius = w * 0.62f), w * 0.62f, Offset(w * 0.55f, h * 0.55f))
         }
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.metrolist.music.R.drawable.headphone_ref), null, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
     }

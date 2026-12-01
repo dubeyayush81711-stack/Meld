@@ -512,7 +512,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 SToggle("Ambient light", "Soft moving colour glow that follows the song. Works with the video and with the cover.", glowPref)
                 SToggle("Hook only", "Play about 25 seconds of each song, then move to the next.", hookPref)
                 SToggle("Full glass blur", "Background-adaptive blur on the bar, mini player and player controls. Falls back if frames are slow.", GlassBlur.state)
-                SToggle("Reduce effects", "Turns off blur, the drifting background and the moving wave. Smoother on slower phones.", Reduce.state)
+                SToggle("Reduce effects", "Turns off the drifting background, the moving wave and other moving effects. Blur stays on. Smoother on slower phones.", Reduce.state)
                 val cur = meta
                 if (cur != null) {
                     @Composable fun Row2(title: String, sub: String, on: () -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { on() }.padding(horizontal = 16.dp, vertical = 12.dp)) { Text(title, style = ts(17, FontWeight.Medium)); Text(sub, style = ts(13, color = Color(0xFFB9B2C4))) }

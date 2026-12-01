@@ -131,7 +131,7 @@ object SettingsRules {
         "vol_boost", "stop_after_song", "shake", "reel_vq", "pocket", "lyric_style", "gym_mode", "treble", "share_now", "reel_video", "pause_unplug",
         "glass_blur", "reduce_fx", "reduce_fx_user", "fx_voice", "fx_visualizer", "fx_reverb", "fx_bass_boost", "fx_8d_speed", "fx_8d", "fx_spatial", "fx_night",
         "verify_ai_off", "ultron_speak", "bassknob", "auto_switch", "auto_resume", "verify_queue_off", "reel_lyrics", "reel_hook", "reel_glow", "datasaver",
-        "hide_mood_top", "hide_mood_party", "send_errors",
+        "hide_mood_top", "hide_mood_party", "send_errors", "datasaver_on", "private_listening", "party_keep_screen",
     )
     private val notSynced = setOf("fx_v110", "fx_v151")
 

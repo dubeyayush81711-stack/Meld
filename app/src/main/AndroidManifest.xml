@@ -77,6 +77,15 @@
                 <data android:scheme="com.wavy.app" android:host="login" />
                 <data android:scheme="com.wavy.app" android:host="reset" />
             </intent-filter>
+            <!-- YouTube playlist links open inside Wavy (the playlist page loads and plays them). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.youtube.com" android:pathPrefix="/playlist" />
+                <data android:scheme="https" android:host="music.youtube.com" android:pathPrefix="/playlist" />
+                <data android:scheme="https" android:host="m.youtube.com" android:pathPrefix="/playlist" />
+            </intent-filter>
         </activity>
 
         <activity

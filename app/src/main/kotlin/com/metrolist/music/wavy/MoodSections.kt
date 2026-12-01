@@ -30,7 +30,10 @@ suspend fun userLanguages(): List<String> {
         if (a == null) emptyList() else (0 until a.length()).map { a.getString(it).lowercase() }
     } catch (e: Exception) { emptyList() }
     if (l.isNotEmpty()) { myLangs = l; S.put("my_langs_" + (Api.uid ?: ""), l.joinToString(",")) }
-    return l
+    // Nobody picked languages: use the ones guessed from listening history, so shelves and moods stay same-language too.
+    val fin = if (l.isNotEmpty()) l else LangGuard.selected()
+    if (fin.isNotEmpty()) myLangs = fin
+    return fin
 }
 
 private val skip = Regex("(?i)cover|karaoke|slowed|reverb|8d|sped up|instrumental|remix")
@@ -40,6 +43,9 @@ private fun query(mood: String, lang: String): String {
     return when (mood) {
         "chill" -> "chill $l songs"
         "party" -> if (lang == "hindi") "bollywood party dance songs" else "$l party dance songs"
+        "gaming" -> "phonk gaming music mix"   // language-agnostic on purpose: game music is mostly phonk/synth
+        "focus" -> "lofi study focus beats mix"   // language-agnostic on purpose: study playlists are mostly lo-fi/instrumental
+        "meditation" -> "$l meditation music relaxing"
         else -> "$l top hits songs"
     }
 }

@@ -67,6 +67,12 @@ class WavyActivity : ComponentActivity() {
             i.removeExtra("wavy_widget_route")
         }
         val d = i?.data ?: return
+        // A YouTube playlist link (youtube.com/playlist?list=...): open the playlist page in Wavy.
+        if (d.scheme == "https" && (d.host ?: "").endsWith("youtube.com") && (d.path ?: "").startsWith("/playlist")) {
+            d.getQueryParameter("list")?.takeIf { it.isNotBlank() }?.let { YtLink.open.value = it.removePrefix("VL") }
+            i.data = null
+            return
+        }
         if (d.scheme != "com.wavy.app" || (d.host != "login" && d.host != "reset")) return
         // Only accept a link this phone asked for (Google tap or reset request in the last 2 hours), so a crafted link cannot sign the user into someone else's account.
         val asked = S.s("pend_" + d.host, "0").toLongOrNull() ?: 0L

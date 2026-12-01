@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.R
 import com.metrolist.music.constants.*
+import androidx.compose.ui.text.style.TextOverflow
 import com.metrolist.music.playback.PlayerConnection
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
@@ -108,6 +109,13 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
         SNav("Pro audio", "Equalizer, spatial audio, beat effects") { go("set:pro") }
         SNav("Advanced options", "Sleep timer, speed, pocket mode, smart controls") { go("set:adv") }
+        SNav("Most played", "Your most played songs on this phone, by real play count") { go("set:mostplayed") }
+        var focusOpen by remember { mutableStateOf(false) }
+        SNav("Focus timer", "Study or work in timed rounds: music pauses when a round ends, then a 5-minute break. 90 min suits deep work. The clock stops if the app is closed.", if (!Focus.active) "Off" else if (Focus.onBreak) "Break" else "On") { focusOpen = !focusOpen }
+        if (focusOpen) Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0, 15, 25, 45, 60, 90).forEach { m ->
+                Text(if (m == 0) "Off" else "$m min", Modifier.clip(RoundedCornerShape(50)).background(if ((m == 0 && !Focus.active) || (m != 0 && Focus.active && !Focus.onBreak && Focus.roundMin == m)) W.Pink else Color(0x2EFFFFFF)).clickable { if (m == 0) Focus.stop() else Focus.start(m) }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium)) }
+        }
         SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
         SNav("About and support", "Version and licenses") { go("set:about") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
@@ -132,9 +140,20 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
         SToggle("Share what I'm listening to", "People you follow see the song you are playing under Friends listening now. Off by default. Turning it off removes it right away.", object : MutableState<Boolean> {
             override var value: Boolean get() = shareNow.value; set(v) { shareNow.value = v; if (!v) NowPlaying.clearAsync() }
             override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        SToggle("Private listening", "Pauses your listening history: songs you play are not saved to Recently played and do not shape recommendations until you turn this back off.", boolPref("private_listening", false))
+        var recentCleared by remember { mutableStateOf(false) }
+        SNav("Clear recently played", if (recentCleared) "Cleared" else "Removes the Recently played list on this phone. Your liked songs stay.") {
+            if (!recentCleared) { S.clearPrefix("recent_tracks_"); Recent.reset(); PlayCount.reset(); recentCleared = true }
+        }
         SDivider()
         SSection("Display preferences")
         SToggle("Reduce animations", "Disables various autoplaying animations that can be distracting.", Reduce.state)
+        SDivider()
+        SSection("Start screen")
+        var startTab by remember { mutableIntStateOf(S.s("start_tab", "0").toIntOrNull()?.coerceIn(0, 3) ?: 0) }
+        listOf("Home", "Search", "Music", "Your Library").forEachIndexed { i, n ->
+            SRadio(n, if (i == 0) "The default." else "", startTab == i) { startTab = i; S.put("start_tab", i.toString()) }
+        }
     }
 }
 
@@ -162,7 +181,6 @@ fun PlaybackSettings(onBack: () -> Unit) {
 @Composable
 fun DataSettings(onBack: () -> Unit) {
     val ctx = LocalContext.current
-    var mode by remember { mutableStateOf(S.s("datasaver", "auto")) }
     var cacheMb by rememberPreference(MaxSongCacheSizeKey, 1024)
     var cleared by remember { mutableIntStateOf(0) }
     val cacheBytes = remember(cleared) { ctx.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } + (ctx.externalCacheDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L) }
@@ -170,6 +188,10 @@ fun DataSettings(onBack: () -> Unit) {
     val total = st.totalBytes; val free = st.availableBytes
     fun gb(b: Long) = if (b > 1_000_000_000) "%.1f GB".format(b / 1e9) else "%.1f MB".format(b / 1e6)
     SPage("Data-saving and offline", onBack) {
+        SSection("Data saver")
+        SToggle("Save data", "Loads artwork at half resolution everywhere, so lists and covers use much less data. Songs still play at your chosen audio quality.", boolPref("datasaver_on", false))
+        SNote("Applies to artwork loaded after the switch; cached artwork keeps its quality.")
+        SDivider()
         SSection("Storage")
         Text("Storage breakdown", Modifier.padding(horizontal = 20.dp), style = ts(17, FontWeight.Medium))
         Spacer(Modifier.height(10.dp))
@@ -263,6 +285,25 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
 }
 
 @Composable
+fun MostPlayedSettings(pc: PlayerConnection?, onBack: () -> Unit) {
+    var rows by remember { mutableStateOf<List<Track>>(emptyList()) }
+    LaunchedEffect(Unit) { rows = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PlayCount.top(25) } }
+    SPage("Most played", onBack) {
+        if (rows.isEmpty()) SNote("Nothing here yet. Songs you play build this list, counted on this phone only.")
+        rows.forEachIndexed { i, t ->
+            Row(Modifier.fillMaxWidth().clickable { if (pc != null) playTracks(pc, rows, i, "Most played") }.padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Cover(t.cover, 48.dp, 10)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(t.title, style = ts(16, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(t.artist, style = ts(13, color = Color(0xFFB9B2C4)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text("${PlayCount.countOf(t.id)} plays", Modifier.padding(start = 10.dp), style = ts(13, color = W.Dim))
+            }
+        }
+    }
+}
+
+@Composable
 fun AppsSettings(onBack: () -> Unit) {
     SPage("Apps and devices", onBack) {
         SSection("Device management")
@@ -302,6 +343,20 @@ fun AdvancedSettings(pc: PlayerConnection?, onBack: () -> Unit) {
         SDivider()
         SSection("Smart controls")
         SToggle("Shake to skip", "Two firm shakes within 1.5 seconds skip a song.", boolPref("shake", false))
+        SToggle("Keep screen on in Party", "The screen stays awake while a party room is open.", boolPref("party_keep_screen", false))
+        SToggle("Battery saver", "Pauses background blur and the liquid glass effect until you turn this off. Music keeps playing as usual.", GlassBlur.saverState)
+        // Game mode: hands CPU, battery and network back to the game. Remembers what was on and puts it back after.
+        var gameMode by remember { mutableStateOf(S.b("game_mode")) }
+        SToggle("Game mode", "While on: blur and liquid effects pause and artwork loads smaller, so your game keeps the phone's power and network. Shake to skip and auto-ducking keep working inside the game. Turning off restores your settings.", object : MutableState<Boolean> {
+            override var value: Boolean
+                get() = gameMode
+                set(v) {
+                    gameMode = v; S.put("game_mode", v)
+                    if (v) { S.put("gm_prev_datasaver", S.b("datasaver_on")); S.put("gm_prev_saver", GlassBlur.saver); GlassBlur.saverState.value = true; S.put("datasaver_on", true) }
+                    else { GlassBlur.saverState.value = S.b("gm_prev_saver"); S.put("datasaver_on", S.b("gm_prev_datasaver")) }
+                }
+            override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it }
+        })
         SToggle("Auto-resume on headphones", "Music resumes when headphones connect.", boolPref("auto_resume", true))
         SToggle("Pause when headphones unplug", "Pauses when headphones are unplugged.", boolPref("pause_unplug", true))
         SToggle("Stop after current song", "Stops after the current song ends.", boolPref("stop_after_song", false))

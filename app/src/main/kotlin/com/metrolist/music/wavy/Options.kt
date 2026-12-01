@@ -183,6 +183,7 @@ private fun EqSheet(pc: PlayerConnection, onClose: () -> Unit) {
             "Mega bass" -> { bass = 0.9f; bands.indices.forEach { setBand(it, if (it < bands.size / 2) range.endInclusive * 0.6f else 0f) } }
             "Panoramic surround" -> { surround = 0.9f }
             "Clear voice" -> { bands.indices.forEach { i -> val mid = i in (bands.size / 3)..(bands.size * 2 / 3); setBand(i, if (mid) range.endInclusive * 0.5f else if (i == 0) range.start * 0.4f else 0f) } }
+            "Footsteps" -> { bass = 0f; surround = 0.3f; bands.indices.forEach { i -> setBand(i, when { i >= bands.size * 2 / 3 -> range.endInclusive * 0.7f; i < bands.size / 3 -> range.start * 0.3f; else -> 0f }) } }   // gaming: highs up so footsteps and reloads cut through, deep bass down
         }
         try { WEq.bb?.setStrength((bass * 1000).toInt().toShort()) } catch (_: Exception) {}
         try { WEq.vz?.setStrength((surround * 1000).toInt().toShort()) } catch (_: Exception) {}
@@ -194,7 +195,7 @@ private fun EqSheet(pc: PlayerConnection, onClose: () -> Unit) {
             if (err != null) Text(err, Modifier.padding(top = 10.dp), style = ts(14, color = Color(0xFFFFB3D1)))
             Text("Effects", Modifier.padding(top = 16.dp, bottom = 8.dp), style = ts(15, color = Color(0xFFC9C1D3)))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("Flat", "Mega bass", "Panoramic surround", "Clear voice").forEach { n ->
+                listOf("Flat", "Mega bass", "Panoramic surround", "Clear voice", "Footsteps").forEach { n ->
                     Text(n, Modifier.height(40.dp).glass(RoundedCornerShape(50)).clickable { preset(n) }.padding(horizontal = 18.dp).wrapContentHeight(), style = ts(14, FontWeight.Medium), maxLines = 1, softWrap = false)
                 }
             }

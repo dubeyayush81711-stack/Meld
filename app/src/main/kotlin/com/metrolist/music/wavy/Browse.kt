@@ -228,13 +228,13 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 }
                 if (tiles.isNotEmpty()) col {
                     Text("Browse by language", style = ts(24, FontWeight.SemiBold)); Spacer(Modifier.height(12.dp))
-                    tiles.chunked(2).forEach { pair ->
+                    tiles.chunked(gridCols(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp)).forEach { pair ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             pair.forEach { t ->
                                 val c = langColors[t.lang] ?: listOf(W.Pink, W.Maroon)
                                 val lctx = LocalContext.current
                                 val rid = when (t.lang) { "punjabi" -> R.drawable.lang_punjabi; "hindi" -> R.drawable.lang_hindi; "bhojpuri" -> R.drawable.lang_bhojpuri; "haryanvi" -> R.drawable.lang_haryanvi; "international" -> R.drawable.lang_international; "south" -> R.drawable.lang_south; else -> 0 }
-                                Box(Modifier.weight(1f).height(150.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(c)).clickable { onLang(t) }) {
+                                Box(Modifier.weight(1f).height(150.dp).rowEnter().clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(c)).clickable { onLang(t) }) {
                                     if (rid != 0) {
                                         Image(painterResource(rid), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x55000000), 1f to Color(0xCC000000))))
@@ -251,11 +251,11 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 }
                     col {
                     Text("Browse all", Modifier.padding(bottom = 12.dp), style = ts(20, FontWeight.SemiBold))
-                    listOf("Pop" to 0xFFE8115B, "Hip-hop" to 0xFF8D67AB, "Romance" to 0xFFE91E63, "Party" to 0xFFF59B23, "Workout" to 0xFF1E3264, "Chill" to 0xFF477D95,
-                        "Sad songs" to 0xFF503750, "Devotional" to 0xFFBA5D07, "Focus" to 0xFF148A08, "Retro" to 0xFF7D4B32, "Rock" to 0xFFBC5900, "Dance" to 0xFF0D73EC).chunked(2).forEach { pair ->
+                    listOf("Pop" to 0xFFE8115B, "Hip-hop" to 0xFF232327, "Romance" to 0xFFE91E63, "Party" to 0xFFF59B23, "Workout" to 0xFF1E3264, "Chill" to 0xFF477D95,
+                        "Sad songs" to 0xFF27313B, "Devotional" to 0xFFBA5D07, "Focus" to 0xFF148A08, "Retro" to 0xFF7D4B32, "Rock" to 0xFFBC5900, "Dance" to 0xFF0D73EC).chunked(gridCols(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp)).forEach { pair ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             pair.forEach { (name, c) ->
-                                Box(Modifier.weight(1f).height(84.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(c), Color(c).copy(alpha = 0.55f)))).clickable { page = true; go(name + " songs") }.padding(14.dp)) {
+                                Box(Modifier.weight(1f).height(84.dp).rowEnter().clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(c), Color(c).copy(alpha = 0.55f)))).clickable { page = true; go(name + " songs") }.padding(14.dp)) {
                                     Text(name, style = ts(17, FontWeight.Bold), modifier = Modifier.align(Alignment.TopStart))
                                 }
                             }
@@ -589,10 +589,10 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         Text("Add artists", Modifier.padding(start = 16.dp), style = ts(17, FontWeight.SemiBold)) }
                 } else {
                     val cells = shown.map { it as ArtistItem? } + listOf<ArtistItem?>(null)
-                    cells.chunked(3).forEach { row ->
+                    cells.chunked(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.let { w -> when { w >= 840 -> 5; w >= 560 -> 4; else -> 3 } }).forEach { row ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             row.forEach { a ->
-                                if (a != null) Column(Modifier.weight(1f).clickable { ArtistNav.open?.invoke(a.id, a.name) }) { Cover(a.thumb, 108.dp, 54, Modifier.align(Alignment.CenterHorizontally))
+                                if (a != null) Column(Modifier.weight(1f).rowEnter().clickable { ArtistNav.open?.invoke(a.id, a.name) }) { Cover(a.thumb, 108.dp, 54, Modifier.align(Alignment.CenterHorizontally))
                                     Text(a.name, Modifier.padding(top = 8.dp), style = ts(16), maxLines = 2); Text("Artist", style = ts(14, color = W.Dim)) }
                                 else Column(Modifier.weight(1f).clickable(onClick = onAddArtists)) {
                                     Box(Modifier.size(108.dp).align(Alignment.CenterHorizontally).clip(CircleShape).background(Color(0xFF2A2A2A)), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wi_add), null, Modifier.size(36.dp), tint = Color(0xFFBDB8C4)) }

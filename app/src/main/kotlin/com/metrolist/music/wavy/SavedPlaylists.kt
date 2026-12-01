@@ -110,3 +110,6 @@ fun SavedPlaylistScreen(p: SavedPlaylist, pc: PlayerConnection?, fromYouTube: Bo
 private fun Modifier.clipForPlaylist() = this.background(W.Pink, RoundedCornerShape(50))
 
 object SavedPlaylistNav { var open: ((SavedPlaylist, Boolean) -> Unit)? = null }
+
+/** A YouTube playlist link opened from outside the app: the id the playlist page should load. */
+object YtLink { val open = androidx.compose.runtime.mutableStateOf<String?>(null) }

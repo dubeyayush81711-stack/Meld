@@ -71,7 +71,7 @@ import androidx.compose.material3.*
 import android.content.Intent
 import com.metrolist.music.playback.PlayerConnection
 
-val PARTY_THEMES = listOf("Wavy" to Color(0xFF2B0B3A), "Ocean" to Color(0xFF0B2A4A), "Forest" to Color(0xFF0E3A2A), "Sunset" to Color(0xFF4A1E0B), "Midnight" to Color(0xFF14142E))
+val PARTY_THEMES = listOf("Wavy" to Color(0xFF0B0B0D), "Ocean" to Color(0xFF0B2A4A), "Forest" to Color(0xFF0E3A2A), "Sunset" to Color(0xFF4A1E0B), "Midnight" to Color(0xFF14142E))
 fun partyTheme(key: String): Color = PARTY_THEMES.firstOrNull { it.first == S.s("party_theme_$key", "Wavy") }?.second ?: PARTY_THEMES[0].second
 
 private var lastAdd = "" to 0L
@@ -87,7 +87,7 @@ private suspend fun call(fn: String, vararg kv: Pair<String, Any?>): Any? {
     val o = JSONObject(); kv.forEach { o.put(it.first, it.second ?: JSONObject.NULL) }
     val t0 = android.os.SystemClock.elapsedRealtime()
     val result = Api.rpc(fn, o)
-    if (fn !in setOf("party_state", "party_time", "party_locks", "party_mine", "party_mark")) {
+    if (fn !in setOf("party_state", "party_pulse", "party_time", "party_locks", "party_mine", "party_mark")) {
         PartyRealtime.poke()
         if (fn in setOf("party_set_playback", "party_next")) PartyLog.add("$fn saved in ${android.os.SystemClock.elapsedRealtime() - t0} ms; realtime=${PartyRealtime.connected}")
     }
@@ -250,8 +250,34 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var lockInfo by remember { mutableStateOf<JSONObject?>(null) }
     LaunchedEffect(pid, tick) { try { lockInfo = call("party_locks", "p_party" to pid) as? JSONObject } catch (e: Exception) { } }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PartyState.full = false } }
+    // Keep screen on in Party (Settings > Advanced): the room stays visible while it is open.
+    val partyView = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val win = (partyView.context as? android.app.Activity)?.window
+        if (S.b("party_keep_screen")) win?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { if (S.b("party_keep_screen")) win?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
     val partyLife = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(pid, tick) { partyLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.CREATED) { while (true) { try { val t0 = android.os.SystemClock.elapsedRealtime(); val r = call("party_state", "p_party" to pid) as? JSONObject; val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; if (r != null) { livePulse.trySend(r); val pbo = r.optJSONObject("playback"); val keep = pbo?.opt("position_ms"); val kt = pbo?.opt("server_time"); pbo?.remove("position_ms"); pbo?.remove("server_time"); val key = r.toString(); if (key != lastKey[0]) { lastKey[0] = key; pbo?.put("position_ms", keep); pbo?.put("server_time", kt); st = r } else { pbo?.put("position_ms", keep); pbo?.put("server_time", kt) } } else st = null; if (t1 - t0 > 800) PartyLog.add("slow poll ${t1 - t0} ms") } catch (e: Exception) { PartyLog.add("poll failed: ${e.javaClass.simpleName}") }; delay(if (partyLife.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) (if (PartyRealtime.connected) 900L else 400L) else 2500L) } } }
+    // Slim pulse: version numbers and play position only (about 0.3 KB). The full room state downloads only when a version moved — on a weak link the big read every poll was the delay.
+    val pulseState = remember { intArrayOf(0, 1) }  // [0] consecutive pulse failures, [1] pulse still enabled
+    fun sigState(r: JSONObject): String { val pb = r.optJSONObject("playback"); return listOf(pb?.optLong("version") ?: -1L, pb?.optLong("queue_id") ?: -1L, r.optLong("sv", -1L), r.optString("my_status"), r.optBoolean("ended")).joinToString("|") }
+    fun sigPulse(p: JSONObject): String = listOf(p.optLong("v", -1L), p.optLong("q", -1L), p.optLong("sv", -1L), p.optString("my_status"), p.optBoolean("ended")).joinToString("|")
+    LaunchedEffect(pid, tick) { partyLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.CREATED) { while (true) { try { val t0 = android.os.SystemClock.elapsedRealtime(); var r: JSONObject? = null
+        if (pulseState[1] == 1) {
+            val pu = try { call("party_pulse", "p_party" to pid) as? JSONObject } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { pulseState[0]++; if (pulseState[0] >= 3) { pulseState[1] = 0; PartyLog.add("pulse unavailable, full read every poll") }; null }
+            if (pu != null) {
+                pulseState[0] = 0
+                val cur = st
+                if (cur != null && cur.optJSONObject("playback") != null && sigPulse(pu) == sigState(cur)) {
+                    // nothing changed: refresh the drift numbers only, keep the heavy state we already have
+                    val n = JSONObject(cur.toString())
+                    n.getJSONObject("playback").put("position_ms", pu.optLong("pos")).put("server_time", pu.optString("st"))
+                    r = n
+                }
+            }
+        }
+        if (r == null) r = call("party_state", "p_party" to pid) as? JSONObject
+        val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; if (r != null) { livePulse.trySend(r); val pbo = r.optJSONObject("playback"); val keep = pbo?.opt("position_ms"); val kt = pbo?.opt("server_time"); pbo?.remove("position_ms"); pbo?.remove("server_time"); val key = r.toString(); if (key != lastKey[0]) { lastKey[0] = key; pbo?.put("position_ms", keep); pbo?.put("server_time", kt); st = r } else { pbo?.put("position_ms", keep); pbo?.put("server_time", kt) } } else st = null; if (t1 - t0 > 800) PartyLog.add("slow poll ${t1 - t0} ms") } catch (e: Exception) { PartyLog.add("poll failed: ${e.javaClass.simpleName}") }; delay(if (partyLife.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) (if (PartyRealtime.connected) 900L else 400L) else 2500L) } } }
     // the room search uses the same ranking as the main search: songs from the live catalog first, our own table only as a fallback
     LaunchedEffect(q) { if (q.length < 2) { found = emptyList(); acs = emptyList(); searching = false; return@LaunchedEffect }; searching = true; delay(200)
         val qq = q.trim()
@@ -407,7 +433,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 Icon(painterResource(R.drawable.wi_back), null, Modifier.size(26.dp).clickable(onClick = onBack), tint = Color.White)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(s.optString("name"), style = ts(20, FontWeight.Bold), maxLines = 1)
-                    Text(if (admin) "You are the host  ·  ${members.length()} listening" else "${members.length()} listening", style = ts(13, color = Color(0xFFCFC8D9))) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (admin) "You are the host  ·  ${members.length()} listening" else "${members.length()} listening", style = ts(13, color = Color(0xFFCFC8D9)))
+                        RoomTimer(s.optString("created_at")) } }
                 Spacer(Modifier.width(16.dp)); Icon(painterResource(R.drawable.settings), null, Modifier.size(24.dp).clickable { settings = true }, tint = Color.White)
             }
             val headerBlock: @Composable () -> Unit = { Column {
@@ -1021,7 +1049,7 @@ object PartyBridge {
 @Composable
 fun PSheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xEE0C0A14), Color(0xF4160F22))))) {
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xEE0C0C10), Color(0xF4101016))))) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp, top = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(title, Modifier.weight(1f), style = ts(30, FontWeight.Bold))
@@ -1073,6 +1101,17 @@ private fun dayLabel(z: java.time.ZonedDateTime): String { val today = java.time
 @Composable
 fun PMenuItem(text: @Composable () -> Unit, onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp).glass(RoundedCornerShape(14.dp), 0.8f).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp)) { ProvideTextStyle(ts(17, FontWeight.Medium)) { text() } }
+}
+
+/** Ticking clock in the room header: how long this party has been going (from the room's own created_at, counted by the server-calibrated clock). Keeps its 1 s beat inside itself so the rest of the screen does not redraw every second. */
+@Composable
+fun RoomTimer(createdAt: String) {
+    val startMs = remember(createdAt) { try { java.time.OffsetDateTime.parse(createdAt).toInstant().toEpochMilli() } catch (e: Exception) { 0L } }
+    if (startMs <= 0) return
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(startMs) { while (true) { delay(1000); nowMs = System.currentTimeMillis() + PartyClock.offsetMs } }
+    val sec = ((nowMs - startMs) / 1000).coerceAtLeast(0L)
+    Text("  ·  " + (if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, (sec % 3600) / 60, sec % 60) else "%02d:%02d".format((sec % 3600) / 60, sec % 60)), style = ts(13, color = Color(0xFFCFC8D9)), maxLines = 1)
 }
 
 /** Real clock calibration against the server: many tiny timed round trips, keep the fastest ones (least network noise), take their median offset. Nothing here is estimated from thin air; every number shown is a measurement taken on this phone. */

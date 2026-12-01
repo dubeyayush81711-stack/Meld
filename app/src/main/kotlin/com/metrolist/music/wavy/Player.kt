@@ -119,7 +119,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     }
     WatchLensBudget()
     val playerBackdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()
-    val lensOn = GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on && pullY.value == 0f
+    val lensOn = GlassBlur.active && CanBlur && LensBudget.allowed && pullY.value == 0f
     val sheetHaze = dev.chrisbanes.haze.rememberHazeState()
     Box(Modifier.fillMaxSize().nestedScroll(pullNsc).graphicsLayer { translationY = pullY.value; val f = (pullY.value / 900f).coerceIn(0f, 1f); scaleX = 1f - 0.14f * f; scaleY = 1f - 0.14f * f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f); shape = androidx.compose.foundation.shape.RoundedCornerShape((28f * f).dp); clip = f > 0f; alpha = (1f - pullY.value / 1400f).coerceIn(0.4f, 1f) }.background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base)))
         .pointerInput(showQueue || showOpts || showAdv || fullLy != null) { if (!(showQueue || showOpts || showAdv || fullLy != null)) detectVerticalDragGestures(
@@ -142,11 +142,12 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 }
                 Icon(painterResource(R.drawable.wi_dots), "Player options", Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
             }
+            FocusPill()
             Spacer(Modifier.height(10.dp))
             // Apple Music behaviour: the art shrinks a little when paused and springs back to full size on play
             val artScale by androidx.compose.animation.core.animateFloatAsState(if (playing) 1f else 0.88f, androidx.compose.animation.core.spring(0.55f, 260f), label = "artScale")
             val land = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
-            Box((if (land) Modifier.align(Alignment.CenterHorizontally).width(200.dp) else Modifier.fillMaxWidth().padding(horizontal = 30.dp)).graphicsLayer { scaleX = artScale; scaleY = artScale }.shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = Color.Black, spotColor = Color.Black)) {
+            Box((if (land) Modifier.align(Alignment.CenterHorizontally).width(200.dp) else if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(0.62f) else Modifier.fillMaxWidth().padding(horizontal = 30.dp)).graphicsLayer { scaleX = artScale; scaleY = artScale }.shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = Color.Black, spotColor = Color.Black)) {
                 androidx.compose.animation.Crossfade(hiRes(m?.thumbnailUrl), animationSpec = androidx.compose.animation.core.tween(300), label = "art") { u -> AsyncImage(u, null, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(22.dp)).background(W.Card), contentScale = ContentScale.Crop) }
             }
             Spacer(Modifier.height(26.dp))

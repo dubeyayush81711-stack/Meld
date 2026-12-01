@@ -59,9 +59,9 @@ class Taste { var dob by mutableStateOf("2006-11-25"); var gender by mutableStat
 
 val OB_LANGS = listOf(
     Triple("Hindi", "hindi", Color(0xFFE5541F)), Triple("International", "international", Color(0xFFD9951C)),
-    Triple("Punjabi", "punjabi", Color(0xFF8227B8)), Triple("Tamil", "south", Color(0xFFD1B665)),
+    Triple("Punjabi", "punjabi", Color(0xFF232327)), Triple("Tamil", "south", Color(0xFFD1B665)),
     Triple("Telugu", "south", Color(0xFF14A86B)), Triple("Malayalam", "south", Color(0xFF5CC3D1)),
-    Triple("Marathi", "", Color(0xFF9B6B58)), Triple("Gujarati", "", Color(0xFFD35DB5)),
+    Triple("Marathi", "", Color(0xFF9B6B58)), Triple("Gujarati", "", Color(0xFF1C1C20)),
     Triple("Bengali", "", Color(0xFF1E5BD6)), Triple("Kannada", "south", Color(0xFFD92B2B)))
 
 @Composable

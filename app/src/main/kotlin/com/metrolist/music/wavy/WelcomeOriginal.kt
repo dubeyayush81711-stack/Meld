@@ -141,7 +141,7 @@ private fun CqStage(ratio: Float, content: @Composable BoxScope.(Cq, () -> Float
         val aw = min(wPx, hPx * ratio); val ah = aw / ratio
         val c = Cq(aw / 100f, d, aw, ah)
         Box(Modifier.offset { IntOffset(((wPx - aw) / 2f).toInt(), ((hPx - ah) / 2f).toInt()) }
-            .requiredSize(with(d) { aw.toDp() }, with(d) { ah.toDp() }).clipToBounds().background(Color(0xFF06000D))) {
+            .requiredSize(with(d) { aw.toDp() }, with(d) { ah.toDp() }).clipToBounds().background(Color(0xFF070708))) {
             content(c) { clock.longValue / 1000f }
         }
     }
@@ -249,7 +249,7 @@ fun WelcomeUi(onStart: () -> Unit) {
                 drawCircle(Brush.radialGradient(listOf(rgba(255, 50, 130, .45f), Color.Transparent), center, 9.7f * u), 9.7f * u, center)
                 val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r))) }
                 clipPath(shape) {
-                    drawRect(cssLinear(145f, size.width, size.height, 0f, 0f, 0f to Color(0xFFFF5A9B), .62f to Color(0xFFC10E66), 1f to Color(0xFF6A0A7A)))
+                    drawRect(cssLinear(145f, size.width, size.height, 0f, 0f, 0f to Color(0xFFFF5A9B), .62f to Color(0xFFC10E66), 1f to Color(0xFF12030C)))
                     drawRoundRect(vGrad(0f to Color.White.copy(alpha = .5f), 1f to Color.White.copy(alpha = .04f)).let { Brush.verticalGradient(listOf(Color.White.copy(alpha = .5f), Color.White.copy(alpha = .04f)), 0f, size.height * .52f) },
                         Offset.Zero, Size(size.width, size.height * .52f), CornerRadius(r))
                     val delays = floatArrayOf(0f, -.35f, -.7f, -.2f)

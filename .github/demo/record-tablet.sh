@@ -1,0 +1,43 @@
+#!/bin/bash
+# usage: record-tablet.sh (needs DEMO_EMAIL, DEMO_PASS). Runs inside a tablet emulator (pixel_c).
+# Signs in, then captures both rotations of Home, Search, Library and the player. Never fails the job.
+mkdir -p dumps-tablet
+P=com.wavy.app
+snap(){ adb exec-out screencap -p > dumps-tablet/$1.png; }
+typeslow(){ local s="$1"; adb shell input keyevent 123; for i in $(seq 1 40); do adb shell input keyevent 67; done; for ((i=0;i<${#s};i+=3)); do adb shell input text "${s:i:3}"; sleep 0.5; done; }
+tap(){ adb shell input tap $1 $2; }
+tapq(){ c=$(python3 .github/demo/ui.py find "$1") && { tap $c; return 0; }; return 1; }
+tapt(){ for i in 1 2 3 4 5 6; do c=$(python3 .github/demo/ui.py find "$1") && { tap $c; return 0; }; sleep 2; done; echo "NOT FOUND $1"; return 1; }
+rot(){ adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation $1; sleep 5; }
+dims(){ adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'; }
+nav(){ local d=$(dims); local W=${d%x*}; local H=${d#*x}; tap $((W * $1 / 8)) $((H - W * 200 / 1000)); sleep 4; }
+adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell cmd statusbar collapse
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 12
+tapt 'Get Started'; sleep 4
+for k in 1 2 3; do
+  if c=$(python3 .github/demo/ui.py edit 0); then break; fi
+  tapt 'Continue with email|Sign in with email|Email|Log in|Sign in'; sleep 3
+done
+c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 1; typeslow "$DEMO_EMAIL"; sleep 1; }
+c=$(python3 .github/demo/ui.py edit 1) && { tap $c; sleep 1; typeslow "$DEMO_PASS"; sleep 1; }
+adb shell input keyevent 4; sleep 2; tapt '^Sign in$'; sleep 14
+for k in $(seq 1 12); do
+  sleep 3
+  tapq '^(Hindi|Punjabi|English)$'; tapq '^(Hindi|Punjabi|English)$' >/dev/null
+  tapq '^(Get started|Let.s go|Start listening|Done|Finish|Continue|Next|Skip|Allow|OK|Create)' || break
+done
+sleep 8
+# pixel_c is landscape-native: rotation 1 is its portrait
+rot 1; snap tab_r1_home
+nav 3; snap tab_r1_search
+nav 7; snap tab_r1_library
+nav 1; sleep 2
+tapt 'Play all' || true; sleep 5
+d=$(dims); W=${d%x*}; H=${d#*x}
+tap $((W / 2)) $((H - W * 340 / 1000)); sleep 4; snap tab_r1_player
+rot 0; snap tab_r0_player
+adb shell input keyevent 4; sleep 3; snap tab_r0_home
+nav 3; snap tab_r0_search
+rot 1
+exit 0

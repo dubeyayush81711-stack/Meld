@@ -36,14 +36,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-326"
+const val WAVY_BUILD = "dev-327"
 
 object W {
     val Pink get() = Theming.cur().accent
     val Pink2 get() = Theming.cur().accent
     val Violet get() = Theming.cur().accent2
     val Bg get() = Theming.cur().bg
-    val Bg2 = Color(0xFF0D0A12)
+    val Bg2 = Color(0xFF0D0D10)
     val Card get() = Theming.cur().card
     val Base get() = Theming.cur().base
     val Maroon = Color(0xFF3B0C20)
@@ -84,6 +84,9 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 
     .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.16f))), shape)
     .liquidPress()
 
+/** Grid columns that grow with the screen width: 2 on phones, more on wide and tablet screens. */
+fun gridCols(widthDp: Int): Int = when { widthDp >= 840 -> 4; widthDp >= 560 -> 3; else -> 2 }
+
 /** The screen content, recorded once into a layer, so glass sitting above it can show its own magnified copy. */
 val LocalLensSource = androidx.compose.runtime.compositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }
 
@@ -92,7 +95,8 @@ fun Modifier.lensMagnify(shape: androidx.compose.ui.graphics.Shape, zoom: Float 
     val src = LocalLensSource.current
     val replay = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val radius = with(androidx.compose.ui.platform.LocalDensity.current) { 18.dp.toPx() }
-    if (src == null || !LensBudget.allowed || Reduce.on) this else {
+    // API 30 leaks the replayed layer's nodes into accessibility (TalkBack and UI dumps see a mirrored copy); the lens needs API 31 blur anyway, so fall back to plain glass below it.
+    if (src == null || !LensBudget.allowed || android.os.Build.VERSION.SDK_INT < 31) this else {
         var origin by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
         this.clip(shape)
             .onGloballyPositioned { origin = it.positionInRoot() }
@@ -126,7 +130,7 @@ object LensBudget { var allowed by androidx.compose.runtime.mutableStateOf(true)
 @Composable
 fun WatchLensBudget() {
     androidx.compose.runtime.LaunchedEffect(GlassBlur.full, Reduce.on) {
-        if (!GlassBlur.full || Reduce.on || !CanBlur || !LensBudget.allowed) return@LaunchedEffect
+        if (!GlassBlur.active || !CanBlur || !LensBudget.allowed) return@LaunchedEffect
         kotlinx.coroutines.delay(2500)
         var prev = 0L; var slow = 0; var samples = 0; var bad = 0
         while (LensBudget.allowed) {
@@ -254,7 +258,7 @@ val GlassBar = Color(0x99111B21)
 
 /** Midnight canvas with three drifting liquid orbs and a diagonal sheen, same as the glass design background. */
 @Composable
-fun Backdrop(modifier: Modifier = Modifier.fillMaxSize(), streaks: Boolean = true, tint: Color = Color(0xFF3B0C3A), content: @Composable BoxScope.() -> Unit) {
+fun Backdrop(modifier: Modifier = Modifier.fillMaxSize(), streaks: Boolean = true, tint: Color = Color(0xFF131316), content: @Composable BoxScope.() -> Unit) {
     val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "orbs")
     val p1 by (if (Reduce.on) androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.35f) } else tr.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(14000, easing = androidx.compose.animation.core.LinearEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "o1"))
     val p2 by (if (Reduce.on) androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0.5f) } else tr.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(19000, easing = androidx.compose.animation.core.LinearEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "o2"))
@@ -275,7 +279,12 @@ fun Backdrop(modifier: Modifier = Modifier.fillMaxSize(), streaks: Boolean = tru
 /** Highest-resolution square art: Google-hosted covers accept a size suffix, so ask for a large square. */
 fun hiRes(u: String?): String? {
     if (u == null) return null
-    return if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w1024-h1024-l90-rj" else u
+    if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) {
+        // Save data (Settings > Data-saving) loads artwork at half resolution.
+        val sz = if (S.b("datasaver_on")) "w544-h544" else "w1024-h1024"
+        return u.substringBeforeLast("=") + "=" + sz + "-l90-rj"
+    }
+    return u
 }
 
 /** Tiny art for blurred backdrops: the GPU stretch softens it for free, no live blur pass. */

@@ -62,15 +62,21 @@ object PlayCount {
     @Synchronized private fun load(): HashMap<String, Int> {
         mem?.let { return it }
         val m = HashMap<String, Int>()
-        S.s(key()).split("\n").forEach { l -> val i = l.lastIndexOf('|'); if (i > 0) l.substring(i + 1).toIntOrNull()?.let { m[l.substring(0, i)] = it } }
+        S.s(key()).split("\n").forEach { l -> val p = l.split('|'); if (p.size >= 2) p[1].toIntOrNull()?.let { m[p[0]] = it }; if (p.size >= 4) names[p[0]] = p[2] to p[3] }
         mem = m; return m
     }
+    private val names = HashMap<String, Pair<String, String>>()   // id -> title to artist, for Most played
     @Synchronized fun reset() { mem = null }
-    @Synchronized fun bump(id: String) {
-        val m = load(); m[id] = (m[id] ?: 0) + 1
-        val snap = m.entries.sortedByDescending { it.value }.take(300).joinToString("\n") { it.key + "|" + it.value }
+    @Synchronized fun bump(id: String) { bump(Track(id, "", "", null, 0, null, null)) }
+    @Synchronized fun bump(t: Track) {
+        val m = load(); m[t.id] = (m[t.id] ?: 0) + 1
+        if (t.title.isNotBlank()) names[t.id] = t.title.replace('|', '/') to t.artist.replace('|', '/')
+        val snap = m.entries.sortedByDescending { it.value }.take(300).joinToString("\n") { e -> val n = names[e.key]; e.key + "|" + e.value + (if (n != null) "|" + n.first + "|" + n.second else "") }
         Thread { S.put(key(), snap) }.start()
     }
+    /** Top played songs with their names, for the Most played page. */
+    @Synchronized fun top(limit: Int): List<Track> { val m = load(); return m.entries.sortedByDescending { it.value }.filter { names.containsKey(it.key) }.take(limit).map { e -> val n = names[e.key]!!; Track(e.key, n.first, n.second, null, 0, null, null) } }
+    @Synchronized fun countOf(id: String): Int = load()[id] ?: 0
     @Synchronized fun of(id: String): Int = load()[id] ?: 0
 }
 

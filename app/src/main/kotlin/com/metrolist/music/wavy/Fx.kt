@@ -43,8 +43,17 @@ object Reduce {
 /** Glass blur: on = real blur behind the navigation bar and the mini player, off = the same glass without blur (frosted), lighter on a slow phone. */
 object GlassBlur {
     var full by mutableStateOf(S.b("glass_blur", false))
+    /** Battery saver (Settings > Advanced): pauses blur and lens effects until it is turned off. */
+    var saver by mutableStateOf(S.b("battery_saver", false))
+    /** Blur actually showing: the person's choice, minus the battery saver pause. */
+    val active: Boolean get() = full && !saver
+    val saverState: MutableState<Boolean> = object : MutableState<Boolean> {
+        override var value: Boolean get() = saver; set(v) { saver = v; S.put("battery_saver", v) }
+        override fun component1() = value
+        override fun component2(): (Boolean) -> Unit = { value = it }
+    }
     val state: MutableState<Boolean> = object : MutableState<Boolean> {
-        override var value: Boolean get() = full; set(v) { full = v; S.put("glass_blur", v); if (v) { Reduce.on = false; S.put("reduce_fx", false); S.put("reduce_fx_user", true) } }
+        override var value: Boolean get() = full; set(v) { full = v; S.put("glass_blur", v) }
         override fun component1() = value
         override fun component2(): (Boolean) -> Unit = { value = it }
     }
@@ -53,14 +62,14 @@ object GlassBlur {
 /** Simple persisted settings. Keys are plain strings. */
 object S {
     private var sp: android.content.SharedPreferences? = null
-    fun init(ctx: Context) { SettingsSync.init(ctx); if (sp == null) { sp = ctx.applicationContext.getSharedPreferences("wavy_settings", Context.MODE_PRIVATE); if (!sp!!.getBoolean("fx_v110", false)) sp!!.edit().putBoolean("reduce_fx", true).putBoolean("fx_v110", true).apply(); if (!sp!!.getBoolean("fx_v151", false)) sp!!.edit().putBoolean("reduce_fx", false).putBoolean("fx_v151", true).apply(); PerfProfile.detect(ctx); if (!sp!!.getBoolean("se_v1", false)) sp!!.edit().putBoolean("send_errors", false).putBoolean("se_v1", true).apply(); Reduce.on = if (sp!!.getBoolean("glass_blur", false)) false else if (sp!!.getBoolean("reduce_fx_user", false)) sp!!.getBoolean("reduce_fx", false) else PerfProfile.lite } }
+    fun init(ctx: Context) { SettingsSync.init(ctx); if (sp == null) { sp = ctx.applicationContext.getSharedPreferences("wavy_settings", Context.MODE_PRIVATE); if (!sp!!.getBoolean("fx_v110", false)) sp!!.edit().putBoolean("reduce_fx", true).putBoolean("fx_v110", true).apply(); if (!sp!!.getBoolean("fx_v151", false)) sp!!.edit().putBoolean("reduce_fx", false).putBoolean("fx_v151", true).apply(); PerfProfile.detect(ctx); if (!sp!!.getBoolean("se_v1", false)) sp!!.edit().putBoolean("send_errors", false).putBoolean("se_v1", true).apply(); Reduce.on = if (sp!!.getBoolean("reduce_fx_user", false)) sp!!.getBoolean("reduce_fx", false) else PerfProfile.lite } }
     fun allSettings(): Map<String, Any> = sp?.all?.filterValues { it != null }?.mapValues { it.value as Any } ?: emptyMap()
     fun removeSettings(match: (String) -> Boolean) { val e = sp?.edit() ?: return; sp?.all?.keys?.filter(match)?.forEach { e.remove(it) }; e.apply() }
     fun putAllRaw(m: Map<String, Any>) { val e = sp?.edit() ?: return; m.forEach { (k, v) -> when (v) { is Boolean -> e.putBoolean(k, v); is Float -> e.putFloat(k, v); is Number -> e.putFloat(k, v.toFloat()); is String -> e.putString(k, v) } }; e.apply() }
     /** Re-reads the settings that live in memory (after an account change). */
     fun reloadStates() {
         GlassBlur.full = b("glass_blur", false)
-        Reduce.on = if (b("glass_blur", false)) false else if (b("reduce_fx_user", false)) b("reduce_fx", false) else PerfProfile.lite
+        Reduce.on = if (b("reduce_fx_user", false)) b("reduce_fx", false) else PerfProfile.lite
         Theming.reload(); LensBudget.allowed = true; WavyFx.refresh()
     }
     fun clearPrefix(vararg p: String) { val e = sp?.edit() ?: return; sp?.all?.keys?.filter { k -> p.any { k.startsWith(it) } }?.forEach { e.remove(it) }; e.apply() }

@@ -26,12 +26,12 @@ suspend fun feedPage(titles: List<String>, offset: Int, seed: String): List<Trac
     val first = kotlinx.coroutines.coroutineScope {
         (0 until 3).map { k -> async { try { rawPage(titles, offset + k * step, seed) } catch (e: Exception) { if (k == 0) throw e else emptyList() } } }.map { it.await() }
     }
-    for (raw in first) for (t in Played.filter(raw)) if (seen.add(t.id)) out.add(t)
+    for (raw in first) for (t in Played.filter(LangGuard.filter(raw))) if (seen.add(t.id)) out.add(t)
     var off = offset + 3 * step; var tries = 0
     while (tries < 3 && out.size < 12) {
         val raw = try { rawPage(titles, off, seed) } catch (e: Exception) { emptyList() }
         if (raw.isEmpty()) break
-        for (t in Played.filter(raw)) if (seen.add(t.id)) out.add(t)
+        for (t in Played.filter(LangGuard.filter(raw))) if (seen.add(t.id)) out.add(t)
         off += raw.size; tries++
     }
     // The server lists are small (Hindi has about 120 songs) and heard songs are removed, so when few are left, fill up from live YouTube Music searches (rotating topics), still limited to the selected languages and never heard before.
@@ -97,7 +97,7 @@ object Recent {
         list = try { val a = org.json.JSONArray(S.s(key(), "[]")); (0 until a.length()).map { val o = a.getJSONObject(it); Track(o.getString("i"), o.getString("t"), o.getString("a"), o.optString("c").ifBlank { null }, o.optInt("d"), o.optString("x").ifBlank { null }, o.optString("l").ifBlank { null }) } } catch (e: Exception) { emptyList() }
     }
     @Synchronized fun add(t: Track) {
-        load(); PlayCount.bump(t.id); val n = (listOf(t) + list.filter { it.id != t.id }).take(100); list = n
+        load(); PlayCount.bump(t); val n = (listOf(t) + list.filter { it.id != t.id }).take(100); list = n
         val snap = org.json.JSONArray().also { a -> n.forEach { a.put(org.json.JSONObject().put("i", it.id).put("t", it.title).put("a", it.artist).put("c", it.cover ?: "").put("d", it.dur).put("x", it.artistId ?: "").put("l", it.album ?: "")) } }.toString()
         Thread { S.put(key(), snap) }.start()
     }

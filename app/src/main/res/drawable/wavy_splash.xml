@@ -1,2 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@mipmap/ic_launcher_static" />
+<!-- App-open splash: the Wavy logo exactly as it sits on the home screen, a pink
+     circle with the white wave, on the black launch screen. 240dp canvas per the
+     Android 12 system splash; the 168dp circle sits inside the system's mask. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="240dp" android:height="240dp" android:viewportWidth="240" android:viewportHeight="240">
+    <group android:name="logo" android:pivotX="120" android:pivotY="120">
+        <path android:pathData="M120,36 a84,84 0 1 0 0.01,0 z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="36" android:startY="36" android:endX="204" android:endY="204" android:type="linear">
+                    <item android:offset="0" android:color="#FFFF6AA8"/>
+                    <item android:offset="0.55" android:color="#FFE0186F"/>
+                    <item android:offset="1" android:color="#FF8D1A86"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <group android:translateX="70" android:translateY="68">
+            <path android:pathData="M21,32C23,56 27,72 36,72 45,72 47,52 50,44 53,52 55,72 64,72 73,72 77,56 79,32"
+                android:strokeColor="#FFFFE6EF" android:strokeWidth="10.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:fillColor="#00000000"/>
+        </group>
+    </group>
+</vector>

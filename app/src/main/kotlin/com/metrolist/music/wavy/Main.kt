@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.layer.toImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -105,13 +107,15 @@ private val tabs = listOf("Home" to R.drawable.wi_home, "Search" to R.drawable.w
 
 @Composable
 fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableIntStateOf(S.s("start_tab", "0").toIntOrNull()?.coerceIn(0, 3) ?: 0) }
     var full by remember { mutableStateOf(false) }
     var musicSeen by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<String?>(null) }
     var savedPlaylist by remember { mutableStateOf<SavedPlaylist?>(null) }
     var savedFromYt by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { SavedPlaylistNav.open = { sp, yt -> savedPlaylist = sp; savedFromYt = yt; page = "saved_playlist" }; onDispose { SavedPlaylistNav.open = null } }
+    // A YouTube playlist link opened from outside the app lands here once the app is up.
+    LaunchedEffect(YtLink.open.value) { val id = YtLink.open.value ?: return@LaunchedEffect; YtLink.open.value = null; savedPlaylist = SavedPlaylist(id, "YouTube playlist", null, null); savedFromYt = false; page = "saved_playlist" }
     val widgetRoute by WidgetRoute.value
     LaunchedEffect(widgetRoute, pc) {
         if (widgetRoute?.startsWith("recent:") == true && pc == null) return@LaunchedEffect
@@ -140,8 +144,11 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     LaunchedEffect(meta?.id) {
         val id = meta?.id ?: return@LaunchedEffect
         delay(15000)
-        try { Api.post("plays", JSONObject().put("user_id", Api.uid).put("track_id", id)) } catch (e: Exception) { }
-        meta?.let { m -> Recent.add(Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, m.artists.firstOrNull()?.id, m.album?.title)) }
+        // Private listening (Settings > Content): nothing is recorded, on the phone or the server.
+        if (!S.b("private_listening")) {
+            try { Api.post("plays", JSONObject().put("user_id", Api.uid).put("track_id", id)) } catch (e: Exception) { }
+            meta?.let { m -> Recent.add(Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, m.artists.firstOrNull()?.id, m.album?.title)) }
+        }
         if (S.b("share_now")) NowPlaying.publish(meta)
     }
     // queue verifier (rule based): shortly after a song starts, upcoming auto-queued songs in another language or junk uploads are removed.
@@ -212,8 +219,9 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).trackTap()) {
         WatchLensBudget()
         WatchTilt()
+        FocusHost(pc)
         val lensLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
-        Box(Modifier.fillMaxSize().then(if (GlassBlur.full && CanBlur && !Reduce.on) Modifier.hazeSource(haze).then(if (LensBudget.allowed) Modifier.drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier) else Modifier)) {
+        Box(Modifier.fillMaxSize().then(if (GlassBlur.active && CanBlur) Modifier.hazeSource(haze).then(if (LensBudget.allowed) Modifier.drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier) else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
             if (tab == 2) musicSeen = true
             if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }) {
@@ -256,6 +264,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:sound" -> SoundProfiles { page = "set:hub" }
                     p == "set:pro" -> ProSettings({ page = "set:hub" }) { askMic() }
                     p == "set:adv" -> AdvancedSettings(pc) { page = "set:hub" }
+                    p == "set:mostplayed" -> MostPlayedSettings(pc) { page = "set:hub" }
                     p == "set:apps" -> AppsSettings { page = "set:hub" }
                     p == "set:notif" -> NotifSettings { page = "set:hub" }
                     p == "set:ultron" -> UltronSettings({ page = "set:hub" }) { page = "agent" }
@@ -263,15 +272,15 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 }
             }
         }
-        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.full && CanBlur && LensBudget.allowed && !Reduce.on) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).then(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp) Modifier.widthIn(max = 520.dp) else Modifier).background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000)))) {
+        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).then(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp) Modifier.widthIn(max = 520.dp) else Modifier).background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000)))) {
             val chat = page == "agent" || page == "support"
             val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party"
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
-            if (miniShown) MiniPlayer(pc, if (GlassBlur.full && CanBlur && !Reduce.on) haze else null) { full = true }
+            if (miniShown) MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null) { full = true }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.full && CanBlur && !Reduce.on) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
+if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
         } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
@@ -280,7 +289,7 @@ if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep *
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))) {
             if (pc != null) PlayerScreen(pc) { full = false }
         }
-        CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.full && CanBlur && !Reduce.on) haze else null)) { SheetHost.content?.invoke() }
+        CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.active && CanBlur) haze else null)) { SheetHost.content?.invoke() }
         StrobeOverlay()
     }
 }
@@ -300,7 +309,36 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
             .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
             .then(if (haze != null) Modifier.lensMagnify(pill) else Modifier)
             .background(Color(if (haze != null) 0x70141414L else 0xEE141414L), pill).glassClassic(pill, 0.9f).liquidPress()) {
-            val navTint by animateColorAsState(if (MiniTint.c == Color.Transparent) Theming.cur().accent2.copy(alpha = 0.10f) else MiniTint.c.copy(alpha = 0.30f), tween(600), label = "navTint")
+            // Colour follows what is actually behind the bar: the blurred page content is sampled from the recorded
+            // screen layer (a thin strip behind the bar, averaged to one colour, twice a second, only while blur is on).
+            // Without blur there is no recorded layer, so it falls back to the song's own tint.
+            val lens = LocalLensSource.current
+            var pageTint by remember { mutableStateOf(Color.Transparent) }
+            if (haze != null && lens != null) {
+                LaunchedEffect(lens) {
+                    while (true) {
+                        try {
+                            val shot = lens.toImageBitmap()
+                            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                val full = shot.asAndroidBitmap()
+                                val w = full.width; val h = full.height
+                                if (w <= 0 || h <= 0) null else {
+                                    val strip = android.graphics.Bitmap.createBitmap(full, 0, (h * 0.85f).toInt().coerceIn(0, h - 1), w, (h * 0.15f).toInt().coerceIn(1, h))
+                                    val px = android.graphics.Bitmap.createScaledBitmap(strip, 1, 1, true).getPixel(0, 0)
+                                    full.recycle(); strip.recycle(); px
+                                }
+                            }
+                            if (bmp != null) pageTint = Color(bmp)
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
+                        kotlinx.coroutines.delay(500)
+                    }
+                }
+            }
+            val navTint by animateColorAsState(when {
+                pageTint != Color.Transparent -> pageTint.copy(alpha = 0.42f)
+                MiniTint.c == Color.Transparent -> Theming.cur().accent2.copy(alpha = 0.10f)
+                else -> MiniTint.c.copy(alpha = 0.30f)
+            }, tween(600), label = "navTint")
             Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(navTint, navTint.copy(alpha = navTint.alpha * 0.25f)))))
             // the selected tab sits in a clear glass lens that slides to the next one; no fill of its own, so no grey or brown haze beside the icon
             val bubble = RoundedCornerShape(28.dp)
@@ -385,7 +423,7 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
 
 @Composable
 fun Cover(url: String?, size: androidx.compose.ui.unit.Dp, radius: Int = 10, modifier: Modifier = Modifier) {
-    AsyncImage(url, null, modifier.size(size).clip(RoundedCornerShape(radius.dp)).background(Brush.linearGradient(listOf(Color(0xFF3A2A44), Color(0xFF131313)))), contentScale = ContentScale.Crop)
+    AsyncImage(url, null, modifier.size(size).clip(RoundedCornerShape(radius.dp)).background(Brush.linearGradient(listOf(Color(0xFF1E1E22), Color(0xFF131313)))), contentScale = ContentScale.Crop)
 }
 
 @Composable
@@ -625,6 +663,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(f: Feed, pc
     others.forEach { render(it) }
     col { MoodRow("Chill", "chill", pc) }
     if (!S.b("hide_mood_party")) col { MoodRow("Party and dance", "party", pc) }
+    col { MoodRow("Gaming", "gaming", pc) }
+    col { MoodRow("Focus and study", "focus", pc) }
+    col { MoodRow("Meditation", "meditation", pc) }
     val mixes = f.sections.filter { it.type == "artist_mix" }
     if (mixes.isNotEmpty()) col {
         SectionHeader("To get you started")
@@ -672,7 +713,7 @@ fun BigCard(cover: String?, label: String, sub: String?, onClick: () -> Unit) {
     Column(Modifier.width(216.dp).pressScale().clickable(onClick = onClick)) {
         Box {
             Cover(cover, 216.dp, 18, Modifier.height(122.dp).width(216.dp))
-            Text(label, Modifier.align(Alignment.BottomStart).padding(9.dp).clip(RoundedCornerShape(11.dp)).background(Color(0x73140A1E)).border(0.7.dp, Color(0x40FFFFFF), RoundedCornerShape(11.dp)).padding(horizontal = 11.dp, vertical = 4.dp),
+            Text(label, Modifier.align(Alignment.BottomStart).padding(9.dp).clip(RoundedCornerShape(11.dp)).background(Color(0x73101016)).border(0.7.dp, Color(0x40FFFFFF), RoundedCornerShape(11.dp)).padding(horizontal = 11.dp, vertical = 4.dp),
                 style = ts(11, FontWeight.Medium, Color.White), maxLines = 1)
         }
         if (sub != null) Text(sub, Modifier.padding(top = 7.dp), style = ts(11, color = Color(0x8CFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
