@@ -108,8 +108,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Data-saving and offline", "Data saver, storage and cache") { go("set:data") }
         SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
         SNav("Pro audio", "Equalizer, spatial audio, beat effects") { go("set:pro") }
-        SNav("Advanced options", "Sleep timer, speed, pocket mode, smart controls") { go("set:adv") }
-        SNav("Most played", "Your most played songs on this phone, by real play count") { go("set:mostplayed") }
+        SNav("Advanced options", "Sleep timer, Focus timer, game mode, privacy and more") { go("set:adv") }
         SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
         SNav("About and support", "Version and licenses") { go("set:about") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
@@ -134,20 +133,9 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
         SToggle("Share what I'm listening to", "People you follow see the song you are playing under Friends listening now. Off by default. Turning it off removes it right away.", object : MutableState<Boolean> {
             override var value: Boolean get() = shareNow.value; set(v) { shareNow.value = v; if (!v) NowPlaying.clearAsync() }
             override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        SToggle("Private listening", "Pauses your listening history: songs you play are not saved to Recently played and do not shape recommendations until you turn this back off.", boolPref("private_listening", false))
-        var recentCleared by remember { mutableStateOf(false) }
-        SNav("Clear recently played", if (recentCleared) "Cleared" else "Removes the Recently played list on this phone. Your liked songs stay.") {
-            if (!recentCleared) { S.clearPrefix("recent_tracks_"); Recent.reset(); PlayCount.reset(); recentCleared = true }
-        }
         SDivider()
         SSection("Display preferences")
         SToggle("Reduce animations", "Disables various autoplaying animations that can be distracting.", Reduce.state)
-        SDivider()
-        SSection("Start screen")
-        var startTab by remember { mutableIntStateOf(S.s("start_tab", "0").toIntOrNull()?.coerceIn(0, 3) ?: 0) }
-        listOf("Home", "Search", "Music", "Your Library").forEachIndexed { i, n ->
-            SRadio(n, if (i == 0) "The default." else "", startTab == i) { startTab = i; S.put("start_tab", i.toString()) }
-        }
     }
 }
 
@@ -182,10 +170,6 @@ fun DataSettings(onBack: () -> Unit) {
     val total = st.totalBytes; val free = st.availableBytes
     fun gb(b: Long) = if (b > 1_000_000_000) "%.1f GB".format(b / 1e9) else "%.1f MB".format(b / 1e6)
     SPage("Data-saving and offline", onBack) {
-        SSection("Data saver")
-        SToggle("Save data", "Loads artwork at half resolution everywhere, so lists and covers use much less data. Songs still play at your chosen audio quality.", boolPref("datasaver_on", false))
-        SNote("Applies to artwork loaded after the switch; cached artwork keeps its quality.")
-        SDivider()
         SSection("Storage")
         Text("Storage breakdown", Modifier.padding(horizontal = 20.dp), style = ts(17, FontWeight.Medium))
         Spacer(Modifier.height(10.dp))
@@ -309,7 +293,7 @@ fun AppsSettings(onBack: () -> Unit) {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun AdvancedSettings(pc: PlayerConnection?, onBack: () -> Unit) {
+fun AdvancedSettings(pc: PlayerConnection?, go: (String) -> Unit = {}, onBack: () -> Unit) {
     var xf by rememberPreference(CrossfadeEnabledKey, false)
     var skip by rememberPreference(SkipSilenceKey, false)
     var speed by floatPref("speed", 1f)
@@ -362,6 +346,25 @@ fun AdvancedSettings(pc: PlayerConnection?, onBack: () -> Unit) {
         SToggle("Auto-resume on headphones", "Music resumes when headphones connect.", boolPref("auto_resume", true))
         SToggle("Pause when headphones unplug", "Pauses when headphones are unplugged.", boolPref("pause_unplug", true))
         SToggle("Stop after current song", "Stops after the current song ends.", boolPref("stop_after_song", false))
+        SDivider()
+        // Everything new lives in Advanced options, not the main Settings list (Ayush, 1 Dec).
+        SSection("Data and privacy")
+        SToggle("Save data", "Loads artwork at half resolution everywhere, so lists and covers use much less data. Songs still play at your chosen audio quality.", boolPref("datasaver_on", false))
+        SNote("Applies to artwork loaded after the switch; cached artwork keeps its quality.")
+        SToggle("Private listening", "Pauses your listening history: songs you play are not saved to Recently played and do not shape recommendations until you turn this back off.", boolPref("private_listening", false))
+        var recentCleared by remember { mutableStateOf(false) }
+        SNav("Clear recently played", if (recentCleared) "Cleared" else "Removes the Recently played list on this phone. Your liked songs stay.") {
+            if (!recentCleared) { S.clearPrefix("recent_tracks_"); Recent.reset(); PlayCount.reset(); recentCleared = true }
+        }
+        SDivider()
+        SSection("Your stats")
+        SNav("Most played", "Your most played songs on this phone, by real play count") { go("set:mostplayed") }
+        SDivider()
+        SSection("Start screen")
+        var startTab by remember { mutableIntStateOf(S.s("start_tab", "0").toIntOrNull()?.coerceIn(0, 3) ?: 0) }
+        listOf("Home", "Search", "Music", "Your Library").forEachIndexed { i, n ->
+            SRadio(n, if (i == 0) "The default." else "", startTab == i) { startTab = i; S.put("start_tab", i.toString()) }
+        }
     }
 }
 

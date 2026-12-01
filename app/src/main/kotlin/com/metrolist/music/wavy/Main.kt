@@ -262,7 +262,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:data" -> DataSettings { page = "set:hub" }
                     p == "set:sound" -> SoundProfiles { page = "set:hub" }
                     p == "set:pro" -> ProSettings({ page = "set:hub" }) { askMic() }
-                    p == "set:adv" -> AdvancedSettings(pc) { page = "set:hub" }
+                    p == "set:adv" -> AdvancedSettings(pc, go = { page = it }) { page = "set:hub" }
                     p == "set:mostplayed" -> MostPlayedSettings(pc) { page = "set:hub" }
                     p == "set:apps" -> AppsSettings { page = "set:hub" }
                     p == "set:notif" -> NotifSettings { page = "set:hub" }
