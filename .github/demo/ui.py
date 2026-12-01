@@ -1,8 +1,17 @@
 import sys,re,subprocess,xml.etree.ElementTree as ET
 def dump():
-    subprocess.run(['adb','shell','uiautomator','dump','/sdcard/u.xml'],capture_output=True)
-    x=subprocess.run(['adb','exec-out','cat','/sdcard/u.xml'],capture_output=True,text=True).stdout
-    return ET.fromstring(x[x.find('<'):])
+    import time
+    last=None
+    for attempt in range(3):
+        subprocess.run(['adb','shell','uiautomator','dump','/sdcard/u.xml'],capture_output=True)
+        x=subprocess.run(['adb','exec-out','cat','/sdcard/u.xml'],capture_output=True,text=True).stdout
+        try:
+            return ET.fromstring(x[x.find('<'):])
+        except Exception as e:
+            # uiautomator on API 30 crashes dumping lone emoji surrogates (e.g. an
+            # ellipsised title or the keyboard suggestion strip). Retry briefly.
+            last=e; time.sleep(1)
+    raise last
 def nodes(r):
     for n in r.iter('node'):
         m=re.findall(r'\d+',n.get('bounds'))

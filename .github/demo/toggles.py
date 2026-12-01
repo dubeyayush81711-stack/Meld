@@ -9,11 +9,22 @@ def bounds(n):
     a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
     return a,b,c,d
 def switches():
-    root=dump(); out={}
+    root=dump(); raw=[]
     for n in root.iter('node'):
         if n.get('checkable') != 'true': continue
         labels=[c.get('text','') for c in n.iter('node') if c.get('text')]
         if not labels: continue
+        raw.append((labels,n))
+    # On API 30 the lens replay leaks a mirrored copy of each row: its title is
+    # clipped out, so its first label is the real row's description, mirrored
+    # below the row (often under the mini player). Drop any node whose first
+    # label is a non-first label of another node.
+    secondary=set()
+    for labels,_ in raw:
+        for l in labels[1:]: secondary.add(l)
+    out={}
+    for labels,n in raw:
+        if labels[0] in secondary: continue
         out[labels[0]]=n
     return out
 def xy(node):

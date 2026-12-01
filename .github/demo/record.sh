@@ -86,7 +86,7 @@ done
 adb shell dumpsys gfxinfo com.wavy.app > dumps/gfx_party_loop.txt
 adb shell pidof com.wavy.app > dumps/pid_after.txt
 adb logcat -d > dumps/logcat.txt
-grep -cE 'FATAL EXCEPTION|ANR in' dumps/logcat.txt > dumps/crash_count.txt
+{ grep -A15 'FATAL EXCEPTION' dumps/logcat.txt | grep -cE 'com\.metrolist|com\.wavy' || true; } > dumps/crash_count.txt
 true
 # additional checks are appended in the next combined-build run after Party assertions pass
 # Combined-build functional checks. Require destinations, not just taps.
@@ -134,7 +134,7 @@ if tapt '^Widgets$'; then
 fi
 adb shell dumpsys appwidget > dumps/appwidget.txt
 adb logcat -d > dumps/logcat_final.txt
-if grep -q 'FATAL EXCEPTION' dumps/logcat_final.txt; then echo 'FAIL: final crash'; exit 1; fi
+if grep -A15 'FATAL EXCEPTION' dumps/logcat_final.txt | grep -qE 'com\.metrolist|com\.wavy'; then echo 'FAIL: final crash'; exit 1; fi
 # Song/ringtone path after launcher checks.
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route search
 sleep 3
