@@ -10,7 +10,10 @@ tapq(){ c=$(python3 .github/demo/ui.py find "$1") && { tap $c; return 0; }; retu
 tapt(){ for i in 1 2 3 4 5 6; do c=$(python3 .github/demo/ui.py find "$1") && { tap $c; return 0; }; sleep 2; done; echo "NOT FOUND $1"; return 1; }
 rot(){ adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation $1; sleep 5; }
 dims(){ adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'; }
-nav(){ local d=$(dims); local W=${d%x*}; local H=${d#*x}; tap $((W * $1 / 8)) $((H - W * 200 / 1000)); sleep 4; }
+nav(){ local d=$(dims); local W=${d%x*}; local H=${d#*x}
+  # tablet: left navigation rail (Home Search Music Library), vertically centred, 122px apart
+  local k=0; case $1 in 1) k=0;; 3) k=1;; 5) k=2;; 7) k=3;; esac
+  tap 86 $(( H / 2 - 220 + k * 122 )); sleep 4; }
 adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell cmd statusbar collapse
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12
@@ -35,9 +38,11 @@ nav 7; snap tab_r1_library
 nav 1; sleep 2
 tapt 'Play all' || true; sleep 5
 d=$(dims); W=${d%x*}; H=${d#*x}
-tap $((W / 2)) $((H - W * 340 / 1000)); sleep 4; snap tab_r1_player
-rot 0; snap tab_r0_player
+tap $((W / 2 + 80)) $((H - 175)); sleep 4; snap tab_r1_player
+rot 0; sleep 2; snap tab_r0_player_land
 adb shell input keyevent 4; sleep 3; snap tab_r0_home
 nav 3; snap tab_r0_search
+nav 5; snap tab_r0_music
+nav 7; snap tab_r0_library
 rot 1
 exit 0

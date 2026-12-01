@@ -191,7 +191,11 @@ fun PagedTracks(title: String, tracks: List<Track>, pc: PlayerConnection?, sub: 
     val pages = list.chunked(4)
     Column {
         HomeHead(title, sub, onAll = { playTracks(pc, list, 0, title) })
-        HorizontalPager(rememberPagerState { pages.size }, contentPadding = PaddingValues(end = 28.dp)) { p ->
+        val wideW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+        // tablets: several pages of rows sit side by side (about 480dp each) instead of one stretched row
+        HorizontalPager(rememberPagerState { pages.size }, contentPadding = PaddingValues(end = 28.dp),
+            pageSize = if (wideW >= 600) androidx.compose.foundation.pager.PageSize.Fixed(480.dp) else androidx.compose.foundation.pager.PageSize.Fill,
+            pageSpacing = if (wideW >= 600) 16.dp else 0.dp) { p ->
             Column { pages[p].forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, list, p * 4 + i, title) } } }
         }
         Spacer(Modifier.height(24.dp))
