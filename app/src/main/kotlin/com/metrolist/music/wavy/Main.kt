@@ -224,7 +224,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     val sideGap = 0.dp
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).trackTap()) {
         // rail space: everything below draws to the right of it
-        Box(Modifier.fillMaxSize().padding(start = if (wide) 84.dp else 0.dp)) {
+        Box(Modifier.fillMaxSize().padding(start = if (wide) (if (cfg.screenHeightDp < 480) 72.dp else 84.dp) else 0.dp)) {
         WatchLensBudget()
         WatchTilt()
         FocusHost(pc)
@@ -835,16 +835,17 @@ object RecentNav { var open: (() -> Unit)? = null }
 @Composable
 fun WideRail(sel: Int, modifier: Modifier = Modifier, onSel: (Int) -> Unit) {
     val shape = RoundedCornerShape(28.dp)
-    Column(modifier.padding(start = 10.dp).width(68.dp).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)
-        .clip(shape).background(Color(0xEE141414), shape).glassClassic(shape, 0.9f).padding(vertical = 14.dp),
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480   // phones in landscape: icons only, and the rail scrolls if still too tall
+    Column(modifier.padding(start = 10.dp).width(if (compact) 56.dp else 68.dp).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)
+        .clip(shape).background(Color(0xEE141414), shape).glassClassic(shape, 0.9f).verticalScroll(rememberScrollState()).padding(vertical = if (compact) 8.dp else 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tabs.forEachIndexed { i, (name, icon) ->
             val on = i == sel
             val col = if (on) W.Pink else Color(0xB3FFFFFF)
-            Column(Modifier.width(60.dp).clip(RoundedCornerShape(18.dp)).background(if (on) Color(0x26FF2D78) else Color.Transparent)
+            Column(Modifier.width(if (compact) 46.dp else 60.dp).clip(RoundedCornerShape(18.dp)).background(if (on) Color(0x26FF2D78) else Color.Transparent)
                 .clickable { onSel(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(painterResource(if (i == 0 && on) R.drawable.wi_home_filled else icon), null, Modifier.size(24.dp), tint = col)
-                Text(name.removePrefix("Your "), style = ts(10, FontWeight.Medium, col), maxLines = 1)
+                if (!compact) Text(name.removePrefix("Your "), style = ts(10, FontWeight.Medium, col), maxLines = 1)
             }
         }
     }
