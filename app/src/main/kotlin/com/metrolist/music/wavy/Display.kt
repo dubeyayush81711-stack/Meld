@@ -35,10 +35,10 @@ data class WavyTheme(val id: String, val name: String, val accent: Color, val ac
 /** Display choices. The default is the original hot pink. */
 object Theming {
     val themes = listOf(
-        WavyTheme("hotpink", "Hot pink (default)", Color(0xFFFF2D78), Color(0xFF8E3BEA), Color(0xFF0B0B0D), "midnight"),
+        WavyTheme("hotpink", "Hot pink (default)", Color(0xFFFF2D78), Color(0xFFC2185B), Color(0xFF0B0B0D), "midnight"),
         WavyTheme("pink", "Violet", Color(0xFF8B5CF6), Color(0xFFD946EF), Color(0xFF0B0B0D), "midnight"),
-        WavyTheme("midnight", "Midnight", Color(0xFFFF2D78), Color(0xFF8E3BEA), Color(0xFF121212), "midnight"),
-        WavyTheme("aurora", "Aurora (colourful Home)", Color(0xFFFF2D78), Color(0xFF8E3BEA), Color(0xFF0B0B0D), "aurora"),
+        WavyTheme("midnight", "Midnight", Color(0xFFFF2D78), Color(0xFFC2185B), Color(0xFF121212), "midnight"),
+        WavyTheme("aurora", "Aurora (colourful Home)", Color(0xFFFF2D78), Color(0xFFC2185B), Color(0xFF0B0B0D), "aurora"),
         WavyTheme("purple", "Purple", Color(0xFFA855F7), Color(0xFF6D28D9), Color(0xFF0B0B0D), "midnight"),
         WavyTheme("blue", "Blue", Color(0xFF3B82F6), Color(0xFF1D4ED8), Color(0xFF0B0B0D), "midnight"),
         WavyTheme("green", "Green", Color(0xFF22C55E), Color(0xFF15803D), Color(0xFF0B0B0D), "midnight"),

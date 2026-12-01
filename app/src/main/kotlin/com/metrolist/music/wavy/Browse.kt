@@ -48,7 +48,7 @@ import org.json.JSONObject
 data class LangTile(val lang: String, val title: String, val count: Int, val top: String)
 
 private val langColors = mapOf(
-    "punjabi" to listOf(Color(0xFFE94E8B), Color(0xFF8A1E45)), "international" to listOf(Color(0xFF8B5CF6), Color(0xFF3A2A8C)),
+    "punjabi" to listOf(Color(0xFFE94E8B), Color(0xFF8A1E45)), "international" to listOf(Color(0xFFE0483F), Color(0xFF8A241E)),
     "hindi" to listOf(Color(0xFFF59E42), Color(0xFF8A4A1E)), "bhojpuri" to listOf(Color(0xFF3FBF8A), Color(0xFF1E6E48)),
     "haryanvi" to listOf(Color(0xFFE2C23A), Color(0xFF7A6A22)), "south" to listOf(Color(0xFF3F9CF0), Color(0xFF1E3E8A)),
 )
