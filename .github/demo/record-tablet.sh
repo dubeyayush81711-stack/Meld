@@ -38,6 +38,7 @@ nav 7; snap tab_r1_library
 nav 1; sleep 2
 tapt 'Play all' || true; sleep 5
 d=$(dims); W=${d%x*}; H=${d#*x}
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > dumps-tablet/ui_before_player.xml 2>/dev/null
 if c=$(python3 .github/demo/ui.py pill x); then tap $c; else tap $((W / 2)) $((H - 175)); fi; sleep 4; snap tab_r1_player
 rot 0; sleep 3; snap tab_r0_player_land
 sleep 2; tapq '^Allow$'; snap tab_r0_home
