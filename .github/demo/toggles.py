@@ -1,6 +1,9 @@
 """Exercise UI state transitions only. This does not prove audible DSP or hardware effects."""
 import subprocess, xml.etree.ElementTree as ET, re, json, time, sys
-SKIP = {'Share what I\'m listening to','Send error reports','Beat-sync flashlight','Beat-sync vibrate','Color Strobe'}
+SKIP = {'Share what I\'m listening to','Send error reports','Beat-sync flashlight','Beat-sync vibrate','Color Strobe',
+# Beat-reactive visuals: the emulator cannot verify them (no audible beat to react to) and
+# toggling them live-animates the screen mid-dump, so the walk cannot re-find the row.
+'Screen colors change with the beat.','Waves and bars in the player.'}
 def dump():
     subprocess.run(['adb','shell','uiautomator','dump','/sdcard/toggle.xml'],capture_output=True)
     raw=subprocess.check_output(['adb','exec-out','cat','/sdcard/toggle.xml']).decode()
