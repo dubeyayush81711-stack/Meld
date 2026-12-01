@@ -164,18 +164,6 @@ cat dumps/search_probe.txt
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route search; sleep 3
 c=$(python3 .github/demo/ui.py edit 0) && { tap $c; typeslow 'kesariya'; adb shell input keyevent 66; }
 sleep 10
-# Landscape check: play the first result, open the player, rotate, screenshot, rotate back (never fails the run)
-(
-  set +e
-  W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1); H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); D=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
-  c=$(python3 .github/demo/ui.py find '^Song options$'); y=$(echo $c | awk '{print $2}')
-  [ -n "$y" ] && tap 150 $y; sleep 10; snap land_p0_portrait
-  my=$(( H - 140 * D / 160 )); tap $(( W / 2 )) $my; sleep 3; snap land_p1_player_portrait
-  adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4
-  snap land_p2_player_land
-  adb shell input keyevent 4; sleep 3; snap land_p3_home_land
-  adb shell settings put system user_rotation 0; sleep 3; snap land_p4_back
-) || true
 # Song options is an explicit accessible target, not a guessed icon coordinate.
 if tapt '^Song options$'; then
   sleep 2; snap song_options
@@ -201,3 +189,16 @@ if tapt '^Song options$'; then
     grep -q 'Ringtones/Wavy' dumps/ringtone_media.txt || { echo 'FAIL: no shared ringtone'; exit 1; }
   else echo 'FAIL: ringtone not ready'; exit 1; fi
 else echo 'FAIL: song options missing'; exit 1; fi
+# Landscape check: play the first result, open the player, rotate, screenshot, rotate back (never fails the run)
+(
+  set +e
+  W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1); H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); D=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
+  c=$(python3 .github/demo/ui.py find '^Song options$'); y=$(echo $c | awk '{print $2}')
+  [ -n "$y" ] && tap 150 $y; sleep 10; snap land_p0_portrait
+  my=$(( H - 140 * D / 160 )); tap $(( W / 2 )) $my; sleep 3; snap land_p1_player_portrait
+  adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4
+  snap land_p2_player_land
+  adb shell input keyevent 4; sleep 3; snap land_p3_home_land
+  adb shell settings put system user_rotation 0; sleep 3; snap land_p4_back
+) || true
+
