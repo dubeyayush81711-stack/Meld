@@ -37,7 +37,16 @@ while stale < 4:
     stale=0
     for label in todo:
         n=sw[label]
-        before=n.get('checked'); x,y=xy(n)
+        # The floating mini player and navbar cover the bottom of the screen: a row whose centre
+        # sits under them eats the tap. Scroll until the row is clear of the overlay zone.
+        x,y=xy(n); tries=0
+        while y>1700 and tries<4:
+            swipe_up(); sw2=switches(); n2=sw2.get(label)
+            if n2 is None or not real(n2): break
+            sw=sw2; n=n2; x,y=xy(n); tries+=1
+        if not real(n) or y>1700:
+            rows.append({'label':label,'result':'stayed under the player bar'}); seen.add(label); continue
+        before=n.get('checked')
         subprocess.run(['adb','shell','input','tap',str(x),str(y)],check=True); time.sleep(0.7)
         after=switches().get(label)
         if after is None or not real(after):
@@ -52,4 +61,6 @@ while stale < 4:
 unreached=[l for l,n in switches().items() if l not in SKIP and l not in seen]
 for l in unreached: rows.append({'label':l,'result':'never became visible after scrolling'})
 print(json.dumps(rows))
-if any(not r.get('changed') or not r.get('restored') for r in rows): raise SystemExit(1)
+bad=[r for r in rows if not r.get('changed') or not r.get('restored')]
+if bad: print('FAILED_TOGGLES: '+', '.join(r['label'] for r in bad))
+if bad: raise SystemExit(1)

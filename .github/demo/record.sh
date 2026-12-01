@@ -11,7 +11,7 @@ tap(){ adb shell input tap $1 $2; }
 tapt(){ for i in 1 2 3 4 5 6; do c=$(python3 .github/demo/ui.py find "$1") && { tap $c; return 0; }; sleep 2; done; echo "NOT FOUND $1"; return 1; }
 swipe_up(){ adb shell input swipe 540 1700 540 600 700; }
 adb shell settings put global window_animation_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global animator_duration_scale 1
-adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell cmd statusbar collapse
+adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell pm grant $P android.permission.BLUETOOTH_CONNECT 2>/dev/null; adb shell cmd statusbar collapse
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12; snap s0_launch
 # ---- login clip
@@ -105,9 +105,9 @@ for page in 'Content and display' 'Display' 'Playback' 'Data-saving and offline'
     # Explicitly enable optional blur for API31 visual evidence, then restore after capture.
     if tapq '^Full glass blur$'; then sleep 2; snap glass_blur_enabled; tapq '^Full glass blur$'; fi
   fi
-  python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_top.json" || exit 1
+  python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_top.json" || { echo "TOGGLES FAILED on $page top"; cat "dumps/toggles_${page// /_}_top.json"; exit 1; }
   swipe_up; sleep 1; snap "settings_${page// /_}_bottom"
-  python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_bottom.json" || exit 1
+  python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_bottom.json" || { echo "TOGGLES FAILED on $page bottom"; cat "dumps/toggles_${page// /_}_bottom.json"; exit 1; }
   adb shell input keyevent 4; sleep 2; assert_ui '^Settings$' settings_return
  done
 # New shortcut routes, including a second Intent delivered to the running activity.
