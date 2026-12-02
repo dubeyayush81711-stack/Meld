@@ -308,22 +308,22 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         if (!pb.optBoolean("is_playing") || pc?.mediaMetadata?.value?.id != tr.id || p.playbackState != androidx.media3.common.Player.STATE_READY) return@drift
         val stamped = PartyClock.roomPosition(pb)
         if (stamped == null && syncT[0] > 800L) return@drift
-        val expected = stamped ?: (pb.optLong("position_ms") + (if (PartyClock.oneWay > 0) minOf(PartyClock.oneWay, syncT[0] / 2 + 150) else syncT[0] / 2))
+        val expected = PartySyncMath.expectedPosition(stamped, pb.optLong("position_ms"), PartyClock.oneWay, syncT[0])
         val raw = (p.currentPosition - expected - PartyClock.latency()).toInt()
         driftHist.add(raw); if (driftHist.size > 3) driftHist.removeAt(0)
-        val drift = driftHist.sorted()[driftHist.size / 2]   // median of the last 3 readings, so one slow reply does not cause a seek
+        val drift = PartySyncMath.medianOfLast3(driftHist)
         driftMs = drift
-        val a = kotlin.math.abs(drift)
         val now = android.os.SystemClock.elapsedRealtime(); val since = now - seekAt[0]
-        if (seekAt[1] == 1L && since in 700..8000) { if (kotlin.math.abs(raw) < 1500) PartyClock.seekLead = (PartyClock.seekLead - (raw * 0.5f).toLong()).coerceIn(0L, 1000L); seekAt[1] = 0L; PartyLog.add("seek landed ${raw} ms off, lead now ${PartyClock.seekLead} ms") }
-        if (a > 300 && (since > 2500 || (drift > 1000 && since > 1200))) {   // running AHEAD of the room by over a second is fixed at once, not after the usual wait
-            PartyLog.add("hard seek, was $drift ms off (aiming ${PartyClock.seekLead} ms ahead)")
-            p.seekTo((expected + (if (drift > 0) 0L else PartyClock.seekLead.coerceAtMost(900L)) + PartyClock.latency()).coerceAtLeast(0L)); seekAt[0] = now; seekAt[1] = 1L; driftHist.clear()   // when this phone was ahead, aim exactly at the room: no extra lead
-            p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f))
+        if (seekAt[1] == 1L && since in 700..8000) { PartyClock.seekLead = PartySyncMath.landedLead(PartyClock.seekLead, raw); seekAt[1] = 0L; PartyLog.add("seek landed ${raw} ms off, lead now ${PartyClock.seekLead} ms") }
+        when (val act = PartySyncMath.decide(drift, since, expected, PartyClock.seekLead, PartyClock.latency())) {
+            is PartySyncMath.Action.HardSeek -> {
+                PartyLog.add("hard seek, was $drift ms off (aiming ${PartyClock.seekLead} ms ahead)")
+                p.seekTo(act.targetMs); seekAt[0] = now; seekAt[1] = 1L; driftHist.clear()
+                p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f))
+            }
+            is PartySyncMath.Action.SpeedNudge -> p.setPlaybackSpeed(own * act.factor)
+            PartySyncMath.Action.Steady -> p.setPlaybackSpeed(own)
         }
-        // a gentle nudge only: at most 4 percent, and nothing at all inside 40 ms, so a small constant offset can never leave the song audibly slow
-        else if (a > 40) p.setPlaybackSpeed(own * (1f - (drift / 2000f).coerceIn(-0.04f, 0.04f)))
-        else p.setPlaybackSpeed(own)
     } }
     // gapless: keep the room's next song loaded right behind the current one on every phone, so the change needs no new load
     val nextTr = s?.optJSONArray("queue")?.optJSONObject(0)?.optJSONObject("track")?.toTrack()

@@ -1,0 +1,99 @@
+package com.metrolist.music.wavy
+
+import com.metrolist.music.wavy.PartySyncMath.Action
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PartySyncMathTest {
+
+    @Test
+    fun `median of up to 3 readings ignores one slow reply`() {
+        assertEquals(120, PartySyncMath.medianOfLast3(listOf(100, 120, 9000)))
+        assertEquals(120, PartySyncMath.medianOfLast3(listOf(9000, 100, 120, 140)))
+        assertEquals(50, PartySyncMath.medianOfLast3(listOf(50)))
+        assertEquals(100, PartySyncMath.medianOfLast3(listOf(100, 200)))
+    }
+
+    @Test
+    fun `expected position prefers the server stamp`() {
+        assertEquals(60_000L, PartySyncMath.expectedPosition(60_000L, 50_000L, 80L, 200L))
+    }
+
+    @Test
+    fun `expected position without a stamp adds capped travel time`() {
+        // one-way known: capped at half the round trip plus 150
+        assertEquals(50_250L, PartySyncMath.expectedPosition(null, 50_000L, 500L, 200L))
+        assertEquals(50_080L, PartySyncMath.expectedPosition(null, 50_000L, 80L, 200L))
+        // uncalibrated: plain half round trip
+        assertEquals(50_100L, PartySyncMath.expectedPosition(null, 50_000L, 0L, 200L))
+    }
+
+    @Test
+    fun `small drift is steady`() {
+        assertEquals(Action.Steady, PartySyncMath.decide(40, 10_000L, 0L, 400L, 0L))
+        assertEquals(Action.Steady, PartySyncMath.decide(-40, 10_000L, 0L, 400L, 0L))
+        assertEquals(Action.Steady, PartySyncMath.decide(0, 10_000L, 0L, 400L, 0L))
+    }
+
+    @Test
+    fun `mid drift nudges speed and clamps at 4 percent`() {
+        val a = PartySyncMath.decide(200, 10_000L, 0L, 400L, 0L)
+        assertTrue(a is Action.SpeedNudge)
+        assertEquals(0.9f, (a as Action.SpeedNudge).factor, 0.0001f)
+
+        val behind = PartySyncMath.decide(-100, 10_000L, 0L, 400L, 0L)
+        assertEquals(1.05f, ((behind as Action.SpeedNudge).factor), 0.0001f)
+
+        // beyond the clamp the nudge never exceeds 4 percent either way
+        assertEquals(0.96f, (PartySyncMath.decide(299, 10_000L, 0L, 400L, 0L) as Action.SpeedNudge).factor, 0.0001f)
+        assertEquals(1.04f, (PartySyncMath.decide(-299, 10_000L, 0L, 400L, 0L) as Action.SpeedNudge).factor, 0.0001f)
+    }
+
+    @Test
+    fun `big drift hard seeks only after the wait`() {
+        // 500 ms off but a seek happened 1 s ago: too soon, nudge instead
+        assertTrue(PartySyncMath.decide(500, 1_000L, 60_000L, 400L, 0L) is Action.SpeedNudge)
+        // same drift after the wait: hard seek
+        assertTrue(PartySyncMath.decide(500, 3_000L, 60_000L, 400L, 0L) is Action.HardSeek)
+    }
+
+    @Test
+    fun `running ahead by over a second hard seeks sooner`() {
+        assertTrue(PartySyncMath.decide(1_200, 1_500L, 60_000L, 400L, 0L) is Action.HardSeek)
+        // behind by the same amount still waits the full 2.5 s
+        assertTrue(PartySyncMath.decide(-1_200, 1_500L, 60_000L, 400L, 0L) is Action.SpeedNudge)
+    }
+
+    @Test
+    fun `hard seek target aims at the room with no lead when ahead`() {
+        val ahead = PartySyncMath.decide(500, 3_000L, 60_000L, 400L, 120L) as Action.HardSeek
+        assertEquals(60_120L, ahead.targetMs)
+    }
+
+    @Test
+    fun `hard seek target adds capped lead and latency when behind`() {
+        val behind = PartySyncMath.decide(-500, 3_000L, 60_000L, 400L, 120L) as Action.HardSeek
+        assertEquals(60_520L, behind.targetMs)
+        // lead above 900 is capped
+        val capped = PartySyncMath.decide(-500, 3_000L, 60_000L, 2_000L, 0L) as Action.HardSeek
+        assertEquals(60_900L, capped.targetMs)
+        // target never goes negative
+        val clamped = PartySyncMath.decide(-500, 3_000L, -10L, 0L, 0L) as Action.HardSeek
+        assertEquals(0L, clamped.targetMs)
+    }
+
+    @Test
+    fun `landed seek teaches the next lead and stays in bounds`() {
+        // seek landed 100 ms behind the room: aim 50 ms further ahead next time
+        assertEquals(450L, PartySyncMath.landedLead(400L, -100))
+        // landed ahead: aim less far ahead
+        assertEquals(350L, PartySyncMath.landedLead(400L, 100))
+        // bounds
+        assertEquals(0L, PartySyncMath.landedLead(10L, 100))
+        assertEquals(1_000L, PartySyncMath.landedLead(990L, -100))
+        // a wild miss teaches nothing
+        assertEquals(400L, PartySyncMath.landedLead(400L, 2_000))
+        assertEquals(400L, PartySyncMath.landedLead(400L, -2_000))
+    }
+}
