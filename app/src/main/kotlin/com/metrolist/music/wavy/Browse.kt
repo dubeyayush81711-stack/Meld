@@ -187,7 +187,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
     LaunchedEffect(page) { if (page) { try { focusReq.requestFocus() } catch (e: Exception) { } } }
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         WallpaperLayer("search")
-        LazyColumn(Modifier.fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 210.dp)) {
+        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 210.dp)) {
             col {
                 // a soft focus: the bar swells a hair and its glass brightens while it is being typed in
                 val focusA by androidx.compose.animation.core.animateFloatAsState(if (searchFocused) 1f else 0f, androidx.compose.animation.core.tween(220), label = "sfocus")

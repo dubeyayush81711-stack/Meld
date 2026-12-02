@@ -41,7 +41,7 @@ fun SPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.()
         Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x14E91E63), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1000f, 0f), radius = 1100f)))
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().background(Color(0xFF050507))) { BackBar(title, onBack) }
-            Column(Modifier.weight(1f).fillMaxWidth().widthIn(max = 760.dp).align(Alignment.CenterHorizontally).verticalScroll(rememberScrollState()).padding(bottom = 210.dp), content = content)
+            Column(Modifier.weight(1f).fillMaxWidth().widthIn(max = 700.dp).align(Alignment.CenterHorizontally).verticalScroll(rememberScrollState()).padding(bottom = 210.dp), content = content)
         }
     }
 }
@@ -99,7 +99,7 @@ fun SPick(title: String, desc: String = "", options: List<Pair<String, String>>,
     if (open) ShowSheet({ open = false }) { close ->
         BackHandler { close() }
         Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }) {
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 16.dp)) {
+            Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 16.dp)) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
                 Text(title, Modifier.padding(horizontal = 22.dp, vertical = 10.dp), style = ts(20, FontWeight.SemiBold))
                 options.forEach { (id, label) ->
@@ -191,7 +191,7 @@ fun QualityPick(title: String, desc: String, key: androidx.datastore.preferences
     if (open) ShowSheet({ open = false }) { close ->
         BackHandler { close() }
         Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }) {
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 16.dp)) {
+            Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 16.dp)) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
                 Text(title, Modifier.padding(horizontal = 22.dp, vertical = 10.dp), style = ts(20, FontWeight.SemiBold))
                 names.forEach { (id, label) -> SRadio(label, descs[id] ?: "", cur == id) { cur = id; close() } }
