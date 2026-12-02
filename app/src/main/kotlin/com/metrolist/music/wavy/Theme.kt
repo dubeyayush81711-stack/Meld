@@ -36,10 +36,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-371"
+const val WAVY_BUILD = "dev-372"
 
 /** Highest release this build was shipped as. Bump to the release number before cutting each release; the in-app updater compares against this, not the dev number. */
-const val WAVY_SHIP = 321
+const val WAVY_SHIP = 322
 
 object W {
     val Pink get() = Theming.cur().accent
