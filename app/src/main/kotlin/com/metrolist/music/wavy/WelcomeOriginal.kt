@@ -12,6 +12,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
@@ -243,29 +245,43 @@ private fun WelcomeWide(onStart: () -> Unit) {
                 Image(ImageBitmap.imageResource(R.drawable.wv_hpglow2), null, heroMod.graphicsLayer { alpha = glowA - .3f }, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
             }
         }
-        @Composable fun Copy(mod: Modifier) {
+        @Composable fun Copy(mod: Modifier, compact: Boolean = false) {
+            // compact = landscape: shorter fonts/spacing so nothing clips, and the card scrolls as a
+            // safety net so the Get Started button is always reachable (Ayush 5:36: text was clipped,
+            // no way in).
+            val wavySize = if (compact) 34f else 46f
+            val headSize = if (compact) 26f else 40f
+            val headLine = if (compact) 33f else 50f
+            val subSize = if (compact) 13f else 17f
+            val subLine = if (compact) 20f else 26f
+            val padH = if (compact) 28.dp else 40.dp
+            val padV = if (compact) 20.dp else 38.dp
+            val sp1 = if (compact) 12.dp else 26.dp
+            val sp2 = if (compact) 8.dp else 14.dp
+            val sp3 = if (compact) 16.dp else 34.dp
+            val btnH = if (compact) 50.dp else 62.dp
             Box(mod, contentAlignment = Alignment.Center) {
-                Column(Modifier.widthIn(max = 520.dp).padding(24.dp).glass(androidx.compose.foundation.shape.RoundedCornerShape(32.dp), 1.1f).padding(horizontal = 40.dp, vertical = 38.dp)) {
+                Column(Modifier.widthIn(max = 520.dp).padding(if (compact) 14.dp else 24.dp).glass(androidx.compose.foundation.shape.RoundedCornerShape(32.dp), 1.1f).verticalScroll(rememberScrollState()).padding(horizontal = padH, vertical = padV)) {
                     Row {
                         listOf("W" to (Color(0xFFFFF1F6) to Color(0xFFFFC4D9)), "a" to (Color(0xFFFFE0EC) to Color(0xFFFFA3C3)), "v" to (Color(0xFFFFC2D8) to Color(0xFFFF7FAE)), "y" to (Color(0xFFFF9CC0) to Color(0xFFFF2F7D))).forEach { (ch, g) ->
-                            Text(ch, style = TextStyle(brush = Brush.verticalGradient(listOf(g.first, g.second)), fontFamily = PoppinsBI, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = androidx.compose.ui.unit.TextUnit(46f, androidx.compose.ui.unit.TextUnitType.Sp)), softWrap = false)
+                            Text(ch, style = TextStyle(brush = Brush.verticalGradient(listOf(g.first, g.second)), fontFamily = PoppinsBI, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = androidx.compose.ui.unit.TextUnit(wavySize, androidx.compose.ui.unit.TextUnitType.Sp)), softWrap = false)
                         }
                     }
-                    Spacer(Modifier.height(26.dp))
-                    Text("Millions Of Songs\nWaiting For You.", style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(40f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(50f, androidx.compose.ui.unit.TextUnitType.Sp), color = Color.White))
-                    Spacer(Modifier.height(14.dp))
-                    Text("Discover New Artists, Trending Tracks,\nAnd Playlists Made For You.", style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = androidx.compose.ui.unit.TextUnit(17f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(26f, androidx.compose.ui.unit.TextUnitType.Sp), color = Color.White.copy(alpha = .8f)))
-                    Spacer(Modifier.height(34.dp))
-                    Box(Modifier.fillMaxWidth().height(62.dp).pressSwell().glass(androidx.compose.foundation.shape.RoundedCornerShape(50), 1.1f)
+                    Spacer(Modifier.height(sp1))
+                    Text("Millions Of Songs\nWaiting For You.", style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(headSize, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(headLine, androidx.compose.ui.unit.TextUnitType.Sp), color = Color.White))
+                    Spacer(Modifier.height(sp2))
+                    Text("Discover New Artists, Trending Tracks,\nAnd Playlists Made For You.", style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = androidx.compose.ui.unit.TextUnit(subSize, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(subLine, androidx.compose.ui.unit.TextUnitType.Sp), color = Color.White.copy(alpha = .8f)))
+                    Spacer(Modifier.height(sp3))
+                    Box(Modifier.fillMaxWidth().height(btnH).pressSwell().glass(androidx.compose.foundation.shape.RoundedCornerShape(50), 1.1f)
                         .clickable(enabled = !leaving, interactionSource = remember { MutableInteractionSource() }, indication = null) { leaving = true }
                         .padding(horizontal = 28.dp), contentAlignment = Alignment.CenterStart) {
-                        Text("Get Started", style = ts(18, FontWeight.SemiBold))
+                        Text("Get Started", style = ts(if (compact) 16 else 18, FontWeight.SemiBold))
                         androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.wavy_next), null, Modifier.align(Alignment.CenterEnd).size(24.dp), tint = Color.White)
                     }
                 }
             }
         }
-        if (land) Row(Modifier.fillMaxSize()) { Hero(Modifier.weight(1f).fillMaxHeight()); Copy(Modifier.weight(1f).fillMaxHeight()) }
+        if (land) Row(Modifier.fillMaxSize()) { Hero(Modifier.weight(1f).fillMaxHeight()); Copy(Modifier.weight(1f).fillMaxHeight(), compact = true) }
         else Column(Modifier.fillMaxSize()) { Hero(Modifier.weight(1f).fillMaxWidth()); Copy(Modifier.fillMaxWidth().padding(bottom = 16.dp)) }
     }
 }

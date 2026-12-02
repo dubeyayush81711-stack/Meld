@@ -14,6 +14,10 @@ adb shell settings put global window_animation_scale 1; adb shell settings put g
 adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell pm grant $P android.permission.BLUETOOTH_CONNECT 2>/dev/null; adb shell cmd statusbar collapse
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12; snap s0_launch
+# Welcome screen in landscape (Ayush 5:36: card text clipped, no way in). Must show Get Started.
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap welcome_land
+python3 .github/demo/ui.py find 'Get Started' >/dev/null || { echo 'FAIL: welcome landscape has no Get Started'; exit 1; }
+adb shell settings put system user_rotation 0; sleep 3; snap welcome_back
 # ---- login clip
 rec_start 01_login
 tapt 'Get Started'; sleep 4; snap s1_after_start
