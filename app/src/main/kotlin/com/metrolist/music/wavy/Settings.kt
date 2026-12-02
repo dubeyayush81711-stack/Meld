@@ -425,6 +425,43 @@ fun AdvancedSettings(pc: PlayerConnection?, go: (String) -> Unit = {}, onBack: (
                 }
             }
         }
+        run {
+            var pre by remember { mutableStateOf(S.f("party_prefetch", 2f).toInt().coerceIn(1, 3)) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                    Text("Preload ahead in Party", style = ts(17, FontWeight.Medium))
+                    Text("Songs kept loaded behind the one playing, so changes need no load. More uses more data.", style = ts(13, color = Color(0xFFB9B2C4)))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(1, 2, 3).forEach { n ->
+                        Text("$n", Modifier.clip(RoundedCornerShape(50)).background(if (pre == n) W.Pink else Color(0x22FFFFFF)).clickable { pre = n; S.put("party_prefetch", n.toFloat()) }.padding(horizontal = 12.dp, vertical = 5.dp), style = ts(12, FontWeight.Medium, Color.White))
+                    }
+                }
+            }
+        }
+        run {
+            var latOpen by remember { mutableStateOf(false) }
+            var adj by remember { mutableStateOf(PartyClock.manualMs()) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { adj = PartyClock.manualMs(); latOpen = true }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                    Text("Party sound delay", style = ts(17, FontWeight.Medium))
+                    Text("Fine-tune the delay on this output so every phone in a room lands together.", style = ts(13, color = Color(0xFFB9B2C4)))
+                }
+                Text("${PartyClock.autoLatency() + PartyClock.manualMs()} ms", style = ts(15, FontWeight.SemiBold, W.Pink))
+            }
+            if (latOpen) androidx.compose.ui.window.Dialog(onDismissRequest = { latOpen = false }) {
+                Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(28.dp)).padding(horizontal = 24.dp, vertical = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Sound delay on ${PartyClock.outputName()}", style = ts(18, FontWeight.Bold))
+                    Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Box(Modifier.size(40.dp).glass(CircleShape, 0.8f).clickable { adj -= 20; PartyClock.setManualMs(adj) }, contentAlignment = Alignment.Center) { Text("\u2212", style = ts(20, FontWeight.SemiBold)) }
+                        Text("${PartyClock.autoLatency() + adj} ms", Modifier.widthIn(min = 84.dp), style = ts(18, FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Box(Modifier.size(40.dp).glass(CircleShape, 0.8f).clickable { adj += 20; PartyClock.setManualMs(adj) }, contentAlignment = Alignment.Center) { Text("+", style = ts(20, FontWeight.SemiBold)) }
+                    }
+                    Text("If this phone sounds late compared to the room, press +. If early, press \u2212.", Modifier.padding(top = 10.dp), style = ts(12, color = W.Dim), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text("Done", Modifier.padding(top = 18.dp).clip(RoundedCornerShape(50)).background(W.Pink).clickable { latOpen = false }.padding(horizontal = 26.dp, vertical = 10.dp), style = ts(15, FontWeight.SemiBold, Color.White))
+                }
+            }
+        }
         SDivider()
         SSection("Smart controls")
         SToggle("Shake to skip", "Two firm shakes within 1.5 seconds skip a song.", boolPref("shake", false))

@@ -131,4 +131,26 @@ class PartySyncMathTest {
         // a failed clock with a live socket still follows the room, just less exactly
         assertEquals(PartySyncMath.PartyLink.Syncing, PartySyncMath.linkState("failed", true, 0))
     }
+
+    @Test
+    fun `engine owns seek stall and scheduled-start flags without contradiction`() {
+        val e = PartySyncEngine()
+        // scheduled start: drift pauses, history cleared
+        e.addDrift(100); e.scheduleStart(10_000L, 1_200L)
+        assertTrue(e.scheduled(10_500L)); assertTrue(e.driftHistory.isEmpty())
+        assertTrue(!e.scheduled(10_000L + 1_200L + 601L))
+        // stall recovery jumps the seek throttle exactly once
+        e.onStallRecovered(20_000L)
+        assertTrue(e.sinceSeek(20_100L) > 1_000_000_000L)
+        assertEquals(20_100L, e.sinceSeek(20_100L))   // consumed: back to normal (no seek yet)
+        // hard seek records time and asks for a landing check
+        e.recordSeek(30_000L)
+        assertTrue(!e.seekLanded(30_500L))            // too early
+        assertTrue(e.seekLanded(31_000L))             // inside the 700-8000 window, once
+        assertTrue(!e.seekLanded(31_500L))            // already consumed
+        assertEquals(1_500L, e.sinceSeek(31_500L))
+        // drift history keeps the last three
+        e.addDrift(1); e.addDrift(2); e.addDrift(3); e.addDrift(4)
+        assertEquals(listOf(2, 3, 4), e.driftHistory)
+    }
 }

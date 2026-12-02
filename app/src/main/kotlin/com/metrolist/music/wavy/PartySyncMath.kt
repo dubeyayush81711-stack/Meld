@@ -70,3 +70,33 @@ object PartySyncMath {
     /** Where this phone's player should sit at the anchor: the room position there, led by this output's delay. */
     fun anchorTarget(rawMs: Long, latencyMs: Long): Long = (rawMs + START_DELAY_MS + latencyMs).coerceAtLeast(0L)
 }
+
+/** The room client's sync engine: one owner for the seek, stall and scheduled-start flags the drift loop used to
+ *  track in separate arrays, so they can never contradict each other. Times are elapsedRealtime. */
+class PartySyncEngine {
+    val driftHistory = ArrayList<Int>()
+    var lastSeekAt = 0L; private set            // when the last hard seek happened (0 = never)
+    var pendingSeekCheck = false; private set   // a hard seek happened; the next in-window reading measures where it landed
+    var stallResyncAt = 0L; private set         // playback recovered from a stall then (0 = consumed)
+    var scheduledUntil = 0L; private set        // a scheduled start owns playback until this time
+
+    /** Drift correction pauses while a scheduled start is pending. */
+    fun scheduled(now: Long) = now < scheduledUntil
+
+    fun scheduleStart(now: Long, waitMs: Long) { scheduledUntil = now + waitMs + 600; driftHistory.clear() }
+
+    fun onStallRecovered(now: Long) { stallResyncAt = now }
+
+    /** Milliseconds since the last hard seek, for the seek throttle; a fresh stall recovery jumps the throttle once. */
+    fun sinceSeek(now: Long): Long {
+        if (stallResyncAt > 0) { stallResyncAt = 0; return Long.MAX_VALUE / 2 }
+        return now - lastSeekAt
+    }
+
+    fun recordSeek(now: Long) { lastSeekAt = now; pendingSeekCheck = true; driftHistory.clear() }
+
+    /** True once, 700-8000 ms after a hard seek: this reading says where that seek landed. */
+    fun seekLanded(now: Long): Boolean = if (pendingSeekCheck && now - lastSeekAt in 700..8000L) { pendingSeekCheck = false; true } else false
+
+    fun addDrift(raw: Int) { driftHistory.add(raw); if (driftHistory.size > 3) driftHistory.removeAt(0) }
+}
