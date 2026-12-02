@@ -363,6 +363,9 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             LaunchedEffect(flashN) { if (flashN > 0) { delay(700); flash = 0 } }
             val hs by animateFloatAsState(if (burst > 0) 1f else 0f, tween(350), label = "h")
             LaunchedEffect(burst) { if (burst > 0) { delay(700); burst = 0 } }
+            // tablets and phones in landscape: art on one side, details and controls on the other, nothing overlapping
+            val lcfg = androidx.compose.ui.platform.LocalConfiguration.current
+            val twoPane = lcfg.screenWidthDp >= 600 && lcfg.screenWidthDp * 100 > lcfg.screenHeightDp * 115
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, Color(0xFF14080F), W.Base)))
                 .pointerInput(t.id) { detectTapGestures(
                     onTap = { pc?.player?.let { p -> if (p.isPlaying) p.pause() else p.play() }; flash = 1; flashN++ },
@@ -392,7 +395,12 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                         var art by remember(t.id) { mutableStateOf(t.cover) }
                         LaunchedEffect(t.id) { art = squareArt(t) ?: t.cover }
                         if (!Reduce.on) AsyncImage(loRes(art), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.32f }, contentScale = ContentScale.Crop)   // tiny art stretched up: blurry backdrop with no live blur pass
-                        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (twoPane) {
+                            val artSide = (maxHeight - 150.dp).coerceIn(200.dp, maxWidth * 0.44f)
+                            Box(Modifier.align(Alignment.CenterStart).padding(start = 40.dp, top = 24.dp).size(artSide).shadow(24.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(22.dp)).background(Color(0xFF181818))) {
+                                AsyncImage(hiRes(art), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            }
+                        } else                         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.size(side).shadow(24.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(22.dp)).background(Color(0xFF181818))) {
                                 AsyncImage(hiRes(art), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             }
@@ -430,7 +438,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     Icon(painterResource(R.drawable.wi_more), null, Modifier.clickable { showFx = true }.padding(8.dp).size(24.dp), tint = Color.White)
                 }
                 if (reloading) androidx.compose.material3.LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().height(2.dp), color = W.Pink, trackColor = Color.Transparent)
-                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 84.dp)) {
+                Column((if (twoPane) Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.46f).navigationBarsPadding().padding(end = 40.dp, top = 40.dp, bottom = 24.dp) else Modifier.align(Alignment.BottomStart).fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 84.dp))) {
                     Text(t.title, style = ts(26, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(t.artist, Modifier.weight(1f, fill = false), style = ts(17, color = Color(0xDDFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -447,6 +455,14 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     WavySeek((pos.toFloat() / dur).coerceIn(0f, 1f), playing && meta?.id == t.id, androidx.compose.ui.graphics.lerp(bg, Color.White, 0.82f), onSeekTo = { f -> pc?.seekTo((f * dur).toLong()) })
                     fun mmss(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
                     Row(Modifier.fillMaxWidth()) { Text(mmss(pos), style = ts(12, color = Color(0xCCFFFFFF))); Spacer(Modifier.weight(1f)); Text(mmss(dur), style = ts(12, color = Color(0xCCFFFFFF))) }
+                    if (twoPane) {
+                            Box(Modifier.fillMaxWidth().padding(top = 18.dp).heightIn(min = 64.dp, max = 140.dp)) {
+                                val synced = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
+                                val ci = synced.indexOfLast { it.t <= pos + 250 }
+                            if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modifier.align(Alignment.CenterStart).padding(horizontal = 0.dp).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { lyricStyle = (lyricStyle + 1) % LYRIC_STYLES.size; S.put("lyric_style", lyricStyle.toFloat()) })
+                            else if (lyricsPref.value && lyrics.none { it.t >= 0 } && lyrics.isNotEmpty()) Text("Lyrics", Modifier.align(Alignment.CenterStart).padding(start = 0.dp).clip(RoundedCornerShape(50)).background(Color(0x55000000)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showPlain = true }.padding(horizontal = 20.dp, vertical = 9.dp), style = ts(15, FontWeight.SemiBold))
+                            }
+                    }
                 }
             }
         }
