@@ -283,7 +283,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         }
         CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
             val chat = page == "agent" || page == "support"
-            val authPage = page == "yt_signin"   // Google sign-in WebView: no nav bar or mini player over the form
+            val authPage = page == "yt_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
             val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
