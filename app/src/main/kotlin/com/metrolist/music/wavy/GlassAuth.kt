@@ -69,10 +69,19 @@ private val AuthBrush = Brush.verticalGradient(listOf(Color(0xFF070708), Color(0
 
 @Composable
 private fun AuthBg(content: @Composable BoxScope.() -> Unit) {
+    val wideScr = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     Box(Modifier.fillMaxSize().background(Color.Black)) {
+      if (wideScr) {
+        // tablets: the swirl picture has rounded corners baked in and only fits a tall screen, so draw soft glows instead
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            drawRect(Brush.radialGradient(listOf(Color(0x59C8196E), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * .25f, size.height * .5f), radius = size.maxDimension * .55f))
+            drawRect(Brush.radialGradient(listOf(Color(0x4D8C1496), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width * .95f, size.height), radius = size.maxDimension * .5f))
+        }
+      } else {
         // the purple swirl from the first welcome screen; slightly oversized so the rounded corners baked into the picture fall outside the screen
         Image(painterResource(R.drawable.wv_bg), null, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x66000000), Color.Transparent, Color(0x99000000)))))
+      }
         content()
     }
 }
@@ -141,13 +150,23 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
     LaunchedEffect(tnonce) {
         if (tnonce > 0) { ty.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = 380f)); delay(2200); ty.animateTo(-90f, tween(280)) }
     }
+    val lcfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val wideScr = lcfg.screenWidthDp >= 600
+    val land = wideScr && lcfg.screenWidthDp > lcfg.screenHeightDp
     AuthBg {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (land) Column(Modifier.align(Alignment.CenterStart).fillMaxHeight().width((lcfg.screenWidthDp * 0.46f).dp).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            AuthHeadphone(300)
+            Text("wavy", Modifier.padding(top = 4.dp), style = ts(40, FontWeight.Bold))
+            Text("Your music. Your vibe.", Modifier.padding(top = 4.dp), style = ts(17, color = Color(0x99FFFFFF)))
+        }
+        Column((if (land) Modifier.align(Alignment.CenterEnd).fillMaxHeight().width((lcfg.screenWidthDp * 0.54f).dp) else if (wideScr) Modifier.align(Alignment.Center).fillMaxHeight().widthIn(max = 520.dp) else Modifier.fillMaxSize()).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = if (land) 80.dp else 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (land) Arrangement.Center else Arrangement.Top) {
+            if (!land) {
             Spacer(Modifier.height(54.dp))
             Box(Modifier.rise(enterT(60))) { AuthLogo(76) }
             Text("wavy", Modifier.rise(enterT(140)).padding(top = 14.dp), style = ts(28, FontWeight.Bold))
             Text("Your music. Your vibe.", Modifier.rise(enterT(200)).padding(top = 2.dp), style = ts(14, color = Color(0x99FFFFFF)))
-            Column(Modifier.rise(enterT(300)).padding(top = 34.dp)) {
+            }
+            Column(Modifier.rise(enterT(300)).padding(top = if (land) 0.dp else 34.dp)) {
                 GlassField(em, { em = it; bad1 = false }, "Email", bad1, false, KeyboardType.Email, ImeAction.Next) { }
                 Spacer(Modifier.height(14.dp))
                 GlassField(pw, { pw = it; bad2 = false }, "Password", bad2, true, KeyboardType.Password, ImeAction.Done) { if (!busy && validate()) onLogin(em.trim(), pw, rem) }

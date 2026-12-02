@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -208,9 +209,66 @@ private fun DrawScope.streak(c: Cq, t: Float, top: Float, delay: Float, dur: Flo
     }
 }
 
+
+/* ============================== WELCOME (tablet) ============================== */
+@Composable
+private fun WelcomeWide(onStart: () -> Unit) {
+    val go by rememberUpdatedState(onStart)
+    var leaving by remember { mutableStateOf(false) }
+    LaunchedEffect(leaving) { if (leaving) { delay(250); go() } }
+    val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "wv")
+    val bob by inf.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(5200, easing = EaseIO), androidx.compose.animation.core.RepeatMode.Reverse), label = "bob")
+    val glowA by inf.animateFloat(0.55f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(3400, easing = EaseIO), androidx.compose.animation.core.RepeatMode.Reverse), label = "ga")
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF070708)).windowInsetsPadding(WindowInsets.systemBars)) {
+        val land = maxWidth > maxHeight
+        Canvas(Modifier.fillMaxSize()) {
+            ellipseGlow(size.width * (if (land) .27f else .5f), size.height * (if (land) .5f else .28f), size.width * .5f, size.height * .5f, 0f to rgba(200, 25, 110, .30f * glowA), 1f to Color.Transparent)
+            ellipseGlow(size.width * .9f, size.height * .95f, size.width * .5f, size.height * .35f, 0f to rgba(140, 20, 150, .30f), 1f to Color.Transparent)
+        }
+        @Composable fun Hero(mod: Modifier) {
+            Box(mod, contentAlignment = Alignment.Center) {
+                val heroMod = Modifier.fillMaxHeight(if (land) .8f else .9f).aspectRatio(800f / 920f)
+                    .graphicsLayer { translationY = -14f * bob; rotationZ = .8f * bob; compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(Brush.radialGradient(0f to Color.Black, .8f to Color.Black, 1f to Color.Transparent, center = center, radius = size.minDimension / 2f), blendMode = BlendMode.DstIn)
+                    }
+                Image(ImageBitmap.imageResource(R.drawable.wv_hp2), null, heroMod, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+                Image(ImageBitmap.imageResource(R.drawable.wv_hpglow2), null, heroMod.graphicsLayer { alpha = glowA - .3f }, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+            }
+        }
+        @Composable fun Copy(mod: Modifier) {
+            Box(mod, contentAlignment = Alignment.Center) {
+                Column(Modifier.widthIn(max = 560.dp).padding(24.dp).glass(androidx.compose.foundation.shape.RoundedCornerShape(32.dp), 1.1f).padding(horizontal = 40.dp, vertical = 36.dp)) {
+                    Row {
+                        listOf("W" to (Color(0xFFFFF1F6) to Color(0xFFFFC4D9)), "a" to (Color(0xFFFFE0EC) to Color(0xFFFFA3C3)), "v" to (Color(0xFFFFC2D8) to Color(0xFFFF7FAE)), "y" to (Color(0xFFFF9CC0) to Color(0xFFFF2F7D))).forEach { (ch, g) ->
+                            Text(ch, style = TextStyle(brush = Brush.verticalGradient(listOf(g.first, g.second)), fontFamily = PoppinsBI, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = androidx.compose.ui.unit.TextUnit(40f, androidx.compose.ui.unit.TextUnitType.Sp)), softWrap = false)
+                        }
+                    }
+                    Spacer(Modifier.height(22.dp))
+                    Text("Millions Of Songs\nWaiting For You.", style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(40f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(50f, androidx.compose.ui.unit.TextUnitType.Sp), color = Color.White))
+                    Spacer(Modifier.height(14.dp))
+                    Text("Discover New Artists, Trending Tracks,\nAnd Playlists Made For You.", style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = androidx.compose.ui.unit.TextUnit(17f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(26f, androidx.compose.ui.unit.TextUnitType.Sp), color = Color.White.copy(alpha = .8f)))
+                    Spacer(Modifier.height(30.dp))
+                    Box(Modifier.fillMaxWidth().height(60.dp).pressSwell().glass(androidx.compose.foundation.shape.RoundedCornerShape(50), 1.1f)
+                        .clickable(enabled = !leaving, interactionSource = remember { MutableInteractionSource() }, indication = null) { leaving = true }
+                        .padding(horizontal = 28.dp), contentAlignment = Alignment.CenterStart) {
+                        Text("Get Started", style = ts(18, FontWeight.SemiBold))
+                        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.wavy_next), null, Modifier.align(Alignment.CenterEnd).size(24.dp), tint = Color.White)
+                    }
+                }
+            }
+        }
+        if (land) Row(Modifier.fillMaxSize()) { Hero(Modifier.weight(1f).fillMaxHeight()); Copy(Modifier.weight(1f).fillMaxHeight()) }
+        else Column(Modifier.fillMaxSize()) { Hero(Modifier.weight(1f).fillMaxWidth()); Copy(Modifier.fillMaxWidth().padding(bottom = 16.dp)) }
+    }
+}
+
 /* ============================== WELCOME ============================== */
 @Composable
 fun WelcomeUi(onStart: () -> Unit) {
+    // tablets get their own layout (hero beside / above the text) instead of the phone canvas with black bars
+    if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) { WelcomeWide(onStart); return }
     val scope = rememberCoroutineScope()
     val go by rememberUpdatedState(onStart)
     CqStage(1089f / 2307f) { c, tt ->

@@ -66,8 +66,8 @@ val OB_LANGS = listOf(
 
 @Composable
 private fun ObFrame(title: String, back: (() -> Unit)?, header: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(W.Bg)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    Box(Modifier.fillMaxSize().background(W.Bg), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.fillMaxHeight().widthIn(max = 760.dp).fillMaxWidth().statusBarsPadding().navigationBarsPadding()) {
             if (header != null) Box(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)) {
                 if (back != null) Icon(painterResource(R.drawable.wi_back), null, Modifier.padding(start = 20.dp).size(26.dp).clickable(onClick = back), tint = Color.White)
                 Text(header, Modifier.align(Alignment.Center), style = ts(16, FontWeight.SemiBold))
@@ -142,7 +142,7 @@ fun GenderScreen(t: Taste, onBack: () -> Unit, onNext: () -> Unit) {
 fun LanguagesScreen(t: Taste, onNext: () -> Unit) {
     ObFrame("What music do you like?", null) {
         Spacer(Modifier.height(24.dp))
-        LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyVerticalGrid(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) GridCells.Adaptive(220.dp) else GridCells.Fixed(2), Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             items(OB_LANGS) { (n, _, c) ->
                 val on = n in t.langs
                 Box(Modifier.height(86.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(c, c.copy(alpha = 0.7f)))).then(if (on) Modifier.border(3.dp, Color.White, RoundedCornerShape(12.dp)) else Modifier)

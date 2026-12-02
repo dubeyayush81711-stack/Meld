@@ -160,8 +160,8 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
         }
         src.distinctBy { it.id }.ifEmpty { if (codes.any { byLang[it] == null }) emptyList() else artists }.let { l -> if (chip == "international") l.take(intlLimit) else l }
     }
-    Box(Modifier.fillMaxSize().background(W.Bg)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    Box(Modifier.fillMaxSize().background(W.Bg), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.fillMaxHeight().widthIn(max = 1000.dp).fillMaxWidth().statusBarsPadding().navigationBarsPadding()) {
             Text("Choose 3 or more\nartists you like.", Modifier.padding(start = 22.dp, top = 28.dp, end = 22.dp), style = ts(30, FontWeight.Bold).copy(lineHeight = 38.sp))
             Row(Modifier.padding(22.dp, 20.dp, 22.dp, 14.dp).fillMaxWidth().height(54.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.wi_search), null, Modifier.size(22.dp), tint = Color(0xFF333333))
@@ -179,7 +179,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             Box(Modifier.weight(1f)) {
-                LazyVerticalGrid(GridCells.Fixed(3), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                LazyVerticalGrid(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) GridCells.Adaptive(130.dp) else GridCells.Fixed(3), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(shownArtists, key = { it.id }) { a ->
                         val on = a.id in picked
                         val sc by animateFloatAsState(if (on) 0.92f else 1f, spring(0.5f), label = "sc")
