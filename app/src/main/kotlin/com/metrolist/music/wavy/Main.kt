@@ -222,11 +222,13 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     // wide screens (tablets, landscape): keep sections in a centred column so nothing stretches; tablets get a wider column
     // wide = tablets and phones in landscape: a left navigation rail and full-width content (no phone-strip, no bottom bar)
     val wide = cfg.screenWidthDp >= 600
+    // the left rail takes over from the bottom bar on wide screens; this much room is reserved for it (rail width + its margin + a small gap)
+    val railW = if (wide) (if (cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
     val capDp = 0
     val sideGap = 0.dp
-    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).trackTap()) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).trackTap()) {
         // rail space: everything below draws to the right of it
-        Box(Modifier.fillMaxSize().padding(start = 0.dp)) {
+        Box(Modifier.fillMaxSize().padding(start = railW)) {
         WatchLensBudget()
         WatchTilt()
         FocusHost(pc)
@@ -285,16 +287,18 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 }
             }
         }
-        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
-            val chat = page == "agent" || page == "support"
-            val authPage = page == "yt_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
-            val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
+        val chat = page == "agent" || page == "support"
+        val authPage = page == "yt_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
+        val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
+        val barShown = !wide && !chat && page != "party" && !authPage   // the bottom bar is the phone (narrow) navigation; wide screens use the rail
+        LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
+        if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
+        if (wide) WideRail(tab, Modifier.align(Alignment.CenterStart)) { page = null; full = false; tab = it }
+        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { if (miniShown || barShown) Column(Modifier.align(Alignment.BottomCenter).padding(start = railW).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
             if (miniShown) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide) 440.dp else Dp.Unspecified)) { MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null) { full = true } } }
-            LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
-            if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party" && !authPage) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide) 440.dp else Dp.Unspecified)) { NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } } } }
+if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = Dp.Unspecified)) { NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } } } }
         } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
