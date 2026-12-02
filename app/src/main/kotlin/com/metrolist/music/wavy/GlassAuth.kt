@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metrolist.music.R
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -154,12 +155,19 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
     val wideScr = lcfg.screenWidthDp >= 600
     val land = wideScr && lcfg.screenWidthDp > lcfg.screenHeightDp
     AuthBg {
-        if (land) Column(Modifier.align(Alignment.CenterStart).fillMaxHeight().width((lcfg.screenWidthDp * 0.46f).dp).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            AuthHeadphone(300)
-            Text("wavy", Modifier.padding(top = 4.dp), style = ts(40, FontWeight.Bold))
+        if (land) Column(Modifier.align(Alignment.CenterStart).fillMaxHeight().width((lcfg.screenWidthDp * 0.50f).dp).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(Modifier.size(440.dp).background(Brush.radialGradient(listOf(Color(0x40FF2D78), Color(0x1A8C1496), Color.Transparent)), CircleShape))
+                AuthHeadphone(300)
+            }
+            Row(Modifier.padding(top = 6.dp)) {
+                listOf("W" to (Color(0xFFFFF1F6) to Color(0xFFFFC4D9)), "a" to (Color(0xFFFFE0EC) to Color(0xFFFFA3C3)), "v" to (Color(0xFFFFC2D8) to Color(0xFFFF7FAE)), "y" to (Color(0xFFFF9CC0) to Color(0xFFFF2F7D))).forEach { (ch, g) ->
+                    Text(ch, style = androidx.compose.ui.text.TextStyle(brush = Brush.verticalGradient(listOf(g.first, g.second)), fontFamily = PoppinsBI, fontWeight = FontWeight.Bold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontSize = 42.sp), softWrap = false)
+                }
+            }
             Text("Your music. Your vibe.", Modifier.padding(top = 4.dp), style = ts(17, color = Color(0x99FFFFFF)))
         }
-        Column((if (land) Modifier.align(Alignment.CenterEnd).fillMaxHeight().width((lcfg.screenWidthDp * 0.54f).dp) else if (wideScr) Modifier.align(Alignment.Center).fillMaxHeight().widthIn(max = 520.dp) else Modifier.fillMaxSize()).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = if (land) 80.dp else 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (land) Arrangement.Center else Arrangement.Top) {
+        Column((if (land) Modifier.align(Alignment.CenterEnd).padding(end = (lcfg.screenWidthDp * 0.05f).dp).statusBarsPadding().navigationBarsPadding().width((lcfg.screenWidthDp * 0.40f).dp).heightIn(max = (lcfg.screenHeightDp - 48).dp).clip(RoundedCornerShape(32.dp)).glass(RoundedCornerShape(32.dp), 1.0f).verticalScroll(rememberScrollState()).padding(horizontal = 40.dp, vertical = 40.dp) else (if (wideScr) Modifier.align(Alignment.Center).fillMaxHeight().widthIn(max = 520.dp) else Modifier.fillMaxSize()).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (land) Arrangement.Center else Arrangement.Top) {
             if (!land) {
             Spacer(Modifier.height(54.dp))
             Box(Modifier.rise(enterT(60))) { AuthLogo(76) }

@@ -80,7 +80,7 @@ private val EaseOut = CubicBezierEasing(0f, 0f, .58f, 1f)
 private val UpE = CubicBezierEasing(.2f, .8f, .2f, 1f)
 private val PopE = CubicBezierEasing(.2f, 1.4f, .4f, 1f)
 private val PINK = Color(0xFFE5115F)
-private val PoppinsBI = FontFamily(Font(R.font.poppins_bold_italic, FontWeight.Bold, FontStyle.Italic))
+internal val PoppinsBI = FontFamily(Font(R.font.poppins_bold_italic, FontWeight.Bold, FontStyle.Italic))
 
 private fun prog(t: Float, delay: Float, dur: Float, e: Easing = EaseC): Float = if (t < delay) 0f else e.transform(((t - delay) / dur).coerceIn(0f, 1f))
 private fun ping(t: Float, delay: Float, cycle: Float, e: Easing = EaseIO): Float {
@@ -228,7 +228,12 @@ private fun WelcomeWide(onStart: () -> Unit) {
         }
         @Composable fun Hero(mod: Modifier) {
             Box(mod, contentAlignment = Alignment.Center) {
-                val heroMod = Modifier.fillMaxHeight(if (land) .8f else .9f).aspectRatio(800f / 920f)
+                // soft pink bloom behind the headphones and a floor shadow under them
+                Canvas(Modifier.fillMaxSize()) {
+                    ellipseGlow(size.width * .5f, size.height * .46f, size.width * .46f, size.height * .42f, 0f to rgba(255, 45, 120, .22f * glowA), .55f to rgba(150, 25, 150, .10f), 1f to Color.Transparent)
+                    ellipseGlow(size.width * .5f, size.height * .93f, size.width * .28f, size.height * .035f, 0f to rgba(0, 0, 0, .75f), 1f to Color.Transparent)
+                }
+                val heroMod = Modifier.fillMaxHeight(if (land) .72f else .84f).aspectRatio(800f / 920f)
                     .graphicsLayer { translationY = -14f * bob; rotationZ = .8f * bob; compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()
@@ -240,18 +245,18 @@ private fun WelcomeWide(onStart: () -> Unit) {
         }
         @Composable fun Copy(mod: Modifier) {
             Box(mod, contentAlignment = Alignment.Center) {
-                Column(Modifier.widthIn(max = 560.dp).padding(24.dp).glass(androidx.compose.foundation.shape.RoundedCornerShape(32.dp), 1.1f).padding(horizontal = 40.dp, vertical = 36.dp)) {
+                Column(Modifier.widthIn(max = 520.dp).padding(24.dp).glass(androidx.compose.foundation.shape.RoundedCornerShape(32.dp), 1.1f).padding(horizontal = 40.dp, vertical = 38.dp)) {
                     Row {
                         listOf("W" to (Color(0xFFFFF1F6) to Color(0xFFFFC4D9)), "a" to (Color(0xFFFFE0EC) to Color(0xFFFFA3C3)), "v" to (Color(0xFFFFC2D8) to Color(0xFFFF7FAE)), "y" to (Color(0xFFFF9CC0) to Color(0xFFFF2F7D))).forEach { (ch, g) ->
-                            Text(ch, style = TextStyle(brush = Brush.verticalGradient(listOf(g.first, g.second)), fontFamily = PoppinsBI, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = androidx.compose.ui.unit.TextUnit(40f, androidx.compose.ui.unit.TextUnitType.Sp)), softWrap = false)
+                            Text(ch, style = TextStyle(brush = Brush.verticalGradient(listOf(g.first, g.second)), fontFamily = PoppinsBI, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = androidx.compose.ui.unit.TextUnit(46f, androidx.compose.ui.unit.TextUnitType.Sp)), softWrap = false)
                         }
                     }
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(26.dp))
                     Text("Millions Of Songs\nWaiting For You.", style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(40f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(50f, androidx.compose.ui.unit.TextUnitType.Sp), color = Color.White))
                     Spacer(Modifier.height(14.dp))
                     Text("Discover New Artists, Trending Tracks,\nAnd Playlists Made For You.", style = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = androidx.compose.ui.unit.TextUnit(17f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(26f, androidx.compose.ui.unit.TextUnitType.Sp), color = Color.White.copy(alpha = .8f)))
-                    Spacer(Modifier.height(30.dp))
-                    Box(Modifier.fillMaxWidth().height(60.dp).pressSwell().glass(androidx.compose.foundation.shape.RoundedCornerShape(50), 1.1f)
+                    Spacer(Modifier.height(34.dp))
+                    Box(Modifier.fillMaxWidth().height(62.dp).pressSwell().glass(androidx.compose.foundation.shape.RoundedCornerShape(50), 1.1f)
                         .clickable(enabled = !leaving, interactionSource = remember { MutableInteractionSource() }, indication = null) { leaving = true }
                         .padding(horizontal = 28.dp), contentAlignment = Alignment.CenterStart) {
                         Text("Get Started", style = ts(18, FontWeight.SemiBold))

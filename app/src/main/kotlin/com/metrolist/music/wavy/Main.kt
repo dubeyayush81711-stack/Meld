@@ -554,22 +554,24 @@ fun QuickTiles(favId: Long?, tiles: List<Triple<Long, String, String?>>, onPlayl
         add(Q("Listen Together", "With friends", null, R.drawable.group_outlined, onParty))
         tiles.forEach { (id, n, c) -> add(Q(n, null, c, R.drawable.library_music) { onPlaylist(id, n) }) }
     }.take(6)
+    val tabletTiles = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    val th = if (tabletTiles) 58.dp else 47.dp
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        all.chunked(2).forEach { pair ->
+        all.chunked(if (tabletTiles) 3 else 2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { q ->
-                    Row(Modifier.weight(1f).height(47.dp).glass(RoundedCornerShape(14.dp)).clickable(onClick = q.go), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(47.dp).background(W.Grad), contentAlignment = Alignment.Center) {
-                            if (q.cover != null) Cover(q.cover, 47.dp, 0)
+                    Row(Modifier.weight(1f).height(th).glass(RoundedCornerShape(14.dp)).clickable(onClick = q.go), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(th).background(W.Grad), contentAlignment = Alignment.Center) {
+                            if (q.cover != null) Cover(q.cover, th, 0)
                             else Icon(painterResource(q.icon), null, Modifier.size(22.dp), tint = Color.White)
                         }
                         Column(Modifier.padding(horizontal = 10.dp)) {
-                            Text(q.n, style = ts(13, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (q.sub != null) Text(q.sub, style = ts(10, color = Color(0x99FFFFFF)), maxLines = 1)
+                            Text(q.n, style = ts(if (tabletTiles) 15 else 13, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (q.sub != null) Text(q.sub, style = ts(if (tabletTiles) 11 else 10, color = Color(0x99FFFFFF)), maxLines = 1)
                         }
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                repeat((if (tabletTiles) 3 else 2) - pair.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
