@@ -74,6 +74,10 @@ while stale < 4:
         after=byLabel(rows(),label)
         if after is None or not real(after):
             time.sleep(1.5); after=byLabel(rows(),label)
+        if after is None or not real(after):
+            # the tap can nudge the list: scroll back once and look again before calling it gone
+            swipe_down(); time.sleep(1.0); after=byLabel(rows(),label)
+            if after is None or not real(after): swipe_down(); time.sleep(1.0); after=byLabel(rows(),label)
         if after is None or not real(after): out.append({'label':label,'result':'not visible after tap'}); continue
         changed=after.get('checked')!=before
         x,y=xy(after)

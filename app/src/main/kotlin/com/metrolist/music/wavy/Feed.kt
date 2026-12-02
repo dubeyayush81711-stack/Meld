@@ -451,7 +451,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 }
                 if (reloading) androidx.compose.material3.LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().height(2.dp), color = W.Pink, trackColor = Color.Transparent)
                 if (wideTwo) {
-                    val artSide = (lcfg.screenHeightDp - 56 - 96 - 40).coerceIn(150, 520).dp
+                    val artSide = (lcfg.screenHeightDp - 56 - 96 - 40).coerceIn(210, 520).dp
                     val synced2 = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
                     val ci2 = synced2.indexOfLast { it.t <= pos }
                     var art2 by remember(t.id) { mutableStateOf(t.cover) }
@@ -463,16 +463,16 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                             AsyncImage(hiRes(art2), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         }
                         Spacer(Modifier.width(40.dp))
-                        Column(Modifier.weight(1f).height(artSide)) {
-                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
+                        Column(Modifier.weight(1f).height(artSide), verticalArrangement = Arrangement.Center) {
                         if (synced2.isNotEmpty() && ci2 >= 0) {
-                                                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
                                 LyricsView(synced2, ci2, pos, lyricStyle, Modifier.clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { lyricStyle = (lyricStyle + 1) % LYRIC_STYLES.size; S.put("lyric_style", lyricStyle.toFloat()) })
                             }
                         } else if (lyricsPref.value && lyrics.isNotEmpty()) {
-                                                        Text("Lyrics", Modifier.clip(RoundedCornerShape(50)).background(Color(0x55000000)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showPlain = true }.padding(horizontal = 20.dp, vertical = 9.dp), style = ts(15, FontWeight.SemiBold))
-                        }
+                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
+                                Text("Lyrics", Modifier.clip(RoundedCornerShape(50)).background(Color(0x55000000)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showPlain = true }.padding(horizontal = 20.dp, vertical = 9.dp), style = ts(15, FontWeight.SemiBold))
                             }
+                        }
                             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(t.title, style = ts(22, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -489,6 +489,15 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                             Column(Modifier.widthIn(max = 360.dp).fillMaxWidth()) {
                             WavySeek((pos.toFloat() / dur2).coerceIn(0f, 1f), playing && meta?.id == t.id, androidx.compose.ui.graphics.lerp(bg, Color.White, 0.82f), onSeekTo = { f -> pc?.seekTo((f * dur2).toLong()) }, modifier = Modifier.fillMaxWidth())
                             Row(Modifier.fillMaxWidth()) { Text(mm(pos), style = ts(12, color = Color(0xCCFFFFFF))); Spacer(Modifier.weight(1f)); Text(mm(dur2), style = ts(12, color = Color(0xCCFFFFFF))) }
+                            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                Icon(painterResource(R.drawable.wavy_prev), "Previous", Modifier.size(44.dp).liquidPress().clip(CircleShape).clickable { scope.launch { if (page > 0) pager.animateScrollToPage(page - 1) } }.padding(10.dp), tint = Color.White)
+                                Spacer(Modifier.width(24.dp))
+                                Box(Modifier.size(60.dp).liquidPress().clip(CircleShape).background(Brush.verticalGradient(listOf(W.Pink, W.Pink2))).clickable { pc?.player?.let { p -> if (p.isPlaying) p.pause() else p.play() } }.padding(14.dp)) {
+                                    Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), if (playing) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White)
+                                }
+                                Spacer(Modifier.width(24.dp))
+                                Icon(painterResource(R.drawable.wavy_next), "Next", Modifier.size(44.dp).liquidPress().clip(CircleShape).clickable { scope.launch { if (page < tracks.size - 1) pager.animateScrollToPage(page + 1) } }.padding(10.dp), tint = Color.White)
+                            }
                             }
                         }
                     }
