@@ -96,6 +96,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         } catch (e: Exception) { }
     }
     val bg by androidx.compose.animation.animateColorAsState(tint, tween(600), label = "bg")
+    val coverBg = boolPref("player_cover_bg", false)
     // the player follows the finger when pulled down, then closes into the mini player past 160 px, or springs back
     val pullY = remember { androidx.compose.animation.core.Animatable(0f) }
     val pullScope = rememberCoroutineScope()
@@ -134,7 +135,13 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         // Record only the backdrop, never the controls that replay it. This avoids recursive layers.
         Box(Modifier.fillMaxSize().then(if (lensOn) Modifier.drawWithContent {
             playerBackdrop.record { this@drawWithContent.drawContent() }; drawLayer(playerBackdrop)
-        } else Modifier).background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base)))) { WallpaperLayer("player") }
+        } else Modifier).background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base)))) {
+            // Display toggle (Ayush 5:43): the cover itself as the background, dimmed so text stays readable
+            if (coverBg.value && !Reduce.on) {
+                AsyncImage(hiRes(m?.thumbnailUrl), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.5f }, contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x33000000), 1f to Color(0xCC000000))))
+            }
+            WallpaperLayer("player") }
         CompositionLocalProvider(LocalLensSource provides (if (lensOn) playerBackdrop else null)) {
         Column(Modifier.fillMaxSize().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).then(if ((showQueue || showOpts || showAdv || fullLy != null) && !Reduce.on && !GlassBlur.full) Modifier.blur(20.dp) else Modifier).statusBarsPadding().navigationBarsPadding().verticalScroll(scroll).padding(horizontal = 22.dp)) {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF)))

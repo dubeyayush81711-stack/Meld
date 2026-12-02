@@ -363,6 +363,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             var pos by remember(t.id) { mutableLongStateOf(0L) }
             LaunchedEffect(page, meta?.id) { while (true) { pos = if (meta?.id == t.id) (pc?.player?.currentPosition ?: 0L) else 0L; delay(250) } }
             var lyricStyle by remember { mutableIntStateOf(S.f("lyric_style", 0f).toInt()) }
+            val coverBg = boolPref("player_cover_bg", false)
             var showPlain by remember(t.id) { mutableStateOf(false) }
             var lyrics by remember(t.id) { mutableStateOf<List<LyricLine>>(emptyList()) }
             LaunchedEffect(t.id) { lyrics = fetchLyrics(ctx, t.id, t.title, t.artist, t.dur, t.album) }
@@ -403,10 +404,15 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 } else {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val heroH = (maxHeight - 392.dp).coerceIn(300.dp, maxWidth)
-                        val side = (maxWidth - 64.dp).coerceAtMost(maxHeight - (if (wideCol) 470.dp else 500.dp)).coerceAtLeast(200.dp)
+                        val side = (maxWidth - 64.dp).coerceAtMost(maxHeight - (if (wideCol) 470.dp else 520.dp)).coerceAtLeast(200.dp)
                         var art by remember(t.id) { mutableStateOf(t.cover) }
                         LaunchedEffect(t.id) { art = squareArt(t) ?: t.cover }
-                        if (!Reduce.on) AsyncImage(loRes(art), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.32f }, contentScale = ContentScale.Crop)   // tiny art stretched up: blurry backdrop with no live blur pass
+                        // backdrop: full cover image only when the Display toggle is on, dimmed for readability;
+                        // off = pure cover-colour gradient (Ayush 5:43)
+                        if (coverBg.value && !Reduce.on) {
+                            AsyncImage(hiRes(art), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.5f }, contentScale = ContentScale.Crop)
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x33000000), 1f to Color(0xB3000000))))
+                        }
                         if (wideTwo) { } else if (twoPane) {
                             val artSide = (maxHeight - 150.dp).coerceIn(200.dp, maxWidth * 0.44f)
                             Box(Modifier.align(Alignment.CenterStart).padding(start = 40.dp, top = 24.dp).size(artSide).shadow(24.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(22.dp)).background(Color(0xFF181818))) {
@@ -416,7 +422,8 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                             Box(Modifier.size(side).shadow(24.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(22.dp)).background(Color(0xFF181818))) {
                                 AsyncImage(hiRes(art), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             }
-                            Box(Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 64.dp, max = 120.dp)) {
+                            // lyric strip under the art: clipped and capped so it can never paint over the title (Ayush 5:43 overlap bug)
+                            Box(Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 56.dp, max = 84.dp).clipToBounds()) {
                                 val synced = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
                                 val ci = synced.indexOfLast { it.t <= pos }
                             if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modifier.align(Alignment.CenterStart).padding(horizontal = 28.dp).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { lyricStyle = (lyricStyle + 1) % LYRIC_STYLES.size; S.put("lyric_style", lyricStyle.toFloat()) })

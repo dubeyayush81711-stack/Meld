@@ -91,6 +91,8 @@ fun DisplaySettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
             GlassBlur.full -> "Blur is on: navbar, mini player and sheets blur what is behind them."
             else -> "Turn on for real background blur on the navbar, mini player and sheets."
         }, GlassBlur.state)
+        SSection("Player")
+        SToggle("Full cover background", "On: the song's cover fills the Music tab and player background, dimmed so text stays readable. Off: a smooth background made from the cover's colours.", boolPref("player_cover_bg", false))
         SSection("Theme")
         Theming.themes.forEach { t ->
             val desc = when (t.id) {
