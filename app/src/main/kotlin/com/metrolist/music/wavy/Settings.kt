@@ -169,7 +169,7 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(16.dp), 0.6f).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text("Clear what Wavy learned about your taste", style = ts(15, FontWeight.Medium)); Text("Forgets every play, skip, like and not-interested signal, plus the hidden-songs list. Charts stay.", style = ts(12, color = Color(0xFFB9B2C4))) }
             Text("Clear", Modifier.border(1.dp, Color(0xFFFF6B8A), RoundedCornerShape(50)).clip(RoundedCornerShape(50)).clickable {
-                TasteProfile.reset(); Hidden.reset(); Thread { Played.reset() }.start()
+                TasteProfile.reset(); Hidden.reset(); SongStats.reset(); Thread { Played.reset() }.start()
                 android.widget.Toast.makeText(ctx0, "Taste data cleared", android.widget.Toast.LENGTH_SHORT).show()
                 HomeRefresh.n++
             }.padding(horizontal = 18.dp, vertical = 8.dp), style = ts(14, FontWeight.SemiBold, Color(0xFFFF6B8A)))

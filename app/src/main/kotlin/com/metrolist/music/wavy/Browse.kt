@@ -42,6 +42,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -104,6 +105,18 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
             } catch (e: Exception) { emptyList<Track>() }
         }
         liveSongs = got
+    }
+    // Songs already on this phone (played, liked, downloaded: the app's own store) jump to the top; works offline.
+    var localSongs by remember { mutableStateOf<List<Track>>(emptyList()) }
+    LaunchedEffect(q, submitted) {
+        val qq = (submitted ?: q).trim()
+        if (qq.length < 2) { localSongs = emptyList(); return@LaunchedEffect }
+        delay(120)
+        localSongs = withContext(Dispatchers.IO) {
+            try {
+                WDl.db?.searchSongsExtended(qq, 6)?.first()?.map { s -> Track(s.song.id, s.song.title, s.artists.joinToString { it.name }, s.song.thumbnailUrl, s.song.duration, s.artists.firstOrNull()?.id, null) } ?: emptyList()
+            } catch (e: Exception) { emptyList() }
+        }
     }
     var submitted by remember { mutableStateOf<String?>(null) }
     var summary by remember { mutableStateOf<List<SSection>?>(null) }
@@ -277,7 +290,11 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                     }
                 }
                 // text suggestions stay right under the search bar; song results follow below
-                if (ql.isNotEmpty()) liveSongs.forEachIndexed { i, t -> col(key = "ls_" + t.id) { TrackRow(t, pc) { try { kbc?.hide() } catch (e: Exception) { }; playTracks(pc, liveSongs, i, "Search") } } }
+                if (ql.isNotEmpty() && localSongs.isNotEmpty()) {
+                    col { Text("On this phone", Modifier.padding(top = 10.dp, bottom = 2.dp), style = ts(15, FontWeight.SemiBold, W.Dim)) }
+                    localSongs.forEachIndexed { i, t -> col(key = "loc_" + t.id) { TrackRow(t, pc) { try { kbc?.hide() } catch (e: Exception) { }; playTracks(pc, localSongs, i, "On this phone") } } }
+                }
+                if (ql.isNotEmpty()) { val lk = localSongs.map { normKey(it) }.toHashSet(); liveSongs.filter { normKey(it) !in lk }.forEachIndexed { i, t -> col(key = "ls_" + t.id) { TrackRow(t, pc) { try { kbc?.hide() } catch (e: Exception) { }; playTracks(pc, liveSongs, i, "Search") } } } }
             } else {
                 col {
                     Row(Modifier.padding(bottom = 14.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -288,6 +305,10 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 }
                 val sm = summary?.map { SSection(it.title, byViews(dedupeItems(it.items), vscores)) }; val ty = typed?.let { byViews(dedupeItems(it), vscores) }
                 if (filter == "All" && sm != null) {
+                    if (localSongs.isNotEmpty()) {
+                        col { Text("On this phone", Modifier.padding(top = 6.dp, bottom = 2.dp), style = ts(20, FontWeight.SemiBold)) }
+                        localSongs.forEachIndexed { i, t -> col(key = "loc2_" + t.id) { TrackRow(t, pc) { playTracks(pc, localSongs, i, "On this phone") } } }
+                    }
                     val songsAll = sm.flatMap { it.items }.mapNotNull { it.asTrack() }
                     sm.forEach { sec ->
                         col { Text(sec.title, Modifier.padding(top = 14.dp, bottom = 6.dp), style = ts(20, FontWeight.SemiBold)) }

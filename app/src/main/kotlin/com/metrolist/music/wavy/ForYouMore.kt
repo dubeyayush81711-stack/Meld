@@ -36,32 +36,47 @@ fun List<Track>.sameVibe(seedTitle: String, take: Int): List<Track> {
 private val relatedCache = HashMap<String, List<Track>>()
 private val bestCache = HashMap<String, List<Track>>()
 
-/** Real data: songs YouTube Music's own radio returns for the song you played last. */
+/** Real data: songs YouTube Music's own radio returns for a seed song, same language as the seed, hidden and skipped artists removed. */
 @Composable
-fun RelatedShelf(pc: PlayerConnection?) {
-    if (!S.b("recs_personal", true)) return
-    val last = Recent.list.firstOrNull() ?: return
+private fun SeedShelf(seed: Track, head: String, context: String, pc: PlayerConnection?) {
     val languageKey = LangGuard.selected().sorted().joinToString(",")
-    val cacheKey = last.id + "|" + languageKey
+    val cacheKey = seed.id + "|" + languageKey
     var list by remember(cacheKey) { mutableStateOf(relatedCache[cacheKey] ?: emptyList<Track>()) }
     LaunchedEffect(cacheKey) {
         if (list.isNotEmpty()) return@LaunchedEffect
         val got = withContext(Dispatchers.IO) {
             try {
-                val r = YouTube.next(WatchEndpoint(videoId = last.id, playlistId = "RDAMVM" + last.id)).getOrNull()
-                Hidden.filter(Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != last.id && LangGuard.matches(it, LangGuard.lang(last)) }))).filter { TasteProfile.affinity(it.artist) >= -2.5 }.sameVibe(last.title, 15)
+                val r = YouTube.next(WatchEndpoint(videoId = seed.id, playlistId = "RDAMVM" + seed.id)).getOrNull()
+                Hidden.filter(Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != seed.id && LangGuard.matches(it, LangGuard.lang(seed)) }))).filter { TasteProfile.affinity(it.artist) >= -2.5 }.sameVibe(seed.title, 15)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
         }
         if (got.isNotEmpty()) { relatedCache[cacheKey] = got; list = got }
     }
     if (list.size < 4) return
     Column {
-        HomeHead("More like " + last.title.take(28))
+        HomeHead(head)
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            itemsIndexed(list) { i, t -> MiniCard(t.cover, t.title, t.artist) { playTracks(pc, list, i, "More like " + last.title) } }
+            itemsIndexed(list) { i, t -> MiniCard(t.cover, t.title, t.artist) { playTracks(pc, list, i, context) } }
         }
         Spacer(Modifier.height(26.dp))
     }
+}
+
+/** Songs YouTube Music's own radio returns for the song you played last. */
+@Composable
+fun RelatedShelf(pc: PlayerConnection?) {
+    if (!S.b("recs_personal", true)) return
+    val last = Recent.list.firstOrNull() ?: return
+    SeedShelf(last, "More like " + last.title.take(28), "More like " + last.title, pc)
+}
+
+/** "Because you listened to X": seeded by a song the user plays a lot that is NOT the last one, so it does not repeat the More-like shelf. */
+@Composable
+fun BecauseShelf(pc: PlayerConnection?) {
+    if (!S.b("recs_personal", true)) return
+    val lastId = Recent.list.firstOrNull()?.id
+    val seed = remember(lastId) { PlayCount.top(6).firstOrNull { it.id != lastId && it.id.isNotBlank() } } ?: return
+    SeedShelf(seed, "Because you listened to " + seed.title.take(24), "Because you listened to " + seed.title, pc)
 }
 
 /** Real data: YouTube Music search for the songs of the artist you play most, kept only if that artist is on the song. */

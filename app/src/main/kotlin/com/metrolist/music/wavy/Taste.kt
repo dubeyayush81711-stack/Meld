@@ -30,6 +30,37 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Per-song listening stats on this phone: plays, skips, completions and total time listened. Measurement only; feeds skip-rate numbers and stats screens later. Never leaves the phone. */
+object SongStats {
+    private const val KEY = "song_stats_v1"
+    private class St(var p: Int, var s: Int, var c: Int, var ms: Long)
+    private var mem: LinkedHashMap<String, St>? = null
+    @Synchronized private fun load(): LinkedHashMap<String, St> = mem ?: LinkedHashMap<String, St>().also { m ->
+        S.s(KEY).split("\n").forEach { l -> val p = l.split("|"); if (p.size >= 5) m[p[0]] = St(p[1].toIntOrNull() ?: 0, p[2].toIntOrNull() ?: 0, p[3].toIntOrNull() ?: 0, p[4].toLongOrNull() ?: 0L) }
+        mem = m
+    }
+    @Synchronized private fun save() { val m = load(); while (m.size > 300) m.remove(m.keys.first()); val snap = m.entries.joinToString("\n") { (k, v) -> k + "|" + v.p + "|" + v.s + "|" + v.c + "|" + v.ms }; Thread { S.put(KEY, snap) }.start() }
+
+    /** One finished listen: skipped (<30% heard) or completed (>=80%) or partial. */
+    @Synchronized fun record(id: String, listenedMs: Long, durMs: Long) {
+        if (id.isBlank() || id.startsWith("local:")) return
+        val m = load(); val st = m.getOrPut(id) { St(0, 0, 0, 0L) }
+        st.p++; st.ms += listenedMs.coerceAtLeast(0L)
+        val frac = if (durMs > 0) listenedMs.toDouble() / durMs else 0.5
+        if (listenedMs < 20000 || frac < 0.3) st.s++ else if (frac >= 0.8) st.c++
+        m.remove(id); m[id] = st   // newest last
+        save()
+    }
+
+    /** Overall skip rate 0..1 across everything measured, or null when there is too little data. */
+    @Synchronized fun skipRate(): Float? { val m = load(); val p = m.values.sumOf { it.p }; if (p < 20) return null; return m.values.sumOf { it.s }.toFloat() / p }
+    /** Share of listens that reached the end, or null when there is too little data. */
+    @Synchronized fun completionRate(): Float? { val m = load(); val p = m.values.sumOf { it.p }; if (p < 20) return null; return m.values.sumOf { it.c }.toFloat() / p }
+    /** Skips per song, for QA tables. */
+    @Synchronized fun rows(): List<String> = load().map { (k, v) -> k + ": plays=" + v.p + " skips=" + v.s + " done=" + v.c + " ms=" + v.ms }
+    @Synchronized fun reset() { mem = null; Thread { S.put(KEY, "") }.start() }
+}
+
 /** Songs the user said they are not interested in: hidden from every recommendation surface. On-device only, like the rest of the taste profile. */
 object Hidden {
     private var mem: LinkedHashSet<String>? = null
@@ -98,6 +129,7 @@ object TasteProfile {
     /** Called when a song stops being the current one. listenedMs is the last position reached. */
     fun played(t: Track, listenedMs: Long, durMs: Long) {
         if (t.id.startsWith("local:") || t.id.isBlank()) return
+        SongStats.record(t.id, listenedMs, durMs)
         load()
         val frac = if (durMs > 0) listenedMs.toDouble() / durMs else if (listenedMs > 60000) 1.0 else 0.5
         when {
