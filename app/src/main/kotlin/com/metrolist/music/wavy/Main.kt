@@ -223,7 +223,11 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     // wide = tablets and phones in landscape: a left navigation rail and full-width content (no phone-strip, no bottom bar)
     val wide = cfg.screenWidthDp >= 600
     // the left rail takes over from the bottom bar on wide screens; this much room is reserved for it (rail width + its margin + a small gap)
-    val railW = if (wide) (if (cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
+    // Expanded (>840dp) gets the full sidebar, Medium the rail, Compact the bottom bar; the fold choice sticks
+    val expanded = cfg.screenWidthDp > 840
+    var sideOpen by remember { mutableStateOf(S.b("nav_side_open", true)) }
+    val showSidebar = wide && expanded && sideOpen
+    val railW = if (showSidebar) 252.dp else if (wide) (if (cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
     val capDp = 0
     val sideGap = 0.dp
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).trackTap()) {
@@ -293,7 +297,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         val barShown = !wide && !chat && page != "party" && !authPage   // the bottom bar is the phone (narrow) navigation; wide screens use the rail
         LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
         if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-        if (wide) WideRail(tab, Modifier.align(Alignment.CenterStart)) { page = null; full = false; tab = it }
+        if (showSidebar) WideSidebar(tab, Modifier.align(Alignment.CenterStart), onSel = { page = null; full = false; tab = it }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onCollapse = { sideOpen = false; S.put("nav_side_open", false) })
+        else if (wide) WideRail(tab, Modifier.align(Alignment.CenterStart), onExpand = if (expanded) ({ sideOpen = true; S.put("nav_side_open", true) }) else null) { page = null; full = false; tab = it }
         CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { if (miniShown || barShown) Column(Modifier.align(Alignment.BottomCenter).padding(start = railW).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
@@ -865,7 +870,7 @@ object RecentNav { var open: (() -> Unit)? = null }
 
 /** Left navigation rail for tablets and phones in landscape: the same four tabs as the bottom bar, as glass icons with labels. */
 @Composable
-fun WideRail(sel: Int, modifier: Modifier = Modifier, onSel: (Int) -> Unit) {
+fun WideRail(sel: Int, modifier: Modifier = Modifier, onExpand: (() -> Unit)? = null, onSel: (Int) -> Unit) {
     val shape = RoundedCornerShape(28.dp)
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480   // phones in landscape: icons only, and the rail scrolls if still too tall
     // full height with a small margin at the top and bottom edges (Ayush), tabs spread evenly
@@ -879,6 +884,45 @@ fun WideRail(sel: Int, modifier: Modifier = Modifier, onSel: (Int) -> Unit) {
                 .clickable { onSel(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(painterResource(if (i == 0 && on) R.drawable.wi_home_filled else icon), null, Modifier.size(24.dp), tint = col)
                 if (!compact) Text(name.removePrefix("Your "), style = ts(10, FontWeight.Medium, col), maxLines = 1)
+            }
+        }
+        if (onExpand != null) Icon(painterResource(R.drawable.wi_back), "Widen the sidebar", Modifier.clip(CircleShape).clickable { onExpand() }.padding(6.dp).size(30.dp).graphicsLayer { rotationZ = 180f }, tint = Color(0xB3FFFFFF))
+    }
+}
+
+/** Expanded screens: a full sidebar with the app mark, labelled navigation and the first playlists; folds back to the rail. */
+@Composable
+fun WideSidebar(sel: Int, modifier: Modifier = Modifier, onSel: (Int) -> Unit, onPlaylist: (Long, String) -> Unit, onCollapse: () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    var pls by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        try {
+            val sObj = Api.rpc("profile_stats") as? JSONObject
+            val a = sObj?.optJSONArray("playlists")
+            if (a != null) pls = (0 until a.length()).map { a.getJSONObject(it) }.map { it.getLong("id") to (if (it.optBoolean("is_favourite")) "Favourites" else it.optString("name")) }.take(5)
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
+    }
+    Column(modifier.fillMaxHeight().padding(start = 10.dp).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = 8.dp).width(232.dp)
+        .clip(shape).background(Color(0xEE141414), shape).glassClassic(shape, 0.9f).padding(horizontal = 12.dp, vertical = 14.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.Image(painterResource(R.mipmap.ic_launcher_static), null, Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)))
+            Text("Wavy", Modifier.padding(start = 10.dp).weight(1f), style = ts(19, FontWeight.Bold))
+            Icon(painterResource(R.drawable.wi_back), "Narrow the sidebar", Modifier.clip(CircleShape).clickable { onCollapse() }.padding(6.dp).size(30.dp), tint = Color(0xB3FFFFFF))
+        }
+        Spacer(Modifier.height(16.dp))
+        tabs.forEachIndexed { i, (name, icon) ->
+            val on = i == sel
+            val col = if (on) W.Pink else Color(0xB3FFFFFF)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (on) Color(0x26FF2D78) else Color.Transparent)
+                .clickable { onSel(i) }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(if (i == 0 && on) R.drawable.wi_home_filled else icon), null, Modifier.size(24.dp), tint = col)
+                Text(name.removePrefix("Your "), Modifier.padding(start = 14.dp), style = ts(15, FontWeight.Medium, col), maxLines = 1)
+            }
+        }
+        if (pls.isNotEmpty()) {
+            Text("YOUR LIBRARY", Modifier.padding(start = 12.dp, top = 20.dp, bottom = 4.dp), style = ts(11, FontWeight.Bold, Color(0x80FFFFFF)))
+            pls.forEach { (id, name) ->
+                Text(name, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPlaylist(id, name) }.padding(horizontal = 12.dp, vertical = 9.dp), style = ts(14, color = Color(0xB3FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
