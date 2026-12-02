@@ -21,6 +21,9 @@ adb shell settings put system user_rotation 0; sleep 3; snap welcome_back
 # ---- login clip
 rec_start 01_login
 tapt 'Get Started'; sleep 4; snap s1_after_start
+# Sign-in in landscape (Ayush 5:37: form clipped into a scrolling box, card off-center).
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap signin_land
+adb shell settings put system user_rotation 0; sleep 3; snap signin_back
 for k in 1 2 3; do
   if c=$(python3 .github/demo/ui.py edit 0); then break; fi
   tapt 'Continue with email|Sign in with email|Email|Log in|Sign in' ; sleep 3
@@ -116,6 +119,13 @@ for page in 'Content and display' 'Display' 'Playback' 'Data-saving and offline'
   python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_bottom.json" || { echo "TOGGLES FAILED on $page bottom"; cat "dumps/toggles_${page// /_}_bottom.json"; exit 1; }
   adb shell input keyevent 4; sleep 2; assert_ui '^Settings$' settings_return
  done
+# Landscape arrangement sweep (Ayush 5:37: every screen arranged properly per orientation).
+# Snapshots only; the polish pass reviews them before any release.
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4
+for route in search recent party settings; do
+  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route "$route"; sleep 4; snap "land_$route"
+done
+adb shell settings put system user_rotation 0; sleep 3; snap land_sweep_back
 # New shortcut routes, including a second Intent delivered to the running activity.
 for route in search recent party; do
   adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route "$route"

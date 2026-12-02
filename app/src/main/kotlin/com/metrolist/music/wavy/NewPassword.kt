@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,7 +43,8 @@ fun NewPasswordScreen(link: Triple<String, String, String?>, onDone: (Boolean) -
     var busy by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf(link.third) }
     val bad = link.third != null
-    Column(Modifier.fillMaxSize().background(W.Bg).statusBarsPadding().imePadding().padding(horizontal = 28.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().background(W.Bg).statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().then(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) Modifier.widthIn(max = 460.dp) else Modifier)) {
         Text(if (bad) "Link problem" else "Create new password", style = ts(28, FontWeight.Bold))
         Spacer(Modifier.height(8.dp))
         Text(if (bad) "Ask for a new reset link from the sign in page." else "Choose a password you have not used before. At least 6 characters.", style = ts(15, color = Color(0xB3FFFFFF)))
@@ -66,5 +70,6 @@ fun NewPasswordScreen(link: Triple<String, String, String?>, onDone: (Boolean) -
                     catch (e: Exception) { busy = false; msg = "Something went wrong. Check your connection." }
                 }
             }.padding(vertical = 16.dp), style = ts(16, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
     }
 }

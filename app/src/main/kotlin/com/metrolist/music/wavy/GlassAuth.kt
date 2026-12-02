@@ -116,9 +116,9 @@ private val googleG = listOf(
     pathOf("M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z") to Color(0xFF34A853))
 
 @Composable
-private fun GlassField(value: String, onChange: (String) -> Unit, hint: String, bad: Boolean, password: Boolean, keyboard: KeyboardType, ime: ImeAction, onIme: () -> Unit) {
+private fun GlassField(value: String, onChange: (String) -> Unit, hint: String, bad: Boolean, password: Boolean, keyboard: KeyboardType, ime: ImeAction, compact: Boolean = false, onIme: () -> Unit) {
     var show by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().height(58.dp).glass(RoundedCornerShape(50), 0.9f)
+    Row(Modifier.fillMaxWidth().height(if (compact) 46.dp else 58.dp).glass(RoundedCornerShape(50), 0.9f)
         .then(if (bad) Modifier.border(1.dp, Color(0xFFFF6B8A), RoundedCornerShape(50)) else Modifier)
         .padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
@@ -155,19 +155,24 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
     val wideScr = lcfg.screenWidthDp >= 600
     val land = wideScr && lcfg.screenWidthDp > lcfg.screenHeightDp
     AuthBg {
-        if (land) Column(Modifier.align(Alignment.CenterStart).fillMaxHeight().width((lcfg.screenWidthDp * 0.50f).dp).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Box(contentAlignment = Alignment.Center) {
-                Box(Modifier.size(440.dp).background(Brush.radialGradient(listOf(Color(0x40FF2D78), Color(0x1A8C1496), Color.Transparent)), CircleShape))
-                AuthHeadphone(300)
-            }
-            Row(Modifier.padding(top = 6.dp)) {
-                listOf("W" to (Color(0xFFFFF1F6) to Color(0xFFFFC4D9)), "a" to (Color(0xFFFFE0EC) to Color(0xFFFFA3C3)), "v" to (Color(0xFFFFC2D8) to Color(0xFFFF7FAE)), "y" to (Color(0xFFFF9CC0) to Color(0xFFFF2F7D))).forEach { (ch, g) ->
-                    Text(ch, style = androidx.compose.ui.text.TextStyle(brush = Brush.verticalGradient(listOf(g.first, g.second)), fontFamily = PoppinsBI, fontWeight = FontWeight.Bold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontSize = 42.sp), softWrap = false)
+        if (land) {
+            // compact hero so the left side fits a short landscape screen without clipping (Ayush 5:37)
+            val heroGlow = (lcfg.screenHeightDp * 0.78f).coerceAtMost(440f)
+            val heroSize = (lcfg.screenHeightDp * 0.52f).coerceIn(150f, 300f)
+            Column(Modifier.align(Alignment.CenterStart).fillMaxHeight().width((lcfg.screenWidthDp * 0.50f).dp).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Box(contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(heroGlow.dp).background(Brush.radialGradient(listOf(Color(0x40FF2D78), Color(0x1A8C1496), Color.Transparent)), CircleShape))
+                    AuthHeadphone(heroSize.toInt())
                 }
+                Row(Modifier.padding(top = 6.dp)) {
+                    listOf("W" to (Color(0xFFFFF1F6) to Color(0xFFFFC4D9)), "a" to (Color(0xFFFFE0EC) to Color(0xFFFFA3C3)), "v" to (Color(0xFFFFC2D8) to Color(0xFFFF7FAE)), "y" to (Color(0xFFFF9CC0) to Color(0xFFFF2F7D))).forEach { (ch, g) ->
+                        Text(ch, style = androidx.compose.ui.text.TextStyle(brush = Brush.verticalGradient(listOf(g.first, g.second)), fontFamily = PoppinsBI, fontWeight = FontWeight.Bold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontSize = if (lcfg.screenHeightDp < 420) 30.sp else 42.sp), softWrap = false)
+                    }
+                }
+                Text("Your music. Your vibe.", Modifier.padding(top = 4.dp), style = ts(if (lcfg.screenHeightDp < 420) 13 else 17, color = Color(0x99FFFFFF)))
             }
-            Text("Your music. Your vibe.", Modifier.padding(top = 4.dp), style = ts(17, color = Color(0x99FFFFFF)))
         }
-        Column((if (land) Modifier.align(Alignment.CenterEnd).padding(end = (lcfg.screenWidthDp * 0.05f).dp).statusBarsPadding().navigationBarsPadding().width((lcfg.screenWidthDp * 0.40f).dp).heightIn(max = (lcfg.screenHeightDp - 48).dp).clip(RoundedCornerShape(32.dp)).glass(RoundedCornerShape(32.dp), 1.0f).verticalScroll(rememberScrollState()).padding(horizontal = 40.dp, vertical = 40.dp) else (if (wideScr) Modifier.align(Alignment.Center).fillMaxHeight().widthIn(max = 520.dp) else Modifier.fillMaxSize()).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (land) Arrangement.Center else Arrangement.Top) {
+        Column((if (land) Modifier.align(Alignment.CenterEnd).padding(end = (lcfg.screenWidthDp * 0.05f).dp).statusBarsPadding().navigationBarsPadding().width((lcfg.screenWidthDp * 0.40f).dp).heightIn(max = (lcfg.screenHeightDp - 32).dp).clip(RoundedCornerShape(28.dp)).glass(RoundedCornerShape(28.dp), 1.0f).verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 16.dp) else (if (wideScr) Modifier.align(Alignment.Center).fillMaxHeight().widthIn(max = 520.dp) else Modifier.fillMaxSize()).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (land) Arrangement.Center else Arrangement.Top) {
             if (!land) {
             Spacer(Modifier.height(54.dp))
             Box(Modifier.rise(enterT(60))) { AuthLogo(76) }
@@ -175,11 +180,11 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
             Text("Your music. Your vibe.", Modifier.rise(enterT(200)).padding(top = 2.dp), style = ts(14, color = Color(0x99FFFFFF)))
             }
             Column(Modifier.rise(enterT(300)).padding(top = if (land) 0.dp else 34.dp)) {
-                GlassField(em, { em = it; bad1 = false }, "Email", bad1, false, KeyboardType.Email, ImeAction.Next) { }
-                Spacer(Modifier.height(14.dp))
-                GlassField(pw, { pw = it; bad2 = false }, "Password", bad2, true, KeyboardType.Password, ImeAction.Done) { if (!busy && validate()) onLogin(em.trim(), pw, rem) }
+                GlassField(em, { em = it; bad1 = false }, "Email", bad1, false, KeyboardType.Email, ImeAction.Next, compact = land) { }
+                Spacer(Modifier.height(if (land) 8.dp else 14.dp))
+                GlassField(pw, { pw = it; bad2 = false }, "Password", bad2, true, KeyboardType.Password, ImeAction.Done, compact = land) { if (!busy && validate()) onLogin(em.trim(), pw, rem) }
             }
-            Row(Modifier.rise(enterT(380)).fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.rise(enterT(380)).fillMaxWidth().padding(top = if (land) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { rem = !rem }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).then(if (rem) Modifier.background(Brush.verticalGradient(listOf(Color(0xFFFF4F97), Color(0xFFFF2D78)))) else Modifier.glass(RoundedCornerShape(7.dp), 0.7f)), contentAlignment = Alignment.Center) {
                         if (rem) Icon(painterResource(R.drawable.wi_check), null, Modifier.size(14.dp), tint = Color.White)
@@ -189,23 +194,23 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
                 Spacer(Modifier.weight(1f))
                 Text("Forgot password?", Modifier.clip(RoundedCornerShape(8.dp)).clickable { onForgot(em.trim()) }.padding(vertical = 6.dp), style = ts(13, FontWeight.Medium, Color(0xE0FFFFFF)))
             }
-            Box(Modifier.rise(enterT(460)).padding(top = 22.dp).fillMaxWidth().height(58.dp).pressScale().clip(RoundedCornerShape(50))
+            Box(Modifier.rise(enterT(460)).padding(top = if (land) 12.dp else 22.dp).fillMaxWidth().height(if (land) 46.dp else 58.dp).pressScale().clip(RoundedCornerShape(50))
                 .background(Brush.verticalGradient(listOf(Color(0xFFFF4F97), Color(0xFFFF2470))))
                 .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.06f))), RoundedCornerShape(50))
                 .clickable(enabled = !busy) { if (validate()) onLogin(em.trim(), pw, rem) }, contentAlignment = Alignment.Center) {
                 if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.5.dp)
                 else Text("Sign in", style = ts(16, FontWeight.SemiBold))
             }
-            Row(Modifier.rise(enterT(540)).padding(top = 26.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.rise(enterT(540)).padding(top = if (land) 14.dp else 26.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.35f)))))
                 Text("or continue with", Modifier.padding(horizontal = 14.dp), style = ts(13, color = Color(0xEBFFFFFF)))
                 Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent))))
             }
-            Canvas(Modifier.rise(enterT(620)).padding(top = 20.dp).size(56.dp).pressSwell().clip(CircleShape).glass(CircleShape, 0.9f).clickable(enabled = !busy) { onGoogle() }) {
+            Canvas(Modifier.rise(enterT(620)).padding(top = if (land) 10.dp else 20.dp).size(if (land) 44.dp else 56.dp).pressSwell().clip(CircleShape).glass(CircleShape, 0.9f).clickable(enabled = !busy) { onGoogle() }) {
                 val s = size.minDimension * 0.46f / 48f
                 translate((size.width - 48f * s) / 2f, (size.height - 48f * s) / 2f) { scale(s, Offset.Zero) { googleG.forEach { (p, col) -> drawPath(p, col) } } }
             }
-            Row(Modifier.rise(enterT(700)).padding(top = 26.dp, bottom = 34.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.rise(enterT(700)).padding(top = if (land) 12.dp else 26.dp, bottom = if (land) 8.dp else 34.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("New to Wavy? ", style = ts(13, color = Color.White))
                 Text("SIGN UP", Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = !busy) {
                     val e = em.trim()
