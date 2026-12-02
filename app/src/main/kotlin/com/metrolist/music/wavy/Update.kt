@@ -45,7 +45,7 @@ object Updater {
     var error by mutableStateOf<String?>(null)
     var dismissedThisRun by mutableStateOf(false)
 
-    val current: Int get() = Regex("(\\d+)").find(WAVY_BUILD)?.value?.toIntOrNull() ?: 0
+    val current: Int get() = WAVY_SHIP
 
     suspend fun check() {
         if (checking) return

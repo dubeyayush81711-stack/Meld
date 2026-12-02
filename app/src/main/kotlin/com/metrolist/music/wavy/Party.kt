@@ -466,11 +466,11 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 // each person sets their own volume in the room; the host can lock it for members
                 val volLocked = lockInfo?.optJSONObject("locks")?.optBoolean("volume") == true && s?.optString("my_role") != "admin" &&
                     (lockInfo?.optJSONArray("mine")?.let { a -> (0 until a.length()).none { a.optString(it) == "volume" } } ?: true)
-                var vol by remember { mutableFloatStateOf(pc?.player?.volume ?: 1f) }
-                LaunchedEffect(volLocked) { if (volLocked) { vol = 1f; pc?.player?.volume = 1f } }
+                var vol by remember { mutableFloatStateOf(pc?.service?.playerVolume?.value ?: 1f) }
+                LaunchedEffect(volLocked) { if (volLocked) { vol = 1f; pc?.service?.playerVolume?.value = 1f } }
                 Row(Modifier.padding(horizontal = 20.dp, vertical = 2.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (volLocked) "Volume locked by host" else "Volume", Modifier.width(if (volLocked) 150.dp else 64.dp), style = ts(12, color = Color(0xFFCFC8D9)))
-                    androidx.compose.material3.Slider(vol, { v -> vol = v; pc?.player?.volume = v }, Modifier.weight(1f), enabled = !volLocked, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = W.Pink, activeTrackColor = W.Pink, inactiveTrackColor = Color(0x33FFFFFF), disabledThumbColor = Color(0x55FFFFFF), disabledActiveTrackColor = Color(0x33FFFFFF)))
+                    androidx.compose.material3.Slider(vol, { v -> vol = v; pc?.service?.playerVolume?.value = v }, Modifier.weight(1f), enabled = !volLocked, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = W.Pink, activeTrackColor = W.Pink, inactiveTrackColor = Color(0x33FFFFFF), disabledThumbColor = Color(0x55FFFFFF), disabledActiveTrackColor = Color(0x33FFFFFF)))
                 }
             }
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
