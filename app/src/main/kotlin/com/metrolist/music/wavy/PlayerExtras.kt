@@ -231,7 +231,7 @@ fun FullLyrics(pc: PlayerConnection, title: String, artist: String, lines: List<
             tint = Color(p.getDarkVibrantColor(p.getDarkMutedColor(0xFF7A1B3A.toInt())))
         } catch (e: Exception) { }
     }
-    val bg by androidx.compose.animation.core.animateColorAsState(tint, androidx.compose.animation.core.tween(500), label = "lybg")
+    val bg by androidx.compose.animation.animateColorAsState(tint, androidx.compose.animation.core.tween(500), label = "lybg")
     val synced = lines.any { it.t >= 0 }
     // Hold on the last line whose timestamp has actually passed: during an instrumental the highlight stays put and never runs ahead.
     val cur = if (synced) lines.indexOfLast { it.t in 0..pos }.coerceAtLeast(0) else -1
