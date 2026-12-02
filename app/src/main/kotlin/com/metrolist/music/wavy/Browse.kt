@@ -106,6 +106,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
         }
         liveSongs = got
     }
+    var submitted by remember { mutableStateOf<String?>(null) }
     // Songs already on this phone (played, liked, downloaded: the app's own store) jump to the top; works offline.
     var localSongs by remember { mutableStateOf<List<Track>>(emptyList()) }
     LaunchedEffect(q, submitted) {
@@ -118,7 +119,6 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
             } catch (e: Exception) { emptyList() }
         }
     }
-    var submitted by remember { mutableStateOf<String?>(null) }
     var summary by remember { mutableStateOf<List<SSection>?>(null) }
     var typed by remember { mutableStateOf<List<com.metrolist.innertube.models.YTItem>?>(null) }
     var nextTok by remember { mutableStateOf<String?>(null) }
