@@ -77,28 +77,21 @@ class WavySpatialProcessor : BaseAudioProcessor() {
             var ol: Float; var or: Float
             if (mode == 0) { ol = l; or = r }
             else if (mode == 2) {
+                // 8D: the stereo image slowly circles the head. Constant-power pan keeps the volume steady (no pumping),
+                // the original left/right signal is kept (no mono collapse), and a tiny far-ear delay adds realism.
                 val th = phase; phase += inc; if (phase > 2 * PI) phase -= 2 * PI
                 val p = sin(th).toFloat()                       // -1 left .. +1 right
-                val m = (l + r) * 0.5f; val s = (l - r) * 0.5f
                 val ang = (p + 1f) * (PI.toFloat() / 4f)
                 val gl = cos(ang) * 1.4142f; val gr = sin(ang) * 1.4142f
-                val front = 0.92f + 0.08f * cos(th).toFloat()      // slightly quieter behind
-                // far ear is delayed and darker
                 val dLeft = itdMax * maxOf(p, 0f); val dRight = itdMax * maxOf(-p, 0f)
-                val ml = tapMono(dl, dr, dLeft); val mr = tapMono(dl, dr, dRight)
-                var xl = (ml * gl) * front + s * 0.5f
-                var xr = (mr * gr) * front - s * 0.5f
-                val shade = abs(p)
-                val a = 0.2f + 0.6f * (1f - shade)               // lowpass coefficient: far ear gets darker
-                if (p > 0f) { lpL += a * (xl - lpL); xl = xl * (1f - shade) + lpL * shade }
-                else { lpR += a * (xr - lpR); xr = xr * (1f - shade) + lpR * shade }
-                if (p > 0f) lpR = xr else lpL = xl
-                ol = xl; or = xr
+                ol = (if (dLeft > 0.5f) tap(dl, dLeft) else l) * gl
+                or = (if (dRight > 0.5f) tap(dr, dRight) else r) * gr
             } else {
+                // 3D: gentle stereo widening. The center (vocals, kick, bass) stays exactly as mixed; only the sides open up.
+                // No cross-channel delay, so no comb filtering or hollow tone.
                 val m = (l + r) * 0.5f; val s = (l - r) * 0.5f
-                val cl = tap(dl, cross); val cr = tap(dr, cross)
-                ol = m * 0.9f + s * 1.6f - 0.22f * cr
-                or = m * 0.9f - s * 1.6f - 0.22f * cl
+                ol = m + s * 1.25f
+                or = m - s * 1.25f
             }
             wp = (wp + 1) and mask
             if (night) {
@@ -108,8 +101,8 @@ class WavySpatialProcessor : BaseAudioProcessor() {
                 gainS += (tgt - gainS) * 0.01f
                 ol *= gainS * 1.15f; or *= gainS * 1.15f
             }
-            out.putShort((limit(ol * boostG * (if (mode == 0) 1f else 0.84f)) * 32767f).toInt().coerceIn(-32768, 32767).toShort())
-            out.putShort((limit(or * boostG * (if (mode == 0) 1f else 0.84f)) * 32767f).toInt().coerceIn(-32768, 32767).toShort())
+            out.putShort((limit(ol * boostG * (if (mode == 0) 1f else 0.95f)) * 32767f).toInt().coerceIn(-32768, 32767).toShort())
+            out.putShort((limit(or * boostG * (if (mode == 0) 1f else 0.95f)) * 32767f).toInt().coerceIn(-32768, 32767).toShort())
             i++
         }
         out.flip()

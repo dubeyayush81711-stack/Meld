@@ -243,12 +243,12 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 Text(m.artists.joinToString { it.name }, style = ts(13, color = Color(0xFFD6CCD3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             var miniLiked by remember(m.id) { mutableStateOf(S.b("liked_${m.id}")) }
-            Icon(painterResource(if (miniLiked) R.drawable.wi_heart_filled else R.drawable.wi_heart), null, Modifier.size(30.dp).clickable { val want = !miniLiked; miniLiked = want; S.put("liked_${m.id}", want); scope.launch { if (want) likeTrack(m.id) else unlikeTrack(m.id) } }, tint = if (miniLiked) W.Pink else Color.White)
+            Icon(painterResource(if (miniLiked) R.drawable.wi_heart_filled else R.drawable.wi_heart), null, Modifier.size(30.dp).clickable { val want = !miniLiked; miniLiked = want; S.put("liked_${m.id}", want); scope.launch { val ok = if (want) likeTrack(m.id) else unlikeTrack(m.id); if (!ok) { miniLiked = !want; S.put("liked_${m.id}", !want) } } }, tint = if (miniLiked) W.Pink else Color.White)
             Spacer(Modifier.width(16.dp))
             Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(30.dp).clickable { if (pc.player.isPlaying) pc.player.pause() else pc.player.play() }, tint = Color.White)
         }
         }
-        fullLy?.let { FullLyrics(pc, m?.title ?: "", m?.artists?.joinToString { it.name } ?: "", it) { fullLy = null } }
+        fullLy?.let { FullLyrics(pc, m?.title ?: "", m?.artists?.joinToString { it.name } ?: "", it, m?.thumbnailUrl) { fullLy = null } }
         androidx.compose.runtime.CompositionLocalProvider(LocalSheetHaze provides sheetHaze) {
         if (showQueue) QueueSheet(pc) { showQueue = false }
         if (showOpts) PlayerOptions(pc, onBoost = { showOpts = false; showAdv = true }) { showOpts = false }

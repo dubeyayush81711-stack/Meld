@@ -50,6 +50,15 @@ fun SPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.()
 @Composable fun SDivider() = Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp).background(Color(0x22FFFFFF)))
 
 @Composable
+fun dsBool(key: androidx.datastore.preferences.core.Preferences.Key<Boolean>, def: Boolean): MutableState<Boolean> {
+    var v by rememberPreference(key, def)
+    return object : MutableState<Boolean> {
+        override var value: Boolean get() = v; set(x) { v = x }
+        override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it }
+    }
+}
+
+@Composable
 fun SToggle(title: String, desc: String, state: MutableState<Boolean>) {
     val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).toggleable(value = state.value, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { v -> hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); state.value = v }).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -153,6 +162,13 @@ fun PlaybackSettings(onBack: () -> Unit) {
         SSection("Track transitions")
         SToggle("Gapless playback", "Removes any gaps or pauses that may occur in between tracks.", object : MutableState<Boolean> {
             override var value: Boolean get() = gap; set(v) { gap = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        run {
+            var xf by rememberPreference(CrossfadeEnabledKey, false)
+            var xfDur by rememberPreference(CrossfadeDurationKey, 5f)
+            SToggle("Crossfade", "One song blends smoothly into the next.", object : MutableState<Boolean> {
+                override var value: Boolean get() = xf; set(v) { xf = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+            if (xf) SSlider("Blend length", ((xfDur - 1f) / 11f).coerceIn(0f, 1f)) { xfDur = (1f + it * 11f).coerceIn(1f, 12f) }
+        }
         SDivider()
         SSection("Listening controls")
         SToggle("Autoplay", "Similar songs will play when what you're listening to ends.", object : MutableState<Boolean> {
@@ -373,7 +389,44 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit) {
     val knobs = boolPref("fx_knobs", false)
     var eqOpen by remember { mutableStateOf(false) }
     SPage("Pro audio", onBack) {
+        SSection("Listening modes")
+        run {
+            var mode by remember { mutableStateOf(S.s("fx_listen_mode", "normal")) }
+            fun pick(m: String) {
+                mode = m; S.put("fx_listen_mode", m)
+                // every mode starts from a clean, flat slate, then adds only its own gentle tuning
+                S.put("fx_night", false); S.put("gym_mode", false); S.put("fx_voice", false)
+                S.put("fx_enhance", false); S.put("fx_bass_boost", false); S.put("fx_loudness", false)
+                S.put("fx_surround", false); S.put("fx_spatial", false); S.put("fx_8d", false)
+                when (m) {
+                    "night" -> { S.put("fx_night", true); S.put("fx_loudness", true); S.put("fx_loudness_level", 0.25f) }
+                    "gym" -> { S.put("gym_mode", true); S.put("fx_enhance", true) }
+                    "focus" -> { S.put("fx_voice", true); S.put("fx_night", true) }
+                }
+            }
+            SRadio("Normal", "The song exactly as it was mixed.", mode == "normal") { pick("normal") }
+            SRadio("Night", "Soft and gentle. Easy on the ears at low volume.", mode == "night") { pick("night") }
+            SRadio("Gym", "Punchy bass and energy for workouts.", mode == "gym") { pick("gym") }
+            SRadio("Focus", "Clearer vocals, calmer sound. For work and study.", mode == "focus") { pick("focus") }
+        }
         SSection("Sound lab")
+        SToggle("Enhance sound", "Clearer vocals and finer detail in every song.", boolPref("fx_enhance", false))
+        run {
+            val bb = boolPref("fx_bass_boost", false)
+            SToggle("Bass boost", "Punchier low end on any earphone or speaker.", bb)
+            if (bb.value) { var bl by floatPref("fx_bass_level", 0.6f); SSlider("Bass strength", bl) { bl = it } }
+        }
+        run {
+            val sr = boolPref("fx_surround", false)
+            SToggle("Surround sound", "Wider, room-filling sound on any output.", sr)
+            if (sr.value) { var sl by floatPref("fx_surround_level", 0.65f); SSlider("Surround strength", sl) { sl = it } }
+        }
+        run {
+            val ld = boolPref("fx_loudness", false)
+            SToggle("Loudness", "Quiet songs sound fuller without cranking the volume.", ld)
+            if (ld.value) { var ll by floatPref("fx_loudness_level", 0.45f); SSlider("Loudness amount", ll) { ll = it } }
+        }
+        SToggle("Steady volume", "Every song plays at a consistent loudness.", dsBool(AudioNormalizationKey, true))
         SNav("Equalizer", "Adjust the frequency bands supported by your phone.") { eqOpen = !eqOpen }
         if (eqOpen) {
             val bands = remember { WavyFx.eqBands() }

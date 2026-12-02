@@ -583,6 +583,10 @@ class MusicService :
     // Flag to bypass cache when quality changes - forces fresh stream fetch
     private val bypassCacheForQualityChange = mutableSetOf<String>()
 
+    // While a quality-change reload is in flight, an error must restore the same song
+    // (same queue index and position) instead of auto-skipping to the next one.
+    @Volatile private var qualityRestore: Triple<String, Int, Long>? = null
+
     // In-memory negative cache for Qobuz: tracks that recently failed to resolve.
     // Without this, every playback of a YT-native track without a Qobuz match
     // re-runs the full search × backend × quality cascade (up to ~60s on the
@@ -884,6 +888,7 @@ class MusicService :
                     bypassCacheForQualityChange.add(mediaId)
                     Timber.tag(TAG).d("Set bypass cache flag for $mediaId")
 
+                    qualityRestore = Triple(mediaId, currentIndex, currentPosition)
                     player.stop()
                     player.seekTo(currentIndex, currentPosition)
                     player.prepare()
@@ -2862,6 +2867,9 @@ class MusicService :
     override fun onPlaybackStateChanged(
         @Player.State playbackState: Int,
     ) {
+        if (playbackState == Player.STATE_READY) {
+            qualityRestore?.let { if (player.currentMediaItem?.mediaId == it.first) qualityRestore = null }
+        }
         updateInitialBufferRecovery(playbackState)
 
         if (playbackState == Player.STATE_ENDED) {
@@ -3477,6 +3485,17 @@ class MusicService :
 
         if (!playerInitialized.value) {
             Timber.tag(TAG).e(error, "Player error occurred but player not initialized")
+            return
+        }
+
+        // A failed quality-change reload must never advance to another song: retry the same item once.
+        qualityRestore?.let { restore ->
+            qualityRestore = null
+            Timber.tag(TAG).w(error, "Quality-change reload failed; restoring ${restore.first} at ${restore.third}ms instead of skipping")
+            songUrlCache.invalidate(restore.first)
+            if (player.currentMediaItemIndex != restore.second) player.seekTo(restore.second, restore.third) else player.seekTo(restore.third)
+            player.prepare()
+            player.play()
             return
         }
 

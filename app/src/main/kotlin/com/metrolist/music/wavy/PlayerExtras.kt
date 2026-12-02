@@ -23,6 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.imageLoader
+import coil3.request.allowHardware
+import coil3.toBitmap
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint
@@ -69,14 +72,59 @@ fun SongItem.toTrack() = Track(id, title, artists.joinToString { it.name }, thum
 
 fun stripContacts(s: String?): String? = s?.replace(Regex("[\\w.+-]+@[\\w-]+\\.[\\w.-]+"), "")?.replace(Regex("(?i)contact\\s*:?"), "")?.trim()?.takeIf { it.isNotBlank() }
 
+/** The follow row points at artists(id). Artists from live YouTube are not in that table yet, so save them first. */
+suspend fun ensureArtistRow(id: String, name: String, thumb: String?): Boolean = try {
+    val have = (Api.get("artists?select=id&id=eq." + java.net.URLEncoder.encode(id, "UTF-8") + "&limit=1") as? org.json.JSONArray)?.length() ?: 0
+    if (have > 0) true else {
+        Api.post("artists", org.json.JSONObject().put("id", id).put("name", name).put("thumbnail_url", thumb ?: ""))
+        true
+    }
+} catch (e: Exception) { false }
+
+/** null when the server could not be asked. */
+suspend fun isFollowing(id: String): Boolean? = try {
+    if (Api.uid.isEmpty()) null else ((Api.get("user_artists?artist_id=eq." + java.net.URLEncoder.encode(id, "UTF-8") + "&user_id=eq." + Api.uid + "&select=artist_id") as? org.json.JSONArray)?.length() ?: 0) > 0
+} catch (e: Exception) { null }
+
+/** user_artists requires user_id (its row security checks it against the session), and the artist must exist in artists first. */
+suspend fun followArtist(id: String, name: String, thumb: String?): Boolean {
+    if (!Api.signedIn) return true   // signed out: local only
+    return try {
+        if (!ensureArtistRow(id, name, thumb)) return false
+        Api.post("user_artists", org.json.JSONObject().put("artist_id", id).put("user_id", Api.uid), true)
+        true
+    } catch (e: Exception) { false }
+}
+
+suspend fun unfollowArtist(id: String): Boolean {
+    if (!Api.signedIn) return true
+    return try { Api.delete("user_artists?artist_id=eq." + java.net.URLEncoder.encode(id, "UTF-8") + "&user_id=eq." + Api.uid); true } catch (e: Exception) { false }
+}
+
 @Composable
 fun FollowButton(artistId: String?, name: String, big: Boolean = false, thumb: String? = null) {
+    val ctx = LocalContext.current
     var on by remember(artistId) { mutableStateOf(artistId != null && S.b("follow_$artistId")) }
     val scope = rememberCoroutineScope()
+    // Correct the local guess with the server state, so a follow made on another device shows here too.
+    LaunchedEffect(artistId) {
+        if (artistId != null && Api.signedIn) {
+            val r = isFollowing(artistId)
+            if (r != null && r != on) { on = r; S.put("follow_$artistId", r); if (r) { S.put("fname_$artistId", name); if (thumb != null) S.put("fthumb_$artistId", thumb) } }
+        }
+    }
     Text(if (on) "Following" else "Follow", Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color(0xFF9A9A9A), RoundedCornerShape(50)).clickable(enabled = artistId != null) {
-        on = !on; S.put("follow_$artistId", on)
-        if (on) { S.put("fname_$artistId", name); if (thumb != null) S.put("fthumb_$artistId", thumb) }
-        scope.launch { try { if (on) Api.post("user_artists", org.json.JSONObject().put("artist_id", artistId), true) else Api.delete("user_artists?artist_id=eq.$artistId") } catch (e: Exception) { } }
+        if (artistId == null) return@clickable
+        val want = !on
+        on = want; S.put("follow_$artistId", want)
+        if (want) { S.put("fname_$artistId", name); if (thumb != null) S.put("fthumb_$artistId", thumb) }
+        scope.launch {
+            val ok = if (want) followArtist(artistId, name, thumb) else unfollowArtist(artistId)
+            if (!ok) {
+                on = !want; S.put("follow_$artistId", !want)
+                android.widget.Toast.makeText(ctx, if (want) "Could not follow. Try again." else "Could not unfollow. Try again.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
     }.padding(horizontal = if (big) 22.dp else 16.dp, vertical = if (big) 12.dp else 8.dp), style = ts(if (big) 16 else 14, FontWeight.SemiBold))
 }
 
@@ -169,20 +217,33 @@ fun PlayerDetails(pc: PlayerConnection, id: String, title: String, artistNames: 
 }
 
 @Composable
-fun FullLyrics(pc: PlayerConnection, title: String, artist: String, lines: List<LyricLine>, onClose: () -> Unit) {
+fun FullLyrics(pc: PlayerConnection, title: String, artist: String, lines: List<LyricLine>, cover: String? = null, onClose: () -> Unit) {
     var pos by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) { while (true) { pos = pc.player.currentPosition; delay(250) } }
+    // Each song gets its own backdrop from its cover art, like the reel background. Falls back to the classic maroon.
+    val ctx = LocalContext.current
+    var tint by remember(cover) { mutableStateOf(PX.lyricsCard) }
+    LaunchedEffect(cover) {
+        if (cover == null) return@LaunchedEffect
+        try {
+            val bmp = ctx.imageLoader.execute(coil3.request.ImageRequest.Builder(ctx).data(cover).allowHardware(false).build()).image?.toBitmap() ?: return@LaunchedEffect
+            val p = androidx.palette.graphics.Palette.from(bmp).generate()
+            tint = Color(p.getDarkVibrantColor(p.getDarkMutedColor(0xFF7A1B3A.toInt())))
+        } catch (e: Exception) { }
+    }
+    val bg by androidx.compose.animation.core.animateColorAsState(tint, androidx.compose.animation.core.tween(500), label = "lybg")
     val synced = lines.any { it.t >= 0 }
+    // Hold on the last line whose timestamp has actually passed: during an instrumental the highlight stays put and never runs ahead.
     val cur = if (synced) lines.indexOfLast { it.t in 0..pos }.coerceAtLeast(0) else -1
     val st = rememberLazyListState()
     WatchScroll(st.isScrollInProgress)
     LaunchedEffect(cur) { if (cur >= 0) st.animateScrollToItem((cur - 1).coerceAtLeast(0)) }
-    Column(Modifier.fillMaxSize().background(PX.lyricsCard).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, Color(0xFF14080F)))).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.wi_down), null, Modifier.size(32.dp).clickable(onClick = onClose), tint = Color.White)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(title, style = ts(17, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist, style = ts(14, color = Color(0xFFF5C8D6)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist, style = ts(14, color = Color(0xE6FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         LazyColumn(Modifier.weight(1f).padding(horizontal = 22.dp), state = st) {

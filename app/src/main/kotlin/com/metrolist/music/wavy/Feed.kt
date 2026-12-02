@@ -72,7 +72,7 @@ suspend fun likeTrack(id: String): Boolean = try {
     val fav = (0 until (pls?.length() ?: 0)).map { pls!!.getJSONObject(it) }.firstOrNull { it.optBoolean("is_favourite") }?.optLong("id")
     if (fav == null) false else {
         ensureTrackRow(id)
-        Api.post("playlist_tracks", JSONObject().put("playlist_id", fav).put("track_id", id).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid)); try { TasteProfile.liked(id) } catch (e: Exception) { }; true
+        Api.post("playlist_tracks", JSONObject().put("playlist_id", fav).put("track_id", id).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid), true); try { TasteProfile.liked(id) } catch (e: Exception) { }; true
     }
 } catch (e: Exception) { false }
 
@@ -340,7 +340,16 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
         VerticalPager(pager, Modifier.fillMaxSize().hazeSource(sheetHaze).then(if ((showFx || showOpts)) Modifier.blur(20.dp) else Modifier).nestedScroll(nsc), userScrollEnabled = true, beyondViewportPageCount = 1, key = { tracks[it].id }) { page ->
             val t = tracks[page]
             var tint by remember(t.id) { mutableStateOf(Color(0xFF7A1B3A)) }
-            var liked by remember(t.id) { mutableStateOf(false) }
+            var liked by remember(t.id) { mutableStateOf(S.b("liked_${t.id}")) }
+            LaunchedEffect(t.id) { val r = isLiked(t.id); if (r != null && r != liked) { liked = r; S.put("liked_${t.id}", r) } }
+            val toggleLike: () -> Unit = {
+                val want = !liked
+                liked = want; S.put("liked_${t.id}", want)
+                scope.launch {
+                    val ok = if (want) likeTrack(t.id) else unlikeTrack(t.id)
+                    if (!ok) { liked = !want; S.put("liked_${t.id}", !want); android.widget.Toast.makeText(ctx, "Could not save. Try again.", android.widget.Toast.LENGTH_SHORT).show() }
+                }
+            }
             LaunchedEffect(t.cover) {
                 val u = t.cover ?: return@LaunchedEffect
                 try {
@@ -376,7 +385,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
                         val p = pc?.player
                         if (o.x < size.width * 0.33f) { p?.seekTo((p.currentPosition - 10000).coerceAtLeast(0)); flash = 2; flashN++ }
                         else if (o.x > size.width * 0.67f) { p?.seekTo(p.currentPosition + 10000); flash = 3; flashN++ }
-                        else { if (!liked) { liked = true; scope.launch { likeTrack(t.id) } }; burst++ }
+                        else { if (!liked) toggleLike(); burst++ }
                     }) }) {
                 if (glowPref.value && page == pager.settledPage && active && playing) ReelGlow(bg)
                 if (videoOn) {
@@ -387,7 +396,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
                     if (glowPref.value && page == pager.settledPage && active && playing) ReelGlow(bg, 0.55f)
                     run {
                         val synced = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
-                        val ci = synced.indexOfLast { it.t <= pos + 250 }
+                        val ci = synced.indexOfLast { it.t <= pos }
                         if (synced.isNotEmpty() && ci >= 0) { Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(420.dp).background(Brush.verticalGradient(0f to Color.Transparent, 1f to Color(0x99000000)))); 
 if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 16.dp, end = 90.dp, top = 64.dp).fillMaxWidth(0.7f).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { lyricStyle = (lyricStyle + 1) % LYRIC_STYLES.size; S.put("lyric_style", lyricStyle.toFloat()) }) }
                     }
@@ -409,7 +418,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                             }
                             Box(Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 64.dp, max = 120.dp)) {
                                 val synced = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
-                                val ci = synced.indexOfLast { it.t <= pos + 250 }
+                                val ci = synced.indexOfLast { it.t <= pos }
                             if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modifier.align(Alignment.CenterStart).padding(horizontal = 28.dp).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { lyricStyle = (lyricStyle + 1) % LYRIC_STYLES.size; S.put("lyric_style", lyricStyle.toFloat()) })
                             else if (lyricsPref.value && lyrics.none { it.t >= 0 } && lyrics.isNotEmpty()) Text("Lyrics", Modifier.align(Alignment.CenterStart).padding(start = 28.dp).clip(RoundedCornerShape(50)).background(Color(0x55000000)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showPlain = true }.padding(horizontal = 20.dp, vertical = 9.dp), style = ts(15, FontWeight.SemiBold))
                             }
@@ -444,7 +453,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 if (wideTwo) {
                     val artSide = (lcfg.screenHeightDp - 56 - 96 - 40).coerceIn(150, 520).dp
                     val synced2 = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
-                    val ci2 = synced2.indexOfLast { it.t <= pos + 250 }
+                    val ci2 = synced2.indexOfLast { it.t <= pos }
                     var art2 by remember(t.id) { mutableStateOf(t.cover) }
                     LaunchedEffect(t.id) { art2 = squareArt(t) ?: t.cover }
                     val dur2 = ((if (meta?.id == t.id) pc?.player?.duration?.takeIf { it > 0 } else null) ?: (t.dur * 1000L)).coerceAtLeast(1)
@@ -472,8 +481,8 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                                         Spacer(Modifier.width(8.dp)); FollowButton(t.artistId, t.artist)
                                     }
                                 }
-                                @Composable fun Act2(icon: Int, tint: Color = Color.White, on: () -> Unit) = Box(Modifier.padding(start = 8.dp).size(42.dp).clip(CircleShape).background(Color(0x22FFFFFF)).clickable { on() }, contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(22.dp), tint = tint) }
-                                Act2(if (liked) R.drawable.wi_heart_filled else R.drawable.wi_heart, if (liked) W.Pink else Color.White) { liked = true; scope.launch { likeTrack(t.id) } }
+                                @Composable fun Act2(icon: Int, tint: Color = Color.White, on: () -> Unit) = Box(Modifier.padding(start = 8.dp).size(42.dp).clip(CircleShape).background(Color(0x22FFFFFF)).liquidPress().clickable { on() }, contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(22.dp), tint = tint) }
+                                Act2(if (liked) R.drawable.wi_heart_filled else R.drawable.wi_heart, if (liked) W.Pink else Color.White) { toggleLike() }
                                 Act2(R.drawable.wi_share) { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${t.title} - ${t.artist}\nhttps://music.youtube.com/watch?v=${t.id}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                             }
                             Spacer(Modifier.height(14.dp))
@@ -492,8 +501,8 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                         FollowButton(t.artistId, t.artist)
                     }
                     Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        @Composable fun Act(icon: Int, tint: Color = Color.White, on: () -> Unit) = Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0x22FFFFFF)).clickable { on() }, contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = tint) }
-                        Act(if (liked) R.drawable.wi_heart_filled else R.drawable.wi_heart, if (liked) W.Pink else Color.White) { liked = true; scope.launch { likeTrack(t.id) } }
+                        @Composable fun Act(icon: Int, tint: Color = Color.White, on: () -> Unit) = Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0x22FFFFFF)).liquidPress().clickable { on() }, contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = tint) }
+                        Act(if (liked) R.drawable.wi_heart_filled else R.drawable.wi_heart, if (liked) W.Pink else Color.White) { toggleLike() }
                         Act(R.drawable.wi_share) { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${t.title} - ${t.artist}\nhttps://music.youtube.com/watch?v=${t.id}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -514,7 +523,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     if (twoPane) {
                             Box(Modifier.fillMaxWidth().padding(top = 18.dp).heightIn(min = 64.dp, max = 140.dp)) {
                                 val synced = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
-                                val ci = synced.indexOfLast { it.t <= pos + 250 }
+                                val ci = synced.indexOfLast { it.t <= pos }
                             if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modifier.align(Alignment.CenterStart).padding(horizontal = 0.dp).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { lyricStyle = (lyricStyle + 1) % LYRIC_STYLES.size; S.put("lyric_style", lyricStyle.toFloat()) })
                             else if (lyricsPref.value && lyrics.none { it.t >= 0 } && lyrics.isNotEmpty()) Text("Lyrics", Modifier.align(Alignment.CenterStart).padding(start = 0.dp).clip(RoundedCornerShape(50)).background(Color(0x55000000)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showPlain = true }.padding(horizontal = 20.dp, vertical = 9.dp), style = ts(15, FontWeight.SemiBold))
                             }

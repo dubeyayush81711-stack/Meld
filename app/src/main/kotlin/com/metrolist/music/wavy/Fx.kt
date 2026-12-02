@@ -153,7 +153,33 @@ object WavyFx {
     /** Device kind now in use: earbuds, bt_speaker, dj, wired, phone, car */
     /** Live output device (kind, name); updated by audio-device and Bluetooth connection events, so the UI reacts at once. */
     val device = mutableStateOf("phone" to "Phone speaker")
-    fun updateDevice() { val d = currentDevice(); if (device.value != d) device.value = d }
+    fun updateDevice() { val d = currentDevice(); if (device.value != d) device.value = d; if (d.first == "earbuds" && d.second == "Bluetooth headphones") resolveBtNameAsync(d.first) }
+
+    /** The address lookup can come back empty on some phones; the A2DP profile proxy still knows the connected earphones' name. */
+    private fun resolveBtNameAsync(kind: String) {
+        val c = ctx ?: return
+        if (android.os.Build.VERSION.SDK_INT >= 31 && c.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        Thread {
+            try {
+                val ad = (c.getSystemService(Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager)?.adapter ?: return@Thread
+                val latch = java.util.concurrent.CountDownLatch(1)
+                ad.getProfileProxy(c, object : android.bluetooth.BluetoothProfile.ServiceListener {
+                    override fun onServiceConnected(p: Int, proxy: android.bluetooth.BluetoothProfile) {
+                        try {
+                            if (p == android.bluetooth.BluetoothProfile.A2DP) {
+                                val n = (proxy as? android.bluetooth.BluetoothA2dp)?.connectedDevices?.firstOrNull()?.name
+                                if (!n.isNullOrBlank() && device.value.first == kind) device.value = kind to n
+                            }
+                        } catch (e: Exception) { }
+                        try { ad.closeProfileProxy(p, proxy) } catch (e: Exception) { }
+                        latch.countDown()
+                    }
+                    override fun onServiceDisconnected(p: Int) { latch.countDown() }
+                }, android.bluetooth.BluetoothProfile.A2DP)
+                latch.await(2, java.util.concurrent.TimeUnit.SECONDS)
+            } catch (e: Exception) { }
+        }.start()
+    }
 
     /** The connected headphone's own name. productName can be the phone's name on some devices, so the name comes from the device address. */
     private fun btName(info: AudioDeviceInfo): String {
@@ -182,8 +208,8 @@ object WavyFx {
     fun currentDevice(): Pair<String, String> {
         val am = ctx?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return "phone" to "Phone speaker"
         val outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-        outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET }?.let { return "wired" to "Wired headphones" }
-        outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_LINE_ANALOG }?.let { return "wired" to "Wired / AUX" }
+        outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET }?.let { return "wired" to (it.productName?.toString()?.takeIf { n -> n.isNotBlank() && !n.equals(android.os.Build.MODEL, true) } ?: "Wired headphones") }
+        outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_LINE_ANALOG }?.let { return "wired" to (it.productName?.toString()?.takeIf { n -> n.isNotBlank() && !n.equals(android.os.Build.MODEL, true) } ?: "Wired / AUX") }
         outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == AudioDeviceInfo.TYPE_HEARING_AID ||
             (android.os.Build.VERSION.SDK_INT >= 31 && (it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER || it.type == AudioDeviceInfo.TYPE_BLE_BROADCAST)) }
             ?.let { return "earbuds" to btName(it) }
@@ -227,12 +253,16 @@ object WavyFx {
         val dBass = 0f
         val dSpace = 0f
         val dLoud = 0f
-        var bassV = prof("bass", dBass); var spaceV = prof("space", dSpace); val loudV = prof("loud", dLoud)
-        if (S.b("fx_bass_boost")) bassV = maxOf(bassV, 0.8f)
+        var bassV = prof("bass", dBass); var spaceV = prof("space", dSpace); var loudV = prof("loud", dLoud)
+        if (S.b("fx_bass_boost")) bassV = maxOf(bassV, S.f("fx_bass_level", 0.6f))
         if (S.b("fx_knobs")) bassV = maxOf(bassV, S.f("bassknob", 0.3f))
         if (S.b("fx_spatial")) spaceV = maxOf(spaceV, 0.8f)
-        if (kind != "earbuds" && kind != "wired") spaceV = 0f   // 3D audio only with earphones
-        if (S.b("gym_mode")) bassV = 1f
+        if (S.b("fx_surround")) spaceV = maxOf(spaceV, S.f("fx_surround_level", 0.65f))
+        if (S.b("fx_loudness")) loudV = maxOf(loudV, S.f("fx_loudness_level", 0.45f))
+        if (S.b("fx_enhance")) loudV = maxOf(loudV, 0.2f)
+        loudV = loudV.coerceIn(0f, 1f)
+        if (kind != "earbuds" && kind != "wired" && !S.b("fx_surround")) spaceV = 0f   // 3D audio only with earphones; Surround sound works on any output
+        if (S.b("gym_mode")) bassV = 0.85f
         if (pocket) { bassV = maxOf(bassV, 0.6f) }
         run {
             val hp = kind == "earbuds" || kind == "wired"
@@ -262,6 +292,8 @@ object WavyFx {
                     var g = S.f("eq_$i", 0.5f)                       // 0..1, 0.5 flat
                     if (S.b("fx_knobs") && i >= n / 2) g += (treble - 0.5f)
                     if (S.b("fx_voice") && i in (n / 3)..(2 * n / 3)) g += 0.15f
+                    if (S.b("fx_enhance") && i > n / 2) g += 0.12f   // Enhance sound: presence and detail up, rumble down
+                    if (S.b("fx_enhance") && i <= n / 5) g -= 0.05f
                     if (kotlin.math.abs(g - 0.5f) > 0.005f) nonFlat = true
                     e.setBandLevel(i.toShort(), (lo + (hi - lo) * g.coerceIn(0f, 1f)).toInt().toShort())
                 }
