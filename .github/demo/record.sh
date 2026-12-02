@@ -215,11 +215,19 @@ else echo 'FAIL: song options missing'; exit 1; fi
   # The ringtone step can leave us on the full-screen Ringtone cutter (no mini player there).
   # Back out of it before trying to open the full player.
   for i in 1 2 3; do python3 .github/demo/ui.py find 'Ringtone cutter' >/dev/null || break; adb shell input keyevent 4; sleep 2; done
+  # Dismiss the soft keyboard if it is up (it covers the mini player); back only closes the keyboard when it is showing.
+  adb shell input keyevent 4; sleep 2
   W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1); H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); D=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
   c=$(python3 .github/demo/ui.py find '^Song options$'); y=$(echo $c | awk '{print $2}')
   [ -n "$y" ] && tap 150 $y; sleep 10; snap land_p0_portrait
-  my=$(( H - 140 * D / 160 )); tap $(( W / 2 )) $my; sleep 4; snap land_p1_player_portrait
-  python3 .github/demo/ui.py find 'Playing from' >/dev/null || { sleep 3; python3 .github/demo/ui.py find 'Playing from' >/dev/null; } || { snap failed_player_open; echo 'FAIL: full player did not open'; exit 1; }
+  my=$(( H - 140 * D / 160 ))
+  for try in 1 2 3; do
+    tap $(( W / 2 )) $my; sleep 4; snap land_p1_player_portrait
+    python3 .github/demo/ui.py find 'Playing from' >/dev/null && break
+    sleep 3; python3 .github/demo/ui.py find 'Playing from' >/dev/null && break
+    [ "$try" = 3 ] && { snap failed_player_open; echo 'FAIL: full player did not open'; exit 1; }
+    adb shell input keyevent 4; sleep 2  # maybe the keyboard or a sheet is covering the mini player
+  done
   adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5
   snap land_p2_player_land
   adb logcat -d > dumps/logcat_player.txt
