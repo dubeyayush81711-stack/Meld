@@ -10,7 +10,7 @@ tapq(){ c=$(python3 .github/demo/ui.py find "$1") && { tap $c; return 0; }; retu
 tapt(){ for i in 1 2 3 4 5 6; do c=$(python3 .github/demo/ui.py find "$1") && { tap $c; return 0; }; sleep 2; done; echo "NOT FOUND $1"; return 1; }
 rot(){ adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation $1; sleep 5; }
 dims(){ adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'; }
-nav(){ local lbl=Home; case $1 in 3) lbl=Search;; 5) lbl=Music;; 7) lbl=Your Library;; esac; tapq "^${lbl}$" || tapt "^${lbl}$"; sleep 4; }
+nav(){ local lbl=Home; case $1 in 3) lbl=Search;; 5) lbl=Music;; 7) lbl="Your Library";; esac; tapq "^${lbl}$" || tapt "^${lbl}$"; sleep 4; }
 adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; for pm in POST_NOTIFICATIONS BLUETOOTH_CONNECT BLUETOOTH_SCAN NEARBY_WIFI_DEVICES RECORD_AUDIO; do adb shell pm grant $P android.permission.$pm 2>/dev/null; done; adb shell cmd statusbar collapse
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12

@@ -60,15 +60,16 @@ while stale < 4:
         # sits under them eats the tap. Scroll until the row is clear of the overlay zone. The row
         # can vanish mid-scroll (half-hidden dumps), so keep swiping instead of giving up at once.
         x,y=xy(n); tries=0
-        while (not real(n) or y>1700) and tries<6:
-            swipe_up()
+        # Rows half-hidden under the TOP app bar are as untappable as rows under the bottom bars.
+        while (not real(n) or y>1700 or y<400) and tries<6:
+            swipe_down() if y<400 else swipe_up()
             n2=byLabel(rows(),label)
             if n2 is None or not real(n2):
                 swipe_down(); n2=byLabel(rows(),label)
                 if n2 is None or not real(n2): tries+=1; continue
             n=n2; x,y=xy(n); tries+=1
-        if not real(n) or y>1700:
-            out.append({'label':label,'result':'stayed under the player bar'}); continue
+        if not real(n) or y>1700 or y<400:
+            out.append({'label':label,'result':'stayed under an overlay bar'}); continue
         before=n.get('checked')
         subprocess.run(['adb','shell','input','tap',str(x),str(y)],check=True); time.sleep(0.7)
         after=byLabel(rows(),label)
@@ -78,7 +79,9 @@ while stale < 4:
             # the tap can nudge the list: scroll back once and look again before calling it gone
             swipe_down(); time.sleep(1.0); after=byLabel(rows(),label)
             if after is None or not real(after): swipe_down(); time.sleep(1.0); after=byLabel(rows(),label)
-        if after is None or not real(after): out.append({'label':label,'result':'not visible after tap'}); continue
+        if after is None or not real(after):
+            subprocess.run(['adb','exec-out','screencap','-p'],stdout=open('dumps/aftertap_'+re.sub(r'[^A-Za-z0-9]+','_',label)[:40]+'.png','wb'))
+            out.append({'label':label,'result':'not visible after tap'}); continue
         changed=after.get('checked')!=before
         x,y=xy(after)
         subprocess.run(['adb','shell','input','tap',str(x),str(y)],check=True); time.sleep(0.7)
