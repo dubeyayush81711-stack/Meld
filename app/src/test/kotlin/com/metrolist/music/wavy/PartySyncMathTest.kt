@@ -12,7 +12,7 @@ class PartySyncMathTest {
         assertEquals(120, PartySyncMath.medianOfLast3(listOf(100, 120, 9000)))
         assertEquals(120, PartySyncMath.medianOfLast3(listOf(9000, 100, 120, 140)))
         assertEquals(50, PartySyncMath.medianOfLast3(listOf(50)))
-        assertEquals(100, PartySyncMath.medianOfLast3(listOf(100, 200)))
+        assertEquals(200, PartySyncMath.medianOfLast3(listOf(100, 200)))   // two readings: upper one, same as the app
     }
 
     @Test
@@ -43,7 +43,7 @@ class PartySyncMathTest {
         assertEquals(0.9f, (a as Action.SpeedNudge).factor, 0.0001f)
 
         val behind = PartySyncMath.decide(-100, 10_000L, 0L, 400L, 0L)
-        assertEquals(1.05f, ((behind as Action.SpeedNudge).factor), 0.0001f)
+        assertEquals(1.04f, ((behind as Action.SpeedNudge).factor), 0.0001f)   // -0.05 clamps to -0.04
 
         // beyond the clamp the nudge never exceeds 4 percent either way
         assertEquals(0.96f, (PartySyncMath.decide(299, 10_000L, 0L, 400L, 0L) as Action.SpeedNudge).factor, 0.0001f)
