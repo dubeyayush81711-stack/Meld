@@ -224,6 +224,7 @@ fun PlaybackSettings(onBack: () -> Unit) {
         SToggle("Show queue history", "Show previously played songs in the queue.", boolPref("queue_show_history", true))
         SToggle("Autoplay", "Similar songs will play when what you're listening to ends.", object : MutableState<Boolean> {
             override var value: Boolean get() = auto; set(v) { auto = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        SToggle("Normalize volume", "Every song plays at a consistent loudness.", dsBool(AudioNormalizationKey, true))
         SDivider()
         SSection("Track transitions")
         SToggle("Gapless playback", "Removes any gaps or pauses that may occur in between tracks.", object : MutableState<Boolean> {
@@ -235,8 +236,6 @@ fun PlaybackSettings(onBack: () -> Unit) {
                 override var value: Boolean get() = xf; set(v) { xf = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
             if (xf) SSlider("Blend length", ((xfDur - 1f) / 11f).coerceIn(0f, 1f)) { xfDur = (1f + it * 11f).coerceIn(1f, 12f) }
         }
-        SDivider()
-        SSection("Listening controls")
     }
 }
 
@@ -364,8 +363,6 @@ fun MostPlayedSettings(pc: PlayerConnection?, onBack: () -> Unit) {
 @Composable
 fun AppsSettings(onBack: () -> Unit) {
     SPage("Apps and devices", onBack) {
-        SSection("Device management")
-        SDivider()
         SSection("In the car")
         SNote("Always pay full attention to the road and abide by all traffic regulations.")
     }
