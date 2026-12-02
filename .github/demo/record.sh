@@ -212,6 +212,9 @@ else echo 'FAIL: song options missing'; exit 1; fi
 # Fails the run if the player does not open, disappears after rotation, or the app crashes.
 (
   set +e
+  # The ringtone step can leave us on the full-screen Ringtone cutter (no mini player there).
+  # Back out of it before trying to open the full player.
+  for i in 1 2 3; do python3 .github/demo/ui.py find 'Ringtone cutter' >/dev/null || break; adb shell input keyevent 4; sleep 2; done
   W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1); H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); D=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
   c=$(python3 .github/demo/ui.py find '^Song options$'); y=$(echo $c | awk '{print $2}')
   [ -n "$y" ] && tap 150 $y; sleep 10; snap land_p0_portrait
