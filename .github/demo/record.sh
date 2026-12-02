@@ -194,16 +194,24 @@ if tapt '^Song options$'; then
     else echo 'FAIL: ringtone not ready'; exit 1; fi
   fi
 else echo 'FAIL: song options missing'; exit 1; fi
-# Landscape check: play the first result, open the player, rotate, screenshot, rotate back (never fails the run)
+# Full-player check (Ayush 5:30 crash: opening the big player must not crash, portrait or landscape).
+# Fails the run if the player does not open, disappears after rotation, or the app crashes.
 (
   set +e
   W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1); H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); D=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
   c=$(python3 .github/demo/ui.py find '^Song options$'); y=$(echo $c | awk '{print $2}')
   [ -n "$y" ] && tap 150 $y; sleep 10; snap land_p0_portrait
-  my=$(( H - 140 * D / 160 )); tap $(( W / 2 )) $my; sleep 3; snap land_p1_player_portrait
-  adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4
+  my=$(( H - 140 * D / 160 )); tap $(( W / 2 )) $my; sleep 4; snap land_p1_player_portrait
+  python3 .github/demo/ui.py find 'Playing from' >/dev/null || { sleep 3; python3 .github/demo/ui.py find 'Playing from' >/dev/null; } || { snap failed_player_open; echo 'FAIL: full player did not open'; exit 1; }
+  adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5
   snap land_p2_player_land
+  adb logcat -d > dumps/logcat_player.txt
+  if grep -A15 'FATAL EXCEPTION' dumps/logcat_player.txt | grep -qE 'com\.metrolist|com\.wavy'; then echo 'FAIL: full player crashed'; exit 1; fi
+  python3 .github/demo/ui.py find 'Playing from' >/dev/null || { snap failed_player_land; echo 'FAIL: full player gone in landscape'; exit 1; }
   adb shell input keyevent 4; sleep 3; snap land_p3_home_land
   adb shell settings put system user_rotation 0; sleep 3; snap land_p4_back
-) || true
+  exit 0
+); rc=$?
+[ $rc = 0 ] || { echo 'FAIL: full-player check failed'; exit 1; }
+true
 

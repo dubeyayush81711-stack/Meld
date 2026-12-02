@@ -198,7 +198,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 val ah = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 170).coerceAtLeast(200)
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { artBlock(Modifier.height(ah.dp).aspectRatio(1f)) }
-                    Column(Modifier.weight(1f).padding(start = 22.dp).verticalScroll(rememberScrollState())) {
+                    Column(Modifier.weight(1f).padding(start = 22.dp)) {
                         titleBlock()
                         Spacer(Modifier.height(16.dp))
                         seekBlock()

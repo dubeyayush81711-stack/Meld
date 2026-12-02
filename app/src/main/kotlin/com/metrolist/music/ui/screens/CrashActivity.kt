@@ -11,8 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +35,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,48 +44,53 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.metrolist.music.R
-import com.metrolist.music.ui.theme.MetrolistTheme
 import com.metrolist.music.utils.CrashHandler
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+// Wavy crash screen palette: black background, pink accent, glass log card.
+private val CrashBlack = Color(0xFF000000)
+private val CrashPink = Color(0xFFFF2D78)
+private val CrashGlass = Color(0x14FFFFFF)
+private val CrashGlassBorder = Color(0x26FFFFFF)
+private val CrashText = Color(0xFFF5F2F8)
+private val CrashTextDim = Color(0xFFC9C1D3)
+
 class CrashActivity : ComponentActivity() {
-    
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        
+
         val crashLog = intent.getStringExtra(CrashHandler.EXTRA_CRASH_LOG) ?: getString(R.string.crash_no_log)
-        
+
         setContent {
-            val darkTheme = isSystemInDarkTheme()
-            MetrolistTheme(darkTheme = darkTheme) {
-                CrashScreen(
-                    crashLog = crashLog,
-                    onClose = { finishAffinity() },
-                    onShare = { shareCrashLog(crashLog) }
-                )
-            }
+            // Always the Wavy dark look, never the system/dynamic theme.
+            CrashScreen(
+                crashLog = crashLog,
+                onClose = { finishAffinity() },
+                onShare = { shareCrashLog(crashLog) }
+            )
         }
     }
-    
+
     private fun shareCrashLog(crashLog: String) {
         try {
             // Create crash log file
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-            val fileName = "metrolist_crash_$timestamp.txt"
+            val fileName = "wavy_crash_$timestamp.txt"
             val crashFile = File(cacheDir, fileName)
             crashFile.writeText(crashLog)
-            
+
             // Get URI using FileProvider
             val uri = FileProvider.getUriForFile(
                 this,
                 "${packageName}.FileProvider",
                 crashFile
             )
-            
+
             // Create share intent
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
@@ -92,7 +98,7 @@ class CrashActivity : ComponentActivity() {
                 putExtra(Intent.EXTRA_SUBJECT, getString(R.string.crash_report_subject))
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            
+
             startActivity(Intent.createChooser(shareIntent, getString(R.string.crash_share_title)))
         } catch (e: Exception) {
             // Fallback to simple text share if file sharing fails
@@ -113,27 +119,29 @@ fun CrashScreen(
     onClose: () -> Unit,
     onShare: () -> Unit
 ) {
-    val context = LocalContext.current
-    
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     Text(
                         text = stringResource(R.string.crash_title),
-                        style = MaterialTheme.typography.headlineSmall
-                    ) 
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = CrashText
+                    )
                 },
                 actions = {
                     IconButton(onClick = onClose) {
                         Icon(
                             painter = painterResource(R.drawable.close),
-                            contentDescription = stringResource(R.string.crash_close)
+                            contentDescription = stringResource(R.string.crash_close),
+                            tint = CrashText
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = CrashBlack,
+                    titleContentColor = CrashText,
+                    actionIconContentColor = CrashText
                 )
             )
         },
@@ -147,15 +155,16 @@ fun CrashScreen(
                     )
                 },
                 text = { Text(stringResource(R.string.crash_share_logs)) },
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                containerColor = CrashPink,
+                contentColor = Color.White
             )
         },
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = CrashBlack
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(CrashBlack)
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState())
@@ -163,17 +172,18 @@ fun CrashScreen(
             Text(
                 text = stringResource(R.string.crash_description),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = CrashTextDim
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
-            // Crash log container
+
+            // Crash log container: dark glass card
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .background(CrashGlass)
+                    .border(1.dp, CrashGlassBorder, RoundedCornerShape(16.dp))
                     .padding(16.dp)
             ) {
                 Text(
@@ -183,11 +193,11 @@ fun CrashScreen(
                         fontSize = 11.sp,
                         lineHeight = 16.sp
                     ),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = CrashText,
                     modifier = Modifier.horizontalScroll(rememberScrollState())
                 )
             }
-            
+
             // Bottom spacing for FAB
             Spacer(modifier = Modifier.height(88.dp))
         }
