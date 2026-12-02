@@ -138,7 +138,8 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.wi_down), null, Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable(onClick = onClose).padding(7.dp), tint = Color.White)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(qTitle ?: "Wavy", style = ts(15, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Playing from", style = ts(11, color = Color(0xCCFFFFFF)), maxLines = 1)
+                    Text(qTitle ?: "Wavy", style = ts(14, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(painterResource(R.drawable.wi_dots), "Player options", Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
             }
@@ -171,13 +172,18 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             val frac = drag ?: (pos.toFloat() / dur.coerceAtLeast(1)).coerceIn(0f, 1f)
             AppleBar(frac, onSeekTo = { pc.seekTo((it * dur).toLong()) }, onDrag = { drag = it })
             Row(Modifier.fillMaxWidth()) {
-                Text(fmt((frac * dur).toLong()), style = ts(12, color = Color(0xFFD6CCD3))); Spacer(Modifier.weight(1f)); Text("-" + fmt((dur - (frac * dur).toLong()).coerceAtLeast(0)), style = ts(12, color = Color(0xFFD6CCD3)))
+                Text(fmt((frac * dur).toLong()), style = ts(12, color = Color(0xFFD6CCD3))); Spacer(Modifier.weight(1f)); Text(fmt(dur), style = ts(12, color = Color(0xFFD6CCD3)))
             }
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
-                Icon(painterResource(R.drawable.wavy_prev), "Previous song", Modifier.size(56.dp).pressScale().lensMagnify(CircleShape, 1.24f).glass(CircleShape, 0.8f).clickable { pc.seekToPrevious() }.padding(13.dp), tint = Color.White)
-                Box(Modifier.size(68.dp).pressScale().lensMagnify(CircleShape, 1.24f).glass(CircleShape, 1.1f).clickable { pc.togglePlayPause() }.padding(6.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.fillMaxSize(), tint = Color.White) } }
-                Icon(painterResource(R.drawable.wavy_next), "Next song", Modifier.size(56.dp).pressScale().lensMagnify(CircleShape, 1.24f).glass(CircleShape, 0.8f).clickable { pc.seekToNext() }.padding(13.dp), tint = Color.White)
+            // Spotify-style control row: shuffle, previous, big pink play, next, repeat
+            var shufOn by remember { mutableStateOf(pc.player.shuffleModeEnabled) }
+            var repOn by remember { mutableIntStateOf(pc.player.repeatMode) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Icon(painterResource(R.drawable.shuffle), "Shuffle", Modifier.size(44.dp).clip(CircleShape).clickable { pc.player.shuffleModeEnabled = !shufOn; shufOn = !shufOn }.padding(10.dp), tint = if (shufOn) W.Pink else Color.White)
+                Icon(painterResource(R.drawable.wavy_prev), "Previous song", Modifier.size(56.dp).pressScale().clip(CircleShape).clickable { pc.seekToPrevious() }.padding(11.dp), tint = Color.White)
+                Box(Modifier.size(76.dp).pressScale().clip(CircleShape).background(Brush.verticalGradient(listOf(W.Pink, W.Pink2))).clickable { pc.togglePlayPause() }.padding(16.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
+                Icon(painterResource(R.drawable.wavy_next), "Next song", Modifier.size(56.dp).pressScale().clip(CircleShape).clickable { pc.seekToNext() }.padding(11.dp), tint = Color.White)
+                Icon(painterResource(if (repOn == 1) R.drawable.repeat_one else R.drawable.repeat), "Repeat", Modifier.size(44.dp).clip(CircleShape).clickable { pc.player.repeatMode = when (repOn) { 0 -> 2; 2 -> 1; else -> 0 }; repOn = pc.player.repeatMode }.padding(10.dp), tint = if (repOn != 0) W.Pink else Color.White)
             }
             Spacer(Modifier.height(20.dp))
             Spacer(Modifier.height(24.dp))

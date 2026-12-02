@@ -392,7 +392,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 } else {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val heroH = (maxHeight - 392.dp).coerceIn(300.dp, maxWidth)
-                        val side = (maxWidth - 64.dp).coerceAtMost(maxHeight - (if (wideCol) 400.dp else 430.dp)).coerceAtLeast(200.dp)
+                        val side = (maxWidth - 64.dp).coerceAtMost(maxHeight - (if (wideCol) 470.dp else 500.dp)).coerceAtLeast(200.dp)
                         var art by remember(t.id) { mutableStateOf(t.cover) }
                         LaunchedEffect(t.id) { art = squareArt(t) ?: t.cover }
                         if (!Reduce.on) AsyncImage(loRes(art), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.32f }, contentScale = ContentScale.Crop)   // tiny art stretched up: blurry backdrop with no live blur pass
@@ -456,6 +456,16 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     WavySeek((pos.toFloat() / dur).coerceIn(0f, 1f), playing && meta?.id == t.id, androidx.compose.ui.graphics.lerp(bg, Color.White, 0.82f), onSeekTo = { f -> pc?.seekTo((f * dur).toLong()) })
                     fun mmss(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
                     Row(Modifier.fillMaxWidth()) { Text(mmss(pos), style = ts(12, color = Color(0xCCFFFFFF))); Spacer(Modifier.weight(1f)); Text(mmss(dur), style = ts(12, color = Color(0xCCFFFFFF))) }
+                    // Spotify-style transport row under the seekbar: previous, big pink play, next
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.wavy_prev), "Previous", Modifier.size(52.dp).clip(CircleShape).clickable { scope.launch { if (page > 0) pager.animateScrollToPage(page - 1) } }.padding(11.dp), tint = Color.White)
+                        Spacer(Modifier.width(26.dp))
+                        Box(Modifier.size(68.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(W.Pink, W.Pink2))).clickable { pc?.player?.let { p -> if (p.isPlaying) p.pause() else p.play() } }.padding(15.dp)) {
+                            Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), if (playing) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White)
+                        }
+                        Spacer(Modifier.width(26.dp))
+                        Icon(painterResource(R.drawable.wavy_next), "Next", Modifier.size(52.dp).clip(CircleShape).clickable { scope.launch { if (page < tracks.size - 1) pager.animateScrollToPage(page + 1) } }.padding(11.dp), tint = Color.White)
+                    }
                     if (twoPane) {
                             Box(Modifier.fillMaxWidth().padding(top = 18.dp).heightIn(min = 64.dp, max = 140.dp)) {
                                 val synced = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
