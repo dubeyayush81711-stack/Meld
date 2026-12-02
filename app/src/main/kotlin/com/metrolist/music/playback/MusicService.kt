@@ -2958,6 +2958,57 @@ class MusicService :
         }
 
         updateInitialBufferRecovery(player.playbackState)
+        updateMidPlayStallRecovery(player.playbackState)
+    }
+
+    // A song that freezes in the middle (buffering that never ends, no error raised) used to hang until the user restarted it.
+    // After a long stall with the network up, ask for a fresh stream link and resume from the same position. At most twice per song.
+    private var midStallJob: Job? = null
+    private var midStallMediaId: String? = null
+    private var midStallAttempts = 0
+
+    private fun updateMidPlayStallRecovery(
+        @Player.State playbackState: Int,
+    ) {
+        val mediaId = player.currentMediaItem?.mediaId
+        if (mediaId != midStallMediaId) {
+            midStallMediaId = mediaId
+            midStallAttempts = 0
+        }
+        val shouldWatch =
+            playbackState == Player.STATE_BUFFERING &&
+                player.playWhenReady &&
+                player.currentPosition >= INITIAL_BUFFER_RECOVERY_POSITION_MS &&
+                mediaId != null &&
+                midStallAttempts < 2 &&
+                isNetworkConnected.value
+        if (!shouldWatch) {
+            midStallJob?.cancel()
+            midStallJob = null
+            return
+        }
+        if (midStallJob?.isActive == true) return
+        midStallJob =
+            scope.launch {
+                delay(MID_PLAY_STALL_DELAY_MS)
+                if (player.playbackState != Player.STATE_BUFFERING ||
+                    !player.playWhenReady ||
+                    player.currentMediaItem?.mediaId != mediaId ||
+                    !isNetworkConnected.value
+                ) {
+                    return@launch
+                }
+                midStallAttempts++
+                val failedStreamClient = songUrlCache.clientName(mediaId)
+                Timber.tag(TAG).w("Playback stalled mid-song, refreshing mediaId=%s attempt=%d", mediaId, midStallAttempts)
+                performAggressiveCacheClear(mediaId)
+                refreshStreamAndRetry(
+                    mediaId = mediaId,
+                    failedStreamClient = failedStreamClient,
+                    refreshCipherConfig = false,
+                    retryReason = "mid-play stall",
+                )
+            }
     }
 
     private fun updateInitialBufferRecovery(
@@ -6121,6 +6172,7 @@ class MusicService :
         const val MAX_CONSECUTIVE_ERR = 5
         const val MAX_RETRY_COUNT = 10
 
+        private const val MID_PLAY_STALL_DELAY_MS = 10_000L
         private const val INITIAL_BUFFER_RECOVERY_DELAY_MS = 15_000L
         private const val INITIAL_BUFFER_RECOVERY_POSITION_MS = 5_000L
         private const val TAG = "MusicService"
