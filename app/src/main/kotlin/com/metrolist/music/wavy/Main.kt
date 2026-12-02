@@ -319,7 +319,7 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
     val gap = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() }.let { inset -> if (inset >= 40.dp) inset + 2.dp else inset * 0.3f + 2.dp }   // gesture bar: sit close to the edge; three-button bar: stay clear of the system buttons
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val tabW = (maxWidth - 36.dp - 8.dp) / tabs.size
-        val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f), label = "ind")
+        val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 150f, visibilityThreshold = 0.05.dp), label = "ind")   // a calm glide: soft start, soft landing, barely any bounce
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = gap).fillMaxWidth()
             .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
             .then(if (haze != null) Modifier.lensMagnify(pill) else Modifier)
@@ -332,6 +332,7 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
             if (haze != null && lens != null) {
                 LaunchedEffect(lens) {
                     while (true) {
+                        if (ind != tabW * sel) { kotlinx.coroutines.delay(120); continue }   // no screen capture while the lens is travelling: it costs frames exactly when the glide needs them
                         try {
                             val shot = lens.toImageBitmap()
                             val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -350,16 +351,16 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
                 }
             }
             val navTint by animateColorAsState(when {
-                pageTint != Color.Transparent -> pageTint.copy(alpha = 0.42f)
+                pageTint != Color.Transparent -> pageTint.copy(alpha = 0.30f)
                 MiniTint.c == Color.Transparent -> Theming.cur().accent2.copy(alpha = 0.10f)
                 else -> MiniTint.c.copy(alpha = 0.30f)
-            }, tween(600), label = "navTint")
+            }, tween(1100), label = "navTint")   // slow fade so a page change never flashes the bar a new colour
             Box(Modifier.matchParentSize().clip(pill).background(Brush.verticalGradient(listOf(navTint, navTint.copy(alpha = navTint.alpha * 0.25f)))))
             // the selected tab sits in a clear glass lens that slides to the next one; no fill of its own, so no grey or brown haze beside the icon
             val bubble = RoundedCornerShape(28.dp)
             Box(Modifier.padding(4.dp).offset(x = ind).width(tabW).height(56.dp)
                 // while it travels the lens stretches a little and flattens, like a drop of liquid in motion
-                .graphicsLayer { val d = (kotlin.math.abs(ind.toPx() - (tabW * sel).toPx()) / tabW.toPx()).coerceIn(0f, 1f); scaleX = 1f + 0.2f * d; scaleY = 1f - 0.06f * d }
+                .graphicsLayer { val d = (kotlin.math.abs(ind.toPx() - (tabW * sel).toPx()) / tabW.toPx()).coerceIn(0f, 1f); scaleX = 1f + 0.12f * d; scaleY = 1f - 0.04f * d }
                 .then(if (haze != null) Modifier.lensMagnify(bubble, 1.3f) else Modifier)
                 .glassClassic(bubble, if (haze != null) 0.35f else 0.6f))
             Row(Modifier.fillMaxWidth().padding(4.dp)) {
