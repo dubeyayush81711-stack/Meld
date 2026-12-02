@@ -224,7 +224,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     val sideGap = 0.dp
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).trackTap()) {
         // rail space: everything below draws to the right of it
-        Box(Modifier.fillMaxSize().padding(start = if (wide) (if (cfg.screenHeightDp < 480) 72.dp else 84.dp) else 0.dp)) {
+        Box(Modifier.fillMaxSize().padding(start = 0.dp)) {
         WatchLensBudget()
         WatchTilt()
         FocusHost(pc)
@@ -280,7 +280,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 }
             }
         }
-        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).then(if (wide) Modifier.widthIn(max = 560.dp).navigationBarsPadding().padding(bottom = 10.dp) else Modifier).then(if (wide) Modifier else Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
+        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { Column(Modifier.align(Alignment.BottomCenter).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
             val chat = page == "agent" || page == "support"
             val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party"
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
@@ -288,7 +288,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             if (miniShown) MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null) { full = true }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party" && !wide) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
+if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
         } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
@@ -300,7 +300,6 @@ if (!chat && page != "party" && !wide) { if (miniShown) Spacer(Modifier.height((
         CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.active && CanBlur) haze else null)) { SheetHost.content?.invoke() }
         StrobeOverlay()
         }
-        if (wide) WideRail(tab, Modifier.align(Alignment.CenterStart)) { page = null; full = false; tab = it }
     }
 }
 
