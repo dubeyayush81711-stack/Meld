@@ -836,9 +836,10 @@ object RecentNav { var open: (() -> Unit)? = null }
 fun WideRail(sel: Int, modifier: Modifier = Modifier, onSel: (Int) -> Unit) {
     val shape = RoundedCornerShape(28.dp)
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480   // phones in landscape: icons only, and the rail scrolls if still too tall
-    Column(modifier.padding(start = 10.dp).width(if (compact) 56.dp else 68.dp).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)
-        .clip(shape).background(Color(0xEE141414), shape).glassClassic(shape, 0.9f).verticalScroll(rememberScrollState()).padding(vertical = if (compact) 8.dp else 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // full height with a small margin at the top and bottom edges (Ayush), tabs spread evenly
+    Column(modifier.fillMaxHeight().padding(start = 10.dp).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = 8.dp).width(if (compact) 56.dp else 68.dp)
+        .clip(shape).background(Color(0xEE141414), shape).glassClassic(shape, 0.9f).padding(vertical = if (compact) 8.dp else 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
         tabs.forEachIndexed { i, (name, icon) ->
             val on = i == sel
             val col = if (on) W.Pink else Color(0xB3FFFFFF)
