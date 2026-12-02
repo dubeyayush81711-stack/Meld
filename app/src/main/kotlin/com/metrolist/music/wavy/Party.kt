@@ -291,7 +291,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         if (pc == null) return@LaunchedEffect
         if (pc.mediaMetadata.value?.id != tr.id) playTracks(pc, listOf(tr), 0, "Party")
         val running = pb.optBoolean("is_playing")
-        val pos = (PartyClock.roomPosition(pb) ?: (pb.optLong("position_ms") + if (running) PartyClock.oneWay else 0L)) + if (running) PartyClock.seekLead + PartyClock.latency() else 0L
+        val pos = (PartyClock.roomPosition(pb) ?: (pb.optLong("position_ms") + if (running) PartyClock.oneWay else 0L)) + if (running) PartyClock.seekLead.coerceAtMost(900L) + PartyClock.latency() else 0L
         if (kotlin.math.abs(pc.player.currentPosition - pos) > 250) pc.player.seekTo(pos.coerceAtLeast(0L))
         if (pb.optBoolean("is_playing")) pc.player.play() else pc.player.pause()
     }
@@ -315,10 +315,10 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         driftMs = drift
         val a = kotlin.math.abs(drift)
         val now = android.os.SystemClock.elapsedRealtime(); val since = now - seekAt[0]
-        if (seekAt[1] == 1L && since in 700..8000) { PartyClock.seekLead = (PartyClock.seekLead - (raw * 0.6f).toLong()).coerceIn(0L, 2500L); seekAt[1] = 0L; PartyLog.add("seek landed ${raw} ms off, lead now ${PartyClock.seekLead} ms") }
-        if (a > 300 && since > 2500) {
+        if (seekAt[1] == 1L && since in 700..8000) { if (kotlin.math.abs(raw) < 1500) PartyClock.seekLead = (PartyClock.seekLead - (raw * 0.5f).toLong()).coerceIn(0L, 1000L); seekAt[1] = 0L; PartyLog.add("seek landed ${raw} ms off, lead now ${PartyClock.seekLead} ms") }
+        if (a > 300 && (since > 2500 || (drift > 1000 && since > 1200))) {   // running AHEAD of the room by over a second is fixed at once, not after the usual wait
             PartyLog.add("hard seek, was $drift ms off (aiming ${PartyClock.seekLead} ms ahead)")
-            p.seekTo((expected + PartyClock.seekLead + PartyClock.latency()).coerceAtLeast(0L)); seekAt[0] = now; seekAt[1] = 1L; driftHist.clear()
+            p.seekTo((expected + (if (drift > 0) 0L else PartyClock.seekLead.coerceAtMost(900L)) + PartyClock.latency()).coerceAtLeast(0L)); seekAt[0] = now; seekAt[1] = 1L; driftHist.clear()   // when this phone was ahead, aim exactly at the room: no extra lead
             p.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f))
         }
         // a gentle nudge only: at most 4 percent, and nothing at all inside 40 ms, so a small constant offset can never leave the song audibly slow
@@ -1123,7 +1123,7 @@ object PartyClock {
     var bestRtt by mutableIntStateOf(0)           // fastest round trip, ms
     var medRtt by mutableIntStateOf(0)            // median of the fastest half, ms
     var offsetMs by mutableLongStateOf(0L)        // server clock minus this phone's clock, ms
-    @Volatile var seekLead = 500L                  // learned: how far behind a seek lands (ms), so the next seek aims ahead by this much
+    @Volatile var seekLead = 400L                  // learned: how far behind a seek lands (ms), so the next seek aims ahead by this much
     @Volatile var oneWay = 0L                      // best-case one-way delay used for sync, ms (0 = not calibrated)
     @Volatile private var lastDone = 0L
     /** Where the room is right now, from the server's own stamp: position as of its clock time plus the time that has passed since by the calibrated clock. Independent of how long this reply took to arrive. Null until the clock is calibrated. */
