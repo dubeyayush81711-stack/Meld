@@ -38,9 +38,10 @@ class PartySyncMathTest {
 
     @Test
     fun `mid drift nudges speed and clamps at 4 percent`() {
-        val a = PartySyncMath.decide(200, 10_000L, 0L, 400L, 0L)
+        val a = PartySyncMath.decide(60, 10_000L, 0L, 400L, 0L)
         assertTrue(a is Action.SpeedNudge)
-        assertEquals(0.9f, (a as Action.SpeedNudge).factor, 0.0001f)
+        assertEquals(0.97f, (a as Action.SpeedNudge).factor, 0.0001f)   // proportional below 80 ms
+        assertEquals(0.96f, (PartySyncMath.decide(200, 10_000L, 0L, 400L, 0L) as Action.SpeedNudge).factor, 0.0001f)   // clamped at 4 percent above that
 
         val behind = PartySyncMath.decide(-100, 10_000L, 0L, 400L, 0L)
         assertEquals(1.04f, ((behind as Action.SpeedNudge).factor), 0.0001f)   // -0.05 clamps to -0.04
