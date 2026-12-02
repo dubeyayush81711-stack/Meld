@@ -37,6 +37,9 @@ def swipe_up():
     subprocess.run(['adb','shell','input','swipe','540','1200','540','450','400'],capture_output=True); time.sleep(1.2)
 def swipe_down():
     subprocess.run(['adb','shell','input','swipe','540','600','540','1400','400'],capture_output=True); time.sleep(1.2)
+def nudge_down():
+    # a short drag: brings a row out from under the top bar without throwing the list back to its start
+    subprocess.run(['adb','shell','input','swipe','540','900','540','1150','400'],capture_output=True); time.sleep(1.2)
 out=[]; seen=set(); stale=0
 # Walk the page top to bottom. Rows not yet scrolled into view dump with zero-size
 # bounds; scroll until they become real instead of tapping (0,0).
@@ -62,7 +65,7 @@ while stale < 4:
         x,y=xy(n); tries=0
         # Rows half-hidden under the TOP app bar are as untappable as rows under the bottom bars.
         while (not real(n) or y>1700 or y<400) and tries<6:
-            swipe_down() if y<400 else swipe_up()
+            nudge_down() if y<400 else swipe_up()
             n2=byLabel(rows(),label)
             if n2 is None or not real(n2):
                 swipe_down(); n2=byLabel(rows(),label)
