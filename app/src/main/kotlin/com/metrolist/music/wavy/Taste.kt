@@ -30,6 +30,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Songs the user said they are not interested in: hidden from every recommendation surface. On-device only, like the rest of the taste profile. */
+object Hidden {
+    private var mem: LinkedHashSet<String>? = null
+    @Synchronized private fun load(): LinkedHashSet<String> = mem ?: LinkedHashSet(S.s("recs_hidden").split("\n").filter { it.isNotBlank() }).also { mem = it }
+    @Synchronized fun add(t: Track) { val h = load(); h.add(t.id); h.add("k:" + normKey(t)); while (h.size > 500) h.remove(h.first()); val snap = h.joinToString("\n"); Thread { S.put("recs_hidden", snap) }.start() }
+    fun isHidden(t: Track): Boolean { val h = load(); return t.id in h || ("k:" + normKey(t)) in h }
+    fun filter(list: List<Track>): List<Track> = list.filter { !isHidden(it) }
+    @Synchronized fun reset() { mem = null; Thread { S.put("recs_hidden", "") }.start() }
+}
+
 /**
  * On-device taste profile. Nothing leaves the phone.
  * Signals: completed plays (+2), partial plays (+0.7), skips (-1.5), likes (+4), searches (+1 to a matching artist).
@@ -100,6 +110,9 @@ object TasteProfile {
 
     fun liked(id: String) { load(); val t = seen[id] ?: good.firstOrNull { it.id == id } ?: return; bump(t, 4.0, true); save() }
 
+    /** The strongest negative signal: hides the song everywhere and weighs the artist down. */
+    fun notInterested(t: Track) { load(); bump(t, -6.0, false); Hidden.add(t); cache = null; save() }
+
     fun searched(q: String) {
         load(); val s = q.trim(); if (s.length < 2) return
         terms.removeAll { it.first.equals(s, true) }; terms.add(0, s to System.currentTimeMillis()); while (terms.size > 40) terms.removeAt(terms.size - 1)
@@ -136,13 +149,14 @@ object TasteProfile {
             sec?.items?.filterIsInstance<com.metrolist.innertube.models.SongItem>()?.map { it.toTrack() }?.take(4) ?: emptyList()
         } ?: emptyList() } catch (e: Exception) { emptyList() } } }.map { it.await() } }
         val out = ArrayList<Track>(); for (i in 0 until 4) lists.forEach { l -> l.getOrNull(i)?.let { out.add(it) } }
-        ar.map { it.second } to Played.filter(out)
+        ar.map { it.second } to Hidden.filter(Played.filter(out))
     }
     private var cacheLanguages = ""
     fun cached(): List<Track> = cache?.takeIf { cacheLanguages == LangGuard.selected().sorted().joinToString() }?.takeIf { System.currentTimeMillis() - it.first < 20 * 60_000L }?.second ?: emptyList()
 
     /** Picks for this user. Seeds = recently finished or liked songs from different artists; candidates = YouTube Music radio of each seed. */
     suspend fun recommend(n: Int = 30): List<Track> = withContext(Dispatchers.IO) {
+        if (!S.b("recs_personal", true)) return@withContext emptyList()
         load()
         val hit = cached(); if (hit.isNotEmpty()) return@withContext hit
         val seeds = ArrayList<Track>(); val sk = HashSet<String>()
@@ -170,7 +184,7 @@ object TasteProfile {
                 if (total > (score[k] ?: -9.0) || rc > 1) { score[k] = Math.max(total, score[k] ?: -9.0); if (by[k] == null) by[k] = t }
             }
         }
-        val cand = Played.filter(LangGuard.filter(score.entries.sortedByDescending { it.value }.mapNotNull { by[it.key] }))
+        val cand = Hidden.filter(Played.filter(LangGuard.filter(score.entries.sortedByDescending { it.value }.mapNotNull { by[it.key] })))
         // Fame gate: songs by artists the user already plays always stay; new artists must be well known (about 1M+ monthly listeners on YouTube Music).
         // Unknown fame (lookup failed) is kept. Proxy, not real play counts.
         try { Fame.warm(cand.take(40).map { it.artistId }) } catch (e: Exception) { }
@@ -196,8 +210,9 @@ object TasteProfile {
 
     /** Base feed with songs by artists the user keeps skipping removed, mild re-ranking inside blocks of 8, and one personal pick after every two feed songs. */
     fun blend(base: List<Track>, pers: List<Track>, used: Set<String> = emptySet()): List<Track> {
+        if (!S.b("recs_personal", true)) return Hidden.filter(LangGuard.filter(base))
         load()
-        val kept = LangGuard.filter(base).filter { affinity(it.artist) >= -2.5 }
+        val kept = Hidden.filter(LangGuard.filter(base)).filter { affinity(it.artist) >= -2.5 }
         val ranked = kept.chunked(8).flatMap { c -> c.sortedByDescending { affinity(it.artist).coerceIn(0.0, 6.0) } }
         val have = ranked.map { it.id }.toHashSet(); have.addAll(used)
         val it2 = LangGuard.filter(pers).filter { it.id !in have }.iterator()
@@ -219,7 +234,8 @@ object TasteProfile {
 
 @Composable
 fun ForYouShelf(pc: PlayerConnection?) {
-    var list by remember { mutableStateOf<List<Track>>(LangGuard.filter(TasteProfile.cached())) }
+    if (!S.b("recs_personal", true)) return
+    var list by remember { mutableStateOf<List<Track>>(Hidden.filter(LangGuard.filter(TasteProfile.cached()))) }
     var pickedNames by remember { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(HomeRefresh.n) {
         try { list = TasteProfile.recommend(20) } catch (e: Exception) { }

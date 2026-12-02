@@ -74,7 +74,7 @@ fun normKey(t: Track) = (t.title.lowercase().replace(NK_JUNK, " ").replace(NK_WS
 /** Songs the user has already seen in the language feed; kept across refreshes so repeats do not come back. */
 object Played {
     private var mem: LinkedHashSet<String>? = null
-    @Synchronized fun reset() { mem = null }
+    @Synchronized fun reset() { mem = null; Thread { S.put("played_hist", "") }.start() }
     @Synchronized private fun load(): LinkedHashSet<String> = mem ?: LinkedHashSet(S.s("played_hist").split("\n").filter { it.isNotBlank() }).also { mem = it }
     @Synchronized fun mark(t: Track) { val h = load(); h.remove(t.id); h.add(t.id); h.remove("k:" + normKey(t)); h.add("k:" + normKey(t)); while (h.size > 4000) h.remove(h.first()); val snap = h.joinToString("\n"); Thread { S.put("played_hist", snap) }.start() }
     fun filter(list: List<Track>): List<Track> {

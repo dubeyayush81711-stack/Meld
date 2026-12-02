@@ -815,6 +815,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                                 R2(R.drawable.wi_music, "Ringtone cutter", "Trim the song and save it as a ringtone") { close(); cutOpen = true }
                                 R2(R.drawable.wi_listplus, "Add to playlist", "Pick one of your playlists") { close(); pick = true }
                                 R2(R.drawable.wi_heart, "Like", "Add to Favourites") { close(); scope.launch { Toast.makeText(ctx, if (likeTrack(t.id)) "Added to Favourites" else "Could not add. Try again.", Toast.LENGTH_SHORT).show() } }
+                                R2(R.drawable.wi_close, "Not interested", "Show fewer songs like this") { close(); TasteProfile.notInterested(t); HomeRefresh.n++; Toast.makeText(ctx, "Got it. Fewer songs like this.", Toast.LENGTH_SHORT).show() }
                                 R2(R.drawable.wi_share, "Share", "Send the song link") {
                                     close()
                                     ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")

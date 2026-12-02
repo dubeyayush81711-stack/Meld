@@ -39,6 +39,7 @@ private val bestCache = HashMap<String, List<Track>>()
 /** Real data: songs YouTube Music's own radio returns for the song you played last. */
 @Composable
 fun RelatedShelf(pc: PlayerConnection?) {
+    if (!S.b("recs_personal", true)) return
     val last = Recent.list.firstOrNull() ?: return
     val languageKey = LangGuard.selected().sorted().joinToString(",")
     val cacheKey = last.id + "|" + languageKey
@@ -48,7 +49,7 @@ fun RelatedShelf(pc: PlayerConnection?) {
         val got = withContext(Dispatchers.IO) {
             try {
                 val r = YouTube.next(WatchEndpoint(videoId = last.id, playlistId = "RDAMVM" + last.id)).getOrNull()
-                Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != last.id && LangGuard.matches(it, LangGuard.lang(last)) })).filter { TasteProfile.affinity(it.artist) >= -2.5 }.sameVibe(last.title, 15)
+                Hidden.filter(Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != last.id && LangGuard.matches(it, LangGuard.lang(last)) }))).filter { TasteProfile.affinity(it.artist) >= -2.5 }.sameVibe(last.title, 15)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
         }
         if (got.isNotEmpty()) { relatedCache[cacheKey] = got; list = got }
@@ -66,13 +67,14 @@ fun RelatedShelf(pc: PlayerConnection?) {
 /** Real data: YouTube Music search for the songs of the artist you play most, kept only if that artist is on the song. */
 @Composable
 fun BestOfShelf(pc: PlayerConnection?) {
+    if (!S.b("recs_personal", true)) return
     val a = remember { TasteProfile.topArtists(1).firstOrNull() } ?: return
     val cacheKey = a + "|" + LangGuard.selected().sorted().joinToString(",")
     var list by remember(cacheKey) { mutableStateOf(bestCache[cacheKey] ?: emptyList<Track>()) }
     LaunchedEffect(cacheKey) {
         if (list.isNotEmpty()) return@LaunchedEffect
         val got = try {
-            LangGuard.filter(liveSongs("$a top songs").tracks()).filter { it.artist.contains(a, ignoreCase = true) }.take(15)
+            Hidden.filter(LangGuard.filter(liveSongs("$a top songs").tracks())).filter { it.artist.contains(a, ignoreCase = true) }.take(15)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
         if (got.isNotEmpty()) { bestCache[cacheKey] = got; list = got }
     }
