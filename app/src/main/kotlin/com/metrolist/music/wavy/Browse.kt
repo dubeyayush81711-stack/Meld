@@ -54,6 +54,29 @@ private val langColors = mapOf(
     "haryanvi" to listOf(Color(0xFFE2C23A), Color(0xFF7A6A22)), "south" to listOf(Color(0xFF3F9CF0), Color(0xFF1E3E8A)),
 )
 
+/** "On this phone" matches: everything Wavy itself knows - recently played, play counts, downloads and the app's store - ranked by how well the title or artist matches, then by play count. Fully offline. */
+private suspend fun localSearch(q: String): List<Track> {
+    val qq = q.trim().lowercase(); if (qq.length < 2) return emptyList()
+    val byId = LinkedHashMap<String, Track>()
+    try { Recent.load(); Recent.list.forEach { byId[it.id] = it } } catch (e: Exception) { }
+    try { PlayCount.top(300).forEach { if (it.id !in byId) byId[it.id] = it } } catch (e: Exception) { }
+    try {
+        WDl.db?.searchSongsExtended(q.trim(), 6)?.first()?.forEach { s ->
+            val t = Track(s.song.id, s.song.title, s.artists.joinToString { it.name }, s.song.thumbnailUrl, s.song.duration, s.artists.firstOrNull()?.id, null)
+            byId[t.id] = t
+        }
+    } catch (e: Exception) { }
+    return byId.values.mapNotNull { t ->
+        val tl = t.title.lowercase(); val al = t.artist.lowercase()
+        var sc = 0
+        if (tl.startsWith(qq)) sc += 4 else if (tl.contains(qq)) sc += 2
+        if (al.startsWith(qq)) sc += 3 else if (al.contains(qq)) sc += 1
+        if (sc == 0) return@mapNotNull null
+        sc += PlayCount.of(t.id).coerceAtMost(20) / 5
+        t to sc
+    }.sortedByDescending { it.second }.map { it.first }.take(6)
+}
+
 @Composable
 fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: () -> Unit, initial: String) {
     var q by remember { mutableStateOf("") }
@@ -113,11 +136,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
         val qq = (submitted ?: q).trim()
         if (qq.length < 2) { localSongs = emptyList(); return@LaunchedEffect }
         delay(120)
-        localSongs = withContext(Dispatchers.IO) {
-            try {
-                WDl.db?.searchSongsExtended(qq, 6)?.first()?.map { s -> Track(s.song.id, s.song.title, s.artists.joinToString { it.name }, s.song.thumbnailUrl, s.song.duration, s.artists.firstOrNull()?.id, null) } ?: emptyList()
-            } catch (e: Exception) { emptyList() }
-        }
+        localSongs = withContext(Dispatchers.IO) { localSearch(qq) }
     }
     var summary by remember { mutableStateOf<List<SSection>?>(null) }
     var typed by remember { mutableStateOf<List<com.metrolist.innertube.models.YTItem>?>(null) }
