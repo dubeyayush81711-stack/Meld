@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -285,10 +286,10 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party"
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
-            if (miniShown) MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null) { full = true }
+            if (miniShown) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide) 440.dp else Dp.Unspecified)) { MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null) { full = true } } }
             LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
             if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } }
+if (!chat && page != "party") { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide) 440.dp else Dp.Unspecified)) { NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } } } }
         } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
