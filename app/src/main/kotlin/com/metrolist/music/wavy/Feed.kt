@@ -365,7 +365,8 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             LaunchedEffect(burst) { if (burst > 0) { delay(700); burst = 0 } }
             // tablets and phones in landscape: art on one side, details and controls on the other, nothing overlapping
             val lcfg = androidx.compose.ui.platform.LocalConfiguration.current
-            val twoPane = lcfg.screenWidthDp >= 600 && lcfg.screenWidthDp * 100 > lcfg.screenHeightDp * 115
+            val twoPane = false   // Ayush: the tablet shows the same vertical player as the phone (art on top, details below), not side by side
+            val wideCol = lcfg.screenWidthDp >= 600
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, Color(0xFF14080F), W.Base)))
                 .pointerInput(t.id) { detectTapGestures(
                     onTap = { pc?.player?.let { p -> if (p.isPlaying) p.pause() else p.play() }; flash = 1; flashN++ },
@@ -391,7 +392,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 } else {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val heroH = (maxHeight - 392.dp).coerceIn(300.dp, maxWidth)
-                        val side = (maxWidth - 64.dp).coerceAtMost(maxHeight - 430.dp).coerceAtLeast(200.dp)
+                        val side = (maxWidth - 64.dp).coerceAtMost(maxHeight - (if (wideCol) 400.dp else 430.dp)).coerceAtLeast(200.dp)
                         var art by remember(t.id) { mutableStateOf(t.cover) }
                         LaunchedEffect(t.id) { art = squareArt(t) ?: t.cover }
                         if (!Reduce.on) AsyncImage(loRes(art), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.32f }, contentScale = ContentScale.Crop)   // tiny art stretched up: blurry backdrop with no live blur pass
@@ -438,7 +439,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     Icon(painterResource(R.drawable.wi_more), null, Modifier.clickable { showFx = true }.padding(8.dp).size(24.dp), tint = Color.White)
                 }
                 if (reloading) androidx.compose.material3.LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().height(2.dp), color = W.Pink, trackColor = Color.Transparent)
-                Column((if (twoPane) Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.46f).navigationBarsPadding().padding(end = 40.dp, top = 40.dp, bottom = 24.dp) else Modifier.align(Alignment.BottomStart).fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 84.dp))) {
+                Column((if (twoPane) Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.46f).navigationBarsPadding().padding(end = 40.dp, top = 40.dp, bottom = 24.dp) else (if (wideCol) Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp) else Modifier.align(Alignment.BottomStart)).fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 84.dp))) {
                     Text(t.title, style = ts(26, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(t.artist, Modifier.weight(1f, fill = false), style = ts(17, color = Color(0xDDFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
