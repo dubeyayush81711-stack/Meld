@@ -88,7 +88,7 @@ private suspend fun call(fn: String, vararg kv: Pair<String, Any?>): Any? {
     val t0 = android.os.SystemClock.elapsedRealtime()
     val result = Api.rpc(fn, o)
     if (fn !in setOf("party_state", "party_pulse", "party_time", "party_locks", "party_mine", "party_mark")) {
-        PartyRealtime.poke()
+        PartyRealtime.poke((result as? JSONObject)?.takeIf { it.has("v") && it.has("st") })
         if (fn in setOf("party_set_playback", "party_next")) PartyLog.add("$fn saved in ${android.os.SystemClock.elapsedRealtime() - t0} ms; realtime=${PartyRealtime.connected}")
     }
     return result
@@ -220,6 +220,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var st by remember { mutableStateOf<JSONObject?>(null) }
     var tab by remember { mutableIntStateOf(0) }
     val driftHist = remember { ArrayList<Int>() }; val seekAt = remember { longArrayOf(0L, 0L) }
+    val stallResync = remember { longArrayOf(0L) }   // playback recovered from a stall at this time: the next drift reading may seek at once
+    val schedUntil = remember { longArrayOf(0L) }    // a scheduled start is pending until this time: drift correction waits for it
     // the room state changes rarely, the position changes every poll: only a real change recomposes the screen, the drift loop gets every poll through this channel
     val livePulse = remember { kotlinx.coroutines.channels.Channel<JSONObject>(kotlinx.coroutines.channels.Channel.CONFLATED) }
     val lastKey = remember { arrayOfNulls<String>(1) }
@@ -241,7 +243,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         // a play, pause or seek reaches this phone inside the push itself: apply it now, the read that follows confirms or corrects it
         val fast: (JSONObject) -> Unit = { j -> val cur = st; val pb = cur?.optJSONObject("playback")
             if (pb != null && pb.optLong("queue_id") == j.optLong("q") && j.optLong("v") > pb.optLong("version")) {
-                val n = JSONObject(cur.toString()); n.getJSONObject("playback").put("version", j.getLong("v")).put("is_playing", j.getBoolean("playing")).put("position_ms", j.getLong("pos")).put("server_time", j.getString("st"))
+                val n = JSONObject(cur.toString()); n.getJSONObject("playback").put("version", j.getLong("v")).put("is_playing", j.getBoolean("playing")).put("position_ms", j.getLong("pos")).put("server_time", j.getString("st")); if (j.has("pos_at")) n.getJSONObject("playback").put("pos_at", j.getString("pos_at"))
                 st = n; livePulse.trySend(n) } }
         if (id != null) PartyRealtime.start(id, poke, fast); onDispose { PartyRealtime.stopFor(poke) } }
     LaunchedEffect(tick) { if (tick > 0) { if (pokedRemote[0]) pokedRemote[0] = false else PartyRealtime.poke() } }
@@ -257,6 +259,43 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         if (S.b("party_keep_screen")) win?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { if (S.b("party_keep_screen")) win?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
+    // a stall is this phone falling behind the room: when playback recovers, the next drift reading may correct at once
+    androidx.compose.runtime.DisposableEffect(pc) {
+        val pl = pc?.player
+        var bufAt = 0L
+        val l = object : androidx.media3.common.Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == androidx.media3.common.Player.STATE_BUFFERING) bufAt = android.os.SystemClock.elapsedRealtime()
+                if (playbackState == androidx.media3.common.Player.STATE_READY && bufAt > 0) {
+                    val stalled = android.os.SystemClock.elapsedRealtime() - bufAt; bufAt = 0
+                    if (stalled > 400 && PartyState.active) { stallResync[0] = android.os.SystemClock.elapsedRealtime(); PartyLog.add("recovered from a ${stalled} ms stall, resyncing") }
+                }
+            }
+        }
+        pl?.addListener(l)
+        onDispose { pl?.removeListener(l) }
+    }
+    // WiFi <-> mobile data changes the round trip and often drops the socket: re-measure the clock and latency right away
+    androidx.compose.runtime.DisposableEffect(pid) {
+        val cm = ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) { scope.launch { PartyLog.add("network changed, recalibrating"); try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { } } }
+            override fun onLost(network: android.net.Network) { scope.launch { PartyLog.add("network lost") } }
+        }
+        try { cm?.registerDefaultNetworkCallback(cb) } catch (e: Exception) { }
+        onDispose { try { cm?.unregisterNetworkCallback(cb) } catch (e: Exception) { } }
+    }
+    // Bluetooth in or out changes the sound delay; latency() reads the live output from the next reading on, so just drop the stale median
+    androidx.compose.runtime.DisposableEffect(pid) {
+        val amd = ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        val dc = object : android.media.AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>?) { driftHist.clear(); PartyLog.add("sound output changed, re-measuring delay") }
+            override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>?) { driftHist.clear(); PartyLog.add("sound output changed, re-measuring delay") }
+        }
+        amd?.registerAudioDeviceCallback(dc, mainHandler)
+        onDispose { amd?.unregisterAudioDeviceCallback(dc) }
+    }
     val partyLife = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     // Slim pulse: version numbers and play position only (about 0.3 KB). The full room state downloads only when a version moved — on a weak link the big read every poll was the delay.
     val pulseState = remember { intArrayOf(0, 1) }  // [0] consecutive pulse failures, [1] pulse still enabled
@@ -271,13 +310,13 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 if (cur != null && cur.optJSONObject("playback") != null && sigPulse(pu) == sigState(cur)) {
                     // nothing changed: refresh the drift numbers only, keep the heavy state we already have
                     val n = JSONObject(cur.toString())
-                    n.getJSONObject("playback").put("position_ms", pu.optLong("pos")).put("server_time", pu.optString("st"))
+                    n.getJSONObject("playback").put("position_ms", pu.optLong("pos")).put("server_time", pu.optString("st")).put("pos_at", pu.optString("pos_at"))
                     r = n
                 }
             }
         }
         if (r == null) r = call("party_state", "p_party" to pid) as? JSONObject
-        val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; if (r != null) { livePulse.trySend(r); val pbo = r.optJSONObject("playback"); val keep = pbo?.opt("position_ms"); val kt = pbo?.opt("server_time"); pbo?.remove("position_ms"); pbo?.remove("server_time"); val key = r.toString(); if (key != lastKey[0]) { lastKey[0] = key; pbo?.put("position_ms", keep); pbo?.put("server_time", kt); st = r } else { pbo?.put("position_ms", keep); pbo?.put("server_time", kt) } } else st = null; if (t1 - t0 > 800) PartyLog.add("slow poll ${t1 - t0} ms") } catch (e: Exception) { PartyLog.add("poll failed: ${e.javaClass.simpleName}") }; delay(if (partyLife.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) (if (PartyRealtime.connected) (900L + ((st?.optJSONArray("members")?.let { m -> (0 until m.length()).count { m.getJSONObject(it).optString("status") == "active" } } ?: 0) - 4).coerceIn(0, 5) * 180L) else 400L) else 2500L) } } }
+        val t1 = android.os.SystemClock.elapsedRealtime(); syncT[0] = t1 - t0; syncT[1] = t1; if (r != null) { livePulse.trySend(r); val pbo = r.optJSONObject("playback"); val keep = pbo?.opt("position_ms"); val kt = pbo?.opt("server_time"); pbo?.remove("position_ms"); pbo?.remove("server_time"); val key = r.toString(); if (key != lastKey[0]) { lastKey[0] = key; pbo?.put("position_ms", keep); pbo?.put("server_time", kt); st = r } else { pbo?.put("position_ms", keep); pbo?.put("server_time", kt) } } else st = null; if (t1 - t0 > 800) PartyLog.add("slow poll ${t1 - t0} ms") } catch (e: Exception) { PartyLog.add("poll failed: ${e.javaClass.simpleName}") }; delay(if (partyLife.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) (if (PartyRealtime.connected) (PartyRoomSync.pollBaseMs() + ((st?.optJSONArray("members")?.let { m -> (0 until m.length()).count { m.getJSONObject(it).optString("status") == "active" } } ?: 0) - 4).coerceIn(0, 5) * 180L) else 1500L) else 2500L) } } }
     // the room search uses the same ranking as the main search: songs from the live catalog first, our own table only as a fallback
     LaunchedEffect(q) { if (q.length < 2) { found = emptyList(); acs = emptyList(); searching = false; return@LaunchedEffect }; searching = true; delay(200)
         val qq = q.trim()
@@ -289,8 +328,37 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     LaunchedEffect(s?.optJSONObject("playback")?.optInt("version"), s?.optJSONObject("playback")?.optString("queue_id"), s?.optJSONObject("playback")?.optJSONObject("track")?.optString("id")) {
         val pb = s?.optJSONObject("playback") ?: return@LaunchedEffect; val tr = pb.optJSONObject("track")?.toTrack() ?: return@LaunchedEffect
         if (pc == null) return@LaunchedEffect
-        if (pc.mediaMetadata.value?.id != tr.id) playTracks(pc, listOf(tr), 0, "Party")
         val running = pb.optBoolean("is_playing")
+        // Scheduled start: the server stamps when the room's playback last changed (pos_at). Every phone in the room,
+        // the acting one included, starts that change at the same server instant (pos_at + START_DELAY), preloaded and
+        // waiting, instead of "whenever its own poll happened to arrive" - that poll spread was the audible delay.
+        val stMs = try { java.time.OffsetDateTime.parse(pb.optString("server_time")).toInstant().toEpochMilli() } catch (e: Exception) { 0L }
+        val posAtMs = try { java.time.OffsetDateTime.parse(pb.optString("pos_at")).toInstant().toEpochMilli() } catch (e: Exception) { 0L }
+        val anchored = running && stMs > 0 && posAtMs > 0 && PartyClock.state == "done"
+        val rawPos = if (anchored) PartySyncMath.rawPosition(pb.optLong("position_ms"), stMs, posAtMs) else pb.optLong("position_ms")
+        if (pc.mediaMetadata.value?.id != tr.id) {
+            playTracks(pc, listOf(tr), 0, "Party")
+            if (anchored) pc.player.pause()
+        }
+        if (anchored) {
+            val waitMs = PartySyncMath.startAnchor(posAtMs) - (System.currentTimeMillis() + PartyClock.offsetMs)
+            if (waitMs > 0) {
+                var tries = 0
+                // keep pausing while the queue loads: playQueue flips playWhenReady=true from a service coroutine,
+                // and that must not win while the anchor is still ahead
+                while (pc.player.currentMediaItem?.mediaId != tr.id && tries < 20) { pc.player.pause(); delay(150); tries++ }
+                if (pc.player.currentMediaItem?.mediaId == tr.id) {
+                    pc.player.pause()
+                    pc.player.seekTo(PartySyncMath.anchorTarget(rawPos, PartyClock.latency()))
+                    schedUntil[0] = android.os.SystemClock.elapsedRealtime() + waitMs + 600
+                    PartyLog.add("party: scheduled start in $waitMs ms")
+                    delay(waitMs)
+                    pc.player.play()
+                    return@LaunchedEffect
+                }
+                PartyLog.add("party: preload missed the anchor, starting at the live position")
+            }
+        }
         val pos = (PartyClock.roomPosition(pb) ?: (pb.optLong("position_ms") + if (running) PartyClock.oneWay else 0L)) + if (running) PartyClock.seekLead.coerceAtMost(900L) + PartyClock.latency() else 0L
         if (kotlin.math.abs(pc.player.currentPosition - pos) > 250) pc.player.seekTo(pos.coerceAtLeast(0L))
         if (pb.optBoolean("is_playing")) pc.player.play() else pc.player.pause()
@@ -300,6 +368,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val pb = live.optJSONObject("playback") ?: return@drift
         val tr = pb.optJSONObject("track")?.toTrack() ?: return@drift
         val p = pc?.player ?: return@drift
+        if (android.os.SystemClock.elapsedRealtime() < schedUntil[0]) return@drift
         val own = S.f("speed", 1f).coerceIn(0.5f, 2f)
         // alone in the room there is nobody to stay in step with: never touch the speed
         val activeN = live.optJSONArray("members")?.let { m -> (0 until m.length()).count { m.getJSONObject(it).optString("status") == "active" } } ?: 0
@@ -313,7 +382,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         driftHist.add(raw); if (driftHist.size > 3) driftHist.removeAt(0)
         val drift = PartySyncMath.medianOfLast3(driftHist)
         driftMs = drift
-        val now = android.os.SystemClock.elapsedRealtime(); val since = now - seekAt[0]
+        val now = android.os.SystemClock.elapsedRealtime(); var since = now - seekAt[0]
+        if (stallResync[0] > 0) { since = Long.MAX_VALUE / 2; stallResync[0] = 0 }   // just recovered from a stall: correct at once, no throttle
         if (seekAt[1] == 1L && since in 700..8000) { PartyClock.seekLead = PartySyncMath.landedLead(PartyClock.seekLead, raw); seekAt[1] = 0L; PartyLog.add("seek landed ${raw} ms off, lead now ${PartyClock.seekLead} ms") }
         when (val act = PartySyncMath.decide(drift, since, expected, PartyClock.seekLead, PartyClock.latency())) {
             is PartySyncMath.Action.HardSeek -> {
@@ -325,8 +395,10 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             PartySyncMath.Action.Steady -> p.setPlaybackSpeed(own)
         }
     } }
-    // gapless: keep the room's next song loaded right behind the current one on every phone, so the change needs no new load
+    // gapless: keep the room's next TWO songs loaded right behind the current one on every phone, so a change (and the one
+    // after it) needs no new load - a phone that stalls re-buffers on its own and never holds the room back
     val nextTr = s?.optJSONArray("queue")?.optJSONObject(0)?.optJSONObject("track")?.toTrack()
+    val next2Tr = s?.optJSONArray("queue")?.optJSONObject(1)?.optJSONObject("track")?.toTrack()
     val roomTr = s?.optJSONObject("playback")?.optJSONObject("track")?.toTrack()
     // the host's volume, sent through the room, when the host turned "Sync host volume" on
     val amg = remember { ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
@@ -364,16 +436,19 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         }
         S.put(key, maxOf(maxId, last).toString())
     }
-    LaunchedEffect(nextTr?.id, roomTr?.id) {
+    LaunchedEffect(nextTr?.id, next2Tr?.id, roomTr?.id) {
         val p = pc?.player ?: return@LaunchedEffect
         if (roomTr == null) return@LaunchedEffect
         var tries = 0
         while (p.currentMediaItem?.mediaId != roomTr.id && tries < 20) { delay(500); tries++ }
         if (p.currentMediaItem?.mediaId != roomTr.id) return@LaunchedEffect
         val i = p.currentMediaItemIndex
-        if (nextTr != null && p.mediaItemCount > i + 1 && p.getMediaItemAt(i + 1).mediaId == nextTr.id && p.mediaItemCount == i + 2) return@LaunchedEffect
+        val want = listOfNotNull(nextTr, next2Tr).take(PartyRoomSync.prefetchCount())
+        val have = (i + 1 until p.mediaItemCount).map { p.getMediaItemAt(it).mediaId }
+        if (have == want.map { it.id }) return@LaunchedEffect
         if (p.mediaItemCount > i + 1) p.removeMediaItems(i + 1, p.mediaItemCount)
-        if (nextTr != null) { p.addMediaItem(nextTr.toMeta().toMediaItem()); PartyLog.add("preloaded next: ${nextTr.title}") }
+        want.forEach { p.addMediaItem(it.toMeta().toMediaItem()) }
+        if (want.isNotEmpty()) PartyLog.add("preloaded next ${want.size}: ${want.joinToString { it.title }}")
     }
     // the phone that controls the room moves it on as soon as this phone has rolled into the preloaded song
     LaunchedEffect((s?.optBoolean("my_can_control") == true), nextTr?.id, roomTr?.id, s?.optJSONObject("playback")?.optLong("queue_id")) {
@@ -475,10 +550,10 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             }
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val st = PartyClock.state
+                val link = PartySyncMath.linkState(PartyClock.state, PartyRealtime.connected, driftMs)
                 Row(Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { calOpen = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(when (st) { "done" -> Color(0xFF5BE38A); "failed" -> Color(0xFFFFB454); else -> W.Pink }))
-                    Text(when (st) { "done" -> "In sync"; "failed" -> "Sync limited"; else -> "Syncing with the room" }, Modifier.padding(start = 8.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(when (link) { PartySyncMath.PartyLink.InStep -> Color(0xFF5BE38A); PartySyncMath.PartyLink.CatchingUp, PartySyncMath.PartyLink.Reconnecting -> Color(0xFFFFB454); else -> W.Pink }))
+                    Text(when (link) { PartySyncMath.PartyLink.InStep -> "In sync"; PartySyncMath.PartyLink.CatchingUp -> "Catching up"; PartySyncMath.PartyLink.Reconnecting -> "Reconnecting..."; PartySyncMath.PartyLink.Connecting -> "Connecting..."; else -> "Syncing with the room" }, Modifier.padding(start = 8.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
                 }
                 Spacer(Modifier.weight(1f))
                 Text(if (PartyState.full) "Exit full screen" else "Full screen", Modifier.clip(RoundedCornerShape(50)).clickable { PartyState.full = !PartyState.full }.padding(horizontal = 6.dp, vertical = 6.dp), style = ts(12, color = W.Pink))
@@ -876,7 +951,11 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 if (pav != null) androidx.compose.foundation.Image(pav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                                 else Text(m.optString("name").take(1).uppercase(), style = ts(18, FontWeight.Bold)) }
                             Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(m.optString("name"), style = ts(16, FontWeight.SemiBold))
-                                Text(when { m.optString("status") == "pending" -> "Wants to join"; m.optString("role") == "admin" -> "Host"; !m.optBoolean("can_control") -> "Listen only"; m.optBoolean("muted") -> "Muted"; else -> "Can control" }, style = ts(12, color = Color(0xFFB9B2C4))) }
+                                val lastSeenMs = try { java.time.OffsetDateTime.parse(m.optString("last_seen")).toInstant().toEpochMilli() } catch (e: Exception) { 0L }
+                                // no heartbeat for 15 s means that phone dropped (app killed or network dead); the room keeps going without it
+                                val gone = m.optString("status") == "active" && lastSeenMs > 0 && (System.currentTimeMillis() + PartyClock.offsetMs) - lastSeenMs > 15000
+                                if (gone) Text("Reconnecting...", style = ts(12, color = Color(0xFFFFB454)))
+                                else Text(when { m.optString("status") == "pending" -> "Wants to join"; m.optString("role") == "admin" -> "Host"; !m.optBoolean("can_control") -> "Listen only"; m.optBoolean("muted") -> "Muted"; else -> "Can control" }, style = ts(12, color = Color(0xFFB9B2C4))) }
                             if (uid != Api.uid) FollowChip(uid)
                             if (admin && m.optString("role") != "admin") Box {
                                 if (m.optString("status") == "pending") Row { listOf("approve" to "Approve", "reject" to "Reject").forEach { (a, l) -> Text(l, Modifier.padding(start = 12.dp).clickable { scope.launch { try { call("party_member_action", "p_party" to pid, "p_user" to uid, "p_action" to a); tick++ } catch (e: Exception) { } } }, style = ts(14, FontWeight.SemiBold, if (a == "approve") W.Pink else Color.White)) } }
@@ -987,6 +1066,13 @@ fun PartyBackdrop(tint: Color, bg: androidx.compose.ui.graphics.ImageBitmap? = n
 
 
 /** True while this phone is in a Party room. The normal mini player is replaced by the island pill, and room songs are the only ones playing. */
+/** The user's sync profile (Settings > Party Mode): how hard this phone works to stay in step with the room. */
+object PartyRoomSync {
+    fun profile(): String = S.s("party_sync_profile", "balanced")
+    fun pollBaseMs(): Long = when (profile()) { "tight" -> 700L; "saver" -> 1600L; else -> 900L }
+    fun prefetchCount(): Int = when (profile()) { "saver" -> 1; else -> 2 }
+}
+
 object PartyState { var pid: String? = null; var canControl = false; var appCtx: android.content.Context? = null; var foreground = true; var active by mutableStateOf(false); var full by mutableStateOf(false)
     var title by mutableStateOf(""); var artist by mutableStateOf(""); var thumb by mutableStateOf<String?>(null); var playing by mutableStateOf(false); var members by mutableIntStateOf(0) }
 

@@ -45,4 +45,28 @@ object PartySyncMath {
     /** Learn from how a hard seek landed: if it missed by [rawMs], aim the next seek further ahead. */
     fun landedLead(currentLeadMs: Long, rawMs: Int): Long =
         if (abs(rawMs) < 1500) (currentLeadMs - (rawMs * 0.5f).toLong()).coerceIn(0L, 1000L) else currentLeadMs
+
+    /** The one link state the room screen shows: clock, socket and drift folded into a single answer. */
+    enum class PartyLink { Connecting, Syncing, InStep, CatchingUp, Reconnecting }
+
+    fun linkState(clockState: String, realtimeConnected: Boolean, driftMs: Int): PartyLink = when {
+        clockState == "failed" && !realtimeConnected -> PartyLink.Reconnecting
+        clockState != "done" -> if (realtimeConnected) PartyLink.Syncing else PartyLink.Connecting
+        abs(driftMs) > 300 -> PartyLink.CatchingUp
+        else -> PartyLink.InStep
+    }
+
+    /** How long after the server-side change every phone in the room starts it: long enough for the phones to
+     *  hear about the change and preload, short enough to still feel instant. */
+    const val START_DELAY_MS = 1200L
+
+    /** The stored position behind a server-advanced one (the server adds elapsed time before sending). */
+    fun rawPosition(advancedMs: Long, serverTimeMs: Long, posAtMs: Long): Long =
+        if (serverTimeMs > 0 && posAtMs > 0) (advancedMs - (serverTimeMs - posAtMs)).coerceAtLeast(0L) else advancedMs
+
+    /** The server-clock instant at which every phone starts a playback change together. */
+    fun startAnchor(posAtMs: Long): Long = posAtMs + START_DELAY_MS
+
+    /** Where this phone's player should sit at the anchor: the room position there, led by this output's delay. */
+    fun anchorTarget(rawMs: Long, latencyMs: Long): Long = (rawMs + START_DELAY_MS + latencyMs).coerceAtLeast(0L)
 }

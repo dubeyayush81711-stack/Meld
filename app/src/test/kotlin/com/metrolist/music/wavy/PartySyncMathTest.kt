@@ -97,4 +97,38 @@ class PartySyncMathTest {
         assertEquals(400L, PartySyncMath.landedLead(400L, 2_000))
         assertEquals(400L, PartySyncMath.landedLead(400L, -2_000))
     }
+
+    @Test
+    fun `raw position removes the elapsed time the server added`() {
+        // stored 50_000 at pos_at, server answered 2_000 later with 52_000: raw is 50_000 again
+        assertEquals(50_000L, PartySyncMath.rawPosition(52_000L, 1_000_000L, 998_000L))
+        // without stamps the advanced value passes through (older server)
+        assertEquals(52_000L, PartySyncMath.rawPosition(52_000L, 0L, 0L))
+        // never negative
+        assertEquals(0L, PartySyncMath.rawPosition(100L, 1_000_000L, 998_000L))
+    }
+
+    @Test
+    fun `every phone starts a change at the same server instant`() {
+        assertEquals(998_000L + PartySyncMath.START_DELAY_MS, PartySyncMath.startAnchor(998_000L))
+    }
+
+    @Test
+    fun `anchor target leads the room position by the output delay`() {
+        assertEquals(50_000L + PartySyncMath.START_DELAY_MS + 180L, PartySyncMath.anchorTarget(50_000L, 180L))
+        assertEquals(50_000L + PartySyncMath.START_DELAY_MS, PartySyncMath.anchorTarget(50_000L, 0L))
+        assertEquals(0L, PartySyncMath.anchorTarget(-500L, -1200L))
+    }
+
+    @Test
+    fun `link state folds clock socket and drift into one answer`() {
+        assertEquals(PartySyncMath.PartyLink.Reconnecting, PartySyncMath.linkState("failed", false, 0))
+        assertEquals(PartySyncMath.PartyLink.Syncing, PartySyncMath.linkState("running", true, 0))
+        assertEquals(PartySyncMath.PartyLink.Connecting, PartySyncMath.linkState("idle", false, 0))
+        assertEquals(PartySyncMath.PartyLink.CatchingUp, PartySyncMath.linkState("done", true, 450))
+        assertEquals(PartySyncMath.PartyLink.CatchingUp, PartySyncMath.linkState("done", true, -450))
+        assertEquals(PartySyncMath.PartyLink.InStep, PartySyncMath.linkState("done", true, 40))
+        // a failed clock with a live socket still follows the room, just less exactly
+        assertEquals(PartySyncMath.PartyLink.Syncing, PartySyncMath.linkState("failed", true, 0))
+    }
 }

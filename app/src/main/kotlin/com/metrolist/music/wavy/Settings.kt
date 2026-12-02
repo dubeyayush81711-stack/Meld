@@ -404,9 +404,30 @@ fun AdvancedSettings(pc: PlayerConnection?, go: (String) -> Unit = {}, onBack: (
         SToggle("Bass boost", "Adds extra power to the bass.", boolPref("fx_bass_boost", false))
         SToggle("Pocket Mode", "Auto boosts bass and volume when in your pocket.", boolPref("pocket", false))
         SDivider()
+        SSection("Party Mode")
+        SNote("Phones in a room start every change at the same server instant and keep correcting drift after that. These tune how hard this phone works to stay in step.")
+        SToggle("Keep screen on in Party", "The screen stays awake while a party room is open.", boolPref("party_keep_screen", false))
+        run {
+            var syncProfile by remember { mutableStateOf(S.s("party_sync_profile", "balanced")) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                    Text("Sync profile", style = ts(17, FontWeight.Medium))
+                    Text(when (syncProfile) {
+                        "tight" -> "Tight: checks the room a little faster. Best on good WiFi."
+                        "saver" -> "Data saver: checks less often and preloads one song ahead."
+                        else -> "Balanced: the default. Preloads two songs ahead."
+                    }, style = ts(13, color = Color(0xFFB9B2C4)))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("tight" to "Tight", "balanced" to "Balanced", "saver" to "Saver").forEach { (k, l) ->
+                        Text(l, Modifier.clip(RoundedCornerShape(50)).background(if (syncProfile == k) W.Pink else Color(0x22FFFFFF)).clickable { syncProfile = k; S.put("party_sync_profile", k) }.padding(horizontal = 10.dp, vertical = 5.dp), style = ts(12, FontWeight.Medium, Color.White))
+                    }
+                }
+            }
+        }
+        SDivider()
         SSection("Smart controls")
         SToggle("Shake to skip", "Two firm shakes within 1.5 seconds skip a song.", boolPref("shake", false))
-        SToggle("Keep screen on in Party", "The screen stays awake while a party room is open.", boolPref("party_keep_screen", false))
         SToggle("Battery saver", "Pauses background blur and the liquid glass effect until you turn this off. Music keeps playing as usual.", GlassBlur.saverState)
         // Game mode: hands CPU, battery and network back to the game. Remembers what was on and puts it back after.
         var gameMode by remember { mutableStateOf(S.b("game_mode")) }

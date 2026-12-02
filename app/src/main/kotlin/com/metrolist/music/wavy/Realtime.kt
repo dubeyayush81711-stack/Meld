@@ -29,6 +29,17 @@ object PartyRealtime {
     @Volatile var onTyping: ((String) -> Unit)? = null
     private var ref = 1
     private var beat: Thread? = null
+    @Volatile private var fails = 0
+    /** Reconnect with exponential backoff and jitter (1 s, 2, 4, 8, 16, 30 s cap): a flapping link used to be hammered every 3 s flat. */
+    private fun retry(webSocket: WebSocket) {
+        connected = false
+        val n = fails.coerceAtMost(5); fails++
+        val base = (1000L shl n).coerceAtMost(30000L)
+        val wait = base + (Math.random() * base * 0.3).toLong()
+        val wait0 = wait
+        main.post { PartyLog.add("realtime reconnecting in ${wait0 / 1000} s") }
+        main.postDelayed({ if (active && ws === webSocket) open() }, wait)
+    }
     @Synchronized private fun setBeat(t: Thread?) { beat?.interrupt(); beat = t }
 
     @Synchronized private fun nextRef(): String = (++ref).toString()
@@ -55,21 +66,22 @@ object PartyRealtime {
                 if (!active || ws !== webSocket) return
                 try {
                     val o = JSONObject(text); val ev = o.optString("event")
-                    if (ev == "phx_reply" && o.optString("topic") == topic) connected = o.optJSONObject("payload")?.optString("status") == "ok"
+                    if (ev == "phx_reply" && o.optString("topic") == topic) { connected = o.optJSONObject("payload")?.optString("status") == "ok"; if (connected) fails = 0 }
                     if (ev == "broadcast" && o.optJSONObject("payload")?.optString("event") == "poke") { val pl = o.optJSONObject("payload")?.optJSONObject("payload"); main.post { if (active && ws === webSocket) { PartyLog.add("realtime update received"); if (pl != null && pl.has("v") && pl.has("st")) { try { onFast?.invoke(pl) } catch (_: Exception) { } }; onPoke?.invoke() } } }
                     if (ev == "broadcast" && o.optJSONObject("payload")?.optString("event") == "typing") { val n = o.optJSONObject("payload")?.optJSONObject("payload")?.optString("name") ?: ""; if (n.isNotBlank()) main.post { onTyping?.invoke(n.take(30)) } }
                 } catch (_: Exception) { }
             }
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { if (ws !== webSocket) return; connected = false; if (active) main.postDelayed({ if (active && ws === webSocket) open() }, 3000) }
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (ws !== webSocket) return; connected = false; if (active) main.postDelayed({ if (active && ws === webSocket) open() }, 3000) }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { if (ws !== webSocket) return; if (active) retry(webSocket) }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (ws !== webSocket) return; if (active) retry(webSocket) }
         })
     }
 
-    /** Tell the other phones that something changed. Silent if the socket is down. */
-    fun poke() {
+    /** Tell the other phones that something changed. When the server answered with the fresh playback numbers they
+     *  ride inside the poke, so the other phones apply the change at once and the next read just confirms it. Silent if the socket is down. */
+    fun poke(payload: JSONObject? = null) {
         try {
             val m = JSONObject().put("topic", topic).put("event", "broadcast").put("ref", nextRef())
-                .put("payload", JSONObject().put("type", "broadcast").put("event", "poke").put("payload", JSONObject()))
+                .put("payload", JSONObject().put("type", "broadcast").put("event", "poke").put("payload", payload ?: JSONObject()))
             ws?.send(m.toString())
         } catch (_: Exception) { }
     }
