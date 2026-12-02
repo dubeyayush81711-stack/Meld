@@ -128,22 +128,39 @@ object SpotifyImport {
 
     private fun norm(s: String) = s.lowercase().replace(Regex("\\(.*?\\)|\\[.*?]"), " ").replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
-    /** Picks the YouTube Music song that best fits: same title words, an artist in common, similar length. */
+    private val versionWords = Regex("(?i)\\b(live|cover|karaoke|acoustic|remix|sped up|slowed|reverb|tribute|instrumental|reprise|lofi)\\b")
+
+    /** Picks the YouTube Music song that best fits: same title words, an artist in common, similar length.
+     * A weak match is skipped (never replaced by a wrong song), and a studio song never settles for a live/cover version. */
     suspend fun match(t: SpTrack): SongItem? {
+        suspend fun searchOnce(query: String): Pair<SongItem?, Double> {
+            val items = withContext(Dispatchers.IO) { YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty() }.filterIsInstance<SongItem>().take(6)
+            val tt = norm(t.title).split(" ").filter { it.length > 1 }.toSet()
+            val ta = t.artists.map { norm(it) }.filter { it.isNotBlank() }
+            val tHasVer = versionWords.containsMatchIn(t.title)
+            var best: SongItem? = null; var bestScore = 0.0
+            for (s in items) {
+                val st = norm(s.title).split(" ").filter { it.length > 1 }.toSet()
+                val titleSim = if (tt.isEmpty()) 0.0 else tt.count { it in st }.toDouble() / tt.size
+                val sa = s.artists.joinToString(" ") { norm(it.name) }
+                val artistHit = if (ta.isEmpty() || ta.any { it.isNotBlank() && (sa.contains(it) || it.contains(sa)) }) 1.0 else 0.0
+                val d = s.duration
+                val durSim = if (d == null || t.durationSec <= 0) 0.5 else (1.0 - (Math.abs(d - t.durationSec) / 20.0)).coerceIn(0.0, 1.0)
+                var score = titleSim * 0.5 + artistHit * 0.3 + durSim * 0.2
+                if (!tHasVer && versionWords.containsMatchIn(s.title)) score -= 0.25   // a studio song must not land on a live/cover recording
+                if (score > bestScore) { bestScore = score; best = s }
+            }
+            return best to bestScore
+        }
         val q = (t.title + " " + t.artists.take(2).joinToString(" ")).trim()
-        val items = withContext(Dispatchers.IO) { YouTube.search(q, YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty() }.filterIsInstance<SongItem>().take(6)
-        val tt = norm(t.title).split(" ").filter { it.length > 1 }.toSet()
-        val ta = t.artists.map { norm(it) }.filter { it.isNotBlank() }
-        var best: SongItem? = null; var bestScore = 0.0
-        for (s in items) {
-            val st = norm(s.title).split(" ").filter { it.length > 1 }.toSet()
-            val titleSim = if (tt.isEmpty()) 0.0 else tt.count { it in st }.toDouble() / tt.size
-            val sa = s.artists.joinToString(" ") { norm(it.name) }
-            val artistHit = if (ta.isEmpty() || ta.any { it.isNotBlank() && (sa.contains(it) || it.contains(sa)) }) 1.0 else 0.0
-            val d = s.duration
-            val durSim = if (d == null || t.durationSec <= 0) 0.5 else (1.0 - (Math.abs(d - t.durationSec) / 20.0)).coerceIn(0.0, 1.0)
-            val score = titleSim * 0.5 + artistHit * 0.3 + durSim * 0.2
-            if (score > bestScore) { bestScore = score; best = s }
+        var (best, bestScore) = searchOnce(q)
+        if (bestScore < 0.6) {
+            // look deeper: the title without its version tags often finds the real studio track
+            val plain = (t.title.replace(Regex("\\(.*?\\)|\\[.*?]"), " ").replace(Regex("\\s+"), " ").trim() + " " + t.artists.take(1).joinToString(" ")).trim()
+            if (!plain.equals(q, true)) {
+                val (b2, s2) = searchOnce(plain)
+                if (s2 > bestScore) { best = b2; bestScore = s2 }
+            }
         }
         return if (bestScore >= 0.6) best else null
     }
