@@ -319,6 +319,18 @@ suspend fun unlikeTrack(id: String): Boolean = try {
     if (f == null) false else { Api.delete("playlist_tracks?playlist_id=eq.$f&track_id=eq." + java.net.URLEncoder.encode(id, "UTF-8")); true }
 } catch (e: Exception) { false }
 
+/** A playlist row points at tracks(yt_video_id). Songs that came from live YouTube are not in that table yet, so save them first. */
+suspend fun ensureTrackRow(id: String): Boolean = try {
+    val have = (Api.get("tracks?select=yt_video_id&yt_video_id=eq." + java.net.URLEncoder.encode(id, "UTF-8") + "&limit=1") as? org.json.JSONArray)?.length() ?: 0
+    if (have > 0) true else {
+        val s = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.metrolist.innertube.YouTube.queue(listOf(id)).getOrNull()?.firstOrNull() }
+        if (s == null) false else {
+            Api.post("tracks", org.json.JSONObject().put("yt_video_id", id).put("title", s.title).put("artist", s.artists.joinToString { it.name }.ifBlank { "Unknown" }).put("cover_url", "https://i.ytimg.com/vi/$id/hqdefault.jpg").put("thumbnail_url", s.thumbnail).put("duration_s", s.duration ?: 0))
+            true
+        }
+    }
+} catch (e: Exception) { false }
+
 @Composable
 fun AddToPlaylistDialog(trackId: String, onClose: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -327,7 +339,7 @@ fun AddToPlaylistDialog(trackId: String, onClose: () -> Unit) {
     var creating by remember { mutableStateOf(false) }
     var nm by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { pls = try { val arr = (Api.rpc("profile_stats") as? JSONObject)?.optJSONArray("playlists"); (0 until (arr?.length() ?: 0)).map { arr!!.getJSONObject(it) }.filter { !it.optBoolean("is_favourite") }.map { it.optLong("id") to it.optString("name") } } catch (e: Exception) { emptyList() } }
-    suspend fun put(id: Long) = try { Api.post("playlist_tracks", JSONObject().put("playlist_id", id).put("track_id", trackId).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid)); true } catch (e: Exception) { false }
+    suspend fun put(id: Long) = try { ensureTrackRow(trackId); Api.post("playlist_tracks", JSONObject().put("playlist_id", id).put("track_id", trackId).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid)); true } catch (e: Exception) { false }
     fun toast(ok: Boolean, name: String) = android.widget.Toast.makeText(ctx, if (ok) "Added to $name" else "Could not add. Try again.", android.widget.Toast.LENGTH_SHORT).show()
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
         Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(vertical = 14.dp)) {
