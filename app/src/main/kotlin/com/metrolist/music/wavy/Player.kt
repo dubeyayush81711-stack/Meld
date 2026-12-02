@@ -181,16 +181,17 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 Text(fmt((frac * dur).toLong()), style = ts(12, color = Color(0xFFD6CCD3))); Spacer(Modifier.weight(1f)); Text(fmt(dur), style = ts(12, color = Color(0xFFD6CCD3)))
             }
             }
-            // Spotify-style control row: shuffle, previous, big pink play, next, repeat
+            // Liquid-glass control row (Ayush 5:33): clear glass chips for shuffle/prev/next/repeat,
+            // the play button is the same glass but tinted pink so it stays the accent.
             val controlsBlock: @Composable () -> Unit = {
             var shufOn by remember { mutableStateOf(pc.player.shuffleModeEnabled) }
             var repOn by remember { mutableIntStateOf(pc.player.repeatMode) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Icon(painterResource(R.drawable.shuffle), "Shuffle", Modifier.size(44.dp).clip(CircleShape).clickable { pc.player.shuffleModeEnabled = !shufOn; shufOn = !shufOn }.padding(10.dp), tint = if (shufOn) W.Pink else Color.White)
-                Icon(painterResource(R.drawable.wavy_prev), "Previous song", Modifier.size(56.dp).pressScale().clip(CircleShape).clickable { pc.seekToPrevious() }.padding(11.dp), tint = Color.White)
-                Box(Modifier.size(76.dp).pressScale().clip(CircleShape).background(Brush.verticalGradient(listOf(W.Pink, W.Pink2))).clickable { pc.togglePlayPause() }.padding(16.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
-                Icon(painterResource(R.drawable.wavy_next), "Next song", Modifier.size(56.dp).pressScale().clip(CircleShape).clickable { pc.seekToNext() }.padding(11.dp), tint = Color.White)
-                Icon(painterResource(if (repOn == 1) R.drawable.repeat_one else R.drawable.repeat), "Repeat", Modifier.size(44.dp).clip(CircleShape).clickable { pc.player.repeatMode = when (repOn) { 0 -> 2; 2 -> 1; else -> 0 }; repOn = pc.player.repeatMode }.padding(10.dp), tint = if (repOn != 0) W.Pink else Color.White)
+                Icon(painterResource(R.drawable.shuffle), "Shuffle", Modifier.size(46.dp).lensMagnify(CircleShape, 1.18f).glass(CircleShape).clickable { pc.player.shuffleModeEnabled = !shufOn; shufOn = !shufOn }.padding(11.dp), tint = if (shufOn) W.Pink else Color.White)
+                Icon(painterResource(R.drawable.wavy_prev), "Previous song", Modifier.size(58.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToPrevious() }.padding(12.dp), tint = Color.White)
+                Box(Modifier.size(80.dp).lensMagnify(CircleShape, 1.24f).background(Brush.verticalGradient(listOf(W.Pink.copy(alpha = 0.62f), W.Pink2.copy(alpha = 0.40f))), CircleShape).glass(CircleShape).clickable { pc.togglePlayPause() }.padding(17.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
+                Icon(painterResource(R.drawable.wavy_next), "Next song", Modifier.size(58.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToNext() }.padding(12.dp), tint = Color.White)
+                Icon(painterResource(if (repOn == 1) R.drawable.repeat_one else R.drawable.repeat), "Repeat", Modifier.size(46.dp).lensMagnify(CircleShape, 1.18f).glass(CircleShape).clickable { pc.player.repeatMode = when (repOn) { 0 -> 2; 2 -> 1; else -> 0 }; repOn = pc.player.repeatMode }.padding(11.dp), tint = if (repOn != 0) W.Pink else Color.White)
             }
             }
             // Ayush 12:16 landscape reference: big art on the left, title/seek/controls stacked on the right
