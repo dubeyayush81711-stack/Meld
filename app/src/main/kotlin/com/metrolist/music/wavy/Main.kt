@@ -767,7 +767,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
             "like" -> scope.launch { Toast.makeText(ctx, if (likeTrack(t.id)) "Added to Favourites" else "Could not add. Try again.", Toast.LENGTH_SHORT).show() }
         }
     }
-    Box(Modifier.graphicsLayer { translationX = swipeX }.pointerInput(swipeR, swipeL) {
+    Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(swipeX.toInt(), 0) }.pointerInput(swipeR, swipeL) {
         if (swipeR != "off" || swipeL != "off") detectHorizontalDragGestures(
             onDragEnd = { if (swipeX > 260f) swipeAct(swipeR) else if (swipeX < -260f) swipeAct(swipeL); swipeX = 0f },
             onDragCancel = { swipeX = 0f }
