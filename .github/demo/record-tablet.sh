@@ -14,16 +14,19 @@ nav(){ local lbl=Home; case $1 in 3) lbl=Search;; 5) lbl=Music;; 7) lbl=Library;
 adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; for pm in POST_NOTIFICATIONS BLUETOOTH_CONNECT BLUETOOTH_SCAN NEARBY_WIFI_DEVICES RECORD_AUDIO; do adb shell pm grant $P android.permission.$pm 2>/dev/null; done; adb shell cmd statusbar collapse
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12
-tapt 'Get Started'; sleep 4
+snap tab_e0_welcome
+tapt 'Get Started'; sleep 4; snap tab_e1_after_getstarted
 for k in 1 2 3; do
   if c=$(python3 .github/demo/ui.py edit 0); then break; fi
+  snap tab_e2_login$k
   tapt 'Continue with email|Sign in with email|Email|Log in|Sign in'; sleep 3
 done
+snap tab_e2_login_form
 c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 1; typeslow "$DEMO_EMAIL"; sleep 1; }
 c=$(python3 .github/demo/ui.py edit 1) && { tap $c; sleep 1; typeslow "$DEMO_PASS"; sleep 1; }
 adb shell input keyevent 4; sleep 2; tapt '^Sign in$'; sleep 14
 for k in $(seq 1 12); do
-  sleep 3
+  sleep 3; snap tab_e3_setup$k
   tapq '^(Hindi|Punjabi|English)$'; tapq '^(Hindi|Punjabi|English)$' >/dev/null
   tapq '^(Get started|Let.s go|Start listening|Done|Finish|Continue|Next|Skip|Allow|OK|Create)' || break
 done
@@ -38,6 +41,7 @@ d=$(dims); W=${d%x*}; H=${d#*x}
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > dumps-tablet/ui_before_player.xml 2>/dev/null
 if c=$(python3 .github/demo/ui.py pill x); then set -- $c; adb shell input swipe ${1} ${2} ${1} ${2} 120; else tap $((W / 2)) $((H - 175)); fi; sleep 4; snap tab_r1_player
 rot 0; sleep 3; snap tab_r0_player_land
+adb shell input keyevent 4; sleep 2
 sleep 2; tapq '^Allow$'; snap tab_r0_home
 nav 3; snap tab_r0_search
 nav 5; snap tab_r0_music
