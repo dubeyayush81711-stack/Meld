@@ -122,7 +122,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     val playerBackdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val lensOn = GlassBlur.active && CanBlur && LensBudget.allowed && pullY.value == 0f
     val sheetHaze = dev.chrisbanes.haze.rememberHazeState()
-    Box(Modifier.fillMaxSize().nestedScroll(pullNsc).graphicsLayer { translationY = pullY.value; val f = (pullY.value / 900f).coerceIn(0f, 1f); scaleX = 1f - 0.14f * f; scaleY = 1f - 0.14f * f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f); shape = androidx.compose.foundation.shape.RoundedCornerShape((28f * f).dp); clip = f > 0f; alpha = (1f - pullY.value / 1400f).coerceIn(0.4f, 1f) }.background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base)))
+    Box(Modifier.fillMaxSize().nestedScroll(pullNsc)
+        .pointerInput(Unit) { detectTapGestures { if (S.b("beh_bg_tap_close", false) && !(showQueue || showOpts || showAdv || showEq || fullLy != null)) onClose() } }
+        .graphicsLayer { translationY = pullY.value; val f = (pullY.value / 900f).coerceIn(0f, 1f); scaleX = 1f - 0.14f * f; scaleY = 1f - 0.14f * f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f); shape = androidx.compose.foundation.shape.RoundedCornerShape((28f * f).dp); clip = f > 0f; alpha = (1f - pullY.value / 1400f).coerceIn(0.4f, 1f) }.background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base)))
         .pointerInput(showQueue || showOpts || showAdv || fullLy != null) { if (!(showQueue || showOpts || showAdv || fullLy != null)) detectVerticalDragGestures(
             onDragEnd = { if (pullY.value > 160f) onClose() else pullScope.launch { pullY.animateTo(0f, androidx.compose.animation.core.spring(0.8f, 400f)) } },
             onDragCancel = { pullScope.launch { pullY.animateTo(0f) } }
@@ -282,10 +284,12 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
                 Text(if (locked) "Locked. Tap to unlock" else "Lock order", Modifier.then(if (locked) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { locked = !locked; S.put("queue_locked", locked) }.padding(14.dp, 7.dp), style = ts(12, FontWeight.Medium))
             }
             Text("${items.size} songs" + if (total > 0) " \u00B7 ${if (total >= 3600) "${total / 3600} hr " else ""}${(total % 3600) / 60} min" else "", Modifier.padding(start = 22.dp, bottom = 10.dp), style = ts(13, color = W.Dim))
+            val showHist = S.b("queue_show_history", true)
             LazyColumn(Modifier.navigationBarsPadding()) {
                 itemsIndexed(items, key = { i, it -> it.mediaId + "#" + i }) { i, it ->
+                    if (i < idx && !showHist) return@itemsIndexed
                     val now = i == idx
-                    Row(Modifier.fillMaxWidth().height(64.dp).graphicsLayer { translationY = if (dragIdx == i) dragDy else 0f; alpha = if (dragIdx == i) 0.85f else 1f }.then(if (now || dragIdx == i) Modifier.background(Color(0x22FFFFFF)) else Modifier).clickable { p.seekTo(i, 0); p.play() }.padding(start = 22.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(64.dp).graphicsLayer { translationY = if (dragIdx == i) dragDy else 0f; alpha = if (dragIdx == i) 0.85f else if (i < idx) 0.55f else 1f }.then(if (now || dragIdx == i) Modifier.background(Color(0x22FFFFFF)) else Modifier).clickable { p.seekTo(i, 0); p.play() }.padding(start = 22.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Cover(it.mediaMetadata.artworkUri?.toString(), 48.dp, 8)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                             Text(it.mediaMetadata.title?.toString() ?: "", style = ts(15, FontWeight.SemiBold, if (now) W.Pink else Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)

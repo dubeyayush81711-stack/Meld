@@ -44,7 +44,7 @@ fun IslandPill(pc: PlayerConnection, onMusicTab: () -> Unit) {
         Box(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp).padding(horizontal = 12.dp)
             .widthIn(max = w).fillMaxWidth().height(h).clip(RoundedCornerShape(if (open) 30.dp else 20.dp)).background(Color.Black)
             .pointerInput(open) { detectVerticalDragGestures { _, dy -> if (open && dy < -12) open = false } }
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (!open) { open = true; hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) } }) {
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (!open) { open = true; hapticTick(hap, androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) } }) {
             if (!open) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(m.thumbnailUrl, null, Modifier.size(24.dp).clip(CircleShape).background(W.Card), contentScale = ContentScale.Crop)

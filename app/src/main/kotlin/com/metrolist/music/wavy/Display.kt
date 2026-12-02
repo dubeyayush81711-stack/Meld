@@ -80,7 +80,7 @@ object Theming {
 }
 
 @Composable
-fun DisplaySettings(onBack: () -> Unit) {
+fun DisplaySettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
     var confirm by remember { mutableStateOf(false) }
     val sel = Theming.cur().id; val font = Theming.fontKey()
     SPage("Display", onBack) {
@@ -106,6 +106,8 @@ fun DisplaySettings(onBack: () -> Unit) {
         Theming.fonts.forEach { (id, name) ->
             SRadio(name, "The quick brown fox jumps over the lazy dog", font == id) { Theming.setFont(id) }
         }
+        SSection("Behavior")
+        SNav("Behavior", "Taps, swipes and haptics") { go("set:behavior") }
         SSection("Wallpaper")
         WallpaperSettings()
         SSection("Reset")

@@ -178,6 +178,7 @@ import com.metrolist.music.constants.PreventDuplicateTracksInQueueKey
 import com.metrolist.music.constants.RememberShuffleAndRepeatKey
 import com.metrolist.music.constants.RepeatModeKey
 import com.metrolist.music.constants.ResumeOnBluetoothConnectKey
+import com.metrolist.music.constants.PauseAtZeroVolumeKey
 import com.metrolist.music.constants.ScrobbleDelayPercentKey
 import com.metrolist.music.constants.ScrobbleDelaySecondsKey
 import com.metrolist.music.constants.ScrobbleMinSongDurationKey
@@ -634,25 +635,59 @@ class MusicService :
             }
         }
 
+    // Set when playback was on while the output device went away (unplug/disconnect pause).
+    @Volatile private var pausedByUnplug = false
+
     private val audioDeviceCallback =
         object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
                 super.onAudioDevicesAdded(addedDevices)
-                val hasBluetooth =
+                val hasOutput =
                     addedDevices?.any {
                         it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
-                            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                            it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                            it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                            it.type == AudioDeviceInfo.TYPE_USB_HEADSET
                     } == true
 
-                if (hasBluetooth) {
+                if (hasOutput && pausedByUnplug) {
+                    // Resume only when the pause came from the headphones going away.
                     if (dataStore.get(ResumeOnBluetoothConnectKey, false)) {
                         if (player.playbackState == Player.STATE_READY && !player.isPlaying) {
                             player.play()
                         }
                     }
+                    pausedByUnplug = false
                 }
             }
+
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                super.onAudioDevicesRemoved(removedDevices)
+                if (player.isPlaying) pausedByUnplug = true
+            }
         }
+
+    // "Pause when volume reaches zero": a volume observer is the only reliable signal on all Android versions.
+    private val zeroVolumeObserver = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            try {
+                if (dataStore.get(PauseAtZeroVolumeKey, false) && ::player.isInitialized && player.isPlaying &&
+                    audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) player.pause()
+            } catch (_: Exception) { }
+        }
+    }
+
+    /** Wi-Fi and mobile data have separate streaming-quality picks; the plain key stays as the fallback for older settings. */
+    private fun qualityFrom(prefs: Preferences): com.metrolist.music.constants.AudioQuality {
+        fun decode(v: String?) = if (v == "VERY_HIGH") com.metrolist.music.constants.AudioQuality.HIGH
+            else com.metrolist.music.constants.AudioQuality.entries.find { it.name == v }
+        val caps = try { connectivityManager.activeNetwork?.let { connectivityManager.getNetworkCapabilities(it) } } catch (_: Exception) { null }
+        val isWifi = caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true || caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) == true
+        return decode(if (isWifi) prefs[com.metrolist.music.constants.AudioQualityWifiKey] else prefs[com.metrolist.music.constants.AudioQualityMobileKey])
+            ?: decode(prefs[AudioQualityKey])
+            ?: com.metrolist.music.constants.AudioQuality.AUTO
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -796,11 +831,10 @@ class MusicService :
         registerReceiver(screenStateReceiver, screenStateFilter)
 
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
+        contentResolver.registerContentObserver(android.provider.Settings.System.getUriFor(android.provider.Settings.System.VOLUME_MUSIC), false, zeroVolumeObserver)
 
-        audioQuality = startupPrefs!![AudioQualityKey]?.let { value ->
-            if (value == "VERY_HIGH") com.metrolist.music.constants.AudioQuality.HIGH
-            else com.metrolist.music.constants.AudioQuality.entries.find { it.name == value }
-        } ?: com.metrolist.music.constants.AudioQuality.AUTO
+        audioQuality = qualityFrom(startupPrefs!!)
+        if (startupPrefs!![com.metrolist.music.constants.PersistentShuffleKey] == true) player.shuffleModeEnabled = true
         playerVolume = MutableStateFlow((startupPrefs!![PlayerVolumeKey] ?: 1f).coerceIn(0f, 1f))
 
         initializeCast()
@@ -829,6 +863,8 @@ class MusicService :
         scope.launch {
             connectivityObserver.networkStatus.collect { isConnected ->
                 isNetworkConnected.value = isConnected
+                // Wi-Fi/mobile picks differ: apply from the next stream fetch on, without reloading the current song.
+                try { audioQuality = qualityFrom(dataStore.data.first()) } catch (_: Exception) { }
                 if (isConnected && waitingForNetworkConnection.value) {
                     triggerRetry()
                 }
@@ -843,12 +879,7 @@ class MusicService :
         var isFirstQualityEmit = true
         scope.launch {
             dataStore.data
-                .map {
-                    it[AudioQualityKey]?.let { value ->
-                        if (value == "VERY_HIGH") com.metrolist.music.constants.AudioQuality.HIGH
-                        else com.metrolist.music.constants.AudioQuality.entries.find { it.name == value }
-                    } ?: com.metrolist.music.constants.AudioQuality.AUTO
-                }.distinctUntilChanged()
+                .map { qualityFrom(it) }.distinctUntilChanged()
                 .collect { newQuality ->
                     val oldQuality = audioQuality
                     audioQuality = newQuality
@@ -3127,6 +3158,7 @@ class MusicService :
 
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
         updateNotification()
+        scope.launch(SilentHandler) { safeDataStoreEdit { it[com.metrolist.music.constants.PersistentShuffleKey] = shuffleModeEnabled } }
         if (shuffleModeEnabled) {
             if (player.mediaItemCount == 0) return
 
@@ -5235,6 +5267,7 @@ class MusicService :
 
     override fun onDestroy() {
         isRunning = false
+        try { contentResolver.unregisterContentObserver(zeroVolumeObserver) } catch (_: Exception) { }
         preCacheJob?.cancel()
 
         if (!::player.isInitialized) {

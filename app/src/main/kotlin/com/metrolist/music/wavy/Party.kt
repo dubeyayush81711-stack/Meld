@@ -815,7 +815,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 awaitFirstDown()
                                 if (rec != null) { waitForUpOrCancellation(); return@awaitEachGesture }
                                 if (ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { micPerm.launch(android.Manifest.permission.RECORD_AUDIO); waitForUpOrCancellation(); return@awaitEachGesture }
-                                startRec(); haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                startRec(); hapticTick(haptic, androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                                 var dx = 0f; var dy = 0f; var gone = false
                                 while (true) {
                                     val c = awaitPointerEvent().changes.firstOrNull() ?: break
@@ -824,8 +824,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                         break
                                     }
                                     dx += c.positionChange().x; dy += c.positionChange().y
-                                    if (!gone && !locked && dy < -lockPx) { locked = true; haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
-                                    if (!gone && !locked && dx < -cancelPx) { gone = true; cancelRec(); haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
+                                    if (!gone && !locked && dy < -lockPx) { locked = true; hapticTick(haptic, androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
+                                    if (!gone && !locked && dx < -cancelPx) { gone = true; cancelRec(); hapticTick(haptic, androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
                                     c.consume()
                                 }
                             }

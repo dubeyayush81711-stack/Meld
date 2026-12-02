@@ -117,10 +117,10 @@ fun QrScanDialog(onCode: (String) -> Unit, onClose: () -> Unit, resultMsg: Strin
     var msgAt by remember { mutableStateOf(0L) }
     var locked by remember { mutableStateOf<String?>(null) }
     DisposableEffect(Unit) { onDispose { try { provider?.unbindAll() } catch (e: Exception) { }; exec.shutdown() } }
-    LaunchedEffect(msgAt) { if (msgAt > 0L) { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); kotlinx.coroutines.delay(2200); msg = null } }
+    LaunchedEffect(msgAt) { if (msgAt > 0L) { if (S.b("beh_haptics", true)) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); kotlinx.coroutines.delay(2200); msg = null } }
     // the server said no (ended room, unknown code): say so and go back to scanning
     LaunchedEffect(resultTick) { if (resultTick > 0) { locked = null; done.set(false); msg = resultMsg ?: "That code did not work"; msgAt = System.currentTimeMillis() } }
-    LaunchedEffect(locked) { val c = locked; if (c != null) { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); kotlinx.coroutines.delay(450); onCode(c) } }
+    LaunchedEffect(locked) { val c = locked; if (c != null) { if (S.b("beh_haptics", true)) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); kotlinx.coroutines.delay(450); onCode(c) } }
     // Called on the main thread with the text of a QR, from the camera or from a picked picture.
     val onText: (String?) -> Unit = { t ->
         if (locked == null) {

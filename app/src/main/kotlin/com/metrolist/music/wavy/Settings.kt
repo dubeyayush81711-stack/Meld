@@ -61,7 +61,7 @@ fun dsBool(key: androidx.datastore.preferences.core.Preferences.Key<Boolean>, de
 @Composable
 fun SToggle(title: String, desc: String, state: MutableState<Boolean>) {
     val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).toggleable(value = state.value, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { v -> hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); state.value = v }).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).toggleable(value = state.value, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { v -> hapticTick(hap, androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); state.value = v }).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) { Text(title, style = ts(17, FontWeight.Medium)); Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
         Switch2(state.value)
     }
@@ -86,6 +86,26 @@ fun SRadio(title: String, desc: String, selected: Boolean, dot: Color? = null, o
         if (dot != null) Box(Modifier.padding(end = 12.dp).size(14.dp).clip(CircleShape).background(dot))
         Column(Modifier.weight(1f)) { Text(title, style = ts(17, FontWeight.Medium)); if (desc.isNotEmpty()) Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
         Box(Modifier.size(26.dp).border(2.dp, ring, CircleShape), contentAlignment = Alignment.Center) { if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(W.Pink)) }
+    }
+}
+
+/** A row that opens a bottom sheet of radio options, persisted in S. */
+@Composable
+fun SPick(title: String, desc: String = "", options: List<Pair<String, String>>, key: String, def: String) {
+    var cur by remember(key) { mutableStateOf(S.s(key, def)) }
+    var open by remember { mutableStateOf(false) }
+    SNav(title, desc, options.firstOrNull { it.first == cur }?.second) { open = true }
+    if (open) ShowSheet({ open = false }) { close ->
+        BackHandler { close() }
+        Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 16.dp)) {
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
+                Text(title, Modifier.padding(horizontal = 22.dp, vertical = 10.dp), style = ts(20, FontWeight.SemiBold))
+                options.forEach { (id, label) ->
+                    SRadio(label, "", cur == id) { cur = id; S.put(key, id); close() }
+                }
+            }
+        }
     }
 }
 
@@ -119,6 +139,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Pro audio", "Equalizer, spatial audio, beat effects") { go("set:pro") }
         SNav("Advanced options", "Sleep timer, Focus timer, game mode, privacy and more") { go("set:adv") }
         SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
+        SNav("Accounts", "Sign-in and playlist import accounts") { go("set:accounts") }
         SNav("About and support", "Version and licenses") { go("set:about") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
         Text("Wavy $WAVY_BUILD", Modifier.padding(start = 20.dp, top = 18.dp), style = ts(12, color = W.Dim))
@@ -148,16 +169,60 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
     }
 }
 
+/** Streaming/download quality picker: opens a bottom sheet of radio options, persisted in the engine's settings store. */
+@Composable
+fun QualityPick(title: String, desc: String, key: androidx.datastore.preferences.core.Preferences.Key<String>) {
+    var cur by rememberPreference(key, "AUTO")
+    var open by remember { mutableStateOf(false) }
+    val names = linkedMapOf("AUTO" to "Automatic", "LOW" to "Low", "HIGH" to "High")
+    val descs = mapOf("AUTO" to "Adjusts to your connection and data saver.", "LOW" to "Saves the most data.", "HIGH" to "Best quality the song has.")
+    SNav(title, desc, names[cur]) { open = true }
+    if (open) ShowSheet({ open = false }) { close ->
+        BackHandler { close() }
+        Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 16.dp)) {
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
+                Text(title, Modifier.padding(horizontal = 22.dp, vertical = 10.dp), style = ts(20, FontWeight.SemiBold))
+                names.forEach { (id, label) -> SRadio(label, descs[id] ?: "", cur == id) { cur = id; close() } }
+            }
+        }
+    }
+}
+
 @Composable
 fun PlaybackSettings(onBack: () -> Unit) {
-    var q by rememberEnumPreference(AudioQualityKey, AudioQuality.AUTO)
     var auto by rememberPreference(AutoLoadMoreKey, true)
     var gap by rememberPreference(CrossfadeGaplessKey, true)
     SPage("Playback", onBack) {
         SSection("Audio quality")
-        SRadio("Automatic", "Adjusts to your connection and data saver.", q == AudioQuality.AUTO) { q = AudioQuality.AUTO }
-        SRadio("Low", "Saves the most data.", q == AudioQuality.LOW) { q = AudioQuality.LOW }
-        SRadio("High", "Best quality the song has.", q == AudioQuality.HIGH) { q = AudioQuality.HIGH }
+        QualityPick("Streaming quality on Wi-Fi", "Used when you are on a Wi-Fi network.", AudioQualityWifiKey)
+        QualityPick("Streaming quality on mobile data", "Used when you are on mobile data.", AudioQualityMobileKey)
+        QualityPick("Download quality", "Applies to new downloads. A song already downloaded plays from its saved copy.", DownloadAudioQualityKey)
+        SDivider()
+        SSection("Listening controls")
+        run {
+            var stopOnClear by rememberPreference(StopMusicOnTaskClearKey, false)
+            SToggle("Keep playing after closing", "If off, removing Wavy from recents stops playback.", object : MutableState<Boolean> {
+                override var value: Boolean get() = !stopOnClear; set(v) { stopOnClear = !v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        }
+        run {
+            var pz by rememberPreference(PauseAtZeroVolumeKey, false)
+            SToggle("Pause when volume reaches zero", "Playback pauses when the volume is set to 0.", object : MutableState<Boolean> {
+                override var value: Boolean get() = pz; set(v) { pz = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        }
+        run {
+            var rc by rememberPreference(ResumeOnBluetoothConnectKey, false)
+            SToggle("Resume when headphones reconnect", "If playback paused because headphones were removed, it resumes when they connect again.", object : MutableState<Boolean> {
+                override var value: Boolean get() = rc; set(v) { rc = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        }
+        run {
+            var ps by rememberPreference(PersistentShuffleKey, false)
+            SToggle("Persistent Shuffle", "Remember the shuffle setting even after closing the app.", object : MutableState<Boolean> {
+                override var value: Boolean get() = ps; set(v) { ps = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        }
+        SToggle("Show queue history", "Show previously played songs in the queue.", boolPref("queue_show_history", true))
+        SToggle("Autoplay", "Similar songs will play when what you're listening to ends.", object : MutableState<Boolean> {
+            override var value: Boolean get() = auto; set(v) { auto = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
         SDivider()
         SSection("Track transitions")
         SToggle("Gapless playback", "Removes any gaps or pauses that may occur in between tracks.", object : MutableState<Boolean> {
@@ -171,8 +236,6 @@ fun PlaybackSettings(onBack: () -> Unit) {
         }
         SDivider()
         SSection("Listening controls")
-        SToggle("Autoplay", "Similar songs will play when what you're listening to ends.", object : MutableState<Boolean> {
-            override var value: Boolean get() = auto; set(v) { auto = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
     }
 }
 
@@ -381,6 +444,54 @@ fun AdvancedSettings(pc: PlayerConnection?, go: (String) -> Unit = {}, onBack: (
         listOf("Home", "Search", "Music", "Your Library").forEachIndexed { i, n ->
             SRadio(n, if (i == 0) "The default." else "", startTab == i) { startTab = i; S.put("start_tab", i.toString()) }
         }
+    }
+}
+
+@Composable
+fun AccountsSettings(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> Unit = {}) {
+    SPage("Accounts", onBack) {
+        SNote("The accounts actually connected in Wavy. Nothing here is shared publicly.")
+        SSection("Sign-in account")
+        if (Api.uid.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(Api.email.ifBlank { "Signed in" }, style = ts(17, FontWeight.Medium))
+                    Text("Connected", style = ts(13, color = W.Pink))
+                }
+                Text("Sign out", Modifier.clip(RoundedCornerShape(50)).clickable { onSignOut() }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(14, FontWeight.Medium, Color(0xFFFF6B8A)))
+            }
+        } else {
+            SNote("Not signed in.")
+        }
+        SSection("Playlist import account")
+        if (YtAuth.connected) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(YtAuth.accountName.ifBlank { YtAuth.accountEmail }.ifBlank { "Connected account" }, style = ts(17, FontWeight.Medium))
+                    if (YtAuth.accountEmail.isNotBlank()) Text(YtAuth.accountEmail, style = ts(13, color = Color(0xFFB9B2C4)))
+                    Text("Connected. Your playlists show in Your Library.", style = ts(13, color = W.Pink))
+                }
+                Text("Disconnect", Modifier.clip(RoundedCornerShape(50)).clickable { YtAuth.signOut() }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(14, FontWeight.Medium, Color(0xFFFF6B8A)))
+            }
+        } else {
+            SNav("Connect an account", "Your playlists show in Your Library. The login stays encrypted on this phone.") { go("yt_signin") }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+fun BehaviorSettings(onBack: () -> Unit) {
+    SPage("Behavior", onBack) {
+        SNote("Small touches that change how Wavy answers your taps and swipes. Everything here can be turned off.")
+        SSection("Player")
+        SToggle("Tap background to close player", "Tap the empty area behind the song art to close the player.", boolPref("beh_bg_tap_close", false))
+        SToggle("Haptic feedback", "A small vibration when you tap and hold things.", boolPref("beh_haptics", true))
+        SSection("Swipes")
+        SPick("Swipe right on a song", "What a right swipe does in song lists.", listOf("queue" to "Add to queue", "next" to "Play next", "like" to "Like", "off" to "Nothing"), "beh_swipe_right", "queue")
+        SPick("Swipe left on a song", "What a left swipe does in song lists.", listOf("off" to "Nothing", "queue" to "Add to queue", "next" to "Play next", "like" to "Like"), "beh_swipe_left", "off")
+        SPick("Swipe on the mini player", "Swipe left or right on the bar at the bottom.", listOf("off" to "Nothing", "track" to "Change track"), "beh_mini_swipe", "off")
+        Spacer(Modifier.height(24.dp))
     }
 }
 

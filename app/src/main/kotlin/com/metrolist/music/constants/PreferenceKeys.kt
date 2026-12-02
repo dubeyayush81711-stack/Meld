@@ -106,6 +106,11 @@ val DismissedKmpUpdateKey = stringPreferencesKey("dismissedKmpUpdate")
 val UpdateNotificationsEnabledKey = booleanPreferencesKey("updateNotifications")
 
 val AudioQualityKey = stringPreferencesKey("audioQuality")
+val AudioQualityWifiKey = stringPreferencesKey("audioQualityWifi")
+val AudioQualityMobileKey = stringPreferencesKey("audioQualityMobile")
+val DownloadAudioQualityKey = stringPreferencesKey("downloadAudioQuality")
+val PauseAtZeroVolumeKey = booleanPreferencesKey("pauseAtZeroVolume")
+val PersistentShuffleKey = booleanPreferencesKey("persistentShuffle")
 
 enum class AudioQuality {
     AUTO,

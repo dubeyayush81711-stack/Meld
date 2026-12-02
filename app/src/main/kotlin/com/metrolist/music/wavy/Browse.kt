@@ -409,6 +409,8 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     var reloadN by remember { mutableIntStateOf(0) }
     var newDlg by remember { mutableStateOf(false) }
     var renameFor by remember { mutableStateOf<Triple<Long, String, String?>?>(null) }
+    var artistRemove by remember { mutableStateOf<ArtistItem?>(null) }
+    var unfollowFor by remember { mutableStateOf<Triple<String, String, String?>?>(null) }
     fun applyOrder(l: List<Triple<Long, String, String?>>): List<Triple<Long, String, String?>> {
         val ord = (orderPrefs.getString("pl", "") ?: "").split(",").mapNotNull { it.toLongOrNull() }
         return l.sortedBy { val i = ord.indexOf(it.first); if (i < 0) Int.MAX_VALUE else i }
@@ -498,9 +500,9 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 }
                 val fl = fv.let { followedArtistIds().map { Triple(it, S.s("fname_$it"), S.s("fthumb_$it").ifBlank { null }) }.filter { it.second.isNotBlank() } }
                 if (fl.isEmpty()) EmptyCard("Artists you follow show here. Open an artist and tap Follow. Their popular songs get extra weight in your picks.")
-                else fl.forEach { (id, nm, th) -> Row(Modifier.fillMaxWidth().clickable { ArtistNav.open?.invoke(id, nm) }.padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                else fl.forEach { (id, nm, th) -> Row(Modifier.fillMaxWidth().combinedClickable(onClick = { ArtistNav.open?.invoke(id, nm) }, onLongClick = { unfollowFor = Triple(id, nm, th) }).padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(th, 64.dp, 32)
-                    Column(Modifier.padding(start = 16.dp)) { Text(nm, style = ts(17, FontWeight.SemiBold), maxLines = 1); Text("Following", style = ts(14, color = W.Dim)) } } }
+                    Column(Modifier.padding(start = 16.dp)) { Text(nm, style = ts(17, FontWeight.SemiBold), maxLines = 1); Text("Following · hold to unfollow", style = ts(14, color = W.Dim)) } } }
             } else if (chip == "Stats") col { StatsTab(pc) } else if (chip == "Ringtones") col { TonesTab() } else if (chip == "Downloads") col {
                 val dls by (WDl.util?.downloads ?: kotlinx.coroutines.flow.MutableStateFlow(emptyMap())).collectAsState()
                 val ids = WDl.doneIds(dls)
@@ -581,9 +583,9 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
             } else col {
                 val shown = (if (az) artists.sortedBy { it.name.lowercase() } else artists).filter { q.isEmpty() || it.name.lowercase().contains(q) }
                 if (asList) {
-                    shown.forEach { a -> Row(Modifier.fillMaxWidth().clickable { ArtistNav.open?.invoke(a.id, a.name) }.padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    shown.forEach { a -> Row(Modifier.fillMaxWidth().combinedClickable(onClick = { ArtistNav.open?.invoke(a.id, a.name) }, onLongClick = { artistRemove = a }).padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Cover(a.thumb, 64.dp, 32)
-                        Column(Modifier.padding(start = 16.dp)) { Text(a.name, style = ts(17, FontWeight.SemiBold), maxLines = 1); Text("Artist", style = ts(14, color = W.Dim)) } } }
+                        Column(Modifier.padding(start = 16.dp)) { Text(a.name, style = ts(17, FontWeight.SemiBold), maxLines = 1); Text("Artist · hold to remove", style = ts(14, color = W.Dim)) } } }
                     Row(Modifier.fillMaxWidth().clickable(onClick = onAddArtists).padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(64.dp).clip(CircleShape).background(Color(0xFF2A2A2A)), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wi_add), null, Modifier.size(28.dp), tint = Color(0xFFBDB8C4)) }
                         Text("Add artists", Modifier.padding(start = 16.dp), style = ts(17, FontWeight.SemiBold)) }
@@ -592,7 +594,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     cells.chunked(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.let { w -> when { w >= 840 -> 5; w >= 560 -> 4; else -> 3 } }).forEach { row ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             row.forEach { a ->
-                                if (a != null) Column(Modifier.weight(1f).rowEnter().clickable { ArtistNav.open?.invoke(a.id, a.name) }) { Cover(a.thumb, 108.dp, 54, Modifier.align(Alignment.CenterHorizontally))
+                                if (a != null) Column(Modifier.weight(1f).rowEnter().combinedClickable(onClick = { ArtistNav.open?.invoke(a.id, a.name) }, onLongClick = { artistRemove = a })) { Cover(a.thumb, 108.dp, 54, Modifier.align(Alignment.CenterHorizontally))
                                     Text(a.name, Modifier.padding(top = 8.dp), style = ts(16), maxLines = 2); Text("Artist", style = ts(14, color = W.Dim)) }
                                 else Column(Modifier.weight(1f).clickable(onClick = onAddArtists)) {
                                     Box(Modifier.size(108.dp).align(Alignment.CenterHorizontally).clip(CircleShape).background(Color(0xFF2A2A2A)), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wi_add), null, Modifier.size(36.dp), tint = Color(0xFFBDB8C4)) }
@@ -637,6 +639,35 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
         }
     }
 
+    artistRemove?.let { a ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = { artistRemove = null }) {
+            Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(22.dp)) {
+                Text("Remove artist?", style = ts(20, FontWeight.Bold))
+                Text(a.name + " leaves your Artists list. Their songs stay in your playlists.", Modifier.padding(top = 10.dp), style = ts(14, color = Color(0xFFB9B2C4)))
+                Row(Modifier.padding(top = 18.dp).fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Text("Cancel", Modifier.clip(RoundedCornerShape(50)).clickable { artistRemove = null }.padding(horizontal = 16.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium, Color(0xFFCFC8D9)))
+                    Text("Remove", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(W.Pink).clickable {
+                        artistRemove = null
+                        scope.launch { try { if (unfollowArtist(a.id)) reloadN++ else Toast.makeText(ctx, "Could not remove. Try again.", Toast.LENGTH_SHORT).show() } catch (e: Exception) { Toast.makeText(ctx, "Could not remove. Try again.", Toast.LENGTH_SHORT).show() } }
+                    }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.SemiBold))
+                }
+            }
+        }
+    }
+    unfollowFor?.let { (id, nm, _) ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = { unfollowFor = null }) {
+            Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(22.dp)) {
+                Text("Unfollow artist?", style = ts(20, FontWeight.Bold))
+                Text(nm + " leaves your Following list.", Modifier.padding(top = 10.dp), style = ts(14, color = Color(0xFFB9B2C4)))
+                Row(Modifier.padding(top = 18.dp).fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Text("Cancel", Modifier.clip(RoundedCornerShape(50)).clickable { unfollowFor = null }.padding(horizontal = 16.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium, Color(0xFFCFC8D9)))
+                    Text("Unfollow", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(W.Pink).clickable {
+                        S.put("follow_" + id, false); unfollowFor = null; reloadN++
+                    }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.SemiBold))
+                }
+            }
+        }
+    }
     menuFor?.let { m ->
         androidx.compose.ui.window.Dialog(onDismissRequest = { menuFor = null }) {
             Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(vertical = 14.dp)) {

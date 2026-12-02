@@ -243,6 +243,9 @@ object SheetHost {
 
 /** Shows [sheet] at the app root while this stays composed. [dismiss] removes it; [onGone] runs then, so callers can reset their own state. */
 @Composable
+/** One place for the haptic-feedback setting: every tap/hold vibration in the app goes through here. */
+fun hapticTick(h: androidx.compose.ui.hapticfeedback.HapticFeedback, type: androidx.compose.ui.hapticfeedback.HapticFeedbackType = androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) { if (S.b("beh_haptics", true)) h.performHapticFeedback(type) }
+
 fun ShowSheet(onGone: () -> Unit = {}, sheet: @Composable (dismiss: () -> Unit) -> Unit) {
     val id = androidx.compose.runtime.remember { ++SheetHost.owner }
     val cur = androidx.compose.runtime.rememberUpdatedState(sheet)

@@ -267,7 +267,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:hub" -> SettingsHub({ page = null }, onSignOut) { page = it }
                     p == "set:content" -> ContentSettings({ page = "set:hub" }) { page = "set:languages" }
                     p == "set:languages" -> MusicLanguageSettings { page = "set:content" }
-                    p == "set:display" -> DisplaySettings { page = "set:hub" }
+                    p == "set:display" -> DisplaySettings({ page = "set:hub" }) { page = it }
+                    p == "set:behavior" -> BehaviorSettings { page = "set:display" }
                     p == "set:playback" -> PlaybackSettings { page = "set:hub" }
                     p == "set:data" -> DataSettings { page = "set:hub" }
                     p == "set:sound" -> SoundProfiles { page = "set:hub" }
@@ -278,6 +279,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:apps" -> AppsSettings { page = "set:hub" }
                     p == "set:notif" -> NotifSettings { page = "set:hub" }
                     p == "set:ultron" -> UltronSettings({ page = "set:hub" }) { page = "agent" }
+                    p == "set:accounts" -> AccountsSettings({ page = "set:hub" }, onSignOut = onSignOut) { page = it }
                     p == "set:about" -> AboutSettings({ page = "set:hub" }) { page = it }
                 }
             }
@@ -364,7 +366,7 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
                     val on = i == sel
                     val col by animateColorAsState(if (on) W.Pink else Color(0xFFD2CDD9), tween(200), label = "c")
                     val sc by androidx.compose.animation.core.animateFloatAsState(if (on) 1.12f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f), label = "sc")
-                Column(Modifier.weight(1f).height(56.dp).pressSwell().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); val now = System.currentTimeMillis(); onSel(i); if (lastTap.first == i && now - lastTap.second < 400) { onDouble(i); lastTap = -1 to 0L } else lastTap = i to now }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).height(56.dp).pressSwell().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { hapticTick(hap, androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); val now = System.currentTimeMillis(); onSel(i); if (lastTap.first == i && now - lastTap.second < 400) { onDouble(i); lastTap = -1 to 0L } else lastTap = i to now }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(painterResource(if (i == 0 && on) R.drawable.wi_home_filled else icon), null, Modifier.size(26.dp).graphicsLayer { scaleX = sc; scaleY = sc }, tint = col)
                         Text(name, style = ts(11, FontWeight.Medium, col), maxLines = 1)
                     }
@@ -418,7 +420,8 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
         .then(if (haze != null) Modifier.clip(shape).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
         .then(if (haze != null) Modifier.lensMagnify(shape) else Modifier)
         .background(Color(0xFF131313).copy(alpha = if (haze != null) 0.5f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)))
-        .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true }).liquidPress()) {
+        .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true }).liquidPress()
+        .pointerInput(Unit) { var acc = 0f; detectHorizontalDragGestures(onDragStart = { acc = 0f }, onDragEnd = { if (S.s("beh_mini_swipe", "off") == "track") { if (acc < -140f) pc.seekToNext() else if (acc > 140f) pc.seekToPrevious() } }) { c, d -> if (S.s("beh_mini_swipe", "off") == "track") { c.consume(); acc += d } } }) {
         if (addDlg) AddToPlaylistDialog(m.id) { addDlg = false }
         Row(Modifier.fillMaxSize().padding(start = 9.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(m.thumbnailUrl?.let { u -> if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w192-h192-l90-rj" else u }, null, Modifier.size(45.dp).clip(RoundedCornerShape(13.dp)).background(W.Card), contentScale = ContentScale.Crop)
@@ -754,6 +757,22 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
     if (cutOpen) RingtoneCutter(t, pc) { cutOpen = false }
     val current by (pc?.mediaMetadata ?: kotlinx.coroutines.flow.MutableStateFlow<com.metrolist.music.models.MediaMetadata?>(null)).collectAsState()
     val isCurrent = current?.id == t.id
+    // Behavior settings: horizontal swipe actions on song rows. Off by default per direction.
+    val swipeR = S.s("beh_swipe_right", "queue"); val swipeL = S.s("beh_swipe_left", "off")
+    var swipeX by remember { mutableFloatStateOf(0f) }
+    fun swipeAct(act: String) {
+        when (act) {
+            "next" -> { pc?.playNext(t.toMeta().toMediaItem()); Toast.makeText(ctx, "Will play next", Toast.LENGTH_SHORT).show() }
+            "queue" -> { pc?.addToQueue(t.toMeta().toMediaItem()); Toast.makeText(ctx, "Added to queue", Toast.LENGTH_SHORT).show() }
+            "like" -> scope.launch { Toast.makeText(ctx, if (likeTrack(t.id)) "Added to Favourites" else "Could not add. Try again.", Toast.LENGTH_SHORT).show() }
+        }
+    }
+    Box(Modifier.graphicsLayer { translationX = swipeX }.pointerInput(swipeR, swipeL) {
+        if (swipeR != "off" || swipeL != "off") detectHorizontalDragGestures(
+            onDragEnd = { if (swipeX > 260f) swipeAct(swipeR) else if (swipeX < -260f) swipeAct(swipeL); swipeX = 0f },
+            onDragCancel = { swipeX = 0f }
+        ) { c, d -> c.consume(); swipeX = (swipeX + d).coerceIn(if (swipeL != "off") -340f else 0f, if (swipeR != "off") 340f else 0f) }
+    }) {
     Row(Modifier.fillMaxWidth().rowEnter().pressScale().background(if (isCurrent) Brush.horizontalGradient(listOf(W.Pink.copy(alpha = 0.14f), Color.Transparent)) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
         .clickable(onClick = onPlay).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(t.cover, 56.dp, 10)
@@ -808,6 +827,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                 }
             }
         }
+    }
     }
 }
 
