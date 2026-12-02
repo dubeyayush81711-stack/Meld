@@ -831,7 +831,7 @@ class MusicService :
         registerReceiver(screenStateReceiver, screenStateFilter)
 
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
-        contentResolver.registerContentObserver(android.provider.Settings.System.getUriFor(android.provider.Settings.System.VOLUME_MUSIC), false, zeroVolumeObserver)
+        contentResolver.registerContentObserver(android.provider.Settings.System.getUriFor("volume_music"), false, zeroVolumeObserver)
 
         audioQuality = qualityFrom(startupPrefs!!)
         if (startupPrefs!![com.metrolist.music.constants.PersistentShuffleKey] == true) player.shuffleModeEnabled = true
