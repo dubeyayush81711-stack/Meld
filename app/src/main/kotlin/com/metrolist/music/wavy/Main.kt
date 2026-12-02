@@ -91,10 +91,10 @@ fun WavyApp(pc: PlayerConnection?) {
             when (s) {
                 "splash" -> SplashScreen()
                 "welcome" -> WelcomeScreen { stage = "login" }
-                "login" -> Narrow { LoginScreen { needs -> stage = if (needs) "ob1" else "main" } }
-                "ob1" -> Narrow { DobScreen(taste, { stage = "login" }) { stage = "ob2" } }
-                "ob2" -> Narrow { GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" } }
-                "ob3" -> Narrow { LanguagesScreen(taste) { stage = "picker" } }
+                "login" -> LoginScreen { needs -> stage = if (needs) "ob1" else "main" }
+                "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
+                "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
+                "ob3" -> LanguagesScreen(taste) { stage = "picker" }
                 "picker" -> ArtistPicker(taste) { stage = "main" }
                 else -> Box(Modifier.fillMaxSize()) { Shell(pc) { try { pc?.player?.let { it.pause(); it.stop(); it.clearMediaItems() } } catch (_: Exception) {}; Api.signOut(); stage = "welcome" }; UpdateGate() }
             }
