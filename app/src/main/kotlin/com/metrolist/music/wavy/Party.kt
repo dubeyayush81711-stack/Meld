@@ -462,6 +462,17 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(34.dp).clickable { scope.launch { try { if (can) call("party_next", "p_party" to pid, "p_ended_queue" to qid) else call("party_skip_vote", "p_party" to pid); tick++ } catch (e: Exception) { } } }, tint = Color.White)
                 }
             }
+            run {
+                // each person sets their own volume in the room; the host can lock it for members
+                val volLocked = lockInfo?.optJSONObject("locks")?.optBoolean("volume") == true && s?.optString("my_role") != "admin" &&
+                    (lockInfo?.optJSONArray("mine")?.let { a -> (0 until a.length()).none { a.optString(it) == "volume" } } ?: true)
+                var vol by remember { mutableFloatStateOf(pc?.player?.volume ?: 1f) }
+                LaunchedEffect(volLocked) { if (volLocked) { vol = 1f; pc?.player?.volume = 1f } }
+                Row(Modifier.padding(horizontal = 20.dp, vertical = 2.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (volLocked) "Volume locked by host" else "Volume", Modifier.width(if (volLocked) 150.dp else 64.dp), style = ts(12, color = Color(0xFFCFC8D9)))
+                    androidx.compose.material3.Slider(vol, { v -> vol = v; pc?.player?.volume = v }, Modifier.weight(1f), enabled = !volLocked, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = W.Pink, activeTrackColor = W.Pink, inactiveTrackColor = Color(0x33FFFFFF), disabledThumbColor = Color(0x55FFFFFF), disabledActiveTrackColor = Color(0x33FFFFFF)))
+                }
+            }
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val st = PartyClock.state
@@ -901,7 +912,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         PRow("Sync host volume", "Guests' phones follow your volume", { WSwitch(set.optBoolean("sync_host_volume"), { nv -> scope.launch { try { call("party_set_flags", "p_party" to pid, "p_sync_host_volume" to nv); tick++ } catch (e: Exception) { } } }) })
                     }
                     PGroup("Lock for members (you can still allow people one by one)") {
-                        listOf(Triple("add", "Adding songs", "Members cannot add songs"), Triple("skip", "Skip votes", "Members cannot vote to skip"), Triple("chat", "Chat", "Members cannot send messages"), Triple("voice", "Voice clips", "Members cannot send voice clips")).forEach { (k, l, d) ->
+                        listOf(Triple("add", "Adding songs", "Members cannot add songs"), Triple("skip", "Skip votes", "Members cannot vote to skip"), Triple("chat", "Chat", "Members cannot send messages"), Triple("voice", "Voice clips", "Members cannot send voice clips"), Triple("volume", "Volume control", "Members cannot change their own volume in the room")).forEach { (k, l, d) ->
                             PRow(l, d, { WSwitch(lk?.optBoolean(k) == true, { nv -> scope.launch { try { call("party_set_lock", "p_party" to pid, "p_feature" to k, "p_locked" to nv); tick++ } catch (e: Exception) { Toast.makeText(ctx, "Could not change this", Toast.LENGTH_SHORT).show() } } }) })
                         }
                     }
