@@ -476,8 +476,10 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                                 Act2(R.drawable.wi_share) { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${t.title} - ${t.artist}\nhttps://music.youtube.com/watch?v=${t.id}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                             }
                             Spacer(Modifier.height(14.dp))
-                            WavySeek((pos.toFloat() / dur2).coerceIn(0f, 1f), playing && meta?.id == t.id, androidx.compose.ui.graphics.lerp(bg, Color.White, 0.82f), onSeekTo = { f -> pc?.seekTo((f * dur2).toLong()) })
+                            Column(Modifier.widthIn(max = 360.dp).fillMaxWidth()) {
+                            WavySeek((pos.toFloat() / dur2).coerceIn(0f, 1f), playing && meta?.id == t.id, androidx.compose.ui.graphics.lerp(bg, Color.White, 0.82f), onSeekTo = { f -> pc?.seekTo((f * dur2).toLong()) }, modifier = Modifier.fillMaxWidth())
                             Row(Modifier.fillMaxWidth()) { Text(mm(pos), style = ts(12, color = Color(0xCCFFFFFF))); Spacer(Modifier.weight(1f)); Text(mm(dur2), style = ts(12, color = Color(0xCCFFFFFF))) }
+                            }
                         }
                     }
                 }
