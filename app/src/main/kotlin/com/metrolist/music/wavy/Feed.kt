@@ -366,6 +366,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             // tablets and phones in landscape: art on one side, details and controls on the other, nothing overlapping
             val lcfg = androidx.compose.ui.platform.LocalConfiguration.current
             val twoPane = false   // Ayush: the tablet shows the same vertical player as the phone (art on top, details below), not side by side
+            val wideTwo = lcfg.screenWidthDp >= 600 && lcfg.screenWidthDp * 100 > lcfg.screenHeightDp * 115   // Ayush 12:15: tablet landscape = art left (small), lyrics right, like/share + seekbar under the art
             val wideCol = lcfg.screenWidthDp >= 600
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, Color(0xFF14080F), W.Base)))
                 .pointerInput(t.id) { detectTapGestures(
@@ -396,7 +397,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                         var art by remember(t.id) { mutableStateOf(t.cover) }
                         LaunchedEffect(t.id) { art = squareArt(t) ?: t.cover }
                         if (!Reduce.on) AsyncImage(loRes(art), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.32f }, contentScale = ContentScale.Crop)   // tiny art stretched up: blurry backdrop with no live blur pass
-                        if (twoPane) {
+                        if (wideTwo) { } else if (twoPane) {
                             val artSide = (maxHeight - 150.dp).coerceIn(200.dp, maxWidth * 0.44f)
                             Box(Modifier.align(Alignment.CenterStart).padding(start = 40.dp, top = 24.dp).size(artSide).shadow(24.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(22.dp)).background(Color(0xFF181818))) {
                                 AsyncImage(hiRes(art), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -439,7 +440,56 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     Icon(painterResource(R.drawable.wi_more), null, Modifier.clickable { showFx = true }.padding(8.dp).size(24.dp), tint = Color.White)
                 }
                 if (reloading) androidx.compose.material3.LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().height(2.dp), color = W.Pink, trackColor = Color.Transparent)
-                Column((if (twoPane) Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.46f).navigationBarsPadding().padding(end = 40.dp, top = 40.dp, bottom = 24.dp) else (if (wideCol) Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp) else Modifier.align(Alignment.BottomStart)).fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 84.dp))) {
+                if (wideTwo) {
+                    val artSide = (lcfg.screenHeightDp - 56 - 96 - 250).coerceIn(150, 380).dp
+                    val synced2 = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
+                    val ci2 = synced2.indexOfLast { it.t <= pos + 250 }
+                    var art2 by remember(t.id) { mutableStateOf(t.cover) }
+                    LaunchedEffect(t.id) { art2 = squareArt(t) ?: t.cover }
+                    val dur2 = ((if (meta?.id == t.id) pc?.player?.duration?.takeIf { it > 0 } else null) ?: (t.dur * 1000L)).coerceAtLeast(1)
+                    fun mm(ms: Long): String { val x = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(x / 60, x % 60) }
+                    Row(Modifier.align(Alignment.Center).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(start = 48.dp, end = 48.dp, top = 56.dp, bottom = 96.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.width(artSide)) {
+                            Box(Modifier.size(artSide).shadow(24.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(22.dp)).background(Color(0xFF181818))) {
+                                AsyncImage(hiRes(art2), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            }
+                            Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(t.title, style = ts(19, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(t.artist, Modifier.weight(1f, fill = false), style = ts(14, color = Color(0xDDFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Spacer(Modifier.width(8.dp)); FollowButton(t.artistId, t.artist)
+                                    }
+                                }
+                                @Composable fun Act2(icon: Int, tint: Color = Color.White, on: () -> Unit) = Box(Modifier.padding(start = 8.dp).size(42.dp).clip(CircleShape).background(Color(0x22FFFFFF)).clickable { on() }, contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(22.dp), tint = tint) }
+                                Act2(if (liked) R.drawable.wi_heart_filled else R.drawable.wi_heart, if (liked) W.Pink else Color.White) { liked = true; scope.launch { likeTrack(t.id) } }
+                                Act2(R.drawable.wi_share) { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${t.title} - ${t.artist}\nhttps://music.youtube.com/watch?v=${t.id}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            WavySeek((pos.toFloat() / dur2).coerceIn(0f, 1f), playing && meta?.id == t.id, androidx.compose.ui.graphics.lerp(bg, Color.White, 0.82f), onSeekTo = { f -> pc?.seekTo((f * dur2).toLong()) })
+                            Row(Modifier.fillMaxWidth()) { Text(mm(pos), style = ts(12, color = Color(0xCCFFFFFF))); Spacer(Modifier.weight(1f)); Text(mm(dur2), style = ts(12, color = Color(0xCCFFFFFF))) }
+                            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                Icon(painterResource(R.drawable.wavy_prev), "Previous", Modifier.size(46.dp).clip(CircleShape).clickable { scope.launch { if (page > 0) pager.animateScrollToPage(page - 1) } }.padding(10.dp), tint = Color.White)
+                                Spacer(Modifier.width(20.dp))
+                                Box(Modifier.size(60.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(W.Pink, W.Pink2))).clickable { pc?.player?.let { p -> if (p.isPlaying) p.pause() else p.play() } }.padding(14.dp)) {
+                                    Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), if (playing) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White)
+                                }
+                                Spacer(Modifier.width(20.dp))
+                                Icon(painterResource(R.drawable.wavy_next), "Next", Modifier.size(46.dp).clip(CircleShape).clickable { scope.launch { if (page < tracks.size - 1) pager.animateScrollToPage(page + 1) } }.padding(10.dp), tint = Color.White)
+                            }
+                        }
+                        if (synced2.isNotEmpty() && ci2 >= 0) {
+                            Spacer(Modifier.width(56.dp))
+                            Box(Modifier.weight(1f).widthIn(max = 620.dp), contentAlignment = Alignment.CenterStart) {
+                                LyricsView(synced2, ci2, pos, lyricStyle, Modifier.clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { lyricStyle = (lyricStyle + 1) % LYRIC_STYLES.size; S.put("lyric_style", lyricStyle.toFloat()) })
+                            }
+                        } else if (lyricsPref.value && lyrics.isNotEmpty()) {
+                            Spacer(Modifier.width(40.dp))
+                            Text("Lyrics", Modifier.clip(RoundedCornerShape(50)).background(Color(0x55000000)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showPlain = true }.padding(horizontal = 20.dp, vertical = 9.dp), style = ts(15, FontWeight.SemiBold))
+                        }
+                    }
+                }
+                if (!wideTwo) Column((if (twoPane) Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.46f).navigationBarsPadding().padding(end = 40.dp, top = 40.dp, bottom = 24.dp) else (if (wideCol) Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp) else Modifier.align(Alignment.BottomStart)).fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 84.dp))) {
                     Text(t.title, style = ts(26, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(t.artist, Modifier.weight(1f, fill = false), style = ts(17, color = Color(0xDDFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
