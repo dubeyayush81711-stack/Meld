@@ -175,7 +175,7 @@ fun StreamVideo(id: String, pc: PlayerConnection?, modifier: Modifier, onDiag: (
 @Composable
 fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean = true) {
     var showFx by remember { mutableStateOf(false) }
-    val lyricsPref = boolPref("reel_lyrics", true); var showOpts by remember { mutableStateOf(false) }
+    val lyricsPref = boolPref("reel_lyrics", true); var showOpts by remember { mutableStateOf(false) }; var showEq by remember { mutableStateOf(false) }
     val glowPref = boolPref("reel_glow", false); val videoPref = boolPref("reel_video", false); val hookPref = boolPref("reel_hook", false)
     val videoOn = videoPref.value
     val ctx = LocalContext.current
@@ -557,7 +557,8 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 }
             }
         }
-        if (showOpts && pc != null) CompositionLocalProvider(LocalSheetHaze provides sheetHaze) { PlayerOptions(pc, onBoost = {}, onClose = { showOpts = false }) }
+        if (showOpts && pc != null) CompositionLocalProvider(LocalSheetHaze provides sheetHaze) { PlayerOptions(pc, onBoost = {}, onEq = { showOpts = false; showEq = true }, onClose = { showOpts = false }) }
+        if (showEq && pc != null) EqualizerPage(pc) { showEq = false }
         if (showFx) CompositionLocalProvider(LocalSheetHaze provides sheetHaze) {
             Box(Modifier.fillMaxSize().background(Color(0x66000000)).pointerInput(Unit) { detectVerticalDragGestures { _, d -> if (d > 10f) showFx = false } }.clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { showFx = false })
             BoxWithConstraints(Modifier.align(Alignment.BottomCenter).padding(start = 8.dp, end = 8.dp, bottom = 96.dp)) {

@@ -76,6 +76,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     var showQueue by remember { mutableStateOf(false) }
     var showAdv by remember { mutableStateOf(false) }
     var showOpts by remember { mutableStateOf(false) }
+    var showEq by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
     var fullLy by remember { mutableStateOf<List<LyricLine>?>(null) }
     val scope = rememberCoroutineScope()
@@ -251,9 +252,10 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         fullLy?.let { FullLyrics(pc, m?.title ?: "", m?.artists?.joinToString { it.name } ?: "", it, m?.thumbnailUrl) { fullLy = null } }
         androidx.compose.runtime.CompositionLocalProvider(LocalSheetHaze provides sheetHaze) {
         if (showQueue) QueueSheet(pc) { showQueue = false }
-        if (showOpts) PlayerOptions(pc, onBoost = { showOpts = false; showAdv = true }) { showOpts = false }
+        if (showOpts) PlayerOptions(pc, onBoost = { showOpts = false; showAdv = true }, onEq = { showOpts = false; showEq = true }) { showOpts = false }
         }
         if (showAdv) AdvancedPlayer(pc) { showAdv = false }
+        if (showEq) EqualizerPage(pc) { showEq = false }
     }
 }
 

@@ -271,7 +271,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:playback" -> PlaybackSettings { page = "set:hub" }
                     p == "set:data" -> DataSettings { page = "set:hub" }
                     p == "set:sound" -> SoundProfiles { page = "set:hub" }
-                    p == "set:pro" -> ProSettings({ page = "set:hub" }) { askMic() }
+                    p == "set:pro" -> ProSettings({ page = "set:hub" }, { askMic() }) { page = it }
+                    p == "set:eq" -> EqualizerPage(pc) { page = "set:hub" }
                     p == "set:adv" -> AdvancedSettings(pc, go = { page = it }) { page = "set:hub" }
                     p == "set:mostplayed" -> MostPlayedSettings(pc) { page = "set:hub" }
                     p == "set:apps" -> AppsSettings { page = "set:hub" }

@@ -61,7 +61,7 @@ private fun OptRow(icon: Int, title: String, sub: String? = null, onClick: () ->
 private fun OptDivider() { Box(Modifier.padding(horizontal = 24.dp, vertical = 4.dp).fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF))) }
 
 @Composable
-fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onClose: () -> Unit) {
+fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = {}, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val meta by pc.mediaMetadata.collectAsState()
     val m = meta ?: return
@@ -130,7 +130,7 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onClose: () -> Unit
                     Toast.makeText(ctx, "Link copied", Toast.LENGTH_SHORT).show()
                 }
                 OptDivider()
-                OptRow(R.drawable.equalizer, "Equalizer", "Bands, bass, surround, clear voice") { sub = "eq" }
+                OptRow(R.drawable.equalizer, "Equalizer", "Presets, bands, bass and virtualizer") { onEq() }
                 OptRow(R.drawable.graphic_eq, "System equalizer", "Open Android's built-in equalizer") {
                     try {
                         ctx.startActivity(Intent(android.media.audiofx.AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).putExtra(android.media.audiofx.AudioEffect.EXTRA_AUDIO_SESSION, pc.player.audioSessionId).putExtra(android.media.audiofx.AudioEffect.EXTRA_CONTENT_TYPE, android.media.audiofx.AudioEffect.CONTENT_TYPE_MUSIC))

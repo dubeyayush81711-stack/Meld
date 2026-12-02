@@ -385,9 +385,8 @@ fun AdvancedSettings(pc: PlayerConnection?, go: (String) -> Unit = {}, onBack: (
 }
 
 @Composable
-fun ProSettings(onBack: () -> Unit, askMic: () -> Unit) {
+fun ProSettings(onBack: () -> Unit, askMic: () -> Unit, go: (String) -> Unit = {}) {
     val knobs = boolPref("fx_knobs", false)
-    var eqOpen by remember { mutableStateOf(false) }
     SPage("Pro audio", onBack) {
         SSection("Listening modes")
         run {
@@ -427,12 +426,7 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit) {
             if (ld.value) { var ll by floatPref("fx_loudness_level", 0.45f); SSlider("Loudness amount", ll) { ll = it } }
         }
         SToggle("Steady volume", "Every song plays at a consistent loudness.", dsBool(AudioNormalizationKey, true))
-        SNav("Equalizer", "Adjust the frequency bands supported by your phone.") { eqOpen = !eqOpen }
-        if (eqOpen) {
-            val bands = remember { WavyFx.eqBands() }
-            if (bands.isEmpty()) SNote("Start a song first so the equalizer can attach.")
-            bands.forEach { (i, label) -> var v by floatPref("eq_$i", 0.5f); SSlider("$label Hz", v) { v = it } }
-        }
+        SNav("Equalizer", "Presets, bands, bass boost and more.") { go("set:eq") }
         SToggle("Reverb", "Hall preset.", boolPref("fx_reverb", false))
         SToggle("Bass + Treble knobs", "Separate sliders.", knobs)
         if (knobs.value) { var tr by floatPref("treble", 0.5f); var bs by floatPref("bassknob", 0.3f); SSlider("Treble", tr) { tr = it }

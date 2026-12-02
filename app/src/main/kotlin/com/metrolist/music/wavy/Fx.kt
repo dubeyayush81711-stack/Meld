@@ -297,7 +297,7 @@ object WavyFx {
                     if (kotlin.math.abs(g - 0.5f) > 0.005f) nonFlat = true
                     e.setBandLevel(i.toShort(), (lo + (hi - lo) * g.coerceIn(0f, 1f)).toInt().toShort())
                 }
-                e.enabled = nonFlat
+                e.enabled = nonFlat && S.b("fx_eq_on", true)
             }
         } catch (e: Exception) { }
         setupVis(); setupSensors(c)
