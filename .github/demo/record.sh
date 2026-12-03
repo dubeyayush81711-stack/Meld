@@ -12,6 +12,9 @@ tapt(){ for i in 1 2 3 4 5 6; do c=$(python3 .github/demo/ui.py find "$1") && { 
 swipe_up(){ adb shell input swipe 540 1700 540 600 700; }
 adb shell settings put global window_animation_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global animator_duration_scale 1
 adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell pm grant $P android.permission.BLUETOOTH_CONNECT 2>/dev/null; adb shell cmd statusbar collapse
+# cold start, measured by the system (emulator numbers: compare build to build, not to a phone)
+act=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $P | tail -1 | tr -d '\r'); mkdir -p dumps
+adb shell am start -W -n "$act" 2>&1 | grep -E "ThisTime|TotalTime|WaitTime" > dumps/coldstart.txt
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12; snap s0_launch
 # Welcome screen in landscape (Ayush 5:36: card text clipped, no way in). Must show Get Started.
