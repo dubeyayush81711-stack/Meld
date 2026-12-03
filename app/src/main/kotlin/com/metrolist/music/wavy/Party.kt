@@ -106,7 +106,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
     if (pid != null) { PartyRoom(pc, pid!!, onLeft = { pid = null; step = 0 }, onBack = onBack); return }
     if (step == 1) {
         PartyBackdrop(tint = PARTY_THEMES.first { it.first == optTheme }.second) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 22.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 22.dp).verticalScroll(rememberScrollState())) {
                 BackBar("Room settings", { step = 0 })
                 Text("Set it up first. You can change all of this live once the room is running.", style = ts(14, color = Color(0xFFCFC8D9)))
                 Spacer(Modifier.height(16.dp))
@@ -158,7 +158,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
     }
     val accent = W.Pink
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).graphicsLayer { alpha = enter; translationY = (1f - enter) * 40f }) {
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).graphicsLayer { alpha = enter; translationY = (1f - enter) * 40f }) {
             BackBar("Party", onBack)
             Spacer(Modifier.height(24.dp))
             Text("Join a room", style = ts(32, FontWeight.Bold))
