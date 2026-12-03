@@ -173,7 +173,10 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 var plDlg by remember { mutableStateOf(false) }
                 LaunchedEffect(m?.id) { m?.id?.let { id -> val r = isLiked(id); if (r != null) { likedNow = r; S.put("liked_$id", r) } } }
                 Icon(painterResource(R.drawable.wi_add), null, Modifier.padding(start = 18.dp).size(34.dp).clip(CircleShape).clickable { plDlg = true }.padding(4.dp), tint = Color.White)
-                Icon(painterResource(if (likedNow) R.drawable.wi_heart_filled else R.drawable.wi_heart), null, Modifier.padding(start = 14.dp).size(38.dp).pressScale().clip(CircleShape).clickable { m?.let { x ->
+                val heartPop = remember { androidx.compose.animation.core.Animatable(1f) }
+                val wasLiked = remember { mutableStateOf(likedNow) }
+                LaunchedEffect(likedNow) { if (likedNow && !wasLiked.value && !Reduce.on) { heartPop.animateTo(1.28f, Motion.snappy()); heartPop.animateTo(1f, Motion.bouncy()) }; wasLiked.value = likedNow }
+                Icon(painterResource(if (likedNow) R.drawable.wi_heart_filled else R.drawable.wi_heart), null, Modifier.padding(start = 14.dp).size(38.dp).graphicsLayer { scaleX = heartPop.value; scaleY = heartPop.value }.pressScale().clip(CircleShape).clickable { m?.let { x ->
                     val want = !likedNow; likedNow = want; S.put("liked_${x.id}", want)
                     scope.launch { val ok = if (want) likeTrack(x.id) else unlikeTrack(x.id); if (!ok) { likedNow = !want; S.put("liked_${x.id}", !want) } } } }.padding(4.dp), tint = if (likedNow) W.Pink else Color.White)
                 if (plDlg && m != null) AddToPlaylistDialog(m.id) { plDlg = false }
