@@ -60,6 +60,8 @@ import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.PlayerConnection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.onKeyEvent
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToInt
@@ -230,7 +232,13 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     val railW = if (showSidebar) 252.dp else if (wide) (if (cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
     val capDp = 0
     val sideGap = 0.dp
-    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).trackTap()) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).trackTap()
+        // keyboard (tablet with a keyboard): Space plays or pauses, Ctrl+Right / Ctrl+Left skip; typing in a text field is never touched because a field consumes its keys first
+        .onKeyEvent { ev -> val c = pc; if (c == null || ev.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) false else when {
+            ev.key == androidx.compose.ui.input.key.Key.Spacebar -> { c.togglePlayPause(); true }
+            ev.isCtrlPressed && ev.key == androidx.compose.ui.input.key.Key.DirectionRight -> { c.seekToNext(); true }
+            ev.isCtrlPressed && ev.key == androidx.compose.ui.input.key.Key.DirectionLeft -> { c.seekToPrevious(); true }
+            else -> false } }) {
         // rail space: everything below draws to the right of it
         Box(Modifier.fillMaxSize().padding(start = railW)) {
         WatchLensBudget()
