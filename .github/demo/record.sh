@@ -14,7 +14,8 @@ adb shell settings put global window_animation_scale 1; adb shell settings put g
 adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; adb shell pm grant $P android.permission.BLUETOOTH_CONNECT 2>/dev/null; adb shell cmd statusbar collapse
 # cold start, measured by the system (emulator numbers: compare build to build, not to a phone)
 act=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $P | tail -1 | tr -d '\r'); mkdir -p dumps
-adb shell am start -W -n "$act" 2>&1 | grep -E "ThisTime|TotalTime|WaitTime" > dumps/coldstart.txt
+for i in 1 2 3 4 5; do adb shell am force-stop $P; sleep 3; adb shell am start -W -n "$act" 2>&1 | grep TotalTime | tr -d '\r' >> dumps/coldstart_runs.txt; done
+sort -t: -k2 -n dumps/coldstart_runs.txt | sed -n 3p | sed 's/^/median of 5 - /' > dumps/coldstart.txt
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12; snap s0_launch
 # Welcome screen in landscape (Ayush 5:36: card text clipped, no way in). Must show Get Started.
