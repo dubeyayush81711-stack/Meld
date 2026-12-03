@@ -573,8 +573,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 Box(Modifier.weight(1f).glass(RoundedCornerShape(50), 0.8f).clickable { showUltron = true }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text("Ultron", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
             }
             }
-            if (!hideTop && tab != 0) headerBlock()
-            if (tab != 0) tabsBlock()
+            val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
+            val restBlock: @Composable ColumnScope.() -> Unit = {
             // shown from the app root, not in a Dialog window: a Dialog got no status bar or keyboard insets, so the input sat under the keyboard and bubbles ran under the status bar
             if (showUltron) ShowSheet(onGone = { showUltron = false }) { dismiss -> androidx.activity.compose.BackHandler(true) { dismiss() }; Box(Modifier.fillMaxSize()) { AiChatScreen("agent", "Ultron", "Hey, it's Ultron. This chat is private: only you see it, even inside the room.") { dismiss() } } }
             when (tab) {
@@ -614,8 +614,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     }
                     val addSong = { t: Track -> scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to t.id, "p_title" to t.title, "p_artist" to t.artist, "p_cover" to (t.cover ?: ""), "p_dur" to t.dur); q = ""; tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }
                     LazyColumn(Modifier.weight(1f).edgeFade(), contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)) {
-                        item { headerBlock() }
-                        item { tabsBlock() }
+                        if (!wide) item { headerBlock() }
+                        if (!wide) item { tabsBlock() }
                         item { searchRow() }
                         if (q.length >= 2 && acs.isNotEmpty()) item { LazyRow(Modifier.padding(top = 8.dp), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(acs) { a -> Text(a, Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { q = a }.padding(horizontal = 14.dp, vertical = 7.dp), style = ts(13), maxLines = 1) } } }
                         if (q.length >= 2 && found.isEmpty()) item { Text(if (searching) "Searching..." else "No songs found. Try the artist name or fewer words.", Modifier.padding(horizontal = 20.dp, vertical = 14.dp), style = ts(13, color = W.Dim)) }
@@ -976,6 +976,15 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp).height(52.dp).clip(RoundedCornerShape(50)).background(Color(0xFFE5354F)).clickable { if (admin) confirmEnd = true else scope.launch { try { call("party_leave", "p_party" to pid); leaveRoom() } catch (e: Exception) { } } }, contentAlignment = Alignment.Center) { Text(if (admin) "End party" else "Leave room", style = ts(16, FontWeight.SemiBold)) }
                     }
                 }
+            }
+            }
+            if (wide) Row(Modifier.weight(1f).widthIn(max = 1280.dp).align(Alignment.CenterHorizontally)) {
+                Column(Modifier.width(400.dp).fillMaxHeight().verticalScroll(rememberScrollState())) { headerBlock() }
+                Column(Modifier.weight(1f).fillMaxHeight()) { tabsBlock(); restBlock() }
+            } else {
+                if (!hideTop && tab != 0) headerBlock()
+                if (tab != 0) tabsBlock()
+                restBlock()
             }
         }
         if (showQr) QrShowDialog(s.optString("code")) { showQr = false }
