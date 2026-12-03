@@ -47,5 +47,13 @@ sleep 2; tapq '^Allow$'; snap tab_r0_home
 nav 3; snap tab_r0_search
 nav 5; snap tab_r0_music
 nav 7; snap tab_r0_library
+# dev-383/384: wide party room (two columns) and the two-pane playlist, then the same party room in the narrow rotation
+tapq '^Home$' >/dev/null; sleep 2
+tapt 'Rejoin' || true; sleep 6; snap tab_r0_party
+adb shell input keyevent 4; sleep 3
+tapq '^Favourites$' >/dev/null && { sleep 6; snap tab_r0_favs; adb shell input keyevent 4; sleep 2; }
+rot 1; tapq '^Home$' >/dev/null; sleep 2
+tapt 'Rejoin' || true; sleep 6; snap tab_r1_party
+adb shell input keyevent 4; sleep 2
 rot 1
 exit 0
