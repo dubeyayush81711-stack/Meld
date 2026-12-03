@@ -396,7 +396,7 @@ fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, pl
             val l = list
             if (l == null) Text(err ?: "Loading...", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
             else if (l.isEmpty()) Text("Nothing here yet.", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
-            else LazyColumn(Modifier.edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
+            else LazyColumn(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 800.dp).fillMaxHeight().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
                 if (title == "Favourites" && pc != null) col { FavPlayer(pc) }
                 col { Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${l.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
@@ -479,7 +479,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     val q = query.trim().lowercase()
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         WallpaperLayer("library")
-        LazyColumn(Modifier.fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
+        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = 800.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
             col { Row(Modifier.padding(16.dp, 12.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(38, onProfile)
                 if (searching) {
