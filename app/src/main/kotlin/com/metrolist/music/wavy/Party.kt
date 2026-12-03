@@ -573,7 +573,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 Box(Modifier.weight(1f).glass(RoundedCornerShape(50), 0.8f).clickable { showUltron = true }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text("Ultron", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
             }
             }
-            val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
+            val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }
             val restBlock: @Composable ColumnScope.() -> Unit = {
             // shown from the app root, not in a Dialog window: a Dialog got no status bar or keyboard insets, so the input sat under the keyboard and bubbles ran under the status bar
             if (showUltron) ShowSheet(onGone = { showUltron = false }) { dismiss -> androidx.activity.compose.BackHandler(true) { dismiss() }; Box(Modifier.fillMaxSize()) { AiChatScreen("agent", "Ultron", "Hey, it's Ultron. This chat is private: only you see it, even inside the room.") { dismiss() } } }
