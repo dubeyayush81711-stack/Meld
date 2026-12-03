@@ -396,15 +396,26 @@ fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, pl
             val l = list
             if (l == null) Text(err ?: "Loading...", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
             else if (l.isEmpty()) Text("Nothing here yet.", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
-            else LazyColumn(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 800.dp).fillMaxHeight().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
-                if (title == "Favourites" && pc != null) col { FavPlayer(pc) }
-                col { Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${l.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
-                    Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, l, 0, title) }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold)) } }
-                l.forEachIndexed { i, t -> col {
+            else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val twoPane = maxWidth >= 840.dp
+                Row(Modifier.fillMaxSize().then(if (twoPane) Modifier.widthIn(max = 1180.dp).align(Alignment.TopCenter) else Modifier), horizontalArrangement = Arrangement.Center) {
+                    if (twoPane) Column(Modifier.width(320.dp).padding(24.dp, 12.dp, 8.dp, 0.dp)) {
+                        Cover(l.firstOrNull()?.cover, 272.dp, 18)
+                        Text(title, Modifier.padding(top = 16.dp), style = ts(24, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${l.size} songs", Modifier.padding(top = 4.dp), style = ts(14, color = W.Dim))
+                        Text("Play all", Modifier.padding(top = 16.dp).clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, l, 0, title) }.padding(28.dp, 11.dp), style = ts(15, FontWeight.SemiBold))
+                    }
+                    LazyColumn(Modifier.then(if (twoPane) Modifier.weight(1f) else Modifier.widthIn(max = 800.dp).fillMaxWidth()).fillMaxHeight().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
+                        if (title == "Favourites" && pc != null) col { FavPlayer(pc) }
+                        if (!twoPane) col { Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${l.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
+                            Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, l, 0, title) }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold)) } }
+                        l.forEachIndexed { i, t -> col {
                     val rm: (() -> Unit)? = if (plId == null) null else ({ scope.launch { try { Api.delete("playlist_tracks?playlist_id=eq.$plId&track_id=eq.${t.id}"); list = list?.filter { it.id != t.id } } catch (e: Exception) { Toast.makeText(ctx, "Could not remove. Try again.", Toast.LENGTH_SHORT).show() } } })
-                    TrackRow(t, pc, rm) { playTracks(pc, l, i, title) }
-                } }
+                            TrackRow(t, pc, rm) { playTracks(pc, l, i, title) }
+                        } }
+                    }
+                }
             }
         }
     }
