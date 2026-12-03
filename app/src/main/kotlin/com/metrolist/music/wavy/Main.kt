@@ -430,7 +430,7 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
             }
         } catch (_: Exception) {}
     }
-    val tintA by androidx.compose.animation.animateColorAsState(tint, label = "tint")
+    val tintA by androidx.compose.animation.animateColorAsState(tint, Motion.long(), label = "tint")
     val fl by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "fl")
     SideEffect { MiniTint.c = tintA }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { MiniTint.c = Color.Transparent } }
@@ -450,7 +450,9 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
                 Text(m.title, style = ts(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(m.artists.joinToString { it.name }, style = ts(11, color = Color(0xB0FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(38.dp).pressScale().glass(CircleShape, 0.9f).clickable { pc.togglePlayPause() }.padding(7.dp), tint = Color.White)
+            Box(Modifier.size(38.dp).pressScale().glass(CircleShape, 0.9f).clickable { pc.togglePlayPause() }.padding(7.dp)) {
+                androidx.compose.animation.Crossfade(playing, animationSpec = Motion.micro(), label = "playpause") { p -> Icon(painterResource(if (p) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.fillMaxSize(), tint = Color.White) }
+            }
             Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(38.dp).pressScale().glass(CircleShape, 0.9f).clickable { pc.seekToNext() }.padding(7.dp), tint = Color.White)
         }
         MiniPos(pc, m.id, m.duration * 1000L, Modifier.align(Alignment.BottomStart))
