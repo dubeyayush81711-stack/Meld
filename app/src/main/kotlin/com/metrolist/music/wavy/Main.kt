@@ -61,6 +61,8 @@ import com.metrolist.music.playback.PlayerConnection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onKeyEvent
 import org.json.JSONArray
 import org.json.JSONObject
