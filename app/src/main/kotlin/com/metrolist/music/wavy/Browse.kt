@@ -412,7 +412,7 @@ fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, pl
                             Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, l, 0, title) }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold)) } }
                         l.forEachIndexed { i, t -> col {
                     val rm: (() -> Unit)? = if (plId == null) null else ({ scope.launch { try { Api.delete("playlist_tracks?playlist_id=eq.$plId&track_id=eq.${t.id}"); list = list?.filter { it.id != t.id } } catch (e: Exception) { Toast.makeText(ctx, "Could not remove. Try again.", Toast.LENGTH_SHORT).show() } } })
-                            TrackRow(t, pc, rm) { playTracks(pc, l, i, title) }
+                            Box(Modifier.enterStagger(i)) { TrackRow(t, pc, rm) { playTracks(pc, l, i, title) } }
                         } }
                     }
                 }

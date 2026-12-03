@@ -5,6 +5,9 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 
 /**
  * The one place motion timing lives. Springs: soft, snappy, bouncy. Durations: micro 120, short 200, medium 300, long 450 ms.
@@ -28,4 +31,17 @@ object Motion {
     fun <T> long(): FiniteAnimationSpec<T> = tween(if (Reduce.on) SHORT else LONG, easing = Decelerate)
     /** Delay for the n-th item of a staggered entrance, capped so long lists never wait. */
     fun stagger(index: Int): Int = if (Reduce.on) 0 else (index.coerceAtMost(8)) * STAGGER_MS
+}
+
+/** Fade and rise-in for list rows the first time they appear. The first few rows are staggered; later rows (scrolled into view) just fade quickly. */
+@androidx.compose.runtime.Composable
+fun Modifier.enterStagger(index: Int): Modifier {
+    val a = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (Reduce.on) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (a.value < 1f) { kotlinx.coroutines.delay(Motion.stagger(if (index < 8) index else 0).toLong()); a.animateTo(1f, Motion.medium()) }
+    }
+    return this.graphicsLayer {
+        alpha = a.value
+        translationY = (1f - a.value) * 14.dp.toPx()
+    }
 }
