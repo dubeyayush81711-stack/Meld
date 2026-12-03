@@ -15,3 +15,12 @@ Landroidx/media3/**;
 Lcoil3/**;
 Lcom/metrolist/music/wavy/**;
 Lcom/metrolist/music/playback/**;
+HSPLcom/metrolist/music/App**;->**(**)**
+HSPLcom/metrolist/music/db/**;->**(**)**
+HSPLcom/metrolist/innertube/**;->**(**)**
+HSPLandroidx/room/**;->**(**)**
+HSPLandroidx/datastore/**;->**(**)**
+Lcom/metrolist/music/App**;
+Lcom/metrolist/music/db/**;
+Landroidx/room/**;
+Landroidx/datastore/**;
