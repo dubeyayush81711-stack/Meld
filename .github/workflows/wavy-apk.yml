@@ -21,7 +21,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: mkdir -p ~/.android && cp .github/keys/debug.keystore ~/.android/debug.keystore
       - run: chmod +x gradlew
-      - run: ./gradlew --console=plain assembleFossDebug -x lint --warning-mode summary
+      - run: |
+          for i in 1 2 3; do
+            ./gradlew --console=plain assembleFossDebug -x lint --warning-mode summary && exit 0
+            echo "gradle failed (attempt $i), retrying in 40s (dependency download limits are the usual cause)"; sleep 40
+          done
+          exit 1
         env:
           METROLIST_APPLICATION_ID: com.wavy.app
           METROLIST_APP_NAME: Wavy
@@ -44,7 +49,12 @@ jobs:
         env:
           KS: ${{ secrets.WAVY_KEYSTORE_B64 }}
       - run: chmod +x gradlew
-      - run: ./gradlew --console=plain assembleFossRelease -PwavyAbi=phone -x lint --warning-mode summary
+      - run: |
+          for i in 1 2 3; do
+            ./gradlew --console=plain assembleFossRelease -PwavyAbi=phone -x lint --warning-mode summary && exit 0
+            echo "gradle failed (attempt $i), retrying in 40s (dependency download limits are the usual cause)"; sleep 40
+          done
+          exit 1
         env:
           METROLIST_APPLICATION_ID: com.wavy.app
           METROLIST_APP_NAME: Wavy

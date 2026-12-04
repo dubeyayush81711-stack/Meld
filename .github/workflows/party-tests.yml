@@ -14,4 +14,9 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
-      - run: ./gradlew --console=plain :app:testFossDebugUnitTest -x lint --warning-mode summary
+      - run: |
+          for i in 1 2 3; do
+            ./gradlew --console=plain :app:testFossDebugUnitTest -x lint --warning-mode summary && exit 0
+            echo "gradle failed (attempt $i), retrying in 40s (dependency download limits are the usual cause)"; sleep 40
+          done
+          exit 1
