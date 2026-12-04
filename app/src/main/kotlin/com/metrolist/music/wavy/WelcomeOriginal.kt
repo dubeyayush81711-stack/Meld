@@ -125,7 +125,6 @@ private fun DrawScope.ellipseGlow(cx: Float, cy: Float, rx: Float, ry: Float, va
         drawCircle(Brush.radialGradient(colorStops = stops, center = Offset(cx, cy), radius = rx), rx, Offset(cx, cy))
     }
 }
-private fun path(d: String): Path = PathParser().parsePathString(d).toPath()
 
 @Composable
 private fun CqStage(ratio: Float, content: @Composable BoxScope.(Cq, () -> Float) -> Unit) {
