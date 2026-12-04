@@ -80,8 +80,6 @@ private val EaseC = CubicBezierEasing(.25f, .1f, .25f, 1f)
 private val EaseIO = CubicBezierEasing(.42f, 0f, .58f, 1f)
 private val EaseOut = CubicBezierEasing(0f, 0f, .58f, 1f)
 private val UpE = CubicBezierEasing(.2f, .8f, .2f, 1f)
-private val PopE = CubicBezierEasing(.2f, 1.4f, .4f, 1f)
-private val PINK = Color(0xFFE5115F)
 internal val PoppinsBI = FontFamily(Font(R.font.poppins_bold_italic, FontWeight.Bold, FontStyle.Italic))
 
 private fun prog(t: Float, delay: Float, dur: Float, e: Easing = EaseC): Float = if (t < delay) 0f else e.transform(((t - delay) / dur).coerceIn(0f, 1f))
@@ -427,5 +425,4 @@ fun WelcomeUi(onStart: () -> Unit) {
         }
     }
 }
-private val arrow: Path = path("M4 5l7 7-7 7M12 5l7 7-7 7")
 

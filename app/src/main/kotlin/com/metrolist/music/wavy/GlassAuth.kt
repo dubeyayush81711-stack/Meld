@@ -66,7 +66,6 @@ private fun enterT(delayMs: Int): Float {
 private fun Modifier.rise(t: Float): Modifier = this.graphicsLayer { alpha = t.coerceIn(0f, 1f); translationY = (1f - t) * 44.dp.toPx() }
 
 /** Black with two soft colour glows low on the screen. Static, so it costs one draw. */
-private val AuthBrush = Brush.verticalGradient(listOf(Color(0xFF070708), Color(0xFF000000)))
 
 @Composable
 private fun AuthBg(content: @Composable BoxScope.() -> Unit) {
