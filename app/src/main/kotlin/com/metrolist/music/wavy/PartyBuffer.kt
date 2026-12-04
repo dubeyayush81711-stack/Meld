@@ -13,12 +13,12 @@ object PartyBuffer { @Volatile var inRoom = false }
  * before it resumes. A weak phone or network then pauses once and comes back stable, instead of stop-and-go pieces that the room hears as breaks.
  */
 @OptIn(UnstableApi::class)
-class PartyAwareLoadControl(
-    private val base: LoadControl = DefaultLoadControl.Builder().setBufferDurationsMs(50_000, 50_000, 750, 5_000).build(),
-) : LoadControl by base {
+class PartyAwareLoadControl : DefaultLoadControl() {
+    // DefaultLoadControl() starts at 2.5 s and resumes after a stall at 5 s; the app has always started at 0.75 s, so that stays
     override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean {
-        val ok = base.shouldStartPlayback(parameters)
-        if (!ok || !PartyBuffer.inRoom || !parameters.rebuffering) return ok
+        val ok = super.shouldStartPlayback(parameters)
+        if (!parameters.rebuffering) return ok || parameters.bufferedDurationUs >= 750_000L
+        if (!ok || !PartyBuffer.inRoom) return ok
         return parameters.bufferedDurationUs >= 9_000_000L
     }
 }
