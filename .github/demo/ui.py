@@ -40,7 +40,7 @@ if mode=='pill':   # widest clickable node in the bottom 30% of the screen (the 
         m=re.findall(r'\d+',n.get('bounds') or '')
         if len(m)==4 and n.get('clickable')=='true':
             a,b,c,d=map(int,m)
-            if d>H*0.8 and d<H*0.985 and c-a>300 and 90<=d-b<=200 and (best is None or c-a>best[0]): best=(c-a,(a+c)//2-100,(b+d)//2)
+            if d>H*0.8 and c-a>300 and 90<=d-b<=260 and (best is None or c-a>best[0]): best=(c-a,(a+c)//2-100,(b+d)//2)   # no upper cap on d: the docked mini bar reaches the app bottom edge (nav inset keeps it above the system bar)
     if best: print(best[1],best[2]); sys.exit(0)
     sys.exit(1)
 if mode=='edit':   # nth EditText
