@@ -280,9 +280,10 @@ private fun WelcomeWide(onStart: () -> Unit) {
             }
         }
         // Ayush Dec 4: landscape keeps the portrait structure - headphone art with the same bob/glow animation up top, the card below, centred; no side-by-side split
-        if (land) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Hero(Modifier.height(stageH * 0.42f).fillMaxWidth())
-            Copy(Modifier.fillMaxWidth().padding(bottom = 16.dp), compact = true)
+        // no outer scroll: the card scrolls itself when space is tight (a scrollable inside a scrollable crashes with infinite height)
+        if (land) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Hero(Modifier.height(stageH * 0.40f).fillMaxWidth())
+            Copy(Modifier.weight(1f).fillMaxWidth().padding(bottom = 16.dp), compact = true)
         }
         else Column(Modifier.fillMaxSize()) { Hero(Modifier.weight(1f).fillMaxWidth()); Copy(Modifier.fillMaxWidth().padding(bottom = 16.dp)) }
     }
