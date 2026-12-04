@@ -130,6 +130,16 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
                     Toast.makeText(ctx, "Link copied", Toast.LENGTH_SHORT).show()
                 }
                 OptDivider()
+                // shuffle and repeat moved here from the player control row (Ayush Dec 4: reference look keeps only prev / pause / next)
+                var shuf by remember { mutableStateOf(pc.player.shuffleModeEnabled) }
+                OptRow(R.drawable.shuffle, if (shuf) "Shuffle (on)" else "Shuffle", "Mix up what plays next") { pc.player.shuffleModeEnabled = !shuf; shuf = !shuf }
+                var rep by remember { mutableIntStateOf(pc.player.repeatMode) }
+                OptRow(if (rep == 1) R.drawable.repeat_one else R.drawable.repeat, if (rep == 1) "Repeat: this song" else if (rep != 0) "Repeat: everything" else "Repeat: off", "Tap to cycle off, all, this song") { pc.player.repeatMode = when (rep) { 0 -> 2; 2 -> 1; else -> 0 }; rep = pc.player.repeatMode }
+                OptDivider()
+                var credOpen by remember { mutableStateOf(false) }
+                if (credOpen) SongCreditsDialog(m) { credOpen = false }
+                OptRow(R.drawable.info, "Song credits", "Artists, album and details from the song's own data") { credOpen = true }
+                OptDivider()
                 var bgPick by remember { mutableStateOf(false) }
                 if (bgPick) PlayerBgPicker { bgPick = false }
                 OptRow(R.drawable.palette, "Player background", playerBgLabel()) { bgPick = true }
@@ -216,6 +226,24 @@ private fun EqSheet(pc: PlayerConnection, onClose: () -> Unit) {
                 Slider(bands[i], { setBand(i, it) }, valueRange = range, colors = SliderDefaults.colors(thumbColor = W.Pink, activeTrackColor = W.Pink))
             }
             Text("Vendor effects such as vivo DeepField are built into the phone and cannot be controlled by an app. Use the System equalizer entry for those.", Modifier.padding(top = 10.dp), style = ts(12, color = Color(0xFF9A93A6)))
+        }
+    }
+}
+
+/** Song credits from the track's own metadata only: performers (tappable to their pages), album, writers when the
+ *  data carries them, and length. Nothing is invented - a field that is missing simply does not appear. */
+@Composable
+private fun SongCreditsDialog(m: androidx.media3.common.MediaMetadata, onClose: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+        Column(Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(GlassSheet).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(26.dp)).clickable(enabled = false) {}.padding(22.dp)) {
+            Text("Credits", style = ts(22, FontWeight.SemiBold))
+            Spacer(Modifier.height(14.dp))
+            Text("Performed by", style = ts(12, color = W.Dim))
+            m.artists.forEach { a -> Text(a.name, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(enabled = a.id != null) { ArtistNav.open?.invoke(a.id, a.name); onClose() }.padding(vertical = 7.dp), style = ts(16, FontWeight.Medium)) }
+            m.album?.title?.takeIf { it.isNotBlank() }?.let { al -> Spacer(Modifier.height(8.dp)); Text("Album", style = ts(12, color = W.Dim)); Text(al, Modifier.padding(vertical = 7.dp), style = ts(16, FontWeight.Medium)) }
+            m.writer?.toString()?.takeIf { it.isNotBlank() }?.let { wr -> Spacer(Modifier.height(8.dp)); Text("Written by", style = ts(12, color = W.Dim)); Text(wr, Modifier.padding(vertical = 7.dp), style = ts(16, FontWeight.Medium)) }
+            m.composer?.toString()?.takeIf { it.isNotBlank() }?.let { co -> Spacer(Modifier.height(8.dp)); Text("Composed by", style = ts(12, color = W.Dim)); Text(co, Modifier.padding(vertical = 7.dp), style = ts(16, FontWeight.Medium)) }
+            (m.duration ?: 0).takeIf { it > 0 }?.let { d -> Spacer(Modifier.height(8.dp)); Text("Length", style = ts(12, color = W.Dim)); Text("%d:%02d".format(d / 60, d % 60), Modifier.padding(vertical = 7.dp), style = ts(16, FontWeight.Medium)) }
         }
     }
 }

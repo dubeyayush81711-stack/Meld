@@ -193,8 +193,8 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             val titleBlock: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    androidx.compose.animation.Crossfade(m?.title ?: "", animationSpec = androidx.compose.animation.core.tween(250), label = "tt") { tt -> Text(tt, style = ts(28, FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.basicMarquee()) }
-                    Text(m?.artists?.joinToString { it.name } ?: "", style = ts(18, color = Color(0xFFD6CCD3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    androidx.compose.animation.Crossfade(m?.title ?: "", animationSpec = androidx.compose.animation.core.tween(250), label = "tt") { tt -> Text(tt, style = ts(22, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.basicMarquee()) }
+                    Text(m?.artists?.joinToString { it.name } ?: "", style = ts(16, color = Color(0xFFD6CCD3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 var likedNow by remember(m?.id) { mutableStateOf(m?.id?.let { S.b("liked_$it") } ?: false) }
                 var plDlg by remember { mutableStateOf(false) }
@@ -206,27 +206,24 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 if (plDlg && m != null) AddToPlaylistDialog(m.id) { plDlg = false }
             }
             }
-            // seek bar
+            // seek bar: elapsed on the left, REMAINING on the right like the reference player Ayush sent (Dec 4)
             val seekBlock: @Composable () -> Unit = {
             var w by remember { mutableIntStateOf(1) }
             val frac = drag ?: (pos.toFloat() / dur.coerceAtLeast(1)).coerceIn(0f, 1f)
             AppleBar(frac, onSeekTo = { pc.seekTo((it * dur).toLong()) }, onDrag = { drag = it })
             Row(Modifier.fillMaxWidth()) {
-                Text(fmt((frac * dur).toLong()), style = ts(12, color = Color(0xFFD6CCD3))); Spacer(Modifier.weight(1f)); Text(fmt(dur), style = ts(12, color = Color(0xFFD6CCD3)))
+                Text(fmt((frac * dur).toLong()), style = ts(12, color = Color(0xFFD6CCD3))); Spacer(Modifier.weight(1f)); Text("-" + fmt(dur - (frac * dur).toLong()), style = ts(12, color = Color(0xFFD6CCD3)))
             }
             }
-            // Liquid-glass control row (Ayush 5:33): clear glass chips for shuffle/prev/next/repeat,
-            // the play button is the same glass but tinted pink so it stays the accent.
+            // Reference look (Ayush Dec 4): three big WHITE glass buttons - previous, pause, next. Shuffle and repeat
+            // live in the player options sheet now, and there is no volume slider row (he asked for it gone).
             val controlsBlock: @Composable () -> Unit = {
-            var shufOn by remember { mutableStateOf(pc.player.shuffleModeEnabled) }
-            var repOn by remember { mutableIntStateOf(pc.player.repeatMode) }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Icon(painterResource(R.drawable.shuffle), "Shuffle", Modifier.size(46.dp).lensMagnify(CircleShape, 1.18f).glass(CircleShape).clickable { pc.player.shuffleModeEnabled = !shufOn; shufOn = !shufOn }.padding(11.dp), tint = if (shufOn) W.Pink else Color.White)
-                Icon(painterResource(R.drawable.wavy_prev), "Previous song", Modifier.size(58.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToPrevious() }.padding(12.dp), tint = Color.White)
-                // Ayush Dec 4: the play button read as a hard pink disc with pink edges - soften it to pink-tinted glass like the siblings
-                Box(Modifier.size(80.dp).lensMagnify(CircleShape, 1.24f).background(Brush.verticalGradient(listOf(W.Pink.copy(alpha = 0.28f), W.Pink2.copy(alpha = 0.14f))), CircleShape).glass(CircleShape).clickable { pc.togglePlayPause() }.padding(17.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
-                Icon(painterResource(R.drawable.wavy_next), "Next song", Modifier.size(58.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToNext() }.padding(12.dp), tint = Color.White)
-                Icon(painterResource(if (repOn == 1) R.drawable.repeat_one else R.drawable.repeat), "Repeat", Modifier.size(46.dp).lensMagnify(CircleShape, 1.18f).glass(CircleShape).clickable { pc.player.repeatMode = when (repOn) { 0 -> 2; 2 -> 1; else -> 0 }; repOn = pc.player.repeatMode }.padding(11.dp), tint = if (repOn != 0) W.Pink else Color.White)
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Icon(painterResource(R.drawable.wavy_prev), "Previous song", Modifier.size(64.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToPrevious() }.padding(15.dp), tint = Color.White)
+                Spacer(Modifier.width(28.dp))
+                Box(Modifier.size(88.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable { pc.togglePlayPause() }.padding(20.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
+                Spacer(Modifier.width(28.dp))
+                Icon(painterResource(R.drawable.wavy_next), "Next song", Modifier.size(64.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToNext() }.padding(15.dp), tint = Color.White)
             }
             }
             // Ayush 12:16 landscape reference: big art on the left, title/seek/controls stacked on the right
@@ -254,23 +251,24 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 Spacer(Modifier.height(20.dp))
             }
             Spacer(Modifier.height(24.dp))
+            // bottom row like his reference: lyrics left, output/cast in the middle, queue on the right
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 val dev by WavyFx.device
-                Row(Modifier.clip(RoundedCornerShape(50)).clickable {
-                    val ok = try { ctx.startActivity(Intent("com.android.settings.panel.action.MEDIA_OUTPUT").putExtra("com.android.settings.panel.extra.PACKAGE_NAME", ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: Exception) { false }
-                    if (!ok) try { ctx.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
-                }.padding(end = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(if (dev.first == "earbuds") R.drawable.bluetooth else R.drawable.cast), null, Modifier.size(24.dp), tint = if (dev.first == "earbuds") W.Pink else Color.White)
-                    Text(dev.second, Modifier.padding(start = 8.dp), style = ts(14, FontWeight.Medium, if (dev.first == "earbuds") W.Pink else Color(0xFFE9E4EE)), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                }
-                Icon(painterResource(R.drawable.lyrics), null, Modifier.size(30.dp).pressScale().clip(CircleShape).clickable {
+                Icon(painterResource(R.drawable.lyrics), "Lyrics", Modifier.size(44.dp).glass(CircleShape).clickable {
                     val mm = m ?: return@clickable
                     scope.launch {
                         val l = fetchLyrics(ctx, mm.id, mm.title, mm.artists.joinToString { it.name }, mm.duration ?: 0, mm.album?.title)
                         if (l.isEmpty()) android.widget.Toast.makeText(ctx, "No lyrics found for this song", android.widget.Toast.LENGTH_SHORT).show() else fullLy = l
                     }
-                }, tint = Color.White)
-                Icon(painterResource(R.drawable.wi_queue), null, Modifier.size(32.dp).clickable { showQueue = true }, tint = Color.White)
+                }.padding(10.dp), tint = Color.White)
+                Row(Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50)).clickable {
+                    val ok = try { ctx.startActivity(Intent("com.android.settings.panel.action.MEDIA_OUTPUT").putExtra("com.android.settings.panel.extra.PACKAGE_NAME", ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: Exception) { false }
+                    if (!ok) try { ctx.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+                }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(if (dev.first == "earbuds") R.drawable.bluetooth else R.drawable.cast), null, Modifier.size(22.dp), tint = if (dev.first == "earbuds") W.Pink else Color.White)
+                    Text(dev.second, Modifier.padding(start = 8.dp), style = ts(13, FontWeight.Medium, if (dev.first == "earbuds") W.Pink else Color(0xFFE9E4EE)), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                Icon(painterResource(R.drawable.wi_queue), "Queue", Modifier.size(44.dp).glass(CircleShape).clickable { showQueue = true }.padding(10.dp), tint = Color.White)
             }
             if (m != null) PlayerDetails(pc, m.id, m.title, m.artists.joinToString { it.name }, m.artists.map { it.name to it.id }, m.thumbnailUrl, m.album?.title, (m.duration ?: 0)) { fullLy = it }
         }
