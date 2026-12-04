@@ -83,6 +83,18 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
                 }
             }
             Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
+                // like and add-to-playlist moved here from the player title row (Ayush Dec 4: "sab 3dot me dal dena") - same real backend, filled heart when liked
+                var likedNow by remember(t.id) { mutableStateOf(S.b("liked_" + t.id)) }
+                LaunchedEffect(t.id) { val r = isLiked(t.id); if (r != null) { likedNow = r; S.put("liked_" + t.id, r) } }
+                val scopeLike = androidx.compose.runtime.rememberCoroutineScope()
+                OptRow(if (likedNow) R.drawable.wi_heart_filled else R.drawable.wi_heart, if (likedNow) "Liked" else "Like", "Saved in your Liked songs") {
+                    val want = !likedNow; likedNow = want; S.put("liked_" + t.id, want)
+                    scopeLike.launch { val ok = if (want) likeTrack(t.id) else unlikeTrack(t.id); if (!ok) { likedNow = !want; S.put("liked_" + t.id, !want) } }
+                }
+                var plDlg by remember { mutableStateOf(false) }
+                if (plDlg) AddToPlaylistDialog(t.id) { plDlg = false }
+                OptRow(R.drawable.wi_add, "Add to playlist", "Put this song in one of your playlists") { plDlg = true }
+                OptDivider()
                 val done = dst == Download.STATE_COMPLETED
                 val busy = dst != null && dst != Download.STATE_FAILED && !done
                 OptRow(R.drawable.download, if (busy) "Downloading..." else if (done) "Downloaded" else "Download", "Saved in app storage, plays offline") {

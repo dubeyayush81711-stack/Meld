@@ -170,7 +170,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             if (bgMode == "ambient" && !Reduce.on) ReelGlow(bg, if (playing) 1f else 0.4f)
             WallpaperLayer("player") }
         CompositionLocalProvider(LocalLensSource provides (if (lensOn) playerBackdrop else null)) {
-        Column(Modifier.fillMaxSize().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).then(if ((showQueue || showOpts || showAdv || fullLy != null) && !Reduce.on && !GlassBlur.full) Modifier.blur(20.dp) else Modifier).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().verticalScroll(scroll).padding(horizontal = 22.dp)) {
+        Column(Modifier.fillMaxSize().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).then(if ((showOpts || showAdv || fullLy != null) && !Reduce.on && !GlassBlur.full) Modifier.blur(20.dp) else Modifier).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().verticalScroll(scroll).padding(horizontal = 22.dp)) {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF)))
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.wi_down), null, Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable(onClick = onClose).padding(7.dp), tint = Color.White)
@@ -178,7 +178,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     Text("Playing from", style = ts(11, color = Color(0xCCFFFFFF)), maxLines = 1)
                     Text(qTitle ?: "Wavy", style = ts(14, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Icon(painterResource(R.drawable.wi_dots), "Player options", Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
+                Spacer(Modifier.size(44.dp))   // the "..." menu lives on the title row now, like his reference
             }
             FocusPill()
             Spacer(Modifier.height(10.dp))
@@ -196,14 +196,8 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     androidx.compose.animation.Crossfade(m?.title ?: "", animationSpec = androidx.compose.animation.core.tween(250), label = "tt") { tt -> Text(tt, style = ts(22, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.basicMarquee()) }
                     Text(m?.artists?.joinToString { it.name } ?: "", style = ts(16, color = Color(0xFFD6CCD3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                var likedNow by remember(m?.id) { mutableStateOf(m?.id?.let { S.b("liked_$it") } ?: false) }
-                var plDlg by remember { mutableStateOf(false) }
-                LaunchedEffect(m?.id) { m?.id?.let { id -> val r = isLiked(id); if (r != null) { likedNow = r; S.put("liked_$id", r) } } }
-                Icon(painterResource(R.drawable.wi_add), null, Modifier.padding(start = 18.dp).size(34.dp).clip(CircleShape).clickable { plDlg = true }.padding(4.dp), tint = Color.White)
-                Icon(painterResource(if (likedNow) R.drawable.wi_heart_filled else R.drawable.wi_heart), null, Modifier.padding(start = 14.dp).size(38.dp).pressScale().clip(CircleShape).clickable { m?.let { x ->
-                    val want = !likedNow; likedNow = want; S.put("liked_${x.id}", want)
-                    scope.launch { val ok = if (want) likeTrack(x.id) else unlikeTrack(x.id); if (!ok) { likedNow = !want; S.put("liked_${x.id}", !want) } } } }.padding(4.dp), tint = if (likedNow) W.Pink else Color.White)
-                if (plDlg && m != null) AddToPlaylistDialog(m.id) { plDlg = false }
+                // like and add-to-playlist live inside this menu now (Ayush Dec 4: "sab 3dot me dal dena")
+                Icon(painterResource(R.drawable.wi_dots), "Song options", Modifier.padding(start = 12.dp).size(44.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
             }
             }
             // seek bar: elapsed on the left, REMAINING on the right like the reference player Ayush sent (Dec 4)
@@ -286,8 +280,90 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         }
         }
         fullLy?.let { FullLyrics(pc, m?.title ?: "", m?.artists?.joinToString { it.name } ?: "", it, m?.thumbnailUrl) { fullLy = null } }
+        // in-player queue state (Ayush Dec 4 reference): tapping the queue icon swaps the art view for Playing Next,
+        // no sheet, the per-song colour background keeps animating behind it
+        if (showQueue) {
+            val p = pc.player
+            val idx by pc.currentMediaItemIndex.collectAsState()
+            var qN by remember { mutableIntStateOf(0) }
+            val items = remember(idx, qN) { (0 until p.mediaItemCount).map { p.getMediaItemAt(it) } }
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).padding(horizontal = 22.dp)) {
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF)))
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(hiRes(m?.thumbnailUrl), 42.dp, 10)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(m?.title ?: "", style = ts(15, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(m?.artists?.joinToString { it.name } ?: "", style = ts(12, color = Color(0xFFD6CCD3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Icon(painterResource(R.drawable.wi_dots), "Player options", Modifier.size(40.dp).glass(CircleShape).clickable { showOpts = true }.padding(9.dp), tint = Color.White)
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Playing Next", Modifier.weight(1f), style = ts(22, FontWeight.Bold))
+                    var shufQ by remember { mutableStateOf(p.shuffleModeEnabled) }
+                    var repQ by remember { mutableIntStateOf(p.repeatMode) }
+                    var autoQ by com.metrolist.music.utils.rememberPreference(com.metrolist.music.constants.AutoLoadMoreKey, true)
+                    Icon(painterResource(R.drawable.shuffle), "Shuffle", Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).then(if (shufQ) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { p.shuffleModeEnabled = !shufQ; shufQ = !shufQ }.padding(8.dp), tint = Color.White)
+                    Icon(painterResource(if (repQ == 1) R.drawable.repeat_one else R.drawable.repeat), "Repeat", Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).then(if (repQ != 0) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { p.repeatMode = when (repQ) { 0 -> 2; 2 -> 1; else -> 0 }; repQ = p.repeatMode }.padding(8.dp), tint = Color.White)
+                    Box(Modifier.size(36.dp).clip(CircleShape).then(if (autoQ) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { autoQ = !autoQ }, contentAlignment = Alignment.Center) { Text("\u221E", style = ts(18, FontWeight.Bold)) }
+                }
+                var dragIdx by remember { mutableIntStateOf(-1) }
+                var dragDy by remember { mutableFloatStateOf(0f) }
+                val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 60.dp.toPx() }
+                Box(Modifier.weight(1f)) {
+                    LazyColumn(Modifier.fillMaxSize()) {
+                        itemsIndexed(items, key = { i, it -> it.mediaId + "#" + i }) { i, it ->
+                            if (i < idx) return@itemsIndexed
+                            val now = i == idx
+                            Row(Modifier.fillMaxWidth().height(60.dp).graphicsLayer { translationY = if (dragIdx == i) dragDy else 0f; alpha = if (dragIdx == i) 0.85f else 1f }.then(if (now || dragIdx == i) Modifier.background(Color(0x22FFFFFF)) else Modifier).clickable { p.seekTo(i, 0); p.play() }.padding(end = 4.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Cover(it.mediaMetadata.artworkUri?.toString(), 46.dp, 8)
+                                Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
+                                    Text(it.mediaMetadata.title?.toString() ?: "", style = ts(15, FontWeight.SemiBold, if (now) W.Pink else Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(it.mediaMetadata.artist?.toString() ?: "", style = ts(12, color = W.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Text("\u2261", Modifier.pointerInput(i, items.size) { detectDragGestures(
+                                    onDragStart = { dragIdx = i; dragDy = 0f },
+                                    onDrag = { c, d -> c.consume(); dragDy += d.y },
+                                    onDragEnd = { val to = (i + Math.round(dragDy / rowPx)).coerceIn(0, items.size - 1); if (to != i) { p.moveMediaItem(i, to); qN++ }; dragIdx = -1; dragDy = 0f },
+                                    onDragCancel = { dragIdx = -1; dragDy = 0f }) }.padding(horizontal = 12.dp, vertical = 8.dp), style = ts(22, color = W.Dim))
+                            }
+                        }
+                    }
+                    // the list melts into the song colour at the bottom, like his reference
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(72.dp).background(Brush.verticalGradient(listOf(Color.Transparent, bg.copy(alpha = 0.85f), bg))))
+                }
+                val qFrac = drag ?: (pos.toFloat() / dur.coerceAtLeast(1)).coerceIn(0f, 1f)
+                AppleBar(qFrac, onSeekTo = { pc.seekTo((it * dur).toLong()) }, onDrag = { drag = it })
+                Row(Modifier.fillMaxWidth()) {
+                    Text(fmt((qFrac * dur).toLong()), style = ts(12, color = Color(0xFFD6CCD3))); Spacer(Modifier.weight(1f)); Text("-" + fmt(dur - (qFrac * dur).toLong()), style = ts(12, color = Color(0xFFD6CCD3)))
+                }
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    Icon(painterResource(R.drawable.wavy_prev), "Previous song", Modifier.size(64.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToPrevious() }.padding(15.dp), tint = Color.White)
+                    Spacer(Modifier.width(28.dp))
+                    Box(Modifier.size(88.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable { pc.togglePlayPause() }.padding(20.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "ppq") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
+                    Spacer(Modifier.width(28.dp))
+                    Icon(painterResource(R.drawable.wavy_next), "Next song", Modifier.size(64.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToNext() }.padding(15.dp), tint = Color.White)
+                }
+                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.lyrics), "Lyrics", Modifier.size(44.dp).glass(CircleShape).clickable {
+                        val mm = m ?: return@clickable
+                        scope.launch {
+                            val l = fetchLyrics(ctx, mm.id, mm.title, mm.artists.joinToString { it.name }, mm.duration ?: 0, mm.album?.title)
+                            if (l.isEmpty()) android.widget.Toast.makeText(ctx, "No lyrics found for this song", android.widget.Toast.LENGTH_SHORT).show() else fullLy = l
+                        }
+                    }.padding(10.dp), tint = Color.White)
+                    val devQ by WavyFx.device
+                    Row(Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50)).clickable {
+                        val ok = try { ctx.startActivity(Intent("com.android.settings.panel.action.MEDIA_OUTPUT").putExtra("com.android.settings.panel.extra.PACKAGE_NAME", ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: Exception) { false }
+                        if (!ok) try { ctx.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+                    }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(if (devQ.first == "earbuds") R.drawable.bluetooth else R.drawable.cast), null, Modifier.size(22.dp), tint = if (devQ.first == "earbuds") W.Pink else Color.White)
+                        Text(devQ.second, Modifier.padding(start = 8.dp), style = ts(13, FontWeight.Medium, if (devQ.first == "earbuds") W.Pink else Color(0xFFE9E4EE)), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                    Icon(painterResource(R.drawable.wi_queue), "Close queue", Modifier.size(44.dp).clip(CircleShape).background(W.Pink, CircleShape).clickable { showQueue = false }.padding(10.dp), tint = Color.White)
+                }
+            }
+        }
         androidx.compose.runtime.CompositionLocalProvider(LocalSheetHaze provides sheetHaze) {
-        if (showQueue) QueueSheet(pc) { showQueue = false }
         if (showOpts) PlayerOptions(pc, onBoost = { showOpts = false; showAdv = true }, onEq = { showOpts = false; showEq = true }) { showOpts = false }
         }
         if (showAdv) AdvancedPlayer(pc) { showAdv = false }
