@@ -25,7 +25,7 @@ fun playTracks(pc: PlayerConnection?, list: List<Track>, index: Int, title: Stri
     if (PartyState.active && PartyState.pid != null && title != "Party") { PartyBridge.route(list[i]); return }
     // the room decides what comes next; a radio tail here would let the phone wander off to songs the room never chose
     if (title == "Party") { pc.playQueue(ListQueue(title, list.map { it.toMeta().toMediaItem() }, i)); return }
-    pc.playQueue(RadioTailQueue(title, list.map { it.toMeta().toMediaItem() }, i, list[i].id, LangGuard.lang(list[i])))
+    pc.playQueue(RadioTailQueue(title, list.map { it.toMeta().toMediaItem() }, i, list[i].id, LangGuard.seedLanguage(list[i])))
 }
 
 /** The list the user tapped, then endless songs: YouTube Music's radio for the tapped song (popular songs of the same style), added when the list is nearly done. The player's own filters (language, heard, junk) still apply. Continues while the source has pages, stopping after two network failures. */

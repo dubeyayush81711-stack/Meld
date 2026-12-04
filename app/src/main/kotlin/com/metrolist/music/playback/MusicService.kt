@@ -2163,13 +2163,13 @@ class MusicService :
                                     automixItems.value =
                                         secondResult.items.map { song ->
                                             song.toMediaItem()
-                                        }.let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.lang(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
+                                        }.let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.seedLanguage(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
                                 }.onFailure {
                                     if (firstResult.items.isNotEmpty()) {
                                         automixItems.value =
                                             firstResult.items.map { song ->
                                                 song.toMediaItem()
-                                            }.let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.lang(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
+                                            }.let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.seedLanguage(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
                                     }
                                 }
                         }.onFailure {
@@ -2186,7 +2186,7 @@ class MusicService :
                                             radioResult.items
                                                 .filter { it.id != currentSong.id }
                                                 .map { it.toMediaItem() }
-                                                .let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.lang(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
+                                                .let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.seedLanguage(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
                                         if (filteredItems.isNotEmpty()) {
                                             automixItems.value = filteredItems
                                         }
@@ -2201,7 +2201,7 @@ class MusicService :
                                                         relatedPage.songs
                                                             .filter { it.id != currentSong.id }
                                                             .map { it.toMediaItem() }
-                                                            .let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.lang(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
+                                                            .let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.seedLanguage(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
                                                     if (relatedItems.isNotEmpty()) {
                                                         automixItems.value = relatedItems
                                                     }
@@ -2883,7 +2883,7 @@ class MusicService :
                             .nextPage()
                             .filterExplicit(cachedHideExplicit)
                             .filterVideoSongs(cachedHideVideoSongs)
-                            .let { com.metrolist.music.wavy.QueueGate.filter(it, heardIds, player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.lang(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
+                            .let { com.metrolist.music.wavy.QueueGate.filter(it, heardIds, player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.seedLanguage(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
                     }
                 if (player.playbackState != STATE_IDLE && mediaItems.isNotEmpty()) {
                     player.addMediaItems(mediaItems)

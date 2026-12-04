@@ -94,6 +94,10 @@ object LangGuard {
         val found = lang(t) ?: return true
         return found == canonical(language) || (language == "south" && found in south)
     }
+    /** The language a recommendation seed speaks: detected from its text, else the listener's one selected language, so
+     *  radio/autoplay seeded by a song we cannot read still stays in his language instead of dropping the constraint
+     *  entirely (Ayush Dec 4: bad suggestions). No guess when he listens in several languages. */
+    fun seedLanguage(t: Track): String? = lang(t) ?: selected().singleOrNull()
     private val junk = Regex("(?i)\\b(mashup|teaser|trailer|audio launch|jukebox|full album|status video|whatsapp status|reaction|making of|behind the scenes|promo|nightcore|bass boosted|8d audio|slowed|reverb|sped up|karaoke|cover version|lyrical video mashup|dialogue|ringtone|bgm|shorts?)\\b")
     fun quality(t: Track): Boolean = !junk.containsMatchIn(t.title) && (t.dur <= 0 || (t.dur in 75..600))
     fun ok(t: Track): Boolean { if (!quality(t)) return false; return lang_ok(t) }
