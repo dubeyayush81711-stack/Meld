@@ -863,22 +863,6 @@ fun LazyListScope.col(key: Any? = null, content: @Composable ColumnScope.() -> U
 
 object MiniTint { var c by androidx.compose.runtime.mutableStateOf(Color.Transparent) }
 
-@Composable
-fun RecentShelf(pc: PlayerConnection?) {
-    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Recent.load() } }
-    val l = Recent.list
-    if (l.isEmpty()) return
-    Column {
-        Row(Modifier.fillMaxWidth().clickable { RecentNav.open?.invoke() }.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Recently played", Modifier.weight(1f), style = ts(20, FontWeight.SemiBold))
-            Text("Show all", style = ts(12, color = W.Pink))
-        }
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            itemsIndexed(l.take(15)) { i, t -> MiniCard(t.cover, t.title, t.artist) { playTracks(pc, l, i, "Recently played") } }
-        }
-        Spacer(Modifier.height(26.dp))
-    }
-}
 
 object RecentNav { var open: (() -> Unit)? = null }
 

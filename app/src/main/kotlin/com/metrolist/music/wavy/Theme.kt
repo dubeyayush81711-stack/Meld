@@ -294,7 +294,3 @@ fun hiRes(u: String?): String? {
 }
 
 /** Tiny art for blurred backdrops: the GPU stretch softens it for free, no live blur pass. */
-fun loRes(u: String?): String? {
-    if (u == null) return null
-    return if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w96-h96-l90-rj" else u
-}

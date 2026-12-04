@@ -162,18 +162,6 @@ private suspend fun waveform(f: File, buckets: Int): FloatArray = withContext(Di
     out
 }
 
-fun saveToDownloads(ctx: Context, f: File, name: String, ext: String, mime: String): Uri? {
-    if (Build.VERSION.SDK_INT < 29) {
-        val dir = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Wavy"); dir.mkdirs()
-        val d = File(dir, "$name.$ext"); f.copyTo(d, true); return Uri.fromFile(d)
-    }
-    val v = ContentValues().apply {
-        put(MediaStore.Downloads.DISPLAY_NAME, "$name.$ext"); put(MediaStore.Downloads.MIME_TYPE, mime); put(MediaStore.Downloads.RELATIVE_PATH, "Download/Wavy")
-    }
-    val u = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: return null
-    ctx.contentResolver.openOutputStream(u)?.use { o -> f.inputStream().use { it.copyTo(o) } }
-    return u
-}
 
 /** Saves the whole song as a normal audio file in the phone's Music/Wavy folder (visible in file managers and music apps). Android 10+ uses MediaStore and needs no permission; Android 9 and older write the file directly and need Storage permission, asked by the caller. */
 suspend fun saveSongToPhone(ctx: Context, pc: PlayerConnection, t: Track, onPct: (Int) -> Unit): Uri? {

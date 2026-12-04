@@ -271,7 +271,6 @@ fun WeddingRow(pc: PlayerConnection?) {
 }
 
 /** Vice theme sheets use the theme's glass colour; other themes keep their own colour. */
-fun viceOr(c: Color): Color = if (Theming.cur().id == "vice") GlassSheet else c
 
 /** Placeholder blocks that pulse while Home loads. */
 @Composable

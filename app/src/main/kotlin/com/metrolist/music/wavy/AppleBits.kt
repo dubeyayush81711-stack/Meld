@@ -67,24 +67,3 @@ fun AppleBar(frac: Float, onSeekTo: (Float) -> Unit, onDrag: (Float?) -> Unit, m
 }
 
 /** Real system media volume (the phone's music stream), with speaker icons like Apple Music. */
-@Composable
-fun VolumeRow(modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    val am = remember { ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
-    val max = remember { am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
-    var v by remember { mutableFloatStateOf(am.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max) }
-    var touching by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1000)
-            val c = am.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
-            if (!touching && kotlin.math.abs(c - v) > 0.01f) v = c
-        }
-    }
-    fun set(f: Float) { v = f; am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(f * max), 0) }
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(painterResource(R.drawable.volume_mute), null, Modifier.size(20.dp), tint = Color(0xB3FFFFFF))
-        AppleBar(v, onSeekTo = { f -> set(f) }, onDrag = { f -> if (f == null) touching = false else { touching = true; set(f) } }, modifier = Modifier.weight(1f))
-        Icon(painterResource(R.drawable.volume_up), null, Modifier.size(20.dp), tint = Color(0xB3FFFFFF))
-    }
-}

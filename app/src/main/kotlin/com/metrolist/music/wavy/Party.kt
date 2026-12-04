@@ -1096,23 +1096,6 @@ object PartyRoomSync {
 object PartyState { var pid: String? = null; var canControl = false; var appCtx: android.content.Context? = null; var foreground = true; var active by mutableStateOf(false); var full by mutableStateOf(false)
     var title by mutableStateOf(""); var artist by mutableStateOf(""); var thumb by mutableStateOf<String?>(null); var playing by mutableStateOf(false); var members by mutableIntStateOf(0) }
 
-@Composable
-fun RoomPill(onGo: () -> Unit) {
-    val ps = PartyState
-    androidx.compose.animation.AnimatedVisibility(ps.active, enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(0.75f, 420f)) { -it } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)),
-        exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(200)) { -it } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150))) {
-        Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 2.dp, start = 12.dp, end = 12.dp), contentAlignment = Alignment.TopCenter) {
-            Row(Modifier.widthIn(max = 300.dp).fillMaxWidth().height(38.dp).clip(RoundedCornerShape(19.dp)).background(Color.Black).clickable(onClick = onGo).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                coil3.compose.AsyncImage(ps.thumb, null, Modifier.size(28.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0x22FFFFFF)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                    Text(if (ps.title.isEmpty()) "Party room" else ps.title, style = ts(12, androidx.compose.ui.text.font.FontWeight.SemiBold), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Text((if (ps.playing) "Playing" else "Paused") + " · " + ps.members + " in room", style = ts(10, color = Color(0xFFB9B2C4)), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                }
-                Text("Open", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).padding(horizontal = 10.dp, vertical = 4.dp), style = ts(11, androidx.compose.ui.text.font.FontWeight.SemiBold))
-            }
-        }
-    }
-}
 
 /** Home card shown only while you are in a live party (real: asked from the server). Tap to return to it. */
 @Composable
