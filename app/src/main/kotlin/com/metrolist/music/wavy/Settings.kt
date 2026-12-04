@@ -42,7 +42,7 @@ fun SPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.()
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().background(Color(0xFF050507))) { BackBar(title, onBack) }
             // widthIn must come before fillMaxWidth, or the min-width constraint cancels the cap (settings rows were full-width on tablets)
-            Column(Modifier.weight(1f).widthIn(max = 700.dp).fillMaxWidth().align(Alignment.CenterHorizontally).verticalScroll(rememberScrollState()).padding(bottom = 210.dp), content = content)
+            Column(Modifier.weight(1f).widthIn(max = 700.dp).fillMaxWidth().align(Alignment.CenterHorizontally).verticalScroll(rememberScrollState()).padding(bottom = 120.dp), content = content)   // clears the docked mini player; the bottom bar no longer floats over settings
         }
     }
 }
