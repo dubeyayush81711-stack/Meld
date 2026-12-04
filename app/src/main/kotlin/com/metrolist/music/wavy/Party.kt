@@ -103,7 +103,8 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
     var step by remember { mutableIntStateOf(0) }
     var optLock by remember { mutableStateOf(false) }; var optApprove by remember { mutableStateOf(false) }; var optControl by remember { mutableStateOf(true) }; var optTheme by remember { mutableStateOf("Wavy") }; val optLocks = remember { mutableStateMapOf("add" to false, "skip" to false, "chat" to false, "voice" to false) }
     LaunchedEffect(Unit) { try { val a = call("party_mine") as? JSONArray; if (a != null && a.length() > 0 && a.getJSONObject(0).optString("status") == "active") pid = a.getJSONObject(0).optString("id") } catch (e: Exception) { } }
-    if (pid != null) { PartyRoom(pc, pid!!, onLeft = { pid = null; step = 0 }, onBack = onBack); return }
+    val openPid = pid
+    if (openPid != null) { PartyRoom(pc, openPid, onLeft = { pid = null; step = 0 }, onBack = onBack); return }
     if (step == 1) {
         PartyBackdrop(tint = PARTY_THEMES.first { it.first == optTheme }.second) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 22.dp).verticalScroll(rememberScrollState())) {
@@ -138,7 +139,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
                         S.put("party_theme_$id", optTheme); pid = id
                     } catch (e: Exception) { err = humanErr(e) }; busy = false }
                 }, contentAlignment = Alignment.Center) { Text(if (busy) "Creating..." else "Create room", style = ts(17, FontWeight.SemiBold)) }
-                if (err != null) Text(err!!, Modifier.padding(top = 14.dp), style = ts(14, color = Color(0xFFFF6B8A)))
+                err?.let { Text(it, Modifier.padding(top = 14.dp), style = ts(14, color = Color(0xFFFF6B8A))) }
                 Spacer(Modifier.height(40.dp))
             }
         }
@@ -189,7 +190,7 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(18.dp))
             Box(Modifier.fillMaxWidth().height(56.dp).then(if (code.length >= 4) Modifier.clip(RoundedCornerShape(50)).background(accent) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable(enabled = !busy && code.length >= 4) { joinWith(code, false) }, contentAlignment = Alignment.Center) { Text(if (busy) "Joining..." else "Join", style = ts(17, FontWeight.SemiBold)) }
-            if (err != null) Text(err!!, Modifier.padding(top = 14.dp), style = ts(14, color = Color(0xFFFF6B8A)))
+            err?.let { Text(it, Modifier.padding(top = 14.dp), style = ts(14, color = Color(0xFFFF6B8A))) }
             Spacer(Modifier.height(28.dp))
             Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp), 0.8f).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.text.BasicTextField(name, { name = it.take(30) }, Modifier.weight(1f), singleLine = true, textStyle = ts(16),
@@ -406,7 +407,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         var last = -1
         while (isHost && syncVol) {
             val v = amg.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100 / amg.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-            if (v != last) { try { call("party_set_host_volume", "p_party" to pid, "p_vol" to v); last = v; PartyLog.add("host volume $v%") } catch (e: Exception) { } }
+            if (v != last) { try { call("party_set_host_volume", "p_party" to pid, "p_vol" to v); last = v; PartyLog.add("host volume $v%") } catch (e: Exception) { PartyLog.add("host volume failed: ${e.message}") } }
             delay(2000)
         }
     }
@@ -456,7 +457,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val startIdx = p.currentMediaItemIndex
         while ((s?.optBoolean("my_can_control") == true) && nextTr != null && roomTr != null) {
             delay(400)
-            if (p.currentMediaItem?.mediaId == nextTr.id && p.currentMediaItemIndex > startIdx) { try { call("party_next", "p_party" to pid, "p_ended_queue" to (s?.optJSONObject("playback")?.optLong("queue_id") ?: 0L)) } catch (e: Exception) { }; break }
+            if (p.currentMediaItem?.mediaId == nextTr.id && p.currentMediaItemIndex > startIdx) { try { call("party_next", "p_party" to pid, "p_ended_queue" to (s?.optJSONObject("playback")?.optLong("queue_id") ?: 0L)) } catch (e: Exception) { PartyLog.add("auto next failed: ${e.message}") }; break }
         }
     }
     LaunchedEffect(s?.optString("my_status")) { if (s?.optString("my_status") == "removed") { Toast.makeText(ctx, "You were removed from this room", Toast.LENGTH_SHORT).show(); leaveRoom() } }
@@ -472,7 +473,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val pl = pc?.player ?: return@LaunchedEffect
         var tries = 0
         while (tries < 30) {
-            if (pl.currentMediaItem?.mediaId == t.id && pl.playbackState == androidx.media3.common.Player.STATE_READY) { try { call("party_ready", "p_party" to pid, "p_v" to v) } catch (e: Exception) { }; break }
+            if (pl.currentMediaItem?.mediaId == t.id && pl.playbackState == androidx.media3.common.Player.STATE_READY) { try { call("party_ready", "p_party" to pid, "p_v" to v) } catch (e: Exception) { PartyLog.add("ready signal failed: ${e.message}") }; break }
             delay(500); tries++
         }
     }
@@ -484,7 +485,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     SideEffect { PartyState.canControl = can; PartyState.title = cur?.title ?: ""; PartyState.artist = cur?.artist ?: ""; PartyState.thumb = cur?.cover; PartyState.playing = playing; PartyState.members = members.length() }
     val skip = s.getJSONObject("skip")
     // the one who can control moves the room to the next song when this one ends
-    LaunchedEffect(can, qid) { while (can && qid != 0L) { delay(1500); if (pc?.player?.playbackState == androidx.media3.common.Player.STATE_ENDED) { try { call("party_next", "p_party" to pid, "p_ended_queue" to qid) } catch (e: Exception) { }; break } } }
+    LaunchedEffect(can, qid) { while (can && qid != 0L) { delay(1500); if (pc?.player?.playbackState == androidx.media3.common.Player.STATE_ENDED) { try { call("party_next", "p_party" to pid, "p_ended_queue" to qid) } catch (e: Exception) { PartyLog.add("ended next failed: ${e.message}") }; break } } }
     var themeTick by remember { mutableIntStateOf(0) }
     val bgPath = s.optString("bg_path").takeIf { it.isNotBlank() && it != "null" }
     var bgBmp by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
@@ -540,9 +541,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     Text(cur?.title ?: "Nothing playing yet", style = ts(17, FontWeight.SemiBold), maxLines = 1)
                     Text(cur?.artist ?: "Add a song to the queue", style = ts(13, color = Color(0xFFCFC8D9)), maxLines = 1) }
                 if (cur != null) {
-                    if (can) Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(40.dp).clickable { scope.launch { try { call("party_set_playback", "p_party" to pid, "p_is_playing" to !playing, "p_position_ms" to (pc?.player?.currentPosition ?: 0L)); tick++ } catch (e: Exception) { } } }, tint = Color.White)
+                    if (can) Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(40.dp).clickable { scope.launch { try { call("party_set_playback", "p_party" to pid, "p_is_playing" to !playing, "p_position_ms" to (pc?.player?.currentPosition ?: 0L)); tick++ } catch (e: Exception) { PartyLog.add("play/pause failed: ${e.message}") } } }, tint = Color.White)
                     Spacer(Modifier.width(10.dp))
-                    Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(34.dp).clickable { scope.launch { try { if (can) call("party_next", "p_party" to pid, "p_ended_queue" to qid) else call("party_skip_vote", "p_party" to pid); tick++ } catch (e: Exception) { } } }, tint = Color.White)
+                    Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(34.dp).clickable { scope.launch { try { if (can) call("party_next", "p_party" to pid, "p_ended_queue" to qid) else call("party_skip_vote", "p_party" to pid); tick++ } catch (e: Exception) { PartyLog.add("next/skip failed: ${e.message}") } } }, tint = Color.White)
                 }
             }
             run {
