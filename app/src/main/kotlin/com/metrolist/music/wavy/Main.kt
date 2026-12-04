@@ -323,7 +323,9 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
             // landscape tablet: the mini player docks as a full-width bar (Spotify-style now-playing bar), not a small floating pill
-            if (miniShown) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide && !flushNav) 440.dp else Dp.Unspecified)) { MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null, docked = flushNav) { full = true } } }
+            // wide screens have no bottom NavBar (it owns the system-nav inset on phones), so the mini
+            // player must clear the nav bar itself - else it docks half under it and taps die in the system zone (Ayush Dec 4: "mini player tap doesn't expand")
+            if (miniShown) Box(Modifier.fillMaxWidth().then(if (!barShown) Modifier.navigationBarsPadding() else Modifier), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide && !flushNav) 440.dp else Dp.Unspecified)) { MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null, docked = flushNav) { full = true } } }
 if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = Dp.Unspecified)) { NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } } } }
         } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
