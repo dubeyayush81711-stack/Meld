@@ -278,7 +278,11 @@ private fun WelcomeWide(onStart: () -> Unit) {
                 }
             }
         }
-        if (land) Row(Modifier.fillMaxSize()) { Hero(Modifier.weight(1f).fillMaxHeight()); Copy(Modifier.weight(1f).fillMaxHeight(), compact = true) }
+        // Ayush Dec 4: landscape keeps the portrait structure - headphone art with the same bob/glow animation up top, the card below, centred; no side-by-side split
+        if (land) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Hero(Modifier.height(maxHeight * 0.42f).fillMaxWidth())
+            Copy(Modifier.fillMaxWidth().padding(bottom = 16.dp), compact = true)
+        }
         else Column(Modifier.fillMaxSize()) { Hero(Modifier.weight(1f).fillMaxWidth()); Copy(Modifier.fillMaxWidth().padding(bottom = 16.dp)) }
     }
 }

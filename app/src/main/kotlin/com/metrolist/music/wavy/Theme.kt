@@ -36,7 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-396"
+const val WAVY_BUILD = "dev-397"
 
 /** Highest release this build was shipped as. Bump to the release number before cutting each release; the in-app updater compares against this, not the dev number. */
 const val WAVY_SHIP = 324
@@ -71,14 +71,18 @@ val Poppins = FontFamily(
 fun ts(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = Color.White) =
     TextStyle(fontFamily = Theming.family(), fontSize = (size * 0.92f).sp, fontWeight = weight, color = color, lineHeight = (size * 0.92f * 1.25f).sp)
 
+/** On wide landscape screens (tablets) the glass fills and rims get stronger so the effect reads without hardware blur (Ayush: glass looked flat on his API-30 tablet). Portrait and phones never touch this. */
+object GlassBoost { var on by androidx.compose.runtime.mutableStateOf(false) }
+private fun gb(a: Float): Float = (a * if (GlassBoost.on) 1.7f else 1f).coerceAtMost(0.34f)
+
 /** Liquid-glass surface: clear fill that is lighter at the top-left, a rim that catches light on the top-left and bounces it back at the bottom-right, a thin highlight just under the top edge and a faint glow at the bottom. No blur, so it stays cheap in lists. */
 fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 1f): Modifier = this
     .clip(shape)
-    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.09f * strength), Color.White.copy(alpha = 0.02f * strength), Color.White.copy(alpha = 0.05f * strength))))
+    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = gb(0.09f) * strength), Color.White.copy(alpha = gb(0.02f) * strength), Color.White.copy(alpha = gb(0.05f) * strength))))
     .drawBehind {
         val w = size.width; val h = size.height
         // a hairline of light just under the top edge, like light bending into a curved rim instead of a flat white finish
-        drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.20f * strength), Color.Transparent), startX = w * 0.18f, endX = w * 0.82f), Offset(w * 0.18f, 2.dp.toPx()), Offset(w * 0.82f, 2.dp.toPx()), strokeWidth = 1.5.dp.toPx())
+        drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = gb(0.20f) * strength), Color.Transparent), startX = w * 0.18f, endX = w * 0.82f), Offset(w * 0.18f, 2.dp.toPx()), Offset(w * 0.82f, 2.dp.toPx()), strokeWidth = 1.5.dp.toPx())
         // soft shade where the edge curves away at the bottom, so the rim reads as a lens, not paint
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f * strength)), startY = h * 0.72f, endY = h))
         // a soft specular spot that slides with the phone's tilt, like light moving over curved glass
@@ -156,7 +160,7 @@ fun WatchLensBudget() {
 /** The navbar's own glass, as it looked in build 270: lighter top-left fill, bright rim that catches light and bounces back, thin highlight under the top edge. */
 fun Modifier.glassClassic(shape: androidx.compose.ui.graphics.Shape, strength: Float = 1f): Modifier = this
     .clip(shape)
-    .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.18f * strength), Color.White.copy(alpha = 0.07f * strength), Color.White.copy(alpha = 0.11f * strength))))
+    .background(Brush.linearGradient(listOf(Color.White.copy(alpha = gb(0.18f) * strength), Color.White.copy(alpha = gb(0.07f) * strength), Color.White.copy(alpha = gb(0.11f) * strength))))
     .drawBehind {
         val w = size.width; val h = size.height
         drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.42f * strength), Color.Transparent), startX = w * 0.1f, endX = w * 0.9f), Offset(w * 0.1f, 1.5.dp.toPx()), Offset(w * 0.9f, 1.5.dp.toPx()), strokeWidth = 1.dp.toPx())

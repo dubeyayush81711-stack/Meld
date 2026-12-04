@@ -154,35 +154,22 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
     val wideScr = lcfg.screenWidthDp >= 600
     val land = wideScr && lcfg.screenWidthDp > lcfg.screenHeightDp
     AuthBg {
-        if (land) {
-            // compact hero so the left side fits a short landscape screen without clipping (Ayush 5:37)
-            val heroGlow = (lcfg.screenHeightDp * 0.78f).coerceAtMost(440f)
-            val heroSize = (lcfg.screenHeightDp * 0.52f).coerceIn(150f, 300f)
-            Column(Modifier.align(Alignment.CenterStart).fillMaxHeight().width((lcfg.screenWidthDp * 0.50f).dp).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Box(contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(heroGlow.dp).background(Brush.radialGradient(listOf(Color(0x40FF2D78), Color(0x1A8C1496), Color.Transparent)), CircleShape))
-                    AuthHeadphone(heroSize.toInt())
-                }
-                Row(Modifier.padding(top = 6.dp)) {
-                    listOf("W" to (Color(0xFFFFF1F6) to Color(0xFFFFC4D9)), "a" to (Color(0xFFFFE0EC) to Color(0xFFFFA3C3)), "v" to (Color(0xFFFFC2D8) to Color(0xFFFF7FAE)), "y" to (Color(0xFFFF9CC0) to Color(0xFFFF2F7D))).forEach { (ch, g) ->
-                        Text(ch, style = androidx.compose.ui.text.TextStyle(brush = Brush.verticalGradient(listOf(g.first, g.second)), fontFamily = PoppinsBI, fontWeight = FontWeight.Bold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontSize = if (lcfg.screenHeightDp < 420) 30.sp else 42.sp), softWrap = false)
-                    }
-                }
-                Text("Your music. Your vibe.", Modifier.padding(top = 4.dp), style = ts(if (lcfg.screenHeightDp < 420) 13 else 17, color = Color(0x99FFFFFF)))
-            }
-        }
-        Column((if (land) Modifier.align(Alignment.CenterEnd).padding(end = (lcfg.screenWidthDp * 0.05f).dp).statusBarsPadding().navigationBarsPadding().width((lcfg.screenWidthDp * 0.40f).dp).heightIn(max = (lcfg.screenHeightDp - 32).dp).clip(RoundedCornerShape(28.dp)).glass(RoundedCornerShape(28.dp), 1.0f).verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 16.dp) else (if (wideScr) Modifier.align(Alignment.Center).fillMaxHeight().widthIn(max = 520.dp) else Modifier.fillMaxSize()).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (land) Arrangement.Center else Arrangement.Top) {
-            if (!land) {
+        Column((if (land) Modifier.align(Alignment.Center).statusBarsPadding().navigationBarsPadding().widthIn(max = 480.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp) else (if (wideScr) Modifier.align(Alignment.Center).fillMaxHeight().widthIn(max = 520.dp) else Modifier.fillMaxSize()).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (land) Arrangement.Center else Arrangement.Top) {
+            // Ayush Dec 4: landscape keeps the portrait structure - Wavy up top centre, the login card below it, centred; no side-by-side split
+            if (land) {
+            Box(Modifier.rise(enterT(60))) { AuthLogo(56) }
+            Text("wavy", Modifier.rise(enterT(140)).padding(top = 8.dp), style = ts(24, FontWeight.Bold))
+            Text("Your music. Your vibe.", Modifier.rise(enterT(200)).padding(top = 2.dp), style = ts(13, color = Color(0x99FFFFFF)))
+            } else {
             Spacer(Modifier.height(54.dp))
             Box(Modifier.rise(enterT(60))) { AuthLogo(76) }
             Text("wavy", Modifier.rise(enterT(140)).padding(top = 14.dp), style = ts(28, FontWeight.Bold))
             Text("Your music. Your vibe.", Modifier.rise(enterT(200)).padding(top = 2.dp), style = ts(14, color = Color(0x99FFFFFF)))
             }
-            Column(Modifier.rise(enterT(300)).padding(top = if (land) 0.dp else 34.dp)) {
+            Column(Modifier.rise(enterT(300)).padding(top = if (land) 16.dp else 34.dp).then(if (land) Modifier.clip(RoundedCornerShape(28.dp)).glass(RoundedCornerShape(28.dp), 1.0f).padding(horizontal = 26.dp, vertical = 14.dp) else Modifier)) {
                 GlassField(em, { em = it; bad1 = false }, "Email", bad1, false, KeyboardType.Email, ImeAction.Next, compact = land) { }
                 Spacer(Modifier.height(if (land) 8.dp else 14.dp))
                 GlassField(pw, { pw = it; bad2 = false }, "Password", bad2, true, KeyboardType.Password, ImeAction.Done, compact = land) { if (!busy && validate()) onLogin(em.trim(), pw, rem) }
-            }
             Row(Modifier.rise(enterT(380)).fillMaxWidth().padding(top = if (land) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { rem = !rem }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).then(if (rem) Modifier.background(Brush.verticalGradient(listOf(Color(0xFFFF4F97), Color(0xFFFF2D78)))) else Modifier.glass(RoundedCornerShape(7.dp), 0.7f)), contentAlignment = Alignment.Center) {
@@ -217,6 +204,7 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
                     else if (pw.length < 8) { bad2 = true; showToast("Password must be at least 8 characters") }
                     else onSignup(e, pw, rem)
                 }.padding(horizontal = 4.dp, vertical = 2.dp), style = ts(13, FontWeight.SemiBold, W.Pink))
+            }
             }
         }
         Box(Modifier.fillMaxWidth().statusBarsPadding().offset { IntOffset(0, (16.dp.toPx() + ty.value.dp.toPx()).roundToInt()) }, contentAlignment = Alignment.TopCenter) {

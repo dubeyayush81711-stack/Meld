@@ -218,6 +218,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         try { while (true) { delay(1500); pos = try { pc?.player?.currentPosition ?: pos } catch (e: Exception) { pos } } }
         finally { val p = pos; val d = m.duration * 1000L; Thread { try { TasteProfile.played(tr, p, d) } catch (e: Exception) { } }.start() }
     }
+    // one-time migration: Ambient light defaults to off (Ayush Dec 4) - turn it off once for people who had it on
+    LaunchedEffect(Unit) { if (!S.b("mig_glow_off")) { S.put("reel_glow", false); S.put("mig_glow_off", true) } }
     LaunchedEffect(Unit) { RecentNav.open = { page = "recent" } }
     LaunchedEffect(Unit) { ArtistNav.open = { id, n -> page = "artist:" + (id ?: "") + ":" + n } }
     BackHandler(full) { full = false }
@@ -234,7 +236,10 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     val expanded = cfg.screenWidthDp > 840
     var sideOpen by remember { mutableStateOf(S.b("nav_side_open", true)) }
     val showSidebar = wide && expanded && sideOpen
-    val railW = if (showSidebar) 252.dp else if (wide) (if (cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
+    // landscape tablets: the rail/sidebar becomes a full-height flush panel (no floating card, no seam), like the Spotify desktop sidebar; portrait tablets and phones keep the floating rail
+    val flushNav = wide && cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenHeightDp >= 480
+    GlassBoost.on = wide && cfg.screenWidthDp > cfg.screenHeightDp
+    val railW = if (showSidebar) (if (flushNav) 260.dp else 252.dp) else if (wide) (if (flushNav || cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
     val capDp = 0
     val sideGap = 0.dp
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).trackTap()
@@ -310,12 +315,14 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         val barShown = !wide && !chat && page != "party" && !authPage   // the bottom bar is the phone (narrow) navigation; wide screens use the rail
         LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
         if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
-        if (showSidebar) WideSidebar(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), onSel = { page = null; full = false; tab = it }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onCollapse = { sideOpen = false; S.put("nav_side_open", false) })
-        else if (wide) WideRail(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), onExpand = if (expanded) ({ sideOpen = true; S.put("nav_side_open", true) }) else null) { page = null; full = false; tab = it }
+        // the full-screen player covers the navigation (Ayush: rail was overlapping the landscape player)
+        if (!full) { if (showSidebar) WideSidebar(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onSel = { page = null; full = false; tab = it }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onCollapse = { sideOpen = false; S.put("nav_side_open", false) })
+        else if (wide) WideRail(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onExpand = if (expanded) ({ sideOpen = true; S.put("nav_side_open", true) }) else null) { page = null; full = false; tab = it } }
         CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { if (miniShown || barShown) Column(Modifier.align(Alignment.BottomCenter).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
-            if (miniShown) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide) 440.dp else Dp.Unspecified)) { MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null) { full = true } } }
+            // landscape tablet: the mini player docks as a full-width bar (Spotify-style now-playing bar), not a small floating pill
+            if (miniShown) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide && !flushNav) 440.dp else Dp.Unspecified)) { MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null, docked = flushNav) { full = true } } }
 if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = Dp.Unspecified)) { NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } } } }
         } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
@@ -413,7 +420,7 @@ fun MiniPos(pc: PlayerConnection, id: String, fallback: Long, mod: Modifier = Mo
 
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null, onOpen: () -> Unit) {
+fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null, docked: Boolean = false, onOpen: () -> Unit) {
     val meta by pc.mediaMetadata.collectAsState()
     val playing by pc.isPlaying.collectAsState()
     val m = meta ?: return
@@ -438,13 +445,14 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
     SideEffect { MiniTint.c = tintA }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { MiniTint.c = Color.Transparent } }
     var addDlg by remember { mutableStateOf(false) }   // long-press the mini player to add the song to a playlist
-    val shape = RoundedCornerShape(percent = 50)   // a full pill, like the navbar below it
+    val shape = if (docked) RoundedCornerShape(16.dp) else RoundedCornerShape(percent = 50)   // docked: a wide now-playing bar; otherwise a full pill, like the navbar below it
     val ta = if (haze != null) 0.5f else 1f   // with real blur behind it the tint lets the page show through
-    Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(62.dp).graphicsLayer { scaleX = 1f - 0.02f * fl; scaleY = 1f - 0.02f * fl }.clip(shape)
+    Box(Modifier.padding(horizontal = if (docked) 10.dp else 16.dp).fillMaxWidth().height(if (docked) 64.dp else 62.dp).graphicsLayer { scaleX = 1f - 0.02f * fl; scaleY = 1f - 0.02f * fl }.clip(shape)
         .then(if (haze != null) Modifier.clip(shape).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
         .then(if (haze != null) Modifier.lensMagnify(shape) else Modifier)
         .background(Color(0xFF131313).copy(alpha = if (haze != null) 0.5f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)))
         .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true }).liquidPress()
+        .then(if (docked) Modifier.pointerInput(Unit) { var acc = 0f; detectVerticalDragGestures(onDragStart = { acc = 0f }, onDragEnd = { if (acc < -40f) onOpen() }) { _, d -> acc += d } } else Modifier)   // docked bar: swipe up opens the full player
         .pointerInput(Unit) { var acc = 0f; detectHorizontalDragGestures(onDragStart = { acc = 0f }, onDragEnd = { if (S.s("beh_mini_swipe", "off") == "track") { if (acc < -140f) pc.seekToNext() else if (acc > 140f) pc.seekToPrevious() } }) { c, d -> if (S.s("beh_mini_swipe", "off") == "track") { c.consume(); acc += d } } }) {
         if (addDlg) AddToPlaylistDialog(m.id) { addDlg = false }
         Row(Modifier.fillMaxSize().padding(start = 9.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -867,20 +875,24 @@ object RecentNav { var open: (() -> Unit)? = null }
 
 /** Left navigation rail for tablets and phones in landscape: the same four tabs as the bottom bar, as glass icons with labels. */
 @Composable
-fun WideRail(sel: Int, modifier: Modifier = Modifier, onExpand: (() -> Unit)? = null, onSel: (Int) -> Unit) {
+fun WideRail(sel: Int, modifier: Modifier = Modifier, flush: Boolean = false, onExpand: (() -> Unit)? = null, onSel: (Int) -> Unit) {
     val shape = RoundedCornerShape(28.dp)
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480   // phones in landscape: icons only, and the rail scrolls if still too tall
-    // full height with a small margin at the top and bottom edges (Ayush), tabs spread evenly
-    Column(modifier.fillMaxHeight().padding(start = 10.dp).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = 8.dp).width(if (compact) 56.dp else 68.dp)
-        .clip(shape).background(Color(0xEE141414), shape).glassClassic(shape, 0.9f).padding(vertical = if (compact) 8.dp else 14.dp),
+    // flush (landscape tablet): full-height panel pinned to the left edge, solid, one hairline divider - no margins, no rounded card, no seam
+    val panel = if (flush) modifier.fillMaxHeight().width(76.dp).background(Color(0xFF101012))
+        .drawBehind { drawLine(Color(0x14FFFFFF), androidx.compose.ui.geometry.Offset(size.width - 0.5f, 0f), androidx.compose.ui.geometry.Offset(size.width - 0.5f, size.height), 1.dp.toPx()) }
+        .windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = 14.dp)
+    else modifier.fillMaxHeight().padding(start = 10.dp).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = 8.dp).width(if (compact) 56.dp else 68.dp)
+        .clip(shape).background(Color(0xEE141414), shape).glassClassic(shape, 0.9f).padding(vertical = if (compact) 8.dp else 14.dp)
+    Column(panel,
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
         tabs.forEachIndexed { i, (name, icon) ->
             val on = i == sel
             val col = if (on) W.Pink else Color(0xB3FFFFFF)
-            Column(Modifier.width(if (compact) 46.dp else 60.dp).clip(RoundedCornerShape(18.dp)).background(if (on) Color(0x26FF2D78) else Color.Transparent)
-                .clickable { onSel(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(painterResource(if (i == 0 && on) R.drawable.wi_home_filled else icon), null, Modifier.size(24.dp), tint = col)
-                if (!compact) Text(name.removePrefix("Your "), style = ts(10, FontWeight.Medium, col), maxLines = 1)
+            Column(Modifier.width(if (compact) 46.dp else 60.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(18.dp)).background(if (on) Color(0x26FF2D78) else Color.Transparent)
+                .clickable { onSel(i) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Icon(painterResource(if (i == 0 && on) R.drawable.wi_home_filled else icon), null, Modifier.size(if (flush) 26.dp else 24.dp), tint = col)
+                if (!compact) Text(name.removePrefix("Your "), style = ts(if (flush) 11 else 10, FontWeight.Medium, col), maxLines = 1)
             }
         }
         if (onExpand != null) Icon(painterResource(R.drawable.wi_back), "Widen the sidebar", Modifier.clip(CircleShape).clickable { onExpand() }.padding(6.dp).size(30.dp).graphicsLayer { rotationZ = 180f }, tint = Color(0xB3FFFFFF))
@@ -889,7 +901,7 @@ fun WideRail(sel: Int, modifier: Modifier = Modifier, onExpand: (() -> Unit)? = 
 
 /** Expanded screens: a full sidebar with the app mark, labelled navigation and the first playlists; folds back to the rail. */
 @Composable
-fun WideSidebar(sel: Int, modifier: Modifier = Modifier, onSel: (Int) -> Unit, onPlaylist: (Long, String) -> Unit, onCollapse: () -> Unit) {
+fun WideSidebar(sel: Int, modifier: Modifier = Modifier, flush: Boolean = false, onSel: (Int) -> Unit, onPlaylist: (Long, String) -> Unit, onCollapse: () -> Unit) {
     val shape = RoundedCornerShape(28.dp)
     var pls by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
     LaunchedEffect(Unit) {
@@ -899,8 +911,13 @@ fun WideSidebar(sel: Int, modifier: Modifier = Modifier, onSel: (Int) -> Unit, o
             if (a != null) pls = (0 until a.length()).map { a.getJSONObject(it) }.map { it.getLong("id") to (if (it.optBoolean("is_favourite")) "Favourites" else it.optString("name")) }.take(5)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
     }
-    Column(modifier.fillMaxHeight().padding(start = 10.dp).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = 8.dp).width(232.dp)
-        .clip(shape).background(Color(0xEE141414), shape).glassClassic(shape, 0.9f).padding(horizontal = 12.dp, vertical = 14.dp)) {
+    // flush (landscape tablet): full-height panel pinned to the left edge, solid, one hairline divider - same contents, no margins, no rounded card, no seam
+    val panel = if (flush) modifier.fillMaxHeight().width(260.dp).background(Color(0xFF101012))
+        .drawBehind { drawLine(Color(0x14FFFFFF), androidx.compose.ui.geometry.Offset(size.width - 0.5f, 0f), androidx.compose.ui.geometry.Offset(size.width - 0.5f, size.height), 1.dp.toPx()) }
+        .windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp, vertical = 14.dp)
+    else modifier.fillMaxHeight().padding(start = 10.dp).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = 8.dp).width(232.dp)
+        .clip(shape).background(Color(0xEE141414), shape).glassClassic(shape, 0.9f).padding(horizontal = 12.dp, vertical = 14.dp)
+    Column(panel) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.foundation.Image(painterResource(R.mipmap.ic_launcher_static), null, Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)))
             Text("Wavy", Modifier.padding(start = 10.dp).weight(1f), style = ts(19, FontWeight.Bold))
