@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.changedToUp
 
 /** Cheap press feedback: the card shrinks a little under the finger and springs back. Watches touches without consuming them, so taps and scrolls still work. */
 fun Modifier.pressScale(): Modifier = composed {
+    if (PerfProfile.softGfx) return@composed this@composed
     var down by remember { mutableStateOf(false) }
     val s = animateFloatAsState(if (down) 0.96f else 1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "press")
     val g = animateFloatAsState(if (down) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "glow")
@@ -32,6 +33,7 @@ fun Modifier.pressScale(): Modifier = composed {
 
 /** Press feedback for small tappables: they swell a touch under the finger and spring back. Watches touches without consuming them, so taps and scrolls still work. */
 fun Modifier.pressSwell(): Modifier = composed {
+    if (PerfProfile.softGfx) return@composed this@composed
     var down by remember { mutableStateOf(false) }
     val s = animateFloatAsState(if (down) 1.07f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "swell")
     val g = animateFloatAsState(if (down) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "glow")
@@ -48,7 +50,7 @@ fun Modifier.lens(): Modifier = this.drawBehind {
 }
 
 /** Scroll-edge dissolve: content fades out toward the top edge instead of being cut off hard under the status bar. Uses one offscreen layer, so it turns off with Reduce animations or when the glass budget says the phone is slow. */
-fun Modifier.edgeFade(height: androidx.compose.ui.unit.Dp = 22.dp): Modifier = if (Reduce.on || !LensBudget.allowed) this else this
+fun Modifier.edgeFade(height: androidx.compose.ui.unit.Dp = 22.dp): Modifier = if (Reduce.on || !LensBudget.allowed || PerfProfile.softGfx) this else this
     .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
@@ -60,7 +62,7 @@ fun Modifier.edgeFade(height: androidx.compose.ui.unit.Dp = 22.dp): Modifier = i
  * Watches touches without consuming them, so taps and scrolls keep working; the squash lets go the moment the
  * finger starts a scroll. Lighter version (quick plain scale, no specular) with Reduce animations or a low-end phone. */
 fun Modifier.liquidPress(): Modifier = composed {
-    if (Reduce.on || PerfProfile.lite || !LensBudget.allowed) {
+    if (Reduce.on || PerfProfile.softGfx || !LensBudget.allowed) {
         var downL by remember { mutableStateOf(false) }
         val sl = animateFloatAsState(if (downL) 0.98f else 1f, androidx.compose.animation.core.tween(90), label = "lp")
         this@composed.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); downL = true; waitForUpOrCancellation(); downL = false } }

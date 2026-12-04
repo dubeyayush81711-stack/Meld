@@ -579,7 +579,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                             Text("Try again", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { reload++ }.padding(20.dp, 10.dp), style = ts(14, FontWeight.SemiBold))
                         } else HomeShimmer()
                     }
-                } else feedItems(f, pc)
+                } else feedItems(f, pc, androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp })
             }
         }
         }
@@ -637,7 +637,7 @@ fun Hero(f: Feed, pc: PlayerConnection?) {
     Spacer(Modifier.height(26.dp))
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(f: Feed, pc: PlayerConnection?) {
+private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(f: Feed, pc: PlayerConnection?, widePair: Boolean = false) {
     val first = f.sections.firstOrNull { it.type == "made_for_you" } ?: f.sections.firstOrNull { it.type == "trending" }
     // one song shows once on Home: later sections drop songs already shown above (kept as is if fewer than 4 would remain)
     val shown = HashSet<String>(); first?.tracks?.forEach { shown.add(normKey(it)) }
@@ -647,10 +647,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(f: Feed, pc
         val s = dd(s0)
         when {
             s.albums.isNotEmpty() -> col(s.id) {
-                SectionHeader(s.title)
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    itemsIndexed(s.albums) { _, a -> MiniCard(a.cover, a.title, a.artist) { playTracks(pc, a.tracks, 0, a.title) } }
-                }
+                CardShelf(s, pc)
                 Spacer(Modifier.height(28.dp))
             }
             s.artists.isNotEmpty() -> col(s.id) {
@@ -688,8 +685,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(f: Feed, pc
                         Text("More like", style = ts(13, color = Color(0xFFB9B2C4)))
                         Text(s.title.removePrefix("More like "), style = ts(22, FontWeight.SemiBold))
                     }
-                } else SectionHeader(s.title)
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                } else Unit
+                if (s.type != "more_like") CardShelf(s, pc) else LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     itemsIndexed(s.tracks) { i, t -> MiniCard(t.cover, t.title, t.artist) { playTracks(pc, s.tracks, i, s.title) } }
                 }
                 Spacer(Modifier.height(28.dp))
@@ -701,19 +698,37 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(f: Feed, pc
     val trend = rest.firstOrNull { it.type == "trending" }
     val arts = rest.filter { it.artists.isNotEmpty() && it.type != "more_like" }
     val others = rest.filter { it.type != "more_like" && it !== trend && it !in arts }
-    ml.getOrNull(0)?.let { render(it) }
-    arts.getOrNull(0)?.let { render(it) }
+    // On wide landscape screens, pair consecutive card shelves two per row so Home needs about half the vertical scrolling (Ayush: thoda jada scroll karna pad rha hai). Portrait is untouched.
+    fun pairable(s: Section) = s.albums.isNotEmpty() || (s.tracks.isNotEmpty() && s.type != "trending" && s.type != "more_like")
+    fun pairRun(sections: List<Section>) {
+        var i = 0
+        while (i < sections.size) {
+            val a = sections[i]; val b = sections.getOrNull(i + 1)
+            if (widePair && b != null && pairable(a) && pairable(b)) {
+                val da = dd(a); val db2 = dd(b)
+                col("pair_" + a.id + "_" + b.id) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f)) { CardShelf(da, pc) }
+                        Column(Modifier.weight(1f)) { CardShelf(db2, pc) }
+                    }
+                    Spacer(Modifier.height(28.dp))
+                }
+                i += 2
+            } else { render(a); i += 1 }
+        }
+    }
+    pairRun(listOfNotNull(ml.getOrNull(0), arts.getOrNull(0)))
     col { MoodsGrid(pc) }
     val trendD = trend?.let { dd(it) }
     if (trendD != null && trendD.tracks.size >= 3) col(trendD.id) { PagedTracks("Hot for you", trendD.tracks, pc, "Updated daily") }
     if (!S.b("hide_mood_top")) col { MoodRow("Biggest in India", "top", pc) }
     ml.getOrNull(1)?.let { render(it) }
     col { LiveRow(pc) }
-    arts.drop(1).forEach { render(it) }
+    pairRun(arts.drop(1))
     ml.getOrNull(2)?.let { render(it) }
     col { WeddingRow(pc) }
-    ml.drop(3).forEach { render(it) }
-    others.forEach { render(it) }
+    pairRun(ml.drop(3))
+    pairRun(others)
     col { MoodRow("Chill", "chill", pc) }
     if (!S.b("hide_mood_party")) col { MoodRow("Party and dance", "party", pc) }
     col { MoodRow("Gaming", "gaming", pc) }
@@ -779,6 +794,16 @@ fun MiniCard(cover: String?, title: String, sub: String, onClick: () -> Unit) {
         Cover(cover, 148.dp, 18)
         Text(title, Modifier.padding(top = 8.dp), style = ts(13, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(sub, style = ts(11, color = Color(0x8CFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** One card shelf (header + horizontal cards), shared by the single-column and the paired wide-landscape rendering. */
+@Composable
+private fun CardShelf(s: Section, pc: PlayerConnection?) {
+    SectionHeader(s.title)
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (s.albums.isNotEmpty()) itemsIndexed(s.albums) { _, a -> MiniCard(a.cover, a.title, a.artist) { playTracks(pc, a.tracks, 0, a.title) } }
+        else itemsIndexed(s.tracks) { i, t -> MiniCard(t.cover, t.title, t.artist) { playTracks(pc, s.tracks, i, s.title) } }
     }
 }
 

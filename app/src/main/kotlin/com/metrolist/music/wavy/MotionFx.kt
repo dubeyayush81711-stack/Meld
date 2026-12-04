@@ -36,7 +36,7 @@ object Tilt {
         }
         override fun onAccuracyChanged(s: Sensor?, a: Int) {}
     }
-    val active get() = !Reduce.on && LensBudget.allowed
+    val active get() = !Reduce.on && LensBudget.allowed && !PerfProfile.softGfx
 }
 
 /** Starts listening for tilt while the root is composed and the effects are allowed. */

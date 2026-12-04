@@ -193,7 +193,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
     LaunchedEffect(page) { if (page) { try { focusReq.requestFocus() } catch (e: Exception) { } } }
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         WallpaperLayer("search")
-        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 210.dp)) {
+        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp) 1080.dp else 720.dp }).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 210.dp)) {
             col {
                 // a soft focus: the bar swells a hair and its glass brightens while it is being typed in
                 val focusA by androidx.compose.animation.core.animateFloatAsState(if (searchFocused) 1f else 0f, androidx.compose.animation.core.tween(220), label = "sfocus")
@@ -499,7 +499,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     val q = query.trim().lowercase()
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         WallpaperLayer("library")
-        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = 800.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
+        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = if (cfgL.screenWidthDp >= 840 && cfgL.screenWidthDp > cfgL.screenHeightDp) 1080.dp else 800.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
             col { Row(Modifier.padding(16.dp, 12.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(38, onProfile)
                 if (searching) {

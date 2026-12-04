@@ -27,12 +27,15 @@ object PerfProfile {
 
     /** Animation length scaled for the profile: 1x normally, 0.6x on a lite device. */
     fun ms(base: Int): Int = if (lite) (base * 0.6f).toInt() else base
+
+    /** Devices without RenderEffect blur (API < 31) are the weak-GPU generation: continuous redraw effects (tilt shine, edge fades, press springs) cost real frames there, so they get the static look. Layout, colours and content are identical. */
+    val softGfx: Boolean get() = lite || Build.VERSION.SDK_INT < 31
 }
 
 /** A short fade when a row first appears. Skipped with Reduce animations and on lite devices. */
 @Composable
 fun Modifier.rowEnter(): Modifier {
-    if (Reduce.on || PerfProfile.lite) return this
+    if (Reduce.on || PerfProfile.softGfx) return this
     val a = remember { Animatable(0f) }
     LaunchedEffect(Unit) { a.animateTo(1f, tween(PerfProfile.ms(180))) }
     return this.graphicsLayer { alpha = a.value }
