@@ -71,6 +71,7 @@ private suspend fun localSearch(q: String): List<Track> {
         var sc = 0
         if (tl.startsWith(qq)) sc += 4 else if (tl.contains(qq)) sc += 2
         if (al.startsWith(qq)) sc += 3 else if (al.contains(qq)) sc += 1
+        if (sc == 0) sc = localTokenScore(qq, t.title, t.artist)
         if (sc == 0) return@mapNotNull null
         sc += PlayCount.of(t.id).coerceAtMost(20) / 5
         t to sc

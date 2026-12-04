@@ -74,6 +74,14 @@ fun playItem(pc: PlayerConnection?, it: YTItem) {
 
 private fun fold(x: String) = java.text.Normalizer.normalize(x.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").replace(Regex("\\s+"), " ").trim()
 
+/** "On this phone" search fallback: for multi-word queries, every word must appear somewhere in the title or artist, in any order ("ho tum" still finds "Tum Hi Ho"). Single-word queries and empty queries score 0, leaving the plain substring rules to decide. */
+fun localTokenScore(q: String, title: String, artist: String): Int {
+    val toks = fold(q).split(' ').filter { it.isNotEmpty() }
+    if (toks.size < 2) return 0
+    val hay = fold(title) + " " + fold(artist)
+    return if (toks.all { hay.contains(it) }) 1 else 0
+}
+
 private val VERSION_WORDS = listOf("remix", "lyric", "karaoke", "slowed", "reverb", "sped up", "8d", "cover", "instrumental", "mashup")
 
 /**
