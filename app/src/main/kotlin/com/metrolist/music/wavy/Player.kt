@@ -222,7 +222,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             }
             // Ayush 12:16 landscape reference: big art on the left, title/seek/controls stacked on the right
             if (land) {
-                val ah = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 170).coerceAtLeast(200)
+                val ah = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 250).coerceAtLeast(150)
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { artBlock(Modifier.height(ah.dp).aspectRatio(1f)) }
                     Column(Modifier.weight(1f).padding(start = 22.dp)) {
@@ -233,7 +233,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                         controlsBlock()
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(6.dp))
             } else {
                 artBlock(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(0.62f) else Modifier.fillMaxWidth().padding(horizontal = 30.dp))
                 Spacer(Modifier.height(26.dp))
@@ -244,7 +244,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 controlsBlock()
                 Spacer(Modifier.height(20.dp))
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(if (land) 8.dp else 24.dp))
             // bottom row like his reference: lyrics left, output/cast in the middle, queue on the right
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 val dev by WavyFx.device
