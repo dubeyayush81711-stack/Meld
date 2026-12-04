@@ -487,6 +487,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     var searching by remember { mutableStateOf(false) }
     var az by remember { mutableStateOf(false) }
     var asList by remember { mutableStateOf(false) }
+    var plList by remember { mutableStateOf(false) }
     val q = query.trim().lowercase()
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         WallpaperLayer("library")
@@ -512,6 +513,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     Text(if (az) "A-Z" else "Recents", Modifier.padding(start = 12.dp), style = ts(15, FontWeight.Bold))
                 }
                 if (chip == "Artists") Icon(painterResource(if (asList) R.drawable.grid_view else R.drawable.list), null, Modifier.size(24.dp).clickable { asList = !asList }, tint = Color.White)
+                if (chip == "Playlists") Icon(painterResource(if (plList) R.drawable.grid_view else R.drawable.list), null, Modifier.size(24.dp).clickable { plList = !plList }, tint = Color.White)
             }
             Spacer(Modifier.height(6.dp)) }
             if (chip == "Playlists" && q.isEmpty()) col { LibTiles(lists.firstOrNull { it.second == "Favourites" }?.first, onPlaylist) { chip = it } }
@@ -571,12 +573,29 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     tl.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, tl, i, "Downloads") } }
                 }
             } else if (chip == "Playlists") {
-                (if (az) lists.sortedBy { it.second.lowercase() } else lists).filter { q.isEmpty() || it.second.lowercase().contains(q) }.forEach { (id, name, cover) -> col {
+                val plShown = (if (az) lists.sortedBy { it.second.lowercase() } else lists).filter { q.isEmpty() || it.second.lowercase().contains(q) }
+                if (plList) plShown.forEach { (id, name, cover) -> col {
                     Row(Modifier.fillMaxWidth().combinedClickable(onClick = { onPlaylist(id, name) }, onLongClick = { menuFor = Triple(id, name, cover) }).padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (cover != null) Cover(cover, 64.dp, 12) else Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(W.Grad), contentAlignment = Alignment.Center) {
                             Icon(painterResource(R.drawable.wi_heart_filled), null, Modifier.size(30.dp), tint = Color.White) }
                         Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(name, style = ts(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis); Text("${playlistCounts[id] ?: 0} songs", style = ts(14, color = W.Dim)) }
                     } } }
+                else col {
+                    val plCols = run { val w = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp; if (w >= 840) 4 else if (w >= 600) 3 else 2 }
+                    plShown.chunked(plCols).forEach { rowPl ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            rowPl.forEach { (id, name, cover) ->
+                                Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).liquidPress().combinedClickable(onClick = { onPlaylist(id, name) }, onLongClick = { menuFor = Triple(id, name, cover) })) {
+                                    if (cover != null) coil3.compose.AsyncImage(cover, null, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFF1E1E22), Color(0xFF131313)))), contentScale = ContentScale.Crop)
+                                    else Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(W.Grad), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wi_heart_filled), null, Modifier.size(42.dp), tint = Color.White) }
+                                    Text(name, Modifier.padding(top = 8.dp), style = ts(15, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${playlistCounts[id] ?: 0} songs", Modifier.padding(top = 1.dp, bottom = 6.dp), style = ts(13, color = W.Dim))
+                                }
+                            }
+                            repeat(plCols - rowPl.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
                 if (lists.size > 1) col { Text("Hold a playlist to move or delete it", Modifier.padding(20.dp, 6.dp), style = ts(13, color = W.Dim)) }
                 val savedRevision = SavedPlaylists.revision
                 val savedLists = SavedPlaylists.all().filter { q.isEmpty() || it.name.lowercase().contains(q) }
