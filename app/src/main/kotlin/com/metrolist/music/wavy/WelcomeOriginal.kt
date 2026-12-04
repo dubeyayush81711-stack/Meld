@@ -243,21 +243,21 @@ private fun WelcomeWide(onStart: () -> Unit) {
                 Image(ImageBitmap.imageResource(R.drawable.wv_hpglow2), null, heroMod.graphicsLayer { alpha = glowA - .3f }, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
             }
         }
-        @Composable fun Copy(mod: Modifier, compact: Boolean = false) {
+        @Composable fun Copy(mod: Modifier, compact: Boolean = false, tiny: Boolean = false) {
             // compact = landscape: shorter fonts/spacing so nothing clips, and the card scrolls as a
             // safety net so the Get Started button is always reachable (Ayush 5:36: text was clipped,
             // no way in).
-            val wavySize = if (compact) 34f else 46f
-            val headSize = if (compact) 26f else 40f
-            val headLine = if (compact) 33f else 50f
-            val subSize = if (compact) 13f else 17f
-            val subLine = if (compact) 20f else 26f
-            val padH = if (compact) 28.dp else 40.dp
-            val padV = if (compact) 20.dp else 38.dp
-            val sp1 = if (compact) 12.dp else 26.dp
-            val sp2 = if (compact) 8.dp else 14.dp
-            val sp3 = if (compact) 16.dp else 34.dp
-            val btnH = if (compact) 50.dp else 62.dp
+            val wavySize = if (tiny) 26f else if (compact) 34f else 46f
+            val headSize = if (tiny) 20f else if (compact) 26f else 40f
+            val headLine = if (tiny) 26f else if (compact) 33f else 50f
+            val subSize = if (tiny) 11f else if (compact) 13f else 17f
+            val subLine = if (tiny) 16f else if (compact) 20f else 26f
+            val padH = if (tiny) 22.dp else if (compact) 28.dp else 40.dp
+            val padV = if (tiny) 12.dp else if (compact) 20.dp else 38.dp
+            val sp1 = if (tiny) 6.dp else if (compact) 12.dp else 26.dp
+            val sp2 = if (tiny) 6.dp else if (compact) 8.dp else 14.dp
+            val sp3 = if (tiny) 10.dp else if (compact) 16.dp else 34.dp
+            val btnH = if (tiny) 44.dp else if (compact) 50.dp else 62.dp
             Box(mod, contentAlignment = Alignment.Center) {
                 Column(Modifier.widthIn(max = 520.dp).padding(if (compact) 14.dp else 24.dp).glass(androidx.compose.foundation.shape.RoundedCornerShape(32.dp), 1.1f).verticalScroll(rememberScrollState()).padding(horizontal = padH, vertical = padV)) {
                     Row {
@@ -282,8 +282,11 @@ private fun WelcomeWide(onStart: () -> Unit) {
         // Ayush Dec 4: landscape keeps the portrait structure - headphone art with the same bob/glow animation up top, the card below, centred; no side-by-side split
         // no outer scroll: the card scrolls itself when space is tight (a scrollable inside a scrollable crashes with infinite height)
         if (land) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Hero(Modifier.height(stageH * 0.40f).fillMaxWidth())
-            Copy(Modifier.weight(1f).fillMaxWidth().padding(bottom = 16.dp), compact = true)
+            // phones rotated to landscape land here (widthDp >= 600) with a short stage: shrink the
+            // hero and use the tiny copy tier so the whole card incl. Get Started fits on screen
+            val short = stageH < 440.dp
+            Hero(Modifier.height(stageH * (if (short) 0.26f else 0.40f)).fillMaxWidth())
+            Copy(Modifier.weight(1f).fillMaxWidth().padding(bottom = 16.dp), compact = true, tiny = short)
         }
         else Column(Modifier.fillMaxSize()) { Hero(Modifier.weight(1f).fillMaxWidth()); Copy(Modifier.fillMaxWidth().padding(bottom = 16.dp)) }
     }
