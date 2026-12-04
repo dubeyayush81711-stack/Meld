@@ -246,7 +246,20 @@ else echo 'FAIL: song options missing'; exit 1; fi
   adb logcat -d > dumps/logcat_player.txt
   if grep -A15 'FATAL EXCEPTION' dumps/logcat_player.txt | grep -qE 'com\.metrolist|com\.wavy'; then echo 'FAIL: full player crashed'; exit 1; fi
   python3 .github/demo/ui.py find 'Playing from' >/dev/null || { snap failed_player_land; echo 'FAIL: full player gone in landscape'; exit 1; }
-  adb shell input keyevent 4; sleep 3; snap land_p3_home_land
+  # Back out of the player; one back press can be swallowed by the close animation or a covering sheet.
+  for i in 1 2 3; do
+    python3 .github/demo/ui.py find 'Playing from' >/dev/null || break
+    adb shell input keyevent 4; sleep 3
+  done
+  python3 .github/demo/ui.py find 'Playing from' >/dev/null && { snap failed_player_close; echo 'FAIL: full player did not close'; exit 1; }
+  snap land_p3_home_land
+  # Landscape tab sweep on the compact rail (icons only, SpaceEvenly): tap each icon by position and snap.
+  RX=$(( 38 * D / 160 ))
+  tap $RX $(( H / 8 )); sleep 3; snap land_tab_home
+  tap $RX $(( H * 3 / 8 )); sleep 3; snap land_tab_search
+  tap $RX $(( H * 5 / 8 )); sleep 3; snap land_tab_music
+  tap $RX $(( H * 7 / 8 )); sleep 3; snap land_tab_library
+  tap $RX $(( H / 8 )); sleep 2
   adb shell settings put system user_rotation 0; sleep 3; snap land_p4_back
   exit 0
 ); rc=$?
