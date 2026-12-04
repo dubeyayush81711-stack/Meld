@@ -485,14 +485,18 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             delay(500); tries++
         }
     }
-    // load watchdog: if the room's song is still not ready 12 s after we learned about it, load it again - a stalled
-    // stream was never retried, which is why the second phone showed "Catching up" and never played. 4 reloads, then we
-    // leave the player alone (the status row keeps saying "Loading song..." honestly). Skips a song that simply ended.
-    LaunchedEffect(cur?.id, qid) {
+    // load watchdog with a recovery ladder (Ayush Dec 5: second phone stuck on "Catching up" / "Loading song..."). Every 12 s without a ready
+    // song: steps 1-2 reload the song, steps 3-6 reset the player completely (stop, clear, load again, which also resolves a fresh stream).
+    // After the last step the status row says so and a tap on it tries again, instead of an endless loader.
+    var loadStuck by remember { mutableStateOf(false) }
+    var retryTick by remember { mutableIntStateOf(0) }
+    val roomPlayingNow = rememberUpdatedState(playing)
+    LaunchedEffect(cur?.id, qid, retryTick) {
         val t = cur ?: return@LaunchedEffect
         val pl = pc?.player ?: return@LaunchedEffect
+        loadStuck = false
         var n = 0
-        while (n < 4) {
+        while (n < 6) {
             var waited = 0
             while (waited < 24) {
                 if (pl.currentMediaItem?.mediaId == t.id && pl.playbackState == androidx.media3.common.Player.STATE_READY) return@LaunchedEffect
@@ -500,10 +504,25 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 delay(500); waited++
             }
             n++
-            PartyLog.add("room song not ready in 12 s, reloading (try $n of 4)")
+            PartyLog.add("room song not ready in 12 s, recovery step $n of 6" + if (n >= 3) " (full player reset)" else "")
+            if (n >= 3) { try { pl.stop(); pl.clearMediaItems() } catch (e: Exception) { } }
             playTracks(pc, listOf(t), 0, "Party")
         }
-        PartyLog.add("room song still not loading after 4 reloads")
+        loadStuck = true
+        PartyLog.add("room song still not loading after 6 recovery steps, waiting for a tap on the status row")
+    }
+    // mid-song stall watchdog: the room is playing, this phone has been buffering or stopped on an error for 10 s, so start the ladder again.
+    LaunchedEffect(cur?.id, qid) {
+        val t = cur ?: return@LaunchedEffect
+        val pl = pc?.player ?: return@LaunchedEffect
+        var stalled = 0
+        while (true) {
+            delay(1000)
+            val bad = roomPlayingNow.value && pl.currentMediaItem?.mediaId == t.id &&
+                (pl.playbackState == androidx.media3.common.Player.STATE_BUFFERING || pl.playbackState == androidx.media3.common.Player.STATE_IDLE)
+            stalled = if (bad) stalled + 1 else 0
+            if (stalled == 10) { PartyLog.add("stalled 10 s mid-song, restarting recovery"); retryTick++; stalled = 0 }
+        }
     }
     // real read state for the ticks: every phone reports the newest message it has received, and the newest one it has looked at in the chat
     val lifeNow by partyLife.currentStateAsState()
@@ -594,9 +613,9 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 // honest state: while THIS phone has not finished loading the room's song, say "Loading song..." instead of a stale "Catching up"
                 val stillLoading = cur != null && !(pc?.player?.currentMediaItem?.mediaId == cur.id && pc.player.playbackState == androidx.media3.common.Player.STATE_READY)
                 val link = PartySyncMath.linkState(PartyClock.state, PartyRealtime.connected, driftMs, stillLoading)
-                Row(Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { calOpen = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { if (loadStuck) retryTick++ else calOpen = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(when (link) { PartySyncMath.PartyLink.InStep -> Color(0xFF5BE38A); PartySyncMath.PartyLink.CatchingUp, PartySyncMath.PartyLink.Reconnecting, PartySyncMath.PartyLink.Loading -> Color(0xFFFFB454); else -> W.Pink }))
-                    Text(when (link) { PartySyncMath.PartyLink.InStep -> "In sync"; PartySyncMath.PartyLink.Loading -> "Loading song..."; PartySyncMath.PartyLink.CatchingUp -> "Catching up"; PartySyncMath.PartyLink.Reconnecting -> "Reconnecting..."; PartySyncMath.PartyLink.Connecting -> "Connecting..."; else -> "Syncing with the room" }, Modifier.padding(start = 8.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
+                    Text(if (loadStuck) "Could not load - tap to retry" else when (link) { PartySyncMath.PartyLink.InStep -> "In sync"; PartySyncMath.PartyLink.Loading -> "Loading song..."; PartySyncMath.PartyLink.CatchingUp -> "Catching up"; PartySyncMath.PartyLink.Reconnecting -> "Reconnecting..."; PartySyncMath.PartyLink.Connecting -> "Connecting..."; else -> "Syncing with the room" }, Modifier.padding(start = 8.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
                 }
                 Spacer(Modifier.weight(1f))
                 Text(if (PartyState.full) "Exit full screen" else "Full screen", Modifier.clip(RoundedCornerShape(50)).clickable { PartyState.full = !PartyState.full }.padding(horizontal = 6.dp, vertical = 6.dp), style = ts(12, color = W.Pink))
