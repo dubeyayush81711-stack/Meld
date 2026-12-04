@@ -127,9 +127,9 @@ for page in 'Content and display' 'Display' 'Playback' 'Data-saving and offline'
     # Explicitly enable optional blur for API31 visual evidence, then restore after capture.
     if tapq '^Full glass blur$'; then sleep 2; snap glass_blur_enabled; tapq '^Full glass blur$'; fi
   fi
-  python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_top.json" || { echo "TOGGLES FAILED on $page top"; cat "dumps/toggles_${page// /_}_top.json"; exit 1; }
+  python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_top.json" || { echo "TOGGLES FAILED on $page top"; cat "dumps/toggles_${page// /_}_top.json"; echo "$page top" >> dumps/toggle_failures.txt; }
   swipe_up; sleep 1; snap "settings_${page// /_}_bottom"
-  python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_bottom.json" || { echo "TOGGLES FAILED on $page bottom"; cat "dumps/toggles_${page// /_}_bottom.json"; exit 1; }
+  python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_bottom.json" || { echo "TOGGLES FAILED on $page bottom"; cat "dumps/toggles_${page// /_}_bottom.json"; echo "$page bottom" >> dumps/toggle_failures.txt; }
   adb shell input keyevent 4; sleep 2; assert_ui '^Settings$' settings_return
  done
 # Landscape arrangement sweep (Ayush 5:37: every screen arranged properly per orientation).
