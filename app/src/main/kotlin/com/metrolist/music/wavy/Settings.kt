@@ -233,6 +233,10 @@ fun PlaybackSettings(onBack: () -> Unit) {
                 override var value: Boolean get() = ps; set(v) { ps = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
         }
         SToggle("Show queue history", "Show previously played songs in the queue.", boolPref("queue_show_history", true))
+        SDivider()
+        SSection("Party")
+        // Ayush Dec 4: the room volume control belongs in Settings and appears in the room only when switched on (the always-on slider lagged the app)
+        SToggle("Party volume control", "Show a volume slider in the Party room. The room follows the host's volume on every phone that has this on.", boolPref("party_volume_ctrl", false))
         SToggle("Autoplay", "Similar songs will play when what you're listening to ends.", object : MutableState<Boolean> {
             override var value: Boolean get() = auto; set(v) { auto = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
         SToggle("Normalize volume", "Every song plays at a consistent loudness.", dsBool(AudioNormalizationKey, true))

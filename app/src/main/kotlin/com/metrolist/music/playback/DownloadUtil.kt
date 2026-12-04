@@ -40,6 +40,7 @@ import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.utils.InnerTubeXPlayer
 import com.metrolist.music.utils.enumPreference
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -88,7 +89,9 @@ constructor(
             }
             .build()
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // One background failure (network dropped mid-download and came back, Ayush Dec 4) must never reach the
+    // default uncaught handler: log it and keep the app alive.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e -> Timber.tag(TAG).e(e, "background download task failed, kept alive") })
     private val downloadPreparations = Semaphore(3)
 
     val downloads = MutableStateFlow<Map<String, Download>>(emptyMap())
@@ -115,6 +118,8 @@ constructor(
             }
             val cacheGeneration = songUrlCache.generation(mediaId)
 
+            // Convert any resolve failure into an IOException: Media3 then marks the download FAILED (and retries when
+            // the network returns) instead of a raw runtime exception escaping the downloader thread and killing the app.
             val playbackData = runBlocking(Dispatchers.IO) {
                 val song = database.songEntity(mediaId)
                 InnerTubeXPlayer.playerResponseForPlayback(
@@ -127,7 +132,7 @@ constructor(
                     ),
                     allowBoundedRange = false,
                 )
-            }.getOrThrow()
+            }.getOrElse { throw if (it is IOException) it else IOException("stream resolve failed for $mediaId: ${it.message}") }
             val format = playbackData.format
 
             val actualContentLength =

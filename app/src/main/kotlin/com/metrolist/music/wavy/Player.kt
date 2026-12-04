@@ -63,6 +63,28 @@ import kotlinx.coroutines.delay
 
 fun fmt(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
 
+/** The player backdrop picked from a 3-dot menu (Ayush Dec 4): tint is the unchanged default; falls back to the older Display toggle. */
+fun playerBgMode(): String = S.s("player_bg", "").ifBlank { if (S.b("player_cover_bg")) "cover" else "tint" }
+fun playerBgLabel(): String = when (playerBgMode()) { "black" -> "Plain black"; "ambient" -> "Ambient light"; "cover" -> "Song cover"; else -> "Colour tint" }
+
+/** Small chooser shown from both 3-dot menus: plain black, ambient light that moves with the song, or the cover as the background. */
+@Composable
+fun PlayerBgPicker(onClose: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
+        Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF17171B)).padding(vertical = 8.dp)) {
+            Text("Player background", Modifier.padding(horizontal = 20.dp, vertical = 12.dp), style = ts(17, FontWeight.Bold))
+            listOf("tint" to "Colour tint", "black" to "Plain black", "ambient" to "Ambient light", "cover" to "Song cover").forEach { (k, label) ->
+                val on = playerBgMode() == k
+                Row(Modifier.fillMaxWidth().clickable { S.put("player_bg", k); S.put("player_cover_bg", k == "cover"); onClose() }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(18.dp).clip(CircleShape).border(2.dp, if (on) W.Pink else Color(0x66FFFFFF), CircleShape).then(if (on) Modifier.background(W.Pink, CircleShape) else Modifier))
+                    Text(label, Modifier.padding(start = 14.dp), style = ts(15, if (on) FontWeight.SemiBold else FontWeight.Medium))
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+    }
+}
+
 @Composable
 fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -97,6 +119,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     }
     val bg by androidx.compose.animation.animateColorAsState(tint, tween(600), label = "bg")
     val coverBg = boolPref("player_cover_bg", false)
+    val bgMode = playerBgMode()
+    // "black" swaps only the backdrop; everything above it (glass, text, art) is identical to the default tint look
+    val bgBrush = if (bgMode == "black") Brush.verticalGradient(listOf(Color(0xFF101010), Color(0xFF0A0A0A), Color(0xFF050505))) else Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base))
     // the player follows the finger when pulled down, then closes into the mini player past 160 px, or springs back
     val pullY = remember { androidx.compose.animation.core.Animatable(0f) }
     val pullScope = rememberCoroutineScope()
@@ -125,7 +150,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     val sheetHaze = dev.chrisbanes.haze.rememberHazeState()
     Box(Modifier.fillMaxSize().nestedScroll(pullNsc)
         .pointerInput(Unit) { detectTapGestures { if (S.b("beh_bg_tap_close", false) && !(showQueue || showOpts || showAdv || showEq || fullLy != null)) onClose() } }
-        .graphicsLayer { translationY = pullY.value; val f = (pullY.value / 900f).coerceIn(0f, 1f); scaleX = 1f - 0.14f * f; scaleY = 1f - 0.14f * f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f); shape = androidx.compose.foundation.shape.RoundedCornerShape((28f * f).dp); clip = f > 0f; alpha = (1f - pullY.value / 1400f).coerceIn(0.4f, 1f) }.background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base)))
+        .graphicsLayer { translationY = pullY.value; val f = (pullY.value / 900f).coerceIn(0f, 1f); scaleX = 1f - 0.14f * f; scaleY = 1f - 0.14f * f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f); shape = androidx.compose.foundation.shape.RoundedCornerShape((28f * f).dp); clip = f > 0f; alpha = (1f - pullY.value / 1400f).coerceIn(0.4f, 1f) }.background(bgBrush)
         .pointerInput(showQueue || showOpts || showAdv || fullLy != null) { if (!(showQueue || showOpts || showAdv || fullLy != null)) detectVerticalDragGestures(
             onDragEnd = { if (pullY.value > 160f) onClose() else pullScope.launch { pullY.animateTo(0f, androidx.compose.animation.core.spring(0.8f, 400f)) } },
             onDragCancel = { pullScope.launch { pullY.animateTo(0f) } }
@@ -135,12 +160,14 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         // Record only the backdrop, never the controls that replay it. This avoids recursive layers.
         Box(Modifier.fillMaxSize().then(if (lensOn) Modifier.drawWithContent {
             playerBackdrop.record { this@drawWithContent.drawContent() }; drawLayer(playerBackdrop)
-        } else Modifier).background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base)))) {
+        } else Modifier).background(bgBrush)) {
             // Display toggle (Ayush 5:43): the cover itself as the background, dimmed so text stays readable
-            if (coverBg.value && !Reduce.on) {
+            if ((bgMode == "cover" || coverBg.value) && !Reduce.on) {
                 AsyncImage(hiRes(m?.thumbnailUrl), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.5f }, contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x33000000), 1f to Color(0xCC000000))))
             }
+            // ambient light: the same moving colour glow the reel uses, calmer while paused
+            if (bgMode == "ambient" && !Reduce.on) ReelGlow(bg, if (playing) 1f else 0.4f)
             WallpaperLayer("player") }
         CompositionLocalProvider(LocalLensSource provides (if (lensOn) playerBackdrop else null)) {
         Column(Modifier.fillMaxSize().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).then(if ((showQueue || showOpts || showAdv || fullLy != null) && !Reduce.on && !GlassBlur.full) Modifier.blur(20.dp) else Modifier).statusBarsPadding().navigationBarsPadding().verticalScroll(scroll).padding(horizontal = 22.dp)) {

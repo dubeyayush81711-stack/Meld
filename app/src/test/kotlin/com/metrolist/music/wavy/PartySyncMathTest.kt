@@ -133,6 +133,16 @@ class PartySyncMathTest {
     }
 
     @Test
+    fun `loading the room song beats a stale drift reading`() {
+        // this phone has not finished loading the song: say Loading even if the last drift reading was large or small
+        assertEquals(PartySyncMath.PartyLink.Loading, PartySyncMath.linkState("done", true, 450, loading = true))
+        assertEquals(PartySyncMath.PartyLink.Loading, PartySyncMath.linkState("done", true, 40, loading = true))
+        // loading never hides a broken connection
+        assertEquals(PartySyncMath.PartyLink.Reconnecting, PartySyncMath.linkState("failed", false, 0, loading = true))
+        assertEquals(PartySyncMath.PartyLink.Connecting, PartySyncMath.linkState("idle", false, 0, loading = true))
+    }
+
+    @Test
     fun `engine owns seek stall and scheduled-start flags without contradiction`() {
         val e = PartySyncEngine()
         // scheduled start: drift pauses, history cleared

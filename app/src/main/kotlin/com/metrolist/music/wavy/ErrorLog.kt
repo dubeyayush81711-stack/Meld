@@ -15,7 +15,7 @@ import java.security.MessageDigest
 /** Free, own error capture. Sends only: app build, screen, error text, Android/device model. No personal data. */
 object ErrorLog {
     private var dir: File? = null
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, _ -> })
     private val seen = HashSet<String>()
     private var sent = 0
     @Volatile var screen = "start"

@@ -130,6 +130,10 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
                     Toast.makeText(ctx, "Link copied", Toast.LENGTH_SHORT).show()
                 }
                 OptDivider()
+                var bgPick by remember { mutableStateOf(false) }
+                if (bgPick) PlayerBgPicker { bgPick = false }
+                OptRow(R.drawable.palette, "Player background", playerBgLabel()) { bgPick = true }
+                OptDivider()
                 OptRow(R.drawable.equalizer, "Equalizer", "Presets, bands, bass and virtualizer") { onEq() }
                 OptRow(R.drawable.graphic_eq, "System equalizer", "Open Android's built-in equalizer") {
                     try {

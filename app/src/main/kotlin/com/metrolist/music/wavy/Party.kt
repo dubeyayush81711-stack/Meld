@@ -398,24 +398,30 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     val nextTr = s?.optJSONArray("queue")?.optJSONObject(0)?.optJSONObject("track")?.toTrack()
     val next2Tr = s?.optJSONArray("queue")?.optJSONObject(1)?.optJSONObject("track")?.toTrack()
     val roomTr = s?.optJSONObject("playback")?.optJSONObject("track")?.toTrack()
-    // the host's volume, sent through the room, when the host turned "Sync host volume" on
+    // shared room volume (Ayush Dec 4): the slider shows only when "Party volume control" is on in Settings.
+    // The room follows the host's volume through the in-app player volume - the old stream-volume path never saw slider
+    // drags at all, which is why lowering it on one phone did nothing on the other.
     val amg = remember { ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
     val isHost = s?.optString("my_role") == "admin"
+    val volCtrl = S.b("party_volume_ctrl")
     val syncVol = s?.optJSONObject("settings")?.optBoolean("sync_host_volume") == true
+    val shareVol = syncVol || volCtrl
     val hostVol = if (s?.isNull("host_volume") == false) s.optInt("host_volume", -1) else -1
-    LaunchedEffect(isHost, syncVol) {
+    var vol by remember { mutableFloatStateOf(pc?.service?.playerVolume?.value ?: 1f) }
+    var volPush by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    LaunchedEffect(isHost, shareVol) {
         var last = -1
-        while (isHost && syncVol) {
+        // hardware-button changes on the host still broadcast (the slider pushes directly, below)
+        while (isHost && shareVol) {
             val v = amg.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100 / amg.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
             if (v != last) { try { call("party_set_host_volume", "p_party" to pid, "p_vol" to v); last = v; PartyLog.add("host volume $v%") } catch (e: Exception) { PartyLog.add("host volume failed: ${e.message}") } }
             delay(2000)
         }
     }
-    LaunchedEffect(isHost, syncVol, hostVol) {
-        if (!isHost && syncVol && hostVol >= 0) {
-            val max = amg.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
-            val target = Math.round(hostVol * max / 100.0).toInt()
-            if (amg.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) != target) { amg.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, target, 0); PartyLog.add("volume set to host's $hostVol%") }
+    LaunchedEffect(isHost, shareVol, hostVol) {
+        if (!isHost && shareVol && hostVol >= 0) {
+            val fv = (hostVol / 100f).coerceIn(0f, 1f)
+            if (vol != fv) { vol = fv; pc?.service?.playerVolume?.value = fv; PartyLog.add("volume follows the room: $hostVol%") }
         }
     }
     // host phone adds guests' song suggestions by itself when "Auto-approve song suggestions" is on (only suggestions sent after it was turned on)
@@ -467,15 +473,37 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     LaunchedEffect(admin) { if (admin) PartyLog.add("you are the host now") }   // covers the silent-host handover too
     val pb = s.getJSONObject("playback"); val cur = pb.optJSONObject("track")?.toTrack(); val playing = pb.optBoolean("is_playing"); val qid = pb.optLong("queue_id")
     val members = s.getJSONArray("members"); val queue = s.getJSONArray("queue"); val msgs = s.getJSONArray("messages")
-    // ready handshake: tell the room when this phone has the current song loaded and can play it
+    // ready handshake: tell the room when this phone has the current song loaded and can play it.
+    // Keep signalling for up to 2 minutes: a slow phone used to give up after 15 s and sit under "Loading..." forever
+    // (Ayush's second phone, Dec 4). The effect restarts when the song changes, so there is no stale loop.
     LaunchedEffect(cur?.id, qid) {
         val t = cur ?: return@LaunchedEffect; val v = pb.optLong("version"); if (v <= 0) return@LaunchedEffect
         val pl = pc?.player ?: return@LaunchedEffect
         var tries = 0
-        while (tries < 30) {
+        while (tries < 240) {
             if (pl.currentMediaItem?.mediaId == t.id && pl.playbackState == androidx.media3.common.Player.STATE_READY) { try { call("party_ready", "p_party" to pid, "p_v" to v) } catch (e: Exception) { PartyLog.add("ready signal failed: ${e.message}") }; break }
             delay(500); tries++
         }
+    }
+    // load watchdog: if the room's song is still not ready 12 s after we learned about it, load it again - a stalled
+    // stream was never retried, which is why the second phone showed "Catching up" and never played. 4 reloads, then we
+    // leave the player alone (the status row keeps saying "Loading song..." honestly). Skips a song that simply ended.
+    LaunchedEffect(cur?.id, qid) {
+        val t = cur ?: return@LaunchedEffect
+        val pl = pc?.player ?: return@LaunchedEffect
+        var n = 0
+        while (n < 4) {
+            var waited = 0
+            while (waited < 24) {
+                if (pl.currentMediaItem?.mediaId == t.id && pl.playbackState == androidx.media3.common.Player.STATE_READY) return@LaunchedEffect
+                if (pl.playbackState == androidx.media3.common.Player.STATE_ENDED) return@LaunchedEffect
+                delay(500); waited++
+            }
+            n++
+            PartyLog.add("room song not ready in 12 s, reloading (try $n of 4)")
+            playTracks(pc, listOf(t), 0, "Party")
+        }
+        PartyLog.add("room song still not loading after 4 reloads")
     }
     // real read state for the ticks: every phone reports the newest message it has received, and the newest one it has looked at in the chat
     val lifeNow by partyLife.currentStateAsState()
@@ -547,22 +575,28 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
             }
             run {
+                // shared volume slider: only when "Party volume control" is on in Settings (Ayush Dec 4: the always-on slider lagged the app;
+                // the option belongs in Settings and appears here only when switched on). The host's drags broadcast to the room, debounced.
+                if (volCtrl) {
                 // each person sets their own volume in the room; the host can lock it for members
                 val volLocked = lockInfo?.optJSONObject("locks")?.optBoolean("volume") == true && s?.optString("my_role") != "admin" &&
                     (lockInfo?.optJSONArray("mine")?.let { a -> (0 until a.length()).none { a.optString(it) == "volume" } } ?: true)
-                var vol by remember { mutableFloatStateOf(pc?.service?.playerVolume?.value ?: 1f) }
                 LaunchedEffect(volLocked) { if (volLocked) { vol = 1f; pc?.service?.playerVolume?.value = 1f } }
                 Row(Modifier.padding(horizontal = 20.dp, vertical = 2.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (volLocked) "Volume locked by host" else "Volume", Modifier.width(if (volLocked) 150.dp else 64.dp), style = ts(12, color = Color(0xFFCFC8D9)))
-                    androidx.compose.material3.Slider(vol, { v -> vol = v; pc?.service?.playerVolume?.value = v }, Modifier.weight(1f), enabled = !volLocked, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = W.Pink, activeTrackColor = W.Pink, inactiveTrackColor = Color(0x33FFFFFF), disabledThumbColor = Color(0x55FFFFFF), disabledActiveTrackColor = Color(0x33FFFFFF)))
+                    androidx.compose.material3.Slider(vol, { v -> vol = v; pc?.service?.playerVolume?.value = v
+                        if (isHost && !volLocked) { volPush?.cancel(); volPush = scope.launch { delay(400); try { call("party_set_host_volume", "p_party" to pid, "p_vol" to (v * 100).toInt()); PartyLog.add("room volume ${(v * 100).toInt()}%") } catch (e: Exception) { PartyLog.add("room volume failed: ${e.message}") } } } }, Modifier.weight(1f), enabled = !volLocked, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = W.Pink, activeTrackColor = W.Pink, inactiveTrackColor = Color(0x33FFFFFF), disabledThumbColor = Color(0x55FFFFFF), disabledActiveTrackColor = Color(0x33FFFFFF)))
+                }
                 }
             }
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val link = PartySyncMath.linkState(PartyClock.state, PartyRealtime.connected, driftMs)
+                // honest state: while THIS phone has not finished loading the room's song, say "Loading song..." instead of a stale "Catching up"
+                val stillLoading = cur != null && !(pc?.player?.currentMediaItem?.mediaId == cur.id && pc.player.playbackState == androidx.media3.common.Player.STATE_READY)
+                val link = PartySyncMath.linkState(PartyClock.state, PartyRealtime.connected, driftMs, stillLoading)
                 Row(Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { calOpen = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(when (link) { PartySyncMath.PartyLink.InStep -> Color(0xFF5BE38A); PartySyncMath.PartyLink.CatchingUp, PartySyncMath.PartyLink.Reconnecting -> Color(0xFFFFB454); else -> W.Pink }))
-                    Text(when (link) { PartySyncMath.PartyLink.InStep -> "In sync"; PartySyncMath.PartyLink.CatchingUp -> "Catching up"; PartySyncMath.PartyLink.Reconnecting -> "Reconnecting..."; PartySyncMath.PartyLink.Connecting -> "Connecting..."; else -> "Syncing with the room" }, Modifier.padding(start = 8.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(when (link) { PartySyncMath.PartyLink.InStep -> Color(0xFF5BE38A); PartySyncMath.PartyLink.CatchingUp, PartySyncMath.PartyLink.Reconnecting, PartySyncMath.PartyLink.Loading -> Color(0xFFFFB454); else -> W.Pink }))
+                    Text(when (link) { PartySyncMath.PartyLink.InStep -> "In sync"; PartySyncMath.PartyLink.Loading -> "Loading song..."; PartySyncMath.PartyLink.CatchingUp -> "Catching up"; PartySyncMath.PartyLink.Reconnecting -> "Reconnecting..."; PartySyncMath.PartyLink.Connecting -> "Connecting..."; else -> "Syncing with the room" }, Modifier.padding(start = 8.dp), style = ts(12, FontWeight.Medium, Color(0xFFCFC8D9)))
                 }
                 Spacer(Modifier.weight(1f))
                 Text(if (PartyState.full) "Exit full screen" else "Full screen", Modifier.clip(RoundedCornerShape(50)).clickable { PartyState.full = !PartyState.full }.padding(horizontal = 6.dp, vertical = 6.dp), style = ts(12, color = W.Pink))

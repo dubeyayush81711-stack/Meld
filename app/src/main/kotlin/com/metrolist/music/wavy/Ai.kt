@@ -139,8 +139,9 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
             ensureActive()
             val txt = r?.text ?: "Abhi thoda busy hoon, ek minute baad Retry dabana."
             if (r != null) { save("assistant", txt); if (r.react.isNotBlank() && userIdx >= 0) reacts[userIdx] = r.react.take(8); if (speak) say(txt) }
-            msgs = msgs + ("assistant" to txt)
+            // clear busy BEFORE the reply joins the list: one frame with both the bubble and "Thinking..." overlapped on slow phones
             busy = false
+            msgs = msgs + ("assistant" to txt)
             typing = msgs.lastIndex; shown = 0
             try { while (shown < txt.length) { shown = minOf(txt.length, shown + 3); delay(16) } } finally { typing = -1 }
         }
@@ -191,7 +192,7 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
                         listOf("Suggest something for my mood", "Songs like what I play", "Gaane sunao, chill vibe").forEach { p -> ChatAction(p) { send(p) } }
                     }
                 }
-                if (busy) item { Text("Thinking...", style = ts(14, color = W.Dim)) }
+                if (busy) item { Text("Thinking...", Modifier.animateItem().padding(top = 2.dp), style = ts(14, color = W.Dim)) }
                 if (task == "support") item {
                     Text(reported ?: "Send a bug report", Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable(enabled = reported == null) {
                         val last = msgs.lastOrNull { it.first == "user" }?.second ?: ""

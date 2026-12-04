@@ -47,11 +47,13 @@ object PartySyncMath {
         if (abs(rawMs) < 1500) (currentLeadMs - (rawMs * 0.5f).toLong()).coerceIn(0L, 1000L) else currentLeadMs
 
     /** The one link state the room screen shows: clock, socket and drift folded into a single answer. */
-    enum class PartyLink { Connecting, Syncing, InStep, CatchingUp, Reconnecting }
+    enum class PartyLink { Connecting, Syncing, InStep, CatchingUp, Reconnecting, Loading }
 
-    fun linkState(clockState: String, realtimeConnected: Boolean, driftMs: Int): PartyLink = when {
+    /** [loading] = this phone has not finished loading the room's song: say so, instead of sticking on a stale drift reading. */
+    fun linkState(clockState: String, realtimeConnected: Boolean, driftMs: Int, loading: Boolean = false): PartyLink = when {
         clockState == "failed" && !realtimeConnected -> PartyLink.Reconnecting
         clockState != "done" -> if (realtimeConnected) PartyLink.Syncing else PartyLink.Connecting
+        loading -> PartyLink.Loading
         abs(driftMs) > 300 -> PartyLink.CatchingUp
         else -> PartyLink.InStep
     }

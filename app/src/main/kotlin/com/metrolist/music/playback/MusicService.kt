@@ -249,6 +249,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlin.coroutines.coroutineContext
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -364,7 +365,9 @@ class MusicService :
             }
         }
 
-    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    // No handler here used to mean one failed background task (e.g. the reconnect storm after a network drop,
+    // Ayush Dec 4) went to the default uncaught handler and killed the whole app. Log and keep the service alive.
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob() + CoroutineExceptionHandler { _, e -> Timber.tag(TAG).e(e, "background task failed, kept alive") })
 
     private val binder = MusicBinder()
 
@@ -865,12 +868,13 @@ class MusicService :
                 isNetworkConnected.value = isConnected
                 // Wi-Fi/mobile picks differ: apply from the next stream fetch on, without reloading the current song.
                 try { audioQuality = qualityFrom(dataStore.data.first()) } catch (_: Exception) { }
+                // reconnect is exactly when a half-failed download/player state throws; a failure here must never kill the app
                 if (isConnected && waitingForNetworkConnection.value) {
-                    triggerRetry()
+                    runCatching { triggerRetry() }.onFailure { Timber.tag(TAG).e(it, "reconnect retry failed") }
                 }
                 if (isConnected && DiscordRpcManager.isReady()) {
                     Timber.tag("DiscordSvc").i("Network reconnected, syncing RPC")
-                    syncDiscordState()
+                    runCatching { syncDiscordState() }.onFailure { Timber.tag("DiscordSvc").e(it, "reconnect sync failed") }
                 }
             }
         }

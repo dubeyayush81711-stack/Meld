@@ -230,8 +230,9 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     // landscape: keep every section in a centred column so nothing stretches, clips behind a camera cut-out or crowds the bars
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     // wide screens (tablets, landscape): keep sections in a centred column so nothing stretches; tablets get a wider column
-    // wide = tablets and phones in landscape: a left navigation rail and full-width content (no phone-strip, no bottom bar)
-    val wide = cfg.screenWidthDp >= 600
+    // wide = tablets and phones in LANDSCAPE: a left navigation rail and full-width content (no phone-strip, no bottom bar).
+    // Portrait stays the phone layout everywhere (Ayush Dec 4: vertical view mat bigado) - a tablet held upright gets the bottom bar, never the floating rail.
+    val wide = cfg.screenWidthDp >= 600 && cfg.screenWidthDp > cfg.screenHeightDp
     // the left rail takes over from the bottom bar on wide screens; this much room is reserved for it (rail width + its margin + a small gap)
     // Expanded (>840dp) gets the full sidebar, Medium the rail, Compact the bottom bar; the fold choice sticks
     val expanded = cfg.screenWidthDp > 840
@@ -524,6 +525,8 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF242424), 0.28f to Color(0xFF161616), 0.7f to Color(0xFF121212), 1f to Color(0xFF0D0D0D))))
         WallpaperLayer()
         val f = feed
+        // read outside the LazyListScope lambda: it is not a @Composable context
+        val widePairHome = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }
         @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
             refreshing = true; clearMoodCache(); TasteProfile.invalidate(); HomeRefresh.n++; reload++
@@ -579,7 +582,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                             Text("Try again", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { reload++ }.padding(20.dp, 10.dp), style = ts(14, FontWeight.SemiBold))
                         } else HomeShimmer()
                     }
-                } else feedItems(f, pc, androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp })
+                } else feedItems(f, pc, widePairHome)
             }
         }
         }
@@ -812,6 +815,8 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
     var menu by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf(false) }
     var cutOpen by remember { mutableStateOf(false) }
+    var bgPick by remember { mutableStateOf(false) }
+    if (bgPick) PlayerBgPicker { bgPick = false }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     if (pick) AddToPlaylistDialog(t.id) { pick = false }
@@ -884,6 +889,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                                 val saveToPhone = rememberSaveToPhone(pc, t) { close() }
                                 R2(R.drawable.download, "Save to phone storage", "A file in Music/Wavy, visible in your files") { saveToPhone() }
                                 if (isDone) R2(R.drawable.wi_trash, "Remove download", "Delete the offline copy", red = true) { close(); WDl.remove(ctx, t.id); Toast.makeText(ctx, "Removed from Downloads", Toast.LENGTH_SHORT).show() }
+                                R2(R.drawable.palette, "Player background", playerBgLabel()) { close(); bgPick = true }
                         }
                     }
                 }
