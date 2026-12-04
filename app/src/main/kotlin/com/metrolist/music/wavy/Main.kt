@@ -239,7 +239,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     val showSidebar = wide && expanded && sideOpen
     // landscape tablets: the rail/sidebar becomes a full-height flush panel (no floating card, no seam), like the Spotify desktop sidebar; portrait tablets and phones keep the floating rail
     val flushNav = wide && cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenHeightDp >= 480
-    GlassBoost.on = wide && cfg.screenWidthDp > cfg.screenHeightDp
+    androidx.compose.runtime.SideEffect { GlassBoost.on = wide && cfg.screenWidthDp > cfg.screenHeightDp }
     val railW = if (showSidebar) (if (flushNav) 260.dp else 252.dp) else if (wide) (if (flushNav || cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
     val capDp = 0
     val sideGap = 0.dp
