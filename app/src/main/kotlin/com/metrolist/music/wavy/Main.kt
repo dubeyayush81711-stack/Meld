@@ -128,14 +128,19 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     // A YouTube playlist link opened from outside the app lands here once the app is up.
     LaunchedEffect(YtLink.open.value) { val id = YtLink.open.value ?: return@LaunchedEffect; YtLink.open.value = null; savedPlaylist = SavedPlaylist(id, "YouTube playlist", null, null); savedFromYt = false; page = "saved_playlist" }
     val widgetRoute by WidgetRoute.value
+    val widgetCtx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(widgetRoute, pc) {
-        if (widgetRoute?.startsWith("recent:") == true && pc == null) return@LaunchedEffect
+        if ((widgetRoute?.startsWith("recent:") == true || widgetRoute?.startsWith("wplay:") == true) && pc == null) return@LaunchedEffect
         when (widgetRoute) {
             "search" -> { page = null; tab = 1 }
             "party" -> page = "party"
             "recent" -> page = "recent"
             "settings" -> page = "set:hub"
-            else -> if (widgetRoute?.startsWith("recent:") == true) {
+            else -> if (widgetRoute?.startsWith("wplay:") == true) {
+                val wid = widgetRoute!!.removePrefix("wplay:")
+                val t = WavyMusicWidgets.lookup(widgetCtx, wid) ?: Recent.list.firstOrNull { it.id == wid }
+                if (t != null) playTracks(pc, listOf(t), 0, "Widget")
+            } else if (widgetRoute?.startsWith("recent:") == true) {
                 Recent.load()
                 val index = Recent.list.indexOfFirst { it.id == widgetRoute!!.removePrefix("recent:") }
                 if (index >= 0) playTracks(pc, Recent.list, index, "Recently played")

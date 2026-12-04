@@ -220,10 +220,6 @@
                 <action android:name="com.metrolist.music.widget.LIKE" />
                 <action android:name="com.metrolist.music.widget.UPDATE_WIDGET" />
             </intent-filter>
-
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/music_widget_info" />
         </receiver>
 
 
@@ -235,10 +231,6 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/playlist_widget_info" />
         </receiver>
 
         <!-- Turntable Widget -->
@@ -252,10 +244,6 @@
                 <action android:name="com.metrolist.music.widget.TURNTABLE_LIKE" />
                 <action android:name="com.metrolist.music.widget.UPDATE_TURNTABLE_WIDGET" />
             </intent-filter>
-
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/turntable_widget_info" />
         </receiver>
 
         <!-- Google Cast Options Provider -->
@@ -274,10 +262,6 @@
                 <action android:name="com.metrolist.music.widget.recognizer.UPDATE" />
                 <action android:name="com.metrolist.music.widget.recognizer.RESET" />
             </intent-filter>
-
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/recognizer_widget_info" />
         </receiver>
 
         <service
@@ -296,10 +280,12 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
-
-        <receiver android:name=".wavy.WavySearchWidget" android:exported="true" android:label="Wavy • Search"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wavy_search_widget"/></receiver>
-        <receiver android:name=".wavy.WavyPartyWidget" android:exported="true" android:label="Wavy • Party"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wavy_party_widget"/></receiver>
-        <receiver android:name=".wavy.WavyRecentWidget" android:exported="true" android:label="Wavy • Recent songs"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wavy_recent_widget"/></receiver>
+    
+        <receiver android:name=".wavy.WavyWidgetSmall" android:exported="true" android:label="Wavy - Now playing small"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wm_small_info"/></receiver>
+        <receiver android:name=".wavy.WavyWidgetMedium" android:exported="true" android:label="Wavy - Now playing medium"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wm_medium_info"/></receiver>
+        <receiver android:name=".wavy.WavyWidgetLarge" android:exported="true" android:label="Wavy - Now playing large"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wm_large_info"/></receiver>
+        <receiver android:name=".wavy.WavyWidgetPicks" android:exported="true" android:label="Wavy - Top picks"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wm_picks_info"/></receiver>
+        <receiver android:name=".wavy.WavyWidgetCharts" android:exported="true" android:label="Wavy - Top charts"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wm_charts_info"/></receiver>
     </application>
 
 </manifest>

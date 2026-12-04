@@ -73,8 +73,10 @@ class MetrolistWidgetManager @Inject constructor(
         isPlaying: Boolean,
         isLiked: Boolean,
         duration: Long = 0,
-        currentPosition: Long = 0
+        currentPosition: Long = 0,
+        songId: String? = null
     ) {
+        runCatching { com.metrolist.music.wavy.WavyMusicWidgets.onState(context, songId, title, artist, artworkUri, isPlaying) }
         renderMutex.withLock {
             // Every bail-out below must stay *local* to this block. `withLock` is inline, so a
             // bare `return` here leaves updateWidgets entirely and silently skips the playlist

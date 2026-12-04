@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wm_accent">#FFFF4F6A</color>
+    <color name="wm_text">#FFFFFFFF</color>
+    <color name="wm_text2">#A6FFFFFF</color>
+    <color name="wm_pill_bg">#26FFFFFF</color>
+    <color name="wm_circle_bg">#2EFFFFFF</color>
+    <color name="wm_band">#00000000</color>
+</resources>

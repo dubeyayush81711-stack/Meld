@@ -63,7 +63,7 @@ class WavyActivity : ComponentActivity() {
 
     private fun handleLink(i: Intent?) {
         i?.getStringExtra("wavy_widget_route")?.let { route ->
-            if (route in setOf("search", "party", "recent", "settings") || route.startsWith("recent:")) WidgetRoute.value.value = route
+            if (route in setOf("search", "party", "recent", "settings") || route.startsWith("recent:") || route.startsWith("wplay:")) WidgetRoute.value.value = route
             i.removeExtra("wavy_widget_route")
         }
         val d = i?.data ?: return

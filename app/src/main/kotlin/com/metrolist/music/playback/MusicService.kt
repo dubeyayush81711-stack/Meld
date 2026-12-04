@@ -5725,6 +5725,7 @@ class MusicService :
                         isLiked = resolvedIsLiked,
                         duration = if (player.duration != C.TIME_UNSET) player.duration else 0,
                         currentPosition = player.currentPosition,
+                        songId = song?.id,
                     )
                 }
             } catch (e: Exception) {
