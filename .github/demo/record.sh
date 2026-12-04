@@ -44,6 +44,8 @@ for k in 1 2 3 4 5 6 7 8 9 10 11 12; do
   tapq '^(Get started|Let.s go|Start listening|Done|Finish|Continue|Next|Skip|Allow|OK|Create)' || break
 done
 sleep 8; snap s5_home_first
+# Dismiss the in-app update prompt: it appears whenever the demo runs an older build than the released one (e.g. regression baselines).
+for i in 1 2 3; do tapq '^Later$' && { sleep 3; break; }; sleep 2; done
 rec_stop 01_login
 # ---- home
 rec_start 02_home

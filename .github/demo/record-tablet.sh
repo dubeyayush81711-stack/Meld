@@ -32,7 +32,10 @@ for k in $(seq 1 12); do
 done
 sleep 8
 # pixel_c is landscape-native: rotation 1 is its portrait
-rot 1; tapq '^Allow$'; sleep 2; snap tab_r1_home
+rot 1; tapq '^Allow$'; sleep 2
+# Dismiss the in-app update prompt (older baseline builds).
+for i in 1 2 3; do tapq '^Later$' && { sleep 3; break; }; sleep 2; done
+snap tab_r1_home
 nav 3; snap tab_r1_search
 nav 7; snap tab_r1_library
 nav 1; sleep 2
