@@ -246,15 +246,15 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     val railW = if (settingsPage) 0.dp else if (showSidebar) (if (flushNav) 260.dp else 252.dp) else if (wide) (if (flushNav || cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
     val capDp = 0
     val sideGap = 0.dp
-    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).trackTap()
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).trackTap()
         // keyboard (tablet with a keyboard): Space plays or pauses, Ctrl+Right / Ctrl+Left skip; typing in a text field is never touched because a field consumes its keys first
         .onKeyEvent { ev -> val c = pc; if (c == null || ev.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) false else when {
             ev.key == androidx.compose.ui.input.key.Key.Spacebar -> { c.togglePlayPause(); true }
             ev.isCtrlPressed && ev.key == androidx.compose.ui.input.key.Key.DirectionRight -> { c.seekToNext(); true }
             ev.isCtrlPressed && ev.key == androidx.compose.ui.input.key.Key.DirectionLeft -> { c.seekToPrevious(); true }
             else -> false } }) {
-        // rail space: everything below draws to the right of it
-        Box(Modifier.fillMaxSize().padding(start = railW)) {
+        // rail space: everything below draws to the right of it; the full-screen player lives OUTSIDE this box so its background bleeds edge to edge in landscape (Ayush Dec 4: "mobile view me katne lag raha hai, full screen pe ho")
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).padding(start = railW)) {
         WatchLensBudget()
         WatchTilt()
         FocusHost(pc)
@@ -334,12 +334,13 @@ if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Mo
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
         SideEffect { PartyState.foreground = (page == "party") }
         if (PartyState.active && page != "party") { Box(Modifier.size(0.dp)) { PartyScreen(pc) { page = null } } }
+        CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.active && CanBlur) haze else null)) { SheetHost.content?.invoke() }
+        StrobeOverlay()
+        }
+        // full-bleed player: sits in the outer box, past the cutout/navigation inset padding; PlayerScreen pads its own content inside the safe area
         AnimatedVisibility(full && pc != null, enter = slideInVertically(androidx.compose.animation.core.spring(0.86f, 380f)) { it } + fadeIn(tween(200)),
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))) {
             if (pc != null) PlayerScreen(pc) { full = false }
-        }
-        CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.active && CanBlur) haze else null)) { SheetHost.content?.invoke() }
-        StrobeOverlay()
         }
     }
 }
