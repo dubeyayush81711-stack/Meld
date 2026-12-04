@@ -1496,10 +1496,7 @@ class MusicService :
                     // Start playback once ~750ms is buffered so first audio is audible a touch sooner.
                     // After a stall wait for 5s of audio before resuming (media3's default is 2s), so a slow
                     // or weak connection gives one longer pause instead of repeated stop-and-go pieces.
-                    DefaultLoadControl
-                        .Builder()
-                        .setBufferDurationsMs(50_000, 50_000, 750, 5_000)
-                        .build(),
+                    com.metrolist.music.wavy.PartyAwareLoadControl(),
                 )
                 .setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_NETWORK)

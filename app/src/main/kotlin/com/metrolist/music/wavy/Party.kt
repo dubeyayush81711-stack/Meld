@@ -485,6 +485,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
             delay(500); tries++
         }
     }
+    DisposableEffect(Unit) { PartyBuffer.inRoom = true; onDispose { PartyBuffer.inRoom = false } }
     // load watchdog with a recovery ladder (Ayush Dec 5: second phone stuck on "Catching up" / "Loading song..."). Every 12 s without a ready
     // song: steps 1-2 reload the song, steps 3-6 reset the player completely (stop, clear, load again, which also resolves a fresh stream).
     // After the last step the status row says so and a tap on it tries again, instead of an endless loader.
