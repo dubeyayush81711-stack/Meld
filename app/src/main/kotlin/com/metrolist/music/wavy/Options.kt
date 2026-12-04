@@ -245,7 +245,7 @@ private fun EqSheet(pc: PlayerConnection, onClose: () -> Unit) {
 /** Song credits from the track's own metadata only: performers (tappable to their pages), album, writers when the
  *  data carries them, and length. Nothing is invented - a field that is missing simply does not appear. */
 @Composable
-private fun SongCreditsDialog(m: androidx.media3.common.MediaMetadata, onClose: () -> Unit) {
+private fun SongCreditsDialog(m: com.metrolist.music.models.MediaMetadata, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
         Column(Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(GlassSheet).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(26.dp)).clickable(enabled = false) {}.padding(22.dp)) {
             Text("Credits", style = ts(22, FontWeight.SemiBold))
@@ -253,9 +253,7 @@ private fun SongCreditsDialog(m: androidx.media3.common.MediaMetadata, onClose: 
             Text("Performed by", style = ts(12, color = W.Dim))
             m.artists.forEach { a -> Text(a.name, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(enabled = a.id != null) { ArtistNav.open?.invoke(a.id, a.name); onClose() }.padding(vertical = 7.dp), style = ts(16, FontWeight.Medium)) }
             m.album?.title?.takeIf { it.isNotBlank() }?.let { al -> Spacer(Modifier.height(8.dp)); Text("Album", style = ts(12, color = W.Dim)); Text(al, Modifier.padding(vertical = 7.dp), style = ts(16, FontWeight.Medium)) }
-            m.writer?.toString()?.takeIf { it.isNotBlank() }?.let { wr -> Spacer(Modifier.height(8.dp)); Text("Written by", style = ts(12, color = W.Dim)); Text(wr, Modifier.padding(vertical = 7.dp), style = ts(16, FontWeight.Medium)) }
-            m.composer?.toString()?.takeIf { it.isNotBlank() }?.let { co -> Spacer(Modifier.height(8.dp)); Text("Composed by", style = ts(12, color = W.Dim)); Text(co, Modifier.padding(vertical = 7.dp), style = ts(16, FontWeight.Medium)) }
-            (m.duration ?: 0).takeIf { it > 0 }?.let { d -> Spacer(Modifier.height(8.dp)); Text("Length", style = ts(12, color = W.Dim)); Text("%d:%02d".format(d / 60, d % 60), Modifier.padding(vertical = 7.dp), style = ts(16, FontWeight.Medium)) }
+            m.duration.takeIf { it > 0 }?.let { d -> Spacer(Modifier.height(8.dp)); Text("Length", style = ts(12, color = W.Dim)); Text("%d:%02d".format(d / 60, d % 60), Modifier.padding(vertical = 7.dp), style = ts(16, FontWeight.Medium)) }
         }
     }
 }
