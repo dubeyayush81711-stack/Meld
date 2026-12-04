@@ -325,8 +325,8 @@ object NowPlaying {
                 .put("artist", md.artists.joinToString { it.name }.take(200)).put("cover_url", (md.thumbnailUrl ?: "").take(500)).put("updated_at", iso.format(java.util.Date())), upsert = true)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
     }
-    @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-    fun clearAsync() { kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) { clear() } }
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    fun clearAsync() { scope.launch { clear() } }
     suspend fun clear() { val uid = Api.uid ?: return; try { Api.delete("now_playing?user_id=eq.$uid") } catch (e: Exception) { } }
     suspend fun friends(): List<Triple<String, String, Track>> = withContext(Dispatchers.IO) {
         val uid = Api.uid ?: return@withContext emptyList()
