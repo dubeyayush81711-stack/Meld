@@ -61,9 +61,14 @@ private suspend fun localSearch(q: String): List<Track> {
     try { Recent.load(); Recent.list.forEach { byId[it.id] = it } } catch (e: Exception) { }
     try { PlayCount.top(300).forEach { if (it.id !in byId) byId[it.id] = it } } catch (e: Exception) { }
     try {
-        WDl.db?.searchSongsExtended(q.trim(), 6)?.first()?.forEach { s ->
-            val t = Track(s.song.id, s.song.title, s.artists.joinToString { it.name }, s.song.thumbnailUrl, s.song.duration, s.artists.firstOrNull()?.id, null)
-            byId[t.id] = t
+        // Multi-token queries ("kesariya arijit") would miss a substring LIKE on the whole phrase, so also search per token; localTokenScore below does the AND-ranking. (dev-396)
+        val toks = q.trim().split(Regex("\\s+")).filter { it.length >= 2 }.take(4)
+        val variants = if (toks.size > 1) listOf(q.trim()) + toks else listOf(q.trim())
+        for (vq in variants) {
+            WDl.db?.searchSongsExtended(vq, 8)?.first()?.forEach { s ->
+                val t = Track(s.song.id, s.song.title, s.artists.joinToString { it.name }, s.song.thumbnailUrl, s.song.duration, s.artists.firstOrNull()?.id, null)
+                if (t.id !in byId) byId[t.id] = t
+            }
         }
     } catch (e: Exception) { }
     return byId.values.mapNotNull { t ->

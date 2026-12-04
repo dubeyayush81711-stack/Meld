@@ -61,4 +61,11 @@ adb shell input keyevent 4; sleep 2
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route "artist::Arijit Singh"; sleep 10; snap tab_r1_artist
 adb shell input keyevent 4; sleep 2
 rot 1
+# dev-396: foldable inner display (~854dp wide at 2.0 density): rail + two-pane layouts at a foldable width
+adb shell wm size 1708x1440; sleep 5
+snap tab_fold_home
+tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 4; snap tab_fold_library
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route "artist::Arijit Singh"; sleep 10; snap tab_fold_artist
+adb shell input keyevent 4; sleep 2
+adb shell wm size reset
 exit 0
