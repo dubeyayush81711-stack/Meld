@@ -530,7 +530,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.wavy_prev), "Previous", Modifier.size(52.dp).clip(CircleShape).clickable { scope.launch { if (page > 0) pager.animateScrollToPage(page - 1) } }.padding(11.dp), tint = Color.White)
                         Spacer(Modifier.width(26.dp))
-                        Box(Modifier.size(68.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(W.Pink, W.Pink2))).clickable { pc?.player?.let { p -> if (p.isPlaying) p.pause() else p.play() } }.padding(15.dp)) {
+                        Box(Modifier.size(68.dp).liquidPress().clip(CircleShape).background(Brush.verticalGradient(listOf(W.Pink.copy(alpha = 0.30f), W.Pink2.copy(alpha = 0.16f)))).glass(CircleShape).clickable { pc?.player?.let { p -> if (p.isPlaying) p.pause() else p.play() } }.padding(15.dp)) {   // pink-tinted glass, matching the landscape row (Ayush Dec 4: no hard pink disc)
                             Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), if (playing) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White)
                         }
                         Spacer(Modifier.width(26.dp))

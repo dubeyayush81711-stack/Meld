@@ -241,7 +241,9 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     // landscape tablets: the rail/sidebar becomes a full-height flush panel (no floating card, no seam), like the Spotify desktop sidebar; portrait tablets and phones keep the floating rail
     val flushNav = wide && cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenHeightDp >= 480
     androidx.compose.runtime.SideEffect { GlassBoost.on = wide && cfg.screenWidthDp > cfg.screenHeightDp }
-    val railW = if (showSidebar) (if (flushNav) 260.dp else 252.dp) else if (wide) (if (flushNav || cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
+    // Settings (hub and every sub-page) is a full-screen detail page: no bottom bar over its rows and no rail gutter beside it (Ayush Dec 4: "setting kholne pe navbar hat jaaye")
+    val settingsPage = page?.startsWith("set:") == true
+    val railW = if (settingsPage) 0.dp else if (showSidebar) (if (flushNav) 260.dp else 252.dp) else if (wide) (if (flushNav || cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
     val capDp = 0
     val sideGap = 0.dp
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).trackTap()
@@ -314,11 +316,11 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         val chat = page == "agent" || page == "support"
         val authPage = page == "yt_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
         val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
-        val barShown = !wide && !chat && page != "party" && !authPage   // the bottom bar is the phone (narrow) navigation; wide screens use the rail
+        val barShown = !wide && !chat && page != "party" && !authPage && !settingsPage   // the bottom bar is the phone (narrow) navigation; wide screens use the rail; settings pages get neither
         LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
         if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
         // the full-screen player covers the navigation (Ayush: rail was overlapping the landscape player)
-        if (!full) { if (showSidebar) WideSidebar(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onSel = { page = null; full = false; tab = it }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onCollapse = { sideOpen = false; S.put("nav_side_open", false) })
+        if (!full && !settingsPage) { if (showSidebar) WideSidebar(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onSel = { page = null; full = false; tab = it }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onCollapse = { sideOpen = false; S.put("nav_side_open", false) })
         else if (wide) WideRail(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onExpand = if (expanded) ({ sideOpen = true; S.put("nav_side_open", true) }) else null) { page = null; full = false; tab = it } }
         CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { if (miniShown || barShown) Column(Modifier.align(Alignment.BottomCenter).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
@@ -661,9 +663,20 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(f: Feed, pc
                             Cover(a.thumb, 122.dp, 61, Modifier.border(1.8.dp, Color(0x24FFFFFF), CircleShape))
                             Text(a.name, Modifier.padding(top = 8.dp), style = ts(13, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (s.title.contains("might like", true)) {
+                                val ctx2 = androidx.compose.ui.platform.LocalContext.current
+                                val scope2 = rememberCoroutineScope()
                                 var on by remember(a.id) { mutableStateOf(S.b("follow_" + a.id)) }
                                 Text(if (on) "Following" else "Follow", Modifier.padding(top = 6.dp).clip(RoundedCornerShape(14.dp)).background(if (on) W.Pink else Color(0x12FFFFFF)).border(0.7.dp, if (on) W.Pink else Color(0x4DFFFFFF), RoundedCornerShape(14.dp))
-                                    .clickable { on = !on; S.put("follow_" + a.id, on); if (on) { S.put("fname_" + a.id, a.name); if (a.thumb != null) S.put("fthumb_" + a.id, a.thumb) } }.padding(horizontal = 14.dp, vertical = 4.dp), style = ts(11, FontWeight.Medium))
+                                    .clickable {
+                                        // real follow, same path as the artist page button: local flag for the library list + server row so it holds on his other devices (Ayush Dec 4: "follow sach me ho")
+                                        val want = !on
+                                        on = want; S.put("follow_" + a.id, want)
+                                        if (want) { S.put("fname_" + a.id, a.name); if (a.thumb != null) S.put("fthumb_" + a.id, a.thumb) }
+                                        scope2.launch {
+                                            val ok = if (want) followArtist(a.id, a.name, a.thumb) else unfollowArtist(a.id)
+                                            if (!ok) { on = !want; S.put("follow_" + a.id, !want); android.widget.Toast.makeText(ctx2, "Could not reach the server. Try again.", android.widget.Toast.LENGTH_SHORT).show() }
+                                        }
+                                    }.padding(horizontal = 14.dp, vertical = 4.dp), style = ts(11, FontWeight.Medium))
                             }
                         }
                     }

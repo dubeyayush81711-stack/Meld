@@ -555,6 +555,11 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
             } else if (chip == "Following") col {
                 var fv by remember { mutableStateOf(0) }
                 LaunchedEffect(followedArtistIds()) {
+                    // pull the server's follow rows into the local flags so follows made on his other device show here too (Ayush Dec 4: follow must be real)
+                    if (Api.signedIn && Api.uid.isNotEmpty()) try {
+                        val rows = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Api.get("user_artists?user_id=eq." + Api.uid + "&select=artist_id") as? org.json.JSONArray }
+                        rows?.let { r -> for (i in 0 until r.length()) { val id = r.optJSONObject(i)?.optString("artist_id") ?: continue; if (id.isNotBlank() && !S.b("follow_" + id, true)) S.put("follow_" + id, true) }; fv++ }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
                     // artists followed from the Home shelf in older builds were saved without a name; fetch it once
                     val miss = followedArtistIds().filter { S.s("fname_$it").isBlank() }
                     if (miss.isNotEmpty()) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { miss.forEach { id -> try { com.metrolist.innertube.YouTube.artist(id).getOrNull()?.let { r -> S.put("fname_$id", r.artist.title); r.artist.thumbnail?.let { S.put("fthumb_$id", it) } } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { } } }; fv++ }
@@ -741,6 +746,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     Text("Cancel", Modifier.clip(RoundedCornerShape(50)).clickable { unfollowFor = null }.padding(horizontal = 16.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium, Color(0xFFCFC8D9)))
                     Text("Unfollow", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(W.Pink).clickable {
                         S.put("follow_" + id, false); unfollowFor = null; reloadN++
+                        scope.launch { try { unfollowArtist(id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { } }   // local flag off + server row off, so it stays unfollowed on every device
                     }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.SemiBold))
                 }
             }
