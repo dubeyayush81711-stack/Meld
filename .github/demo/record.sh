@@ -113,7 +113,14 @@ for page in 'Content and display' 'Display' 'Playback' 'Data-saving and offline'
     swipe_up; sleep 1
   done
   [ "$found" = 1 ] || { echo "FAILED settings page $page"; exit 1; }
-  sleep 2; assert_ui "^$page$" "settings_${page// /_}"; snap "settings_${page// /_}_top"
+  # A tap can hit stale coordinates and never leave the hub; the hub header "Settings" is sticky, so verify we left it and retry.
+  nav=0
+  for k in 1 2 3; do
+    sleep 2
+    if python3 .github/demo/ui.py find '^Settings$' >/dev/null 2>&1; then tapq "^$page$" || break; else nav=1; break; fi
+  done
+  [ "$nav" = 1 ] || { echo "NAV FAILED settings page $page"; snap "failed_nav_${page// /_}"; exit 1; }
+  assert_ui "^$page$" "settings_${page// /_}"; snap "settings_${page// /_}_top"
   if [ "$page" = Display ]; then
     # Explicitly enable optional blur for API31 visual evidence, then restore after capture.
     if tapq '^Full glass blur$'; then sleep 2; snap glass_blur_enabled; tapq '^Full glass blur$'; fi
