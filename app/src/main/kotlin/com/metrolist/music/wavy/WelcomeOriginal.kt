@@ -221,6 +221,7 @@ private fun WelcomeWide(onStart: () -> Unit) {
     val glowA by inf.animateFloat(0.55f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(3400, easing = EaseIO), androidx.compose.animation.core.RepeatMode.Reverse), label = "ga")
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF070708)).windowInsetsPadding(WindowInsets.systemBars)) {
         val land = maxWidth > maxHeight
+        val stageH = maxHeight
         Canvas(Modifier.fillMaxSize()) {
             ellipseGlow(size.width * (if (land) .27f else .5f), size.height * (if (land) .5f else .28f), size.width * .5f, size.height * .5f, 0f to rgba(200, 25, 110, .30f * glowA), 1f to Color.Transparent)
             ellipseGlow(size.width * .9f, size.height * .95f, size.width * .5f, size.height * .35f, 0f to rgba(140, 20, 150, .30f), 1f to Color.Transparent)
@@ -280,7 +281,7 @@ private fun WelcomeWide(onStart: () -> Unit) {
         }
         // Ayush Dec 4: landscape keeps the portrait structure - headphone art with the same bob/glow animation up top, the card below, centred; no side-by-side split
         if (land) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Hero(Modifier.height(maxHeight * 0.42f).fillMaxWidth())
+            Hero(Modifier.height(stageH * 0.42f).fillMaxWidth())
             Copy(Modifier.fillMaxWidth().padding(bottom = 16.dp), compact = true)
         }
         else Column(Modifier.fillMaxSize()) { Hero(Modifier.weight(1f).fillMaxWidth()); Copy(Modifier.fillMaxWidth().padding(bottom = 16.dp)) }
