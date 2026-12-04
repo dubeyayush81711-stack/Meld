@@ -493,7 +493,9 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     var searching by remember { mutableStateOf(false) }
     var az by remember { mutableStateOf(false) }
     var asList by remember { mutableStateOf(false) }
-    var plList by remember { mutableStateOf(false) }
+    val cfgL = androidx.compose.ui.platform.LocalConfiguration.current
+    // Portrait keeps the classic list (Ayush: vertical pehle jaisa); landscape defaults to the grid; a manual toggle persists.
+    var plList by remember { mutableStateOf(S.b("pl_list", !(cfgL.screenWidthDp > cfgL.screenHeightDp && cfgL.screenWidthDp >= 600))) }
     val q = query.trim().lowercase()
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         WallpaperLayer("library")
@@ -519,7 +521,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     Text(if (az) "A-Z" else "Recents", Modifier.padding(start = 12.dp), style = ts(15, FontWeight.Bold))
                 }
                 if (chip == "Artists") Icon(painterResource(if (asList) R.drawable.grid_view else R.drawable.list), null, Modifier.size(24.dp).clickable { asList = !asList }, tint = Color.White)
-                if (chip == "Playlists") Icon(painterResource(if (plList) R.drawable.grid_view else R.drawable.list), null, Modifier.size(24.dp).clickable { plList = !plList }, tint = Color.White)
+                if (chip == "Playlists") Icon(painterResource(if (plList) R.drawable.grid_view else R.drawable.list), null, Modifier.size(24.dp).clickable { plList = !plList; S.put("pl_list", plList) }, tint = Color.White)
             }
             Spacer(Modifier.height(6.dp)) }
             if (chip == "Playlists" && q.isEmpty()) col { LibTiles(lists.firstOrNull { it.second == "Favourites" }?.first, onPlaylist) { chip = it } }
