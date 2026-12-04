@@ -51,24 +51,25 @@ object Theming {
     )
     private var loaded = false
     private val themeId = mutableStateOf("hotpink")
-    private val fontId = mutableStateOf("figtree")
-    private fun load() { if (loaded) return; val sp = S.s("theme", ""); if (sp.isNotEmpty() || S.s("ui_font", "").isNotEmpty() || true) { loaded = true; if (!S.b("pink_back")) { S.put("pink_back", true); S.put("theme", "hotpink") }; if (!S.b("bg_black_v1")) { S.put("bg_black_v1", true); if (S.s("theme", "hotpink") in setOf("vice", "leonida", "aurora")) { S.put("theme", "hotpink"); S.put("home_look", "midnight") } }; themeId.value = S.s("theme", "hotpink"); fontId.value = S.s("ui_font", "figtree") } }
+    private val fontId = mutableStateOf("inter")
+    private fun load() { if (loaded) return; val sp = S.s("theme", ""); if (sp.isNotEmpty() || S.s("ui_font", "").isNotEmpty() || true) { loaded = true; if (!S.b("pink_back")) { S.put("pink_back", true); S.put("theme", "hotpink") }; if (!S.b("bg_black_v1")) { S.put("bg_black_v1", true); if (S.s("theme", "hotpink") in setOf("vice", "leonida", "aurora")) { S.put("theme", "hotpink"); S.put("home_look", "midnight") } }; themeId.value = S.s("theme", "hotpink"); fontId.value = S.s("ui_font", "inter") } }
     fun reload() { loaded = false; load() }
     fun cur(): WavyTheme { load(); return themes.firstOrNull { it.id == themeId.value } ?: themes[0] }
     fun fontKey(): String { load(); return fontId.value }
     fun setTheme(t: WavyTheme) { load(); themeId.value = t.id; S.put("theme", t.id); S.put("home_look", t.home); if (t.id == "vice" || t.id == "leonida") setFont("outfit") }
     fun setFont(id: String) { load(); fontId.value = id; S.put("ui_font", id) }
-    fun reset() { setTheme(themes[0]); setFont("figtree") }
+    fun reset() { setTheme(themes[0]); setFont("inter") }
 
     @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
     private fun variable(res: Int): FontFamily = FontFamily(*listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { w ->
         Font(res, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
     }.toTypedArray())
 
-    val fonts: List<Pair<String, String>> = listOf("figtree" to "Figtree (default)", "poppins" to "Poppins", "nunito" to "Nunito", "outfit" to "Outfit", "manrope" to "Manrope", "space_grotesk" to "Space Grotesk")
+    val fonts: List<Pair<String, String>> = listOf("inter" to "Inter (default)", "figtree" to "Figtree", "poppins" to "Poppins", "nunito" to "Nunito", "outfit" to "Outfit", "manrope" to "Manrope", "space_grotesk" to "Space Grotesk")
     private val families = HashMap<String, FontFamily>()
     fun family(id: String = fontKey()): FontFamily = families.getOrPut(id) {
         when (id) {
+            "inter" -> Inter
             "poppins" -> Poppins
             "nunito" -> variable(R.font.nunito)
             "outfit" -> variable(R.font.outfit)

@@ -36,7 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "dev-405"
+const val WAVY_BUILD = "dev-406"
 
 /** Highest release this build was shipped as. Bump to the release number before cutting each release; the in-app updater compares against this, not the dev number. */
 const val WAVY_SHIP = 325
@@ -66,6 +66,15 @@ val Poppins = FontFamily(
     Font(R.font.poppins_medium, FontWeight.Medium),
     Font(R.font.poppins_semibold, FontWeight.SemiBold),
     Font(R.font.poppins_bold, FontWeight.Bold),
+)
+
+/** Inter (OFL, bundled): the closest free family to the iPhone music-app look Ayush asked for (Dec 4) - clean grotesque,
+ *  tight bold titles, calm grey secondary rows. Apple's own font cannot be bundled on Android, and no company name shows in the app. */
+val Inter = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
 )
 
 fun ts(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = Color.White) =
