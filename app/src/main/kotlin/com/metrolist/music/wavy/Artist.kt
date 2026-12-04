@@ -4,6 +4,7 @@ package com.metrolist.music.wavy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -97,7 +98,7 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
         val aName = pg.artist.title
         val lst = androidx.compose.foundation.lazy.rememberLazyListState()
         WatchScroll(lst.isScrollInProgress)
-        LazyColumn(Modifier.fillMaxSize().edgeFade(), state = lst, contentPadding = PaddingValues(bottom = 210.dp)) {
+        val headerBlock: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             col {
                 Box(Modifier.fillMaxWidth().height(340.dp)) {
                     // face fallback chain: artist photo, then the cover of their first song, then a plain initial
@@ -125,6 +126,8 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
                         Icon(painterResource(R.drawable.wavy_play), null, Modifier.size(30.dp), tint = Color.White) }
                 }
             }
+        }
+        val popularBlock: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             if (popular.isNotEmpty()) {
                 col {
                     SectionHeader("Popular")
@@ -157,6 +160,8 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
                     Spacer(Modifier.height(18.dp))
                 }
             }
+        }
+        val restBlock: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             if (latest != null) col {
                 SectionHeader("Latest release")
                 Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(RoundedCornerShape(22.dp)).clickable { scope.launch { val l = albumTracks(latest); if (l.isNotEmpty()) playTracks(pc, l, 0, latest.title) } }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -238,6 +243,18 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
                     Text(bio, Modifier.padding(top = 10.dp), style = ts(14, color = Color(0xFFD6D0DE)), maxLines = if (bioOpen) 60 else 5, overflow = TextOverflow.Ellipsis)
                     Text(if (bioOpen) "Show less" else "Show more", Modifier.padding(top = 8.dp), style = ts(13, FontWeight.SemiBold, W.Pink))
                 }
+            }
+                }
+        // Wide screens (tablet, foldable inner display): header + Popular on the left, everything else on the right (dev-396)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val twoPane = maxWidth >= 840.dp
+            if (twoPane) {
+                Row(Modifier.fillMaxSize()) {
+                    LazyColumn(Modifier.width(400.dp).fillMaxHeight().edgeFade(), state = lst, contentPadding = PaddingValues(bottom = 210.dp)) { headerBlock(); popularBlock() }
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) { restBlock() }
+                }
+            } else {
+                LazyColumn(Modifier.fillMaxSize().edgeFade(), state = lst, contentPadding = PaddingValues(bottom = 210.dp)) { headerBlock(); popularBlock(); restBlock() }
             }
         }
         if (lst.firstVisibleItemIndex > 0 || lst.firstVisibleItemScrollOffset > 600) Box(Modifier.align(Alignment.TopStart).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Color(0xE607070B)))

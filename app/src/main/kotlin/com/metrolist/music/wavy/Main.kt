@@ -139,6 +139,9 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 val index = Recent.list.indexOfFirst { it.id == widgetRoute!!.removePrefix("recent:") }
                 if (index >= 0) playTracks(pc, Recent.list, index, "Recently played")
                 page = "recent"
+            } else if (widgetRoute?.startsWith("artist:") == true) {
+                // demo/deep-link route: "artist::<name>" or "artist:<id>:<name>" opens the artist page
+                page = widgetRoute
             }
         }
         WidgetRoute.value.value = null
