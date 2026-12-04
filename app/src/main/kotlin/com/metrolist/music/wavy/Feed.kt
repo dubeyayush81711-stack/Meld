@@ -458,14 +458,14 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 }
                 if (reloading) androidx.compose.material3.LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().height(2.dp), color = W.Pink, trackColor = Color.Transparent)
                 if (wideTwo) {
-                    val artSide = (lcfg.screenHeightDp - 56 - 96 - 40).coerceIn(210, 520).dp
+                    val artSide = (lcfg.screenHeightDp - 56 - 56 - 28).coerceIn(210, 520).dp
                     val synced2 = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
                     val ci2 = synced2.indexOfLast { it.t <= pos }
                     var art2 by remember(t.id) { mutableStateOf(t.cover) }
                     LaunchedEffect(t.id) { art2 = squareArt(t) ?: t.cover }
                     val dur2 = ((if (meta?.id == t.id) pc?.player?.duration?.takeIf { it > 0 } else null) ?: (t.dur * 1000L)).coerceAtLeast(1)
                     fun mm(ms: Long): String { val x = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(x / 60, x % 60) }
-                    Row(Modifier.align(Alignment.Center).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(start = 32.dp, end = 40.dp, top = 56.dp, bottom = 96.dp), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.align(Alignment.Center).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(start = 32.dp, end = 40.dp, top = 56.dp, bottom = 56.dp), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(artSide).shadow(24.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(22.dp)).background(Color(0xFF181818))) {
                             AsyncImage(hiRes(art2), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         }
