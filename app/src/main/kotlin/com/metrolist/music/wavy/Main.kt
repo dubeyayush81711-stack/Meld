@@ -84,7 +84,7 @@ fun WavyApp(pc: PlayerConnection?) {
         stage = dest
     }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
-    LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore() } catch (_: Exception) { } }
+    LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore(); SpAuth.restore() } catch (_: Exception) { } }
     val d0 = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d0.density, minOf(d0.fontScale, 1f))) {
     androidx.compose.runtime.key(SettingsSync.epoch) {
@@ -124,6 +124,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     var page by remember { mutableStateOf<String?>(null) }
     var savedPlaylist by remember { mutableStateOf<SavedPlaylist?>(null) }
     var savedFromYt by remember { mutableStateOf(false) }
+    var spList by remember { mutableStateOf<SpList?>(null) }
     DisposableEffect(Unit) { SavedPlaylistNav.open = { sp, yt -> savedPlaylist = sp; savedFromYt = yt; page = "saved_playlist" }; onDispose { SavedPlaylistNav.open = null } }
     // A YouTube playlist link opened from outside the app lands here once the app is up.
     LaunchedEffect(YtLink.open.value) { val id = YtLink.open.value ?: return@LaunchedEffect; YtLink.open.value = null; savedPlaylist = SavedPlaylist(id, "YouTube playlist", null, null); savedFromYt = false; page = "saved_playlist" }
@@ -276,7 +277,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     0 -> HomeScreen(pc, onSearch = { tab = 1 }, onSignOut = onSignOut, onProfile = { page = "editprofile" }, onParty = { page = "party" }, onSettings = { page = "set:hub" }, onPlaylist = { id, n -> page = "pl:$id:$n" })
                     1 -> SearchScreen(pc, onLang = { l -> page = "lang:" + l.lang + ":" + l.title }, onProfile = { page = "editprofile" }, initial = "")
                     2 -> Box(Modifier.fillMaxSize())
-                    3 -> LibraryScreen(pc, onProfile = { page = "editprofile" }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onAddArtists = { page = "picker" }, onYtSignIn = { page = "yt_signin" })
+                    3 -> LibraryScreen(pc, onProfile = { page = "editprofile" }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onAddArtists = { page = "picker" }, onYtSignIn = { page = "yt_signin" }, onSpSignIn = { page = "sp_signin" }, onSpOpen = { spList = it; page = "sp_playlist" })
                     else -> Backdrop { Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.Center) {
                         Text(tabs[t].first + " is coming in the next build.", style = ts(16, color = W.Dim)) } }
                 }
@@ -291,6 +292,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p.startsWith("pl:") -> { val parts = p.split(":", limit = 3); TrackListScreen(parts[2], pc, { page = null }, plId = parts[1].toLongOrNull()?.takeIf { parts[2] != "Favourites" }) { loadPlaylistTracks(parts[1].toLong(), parts[2] == "Favourites") } }
                     p == "saved_playlist" -> savedPlaylist?.let { SavedPlaylistScreen(it, pc, savedFromYt) { page = null } }
                     p == "yt_signin" -> YtSignInPage(onDone = { page = null }, onBack = { page = null })
+                    p == "sp_signin" -> SpSignInPage(onDone = { page = null }, onBack = { page = null })
+                    p == "sp_playlist" -> spList?.let { SpPlaylistScreen(it, pc) { page = null } }
                     p == "recent" -> TrackListScreen("Recently played", pc, { page = null }) { Recent.list }
                     p == "picker" -> ArtistPicker(null) { page = null }
                     p == "party" -> PartyScreen(pc) { page = null }
@@ -319,7 +322,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             }
         }
         val chat = page == "agent" || page == "support"
-        val authPage = page == "yt_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
+        val authPage = page == "yt_signin" || page == "sp_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
         val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
         val barShown = !wide && !chat && page != "party" && !authPage && !settingsPage   // the bottom bar is the phone (narrow) navigation; wide screens use the rail; settings pages get neither
         LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }

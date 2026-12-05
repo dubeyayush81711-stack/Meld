@@ -547,6 +547,19 @@ fun AccountsSettings(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String
         } else {
             SNav("Connect an account", "Your playlists show in Your Library. The login stays encrypted on this phone.") { go("yt_signin") }
         }
+        SSection("Sync account")
+        if (SpAuth.connected) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(SpAuth.name.ifBlank { "Connected account" }, style = ts(17, FontWeight.Medium))
+                    Text("Connected. Your playlists show in Your Library.", style = ts(13, color = W.Pink))
+                }
+                Text("Disconnect", Modifier.clip(RoundedCornerShape(50)).clickable { SpAuth.signOut() }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(14, FontWeight.Medium, Color(0xFFFF6B8A)))
+            }
+            SToggle("Keep my likes in sync", "A song you heart in Wavy is also liked there, and removing the heart removes it. Only songs that match for sure are changed. Off by default.", boolPref("sp_sync_likes", false))
+        } else {
+            SNav("Connect an account", "Your playlists and liked songs show in Your Library. The login stays encrypted on this phone.") { go("sp_signin") }
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

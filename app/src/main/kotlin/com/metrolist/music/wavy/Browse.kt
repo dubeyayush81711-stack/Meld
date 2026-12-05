@@ -452,7 +452,7 @@ suspend fun loadPlaylistTracks(id: Long, newestFirst: Boolean = false): List<Tra
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Long, String) -> Unit, onAddArtists: () -> Unit, onYtSignIn: () -> Unit = {}) {
+fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Long, String) -> Unit, onAddArtists: () -> Unit, onYtSignIn: () -> Unit = {}, onSpSignIn: () -> Unit = {}, onSpOpen: (SpList) -> Unit = {}) {
     var lists by remember { mutableStateOf<List<Triple<Long, String, String?>>>(emptyList()) }
     var playlistCounts by remember { mutableStateOf<Map<Long, Int>>(emptyMap()) }
     var playlistError by remember { mutableStateOf(false) }
@@ -649,6 +649,36 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                                 Text(saved.name, style = ts(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text((saved.count ?: "Playlist") + "  ·  YouTube", style = ts(14, color = W.Dim))
+                            }
+                        } }
+                    }
+                }
+                col {
+                    val spEpoch = SpAuth.epoch
+                    var spLists by remember { mutableStateOf(SpAuth.cachedPlaylists()) }
+                    var spFailed by remember { mutableStateOf(false) }
+                    LaunchedEffect(spEpoch, reloadN) {
+                        SpAuth.restore()
+                        if (SpAuth.connected) spLists = try { val l = SpAuth.loadPlaylists(); spFailed = false; l } catch (e: Exception) { spFailed = true; SpAuth.cachedPlaylists() }
+                    }
+                    if (q.isEmpty()) Row(Modifier.fillMaxWidth().padding(16.dp, 20.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Linked playlists", Modifier.weight(1f), style = ts(22, FontWeight.Bold))
+                        if (SpAuth.connected) Text("Disconnect", Modifier.clickable { SpAuth.signOut(); spLists = emptyList() }.padding(8.dp), style = ts(13, color = W.Dim))
+                    }
+                    if (!SpAuth.connected) { if (q.isEmpty()) Row(Modifier.fillMaxWidth().padding(16.dp, 0.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { onSpSignIn() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.wi_add), null, Modifier.size(26.dp), tint = W.Pink)
+                        Column(Modifier.padding(start = 14.dp)) {
+                            Text("Sign in with Spotify", style = ts(16, FontWeight.SemiBold))
+                            Text("Your playlists and liked songs show here. The login stays encrypted on this phone.", style = ts(12, color = W.Dim))
+                        }
+                    } } else {
+                        if (SpAuth.name.isNotBlank() && q.isEmpty()) Text(SpAuth.name, Modifier.padding(16.dp, 0.dp, 16.dp, 6.dp), style = ts(12, color = W.Dim))
+                        if (spLists.isEmpty()) Text(if (spFailed) "Could not load your playlists. Check your connection, or sign in again." else "Loading your playlists...", Modifier.padding(16.dp, 6.dp).clickable { reloadN++ }, style = ts(14, color = W.Dim))
+                        spLists.filter { q.isEmpty() || it.name.lowercase().contains(q) }.forEach { sp -> Row(Modifier.fillMaxWidth().clickable { onSpOpen(sp) }.padding(16.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Cover(sp.cover, 64.dp, 12)
+                            Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                                Text(sp.name, style = ts(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (sp.count > 0) "${sp.count} songs" else "Playlist", style = ts(14, color = W.Dim))
                             }
                         } }
                     }

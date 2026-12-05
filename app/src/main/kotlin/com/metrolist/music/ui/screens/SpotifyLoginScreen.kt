@@ -622,7 +622,7 @@ private fun probeDom(bl: String, view: WebView?) {
  *  - if Spotify fixes the page, `height: auto` and `overflow: visible` are what the page would
  *    compute anyway, so the override becomes a no-op rather than a new bug
  */
-private fun applyLoginLayoutFix(bl: String, view: WebView?) {
+internal fun applyLoginLayoutFix(bl: String, view: WebView?) {
     if (view == null) return
     val js = """
         (function () {
@@ -853,5 +853,5 @@ private fun classifyLoginError(context: Context, e: Exception): String {
  *
  * The collapsed layout is handled where it actually occurs, in [applyLoginLayoutFix].
  */
-private const val USER_AGENT_DESKTOP =
+internal const val USER_AGENT_DESKTOP =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"

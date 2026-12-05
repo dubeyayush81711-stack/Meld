@@ -436,7 +436,7 @@ suspend fun isLiked(id: String): Boolean? = try {
 
 suspend fun unlikeTrack(id: String): Boolean = try {
     val f = favId()
-    if (f == null) false else { Api.delete("playlist_tracks?playlist_id=eq.$f&track_id=eq." + java.net.URLEncoder.encode(id, "UTF-8")); true }
+    if (f == null) false else { Api.delete("playlist_tracks?playlist_id=eq.$f&track_id=eq." + java.net.URLEncoder.encode(id, "UTF-8")); SpSync.liked(id, false); true }
 } catch (e: Exception) { false }
 
 /** A playlist row points at tracks(yt_video_id). Songs that came from live YouTube are not in that table yet, so save them first. */

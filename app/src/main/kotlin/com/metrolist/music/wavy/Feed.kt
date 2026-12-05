@@ -72,7 +72,7 @@ suspend fun likeTrack(id: String): Boolean = try {
     val fav = (0 until (pls?.length() ?: 0)).map { pls!!.getJSONObject(it) }.firstOrNull { it.optBoolean("is_favourite") }?.optLong("id")
     if (fav == null) false else {
         ensureTrackRow(id)
-        Api.post("playlist_tracks", JSONObject().put("playlist_id", fav).put("track_id", id).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid), true); try { TasteProfile.liked(id) } catch (e: Exception) { }; true
+        Api.post("playlist_tracks", JSONObject().put("playlist_id", fav).put("track_id", id).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid), true); try { TasteProfile.liked(id) } catch (e: Exception) { }; SpSync.liked(id, true); true
     }
 } catch (e: Exception) { false }
 
