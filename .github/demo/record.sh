@@ -31,6 +31,7 @@ snap hp_name
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap hp_name_land
 adb shell settings put system user_rotation 0; sleep 3
 tapt 'I already have an account'; sleep 3; snap hp_signin
+[ -f .github/demo/quick ] && { exit 0; }
 # Sign-in in landscape (Ayush 5:37: form clipped into a scrolling box, card off-center).
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap signin_land
 adb shell settings put system user_rotation 0; sleep 3; snap signin_back
