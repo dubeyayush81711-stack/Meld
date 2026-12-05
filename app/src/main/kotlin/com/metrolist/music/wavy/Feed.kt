@@ -337,7 +337,9 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     }
     val sheetHaze = rememberHazeState()
     Box(Modifier.fillMaxSize()) {
-        VerticalPager(pager, Modifier.fillMaxSize().hazeSource(sheetHaze).then(if ((showFx || showOpts)) Modifier.blur(20.dp) else Modifier).nestedScroll(nsc), userScrollEnabled = true, beyondViewportPageCount = 1, key = { tracks[it].id }) { page ->
+        VerticalPager(pager, Modifier.fillMaxSize().hazeSource(sheetHaze).then(if ((showFx || showOpts)) Modifier.blur(20.dp) else Modifier).nestedScroll(nsc), userScrollEnabled = true, beyondViewportPageCount = 1, key = { tracks[it].id },
+            // reel feel: a light flick or a short drag (about a fifth of the screen) moves to the next song and snaps quickly; the default needed half a screen
+            flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(state = pager, pagerSnapDistance = androidx.compose.foundation.pager.PagerSnapDistance.atMost(1), snapPositionalThreshold = 0.18f, snapAnimationSpec = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 900f))) { page ->
             val t = tracks[page]
             var tint by remember(t.id) { mutableStateOf(Color(0xFF7A1B3A)) }
             var liked by remember(t.id) { mutableStateOf(S.b("liked_${t.id}")) }
