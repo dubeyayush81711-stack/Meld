@@ -40,6 +40,18 @@ def swipe_down():
 def nudge_down():
     # a short drag: brings a row out from under the top bar without throwing the list back to its start
     subprocess.run(['adb','shell','input','swipe','540','900','540','1150','400'],capture_output=True); time.sleep(1.2)
+def overlay_top():
+    # Bottom of the tappable zone = top edge of the docked/floating mini player, measured from the live dump
+    # (its pause/play button), minus a safety margin. Pages reserve different bottom padding (settings 120dp,
+    # main tabs 210dp), so a fixed y cut-off either refuses tappable rows or taps through the bar.
+    best=None
+    try:
+        for n in dump().iter('node'):
+            if n.get('content-desc') in ('Pause','Play'):
+                a,b,c,d=bounds(n)
+                if best is None or b>best: best=b
+    except Exception: pass
+    return (best-60) if best else 2020
 out=[]; seen=set(); stale=0
 # Walk the page top to bottom. Rows not yet scrolled into view dump with zero-size
 # bounds; scroll until they become real instead of tapping (0,0).
@@ -67,14 +79,14 @@ while stale < 4:
     # can vanish mid-scroll (half-hidden dumps), so keep swiping instead of giving up at once.
     x,y=xy(n); tries=0
     # Rows half-hidden under the TOP app bar are as untappable as rows under the bottom bars.
-    while (not real(n) or y>1700 or y<400) and tries<6:
+    while (not real(n) or y>overlay_top() or y<400) and tries<6:
         nudge_down() if y<400 else swipe_up()
         n2=byLabel(rows(),label)
         if n2 is None or not real(n2):
             swipe_down(); n2=byLabel(rows(),label)
             if n2 is None or not real(n2): tries+=1; continue
         n=n2; x,y=xy(n); tries+=1
-    if not real(n) or y>1700 or y<400:
+    if not real(n) or y>overlay_top() or y<400:
         out.append({'label':label,'result':'stayed under an overlay bar'}); continue
     before=n.get('checked')
     subprocess.run(['adb','shell','input','tap',str(x),str(y)],check=True); time.sleep(0.7)

@@ -253,13 +253,23 @@ else echo 'FAIL: song options missing'; exit 1; fi
   done
   python3 .github/demo/ui.py find 'Playing from' >/dev/null && { snap failed_player_close; echo 'FAIL: full player did not close'; exit 1; }
   snap land_p3_home_land
-  # Landscape tab sweep on the compact rail (icons only, SpaceEvenly): tap each icon by position and snap.
-  RX=$(( 38 * D / 160 ))
-  tap $RX $(( H / 8 )); sleep 3; snap land_tab_home
-  tap $RX $(( H * 3 / 8 )); sleep 3; snap land_tab_search
-  tap $RX $(( H * 5 / 8 )); sleep 3; snap land_tab_music
-  tap $RX $(( H * 7 / 8 )); sleep 3; snap land_tab_library
-  tap $RX $(( H / 8 )); sleep 2
+  # Landscape tab sweep on the compact rail (icons only). The rail sits right of the display-cutout inset,
+  # so fixed coordinates miss it: read the four ~130px clickable nodes in the left strip from the fresh dump.
+  python3 - dumps/land_p3_home_land.xml > dumps/rail_taps.txt <<'EOF'
+import re, sys
+x = open(sys.argv[1]).read()
+ns = [tuple(map(int, m)) for m in re.findall(r'<node[^>]*clickable="true"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)]
+rail = sorted({((a + c) // 2, (b + d) // 2) for a, b, c, d in ns if c < 400 and 100 < c - a < 200 and 100 < d - b < 200}, key=lambda p: p[1])
+for cx, cy in rail[:4]:
+    print(cx, cy)
+EOF
+  RT=$(cat dumps/rail_taps.txt)
+  echo "rail taps: $RT"
+  i=0; for name in home search music library; do
+    i=$((i+1)); c=$(echo "$RT" | sed -n "${i}p")
+    [ -n "$c" ] && tap $c; sleep 3; snap "land_tab_$name"
+  done
+  c=$(echo "$RT" | sed -n '1p'); [ -n "$c" ] && tap $c; sleep 2
   adb shell settings put system user_rotation 0; sleep 3; snap land_p4_back
   exit 0
 ); rc=$?

@@ -473,8 +473,8 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
                 Text(m.title, style = ts(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(m.artists.joinToString { it.name }, style = ts(11, color = Color(0xB0FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(38.dp).pressScale().glass(CircleShape, 0.9f).clickable { pc.togglePlayPause() }.padding(7.dp), tint = Color.White)
-            Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(38.dp).pressScale().glass(CircleShape, 0.9f).clickable { pc.seekToNext() }.padding(7.dp), tint = Color.White)
+            Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), if (playing) "Pause" else "Play", Modifier.size(38.dp).pressScale().glass(CircleShape, 0.9f).clickable { pc.togglePlayPause() }.padding(7.dp), tint = Color.White)
+            Icon(painterResource(R.drawable.wavy_next), "Next song", Modifier.size(38.dp).pressScale().glass(CircleShape, 0.9f).clickable { pc.seekToNext() }.padding(7.dp), tint = Color.White)
         }
         MiniPos(pc, m.id, m.duration * 1000L, Modifier.align(Alignment.BottomStart))
     }
