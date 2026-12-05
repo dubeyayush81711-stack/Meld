@@ -243,6 +243,13 @@ else echo 'FAIL: song options missing'; exit 1; fi
     [ "$try" = 3 ] && { snap failed_player_open; echo 'FAIL: full player did not open'; exit 1; }
     adb shell input keyevent 4; sleep 2  # maybe the keyboard or a sheet is covering the mini player
   done
+  # Playing Next (queue in the player): one frame mid-fade and the settled view, then back. The two views must never overlap.
+  qc=$(python3 .github/demo/ui.py find '^Queue$'); qx=$(echo $qc | awk '{print $1}'); qy=$(echo $qc | awk '{print $2}')
+  if [ -n "$qx" ] && [ -n "$qy" ]; then
+    tap $qx $qy; sleep 0.12; snap queue_mid; sleep 2; snap queue_open
+    cc=$(python3 .github/demo/ui.py find '^Close queue$'); cx=$(echo $cc | awk '{print $1}'); cy=$(echo $cc | awk '{print $2}')
+    [ -n "$cx" ] && tap $cx $cy; sleep 2; snap queue_closed
+  else echo 'queue icon not found'; fi
   adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5
   snap land_p2_player_land
   adb logcat -d > dumps/logcat_player.txt
