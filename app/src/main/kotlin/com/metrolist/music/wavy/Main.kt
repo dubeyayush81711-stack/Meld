@@ -278,7 +278,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     0 -> HomeScreen(pc, onSearch = { tab = 1 }, onSignOut = onSignOut, onProfile = { page = "editprofile" }, onParty = { page = "party" }, onSettings = { page = "set:hub" }, onPlaylist = { id, n -> page = "pl:$id:$n" })
                     1 -> SearchScreen(pc, onLang = { l -> page = "lang:" + l.lang + ":" + l.title }, onProfile = { page = "editprofile" }, initial = "")
                     2 -> Box(Modifier.fillMaxSize())
-                    3 -> LibraryScreen(pc, onProfile = { page = "editprofile" }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onAddArtists = { page = "picker" }, onYtSignIn = { page = "yt_signin" }, onSpSignIn = { page = "sp_signin" }, onSpOpen = { spList = it; page = "sp_playlist" })
+                    3 -> LibraryScreen(pc, onProfile = { page = "editprofile" }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onAddArtists = { page = "picker" }, onYtSignIn = { page = "yt_signin" }, onSpSignIn = { page = "sp_signin" }, onSpOpen = { spList = it; page = "sp_playlist" }, onParty = { page = "party" })
                     else -> Backdrop { Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.Center) {
                         Text(tabs[t].first + " is coming in the next build.", style = ts(16, color = W.Dim)) } }
                 }

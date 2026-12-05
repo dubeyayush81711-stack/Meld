@@ -27,6 +27,10 @@ adb shell settings put system user_rotation 0; sleep 3; snap welcome_back
 # ---- login clip
 rec_start 01_login
 tapt 'Get Started'; sleep 4; snap s1_after_start
+snap hp_name
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap hp_name_land
+adb shell settings put system user_rotation 0; sleep 3
+tapt 'I already have an account'; sleep 3; snap hp_signin
 # Sign-in in landscape (Ayush 5:37: form clipped into a scrolling box, card off-center).
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap signin_land
 adb shell settings put system user_rotation 0; sleep 3; snap signin_back
@@ -54,6 +58,7 @@ rec_start 02_home
 sleep 3; adb shell dumpsys gfxinfo com.wavy.app reset >/dev/null; for i in 1 2 3 4 5 6; do swipe_up; sleep 2.5; done
 for i in 1 2 3 4 5 6; do adb shell input swipe 540 600 540 1800 600; sleep 1.5; done
 adb shell dumpsys gfxinfo com.wavy.app | grep -E "Total frames|Janky|percentile" > dumps/gfx_home.txt; snap s6_home
+for i in 1 2 3; do adb shell input swipe 540 600 540 1800 400; sleep 1; done; snap hp_home_top
 rec_stop 02_home
 # Navigation labels inside the replayed glass layer have zero-size semantics on API 30.
 # Use the actual display size for this emulator, then assert the destination.
@@ -62,14 +67,15 @@ nav(){
   tap $((W * $1 / 8)) $((H - W * 200 / 1000)); sleep 3
 }
 assert_ui(){ python3 .github/demo/ui.py find "$1" > /tmp/target || { snap "failed_$2"; echo "ASSERT FAILED $2"; exit 1; }; }
+lt_scroll(){ for k in 1 2 3 4 5 6 7 8; do python3 .github/demo/ui.py find 'Listen Together|Rejoin|Go to room' >/dev/null 2>&1 && return 0; swipe_up; sleep 1; done; }
 # Patient variant for screens that wait on the network (room join can take tens of seconds on a cold start).
 assert_ui_wait(){ for i in $(seq 1 20); do python3 .github/demo/ui.py find "$1" > /tmp/target && return 0; sleep 5; done; snap "failed_$2"; echo "ASSERT FAILED $2"; exit 1; }
-nav 1; assert_ui 'Listen Together' home
+nav 1; lt_scroll; assert_ui 'Listen Together' home
 nav 3; snap search0
 c=$(python3 .github/demo/ui.py edit 0) && { tap $c; typeslow "kesariya"; adb shell input keyevent 66; }
 sleep 7; snap search_results
 nav 7; snap library
-nav 1; assert_ui 'Listen Together' before_party
+nav 1; lt_scroll; assert_ui 'Listen Together' before_party
 tapt 'Listen Together'; sleep 4; snap pty0
 # The demo account keeps its room between runs: create it only when the setup screen is shown, otherwise pty0 is already the room.
 if tapq 'Set up room'; then
@@ -89,7 +95,7 @@ for i in $(seq 1 20); do
   adb shell input keyevent 4; sleep 2
   # the keyboard and the Ultron sheet can each eat one back press; leave the room for real before asserting
   python3 .github/demo/ui.py find 'Rejoin|Listen Together|Go to room' >/dev/null || { adb shell input keyevent 4; sleep 2; }
-  assert_ui_wait 'Rejoin|Listen Together|Go to room' "home_$i"
+  lt_scroll; assert_ui_wait 'Rejoin|Listen Together|Go to room' "home_$i"
   [ $i = 1 ] && snap pty_home1
   pss=$(adb shell dumpsys meminfo com.wavy.app | grep -m1 'TOTAL PSS' | awk '{print $3}')
   echo "$i,$pss" >> dumps/party_loop.csv

@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -132,6 +133,18 @@ fun SSlider(title: String, v: Float, onChange: (Float) -> Unit) {
 fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> Unit) {
     SPage("Settings", onBack) {
         Spacer(Modifier.height(10.dp))
+        run {
+            val ctxH = LocalContext.current
+            val nm = remember { S.s("guest_name", "").ifBlank { Api.email.substringBefore("@") } }
+            val ct = remember { S.s("country", "") }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glass(RoundedCornerShape(22.dp), 0.9f).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
+                    val av = rememberAvatar(ctxH)
+                    if (av != null) androidx.compose.foundation.Image(av.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    else Text(nm.take(1).uppercase().ifEmpty { "W" }, style = ts(22, FontWeight.Bold)) }
+                Column(Modifier.padding(start = 14.dp)) { Text(nm, style = ts(18, FontWeight.Bold), maxLines = 1); Text(if (ct.isNotBlank()) ct else "Your Wavy account", style = ts(13, color = Color(0xFFB9B2C4))) }
+            }
+        }
         UpdateSettingsRows()
         SNav("Content and display", "Videos, languages, explicit content and display") { go("set:content") }
         SNav("Display", "Theme, font and look of Wavy") { go("set:display") }

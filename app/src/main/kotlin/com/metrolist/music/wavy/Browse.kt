@@ -191,7 +191,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
     androidx.activity.compose.BackHandler(enabled = page) { page = false; q = ""; submitted = null }
     LaunchedEffect(searchFocused) { if (searchFocused) page = true }
     LaunchedEffect(page) { if (page) { try { focusReq.requestFocus() } catch (e: Exception) { } } }
-    Box(Modifier.fillMaxSize().background(W.Bg)) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         WallpaperLayer("search")
         LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp) 1080.dp else 720.dp }).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 210.dp)) {
             col {
@@ -233,6 +233,21 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                     }
                 }
                 Spacer(Modifier.height(14.dp))
+            }
+            if (q.isEmpty() && !page) col {
+                Text("Browse all", Modifier.padding(bottom = 10.dp), style = ts(20, FontWeight.Bold))
+                val cats = listOf("Music" to "top hits", "Party" to "party songs", "Romantic" to "romantic songs", "Chill" to "chill songs", "Devotional" to "devotional songs", "Workout" to "workout songs")
+                val tones = listOf(Color(0xFFFF2D78), Color(0xFF7A2CF0), Color(0xFFE0245E), Color(0xFF2C7BF0), Color(0xFFE08A24), Color(0xFF1FA67A))
+                cats.chunked(2).forEachIndexed { r, pair ->
+                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        pair.forEachIndexed { c, (n, qs) ->
+                            Box(Modifier.weight(1f).height(84.dp).hpRise(r * 2 + c).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(tones[r * 2 + c].copy(alpha = 0.55f), Color(0x11FFFFFF)))).border(0.7.dp, Color(0x33FFFFFF), RoundedCornerShape(18.dp)).hpSheen(4200 + 300 * (r * 2 + c), 0.1f).pressScale().clickable { go(qs) }.padding(14.dp)) {
+                                Text(n, style = ts(17, FontWeight.Bold))
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
             }
             // search page with an empty box: fill the space with real shortcuts (mood searches) and the real trending list
             if (q.isEmpty()) col {
@@ -452,7 +467,8 @@ suspend fun loadPlaylistTracks(id: Long, newestFirst: Boolean = false): List<Tra
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Long, String) -> Unit, onAddArtists: () -> Unit, onYtSignIn: () -> Unit = {}, onSpSignIn: () -> Unit = {}, onSpOpen: (SpList) -> Unit = {}) {
+fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Long, String) -> Unit, onAddArtists: () -> Unit, onYtSignIn: () -> Unit = {}, onSpSignIn: () -> Unit = {}, onSpOpen: (SpList) -> Unit = {}, onParty: () -> Unit = {}) {
+    var createSheet by remember { mutableStateOf(false) }
     var lists by remember { mutableStateOf<List<Triple<Long, String, String?>>>(emptyList()) }
     var playlistCounts by remember { mutableStateOf<Map<Long, Int>>(emptyMap()) }
     var playlistError by remember { mutableStateOf(false) }
@@ -489,6 +505,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 (0 until r.length()).mapNotNull { r.getJSONObject(it).optJSONObject("artists") }.map { ArtistItem(it.optString("id"), it.optString("name"), if (it.isNull("thumbnail_url")) null else it.optString("thumbnail_url")) } } ?: emptyList()
         } catch (e: Exception) { playlistError = true }
     }
+    if (createSheet) HpCreateSheet({ createSheet = false }, { newDlg = true }, onSpSignIn, onParty)
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var az by remember { mutableStateOf(false) }
@@ -497,7 +514,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     // Portrait keeps the classic list (Ayush: vertical pehle jaisa); landscape defaults to the grid; a manual toggle persists.
     var plList by remember { mutableStateOf(S.b("pl_list", !(cfgL.screenWidthDp > cfgL.screenHeightDp && cfgL.screenWidthDp >= 600))) }
     val q = query.trim().lowercase()
-    Box(Modifier.fillMaxSize().background(W.Bg)) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         WallpaperLayer("library")
         LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = if (cfgL.screenWidthDp >= 840 && cfgL.screenWidthDp > cfgL.screenHeightDp) 1080.dp else 800.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
             col { Row(Modifier.padding(16.dp, 12.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -509,11 +526,11 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 } else {
                     Text("Your Library", Modifier.padding(start = 14.dp).weight(1f), style = ts(24, FontWeight.Bold))
                     Icon(painterResource(R.drawable.wi_search), null, Modifier.size(30.dp).clickable { searching = true }, tint = Color.White)
-                    Icon(painterResource(R.drawable.wi_add), if (chip == "Artists" || chip == "Following") "Add artists" else "New playlist", Modifier.padding(start = 22.dp).size(32.dp).clickable { if (chip == "Artists" || chip == "Following") onAddArtists() else newDlg = true }, tint = Color.White)
+                    Icon(painterResource(R.drawable.wi_add), if (chip == "Artists" || chip == "Following") "Add artists" else "New playlist", Modifier.padding(start = 22.dp).size(32.dp).clickable { if (chip == "Artists" || chip == "Following") onAddArtists() else createSheet = true }, tint = Color.White)
                 }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Playlists", "Artists", "Following", "Downloads", "Ringtones", "Stats").forEach { c -> Text(c, Modifier.clip(RoundedCornerShape(50)).background(if (c == chip) W.Pink else Color(0xFF2A2A2A)).liquidPress().clickable { chip = c }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(14, FontWeight.Medium), maxLines = 1, softWrap = false) }
+                listOf("Playlists", "Artists", "Following", "Downloads", "Ringtones", "Stats").forEach { c -> Text(c, Modifier.clip(RoundedCornerShape(50)).then(if (c == chip) Modifier.background(W.Pink) else Modifier.glass(RoundedCornerShape(50))).liquidPress().clickable { chip = c }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(14, FontWeight.Medium), maxLines = 1, softWrap = false) }
             }
             if (chip != "Downloads" && chip != "Ringtones" && chip != "Following" && chip != "Stats") Row(Modifier.fillMaxWidth().padding(16.dp, 14.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).clickable { az = !az }, verticalAlignment = Alignment.CenterVertically) {
@@ -588,7 +605,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
             } else if (chip == "Playlists") {
                 val plShown = (if (az) lists.sortedBy { it.second.lowercase() } else lists).filter { q.isEmpty() || it.second.lowercase().contains(q) }
                 if (plList) plShown.forEach { (id, name, cover) -> col {
-                    Row(Modifier.fillMaxWidth().combinedClickable(onClick = { onPlaylist(id, name) }, onLongClick = { menuFor = Triple(id, name, cover) }).padding(horizontal = 16.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).hpRise(0).glass(RoundedCornerShape(18.dp), 0.8f).pressScale().combinedClickable(onClick = { onPlaylist(id, name) }, onLongClick = { menuFor = Triple(id, name, cover) }).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (cover != null) Cover(cover, 64.dp, 12) else Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(W.Grad), contentAlignment = Alignment.Center) {
                             Icon(painterResource(R.drawable.wi_heart_filled), null, Modifier.size(30.dp), tint = Color.White) }
                         Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(name, style = ts(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis); Text("${playlistCounts[id] ?: 0} songs", style = ts(14, color = W.Dim)) }

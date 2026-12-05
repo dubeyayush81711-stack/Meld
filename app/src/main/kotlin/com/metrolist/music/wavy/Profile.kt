@@ -32,35 +32,61 @@ fun ProfileScreen(onBack: () -> Unit, onSignOut: () -> Unit, onSettings: () -> U
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(reload) { try { stats = Api.rpc("profile_stats") as? JSONObject } catch (e: Exception) { } }
     val name = stats?.optString("name").orEmpty().ifBlank { Api.email.substringBefore("@") }
-    Box(Modifier.fillMaxSize().background(W.Base)) {
-        Box(Modifier.fillMaxWidth().height(330.dp).background(Brush.verticalGradient(listOf(Color(0xFF1C1C1C), Color(0xFF111111), W.Base))))
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
-            Row(Modifier.padding(top = 14.dp)) { Icon(painterResource(R.drawable.wi_back), null, Modifier.size(30.dp).clickable(onClick = onBack), tint = Color.White) }
-            Spacer(Modifier.height(28.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(100.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
-                    val pav = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
+    val ctxP = androidx.compose.ui.platform.LocalContext.current
+    val country = remember { S.s("country", "") }
+    val following = remember { followedArtistIds().map { Triple(it, S.s("fname_$it"), S.s("fthumb_$it").ifBlank { null }) }.filter { it.second.isNotBlank() } }
+    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { Recent.load() } catch (e: Exception) { } } }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(Modifier.fillMaxWidth().height(360.dp).background(Brush.verticalGradient(listOf(Color(0xFF1A0A12), Color.Black))))
+        Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 140.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp)) { Icon(painterResource(R.drawable.wi_back), null, Modifier.size(30.dp).pressScale().clickable(onClick = onBack), tint = Color.White) }
+            Spacer(Modifier.height(10.dp))
+            HpPageIn {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(124.dp).border(2.dp, Color.White, CircleShape).padding(5.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
+                    val pav = rememberAvatar(ctxP)
                     if (pav != null) androidx.compose.foundation.Image(pav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                    else Text(name.take(1).uppercase(), style = ts(50, FontWeight.Bold)) }
-                Column(Modifier.padding(start = 20.dp)) {
-                    Text(name, style = ts(28, FontWeight.Bold))
-                    Text("${stats?.optInt("followers") ?: 0} followers \u00B7 ${stats?.optInt("following") ?: 0} following", style = ts(15, color = Color(0xFFE6DDEA)))
-                }
+                    else Text(name.take(1).uppercase(), style = ts(54, FontWeight.Bold)) }
+                Spacer(Modifier.height(14.dp))
+                Text(name, style = ts(28, FontWeight.Bold))
+                if (country.isNotBlank()) Text(country, style = ts(14, color = Color(0xFFB9B2C4)))
+            }
             }
             Spacer(Modifier.height(18.dp))
-            Row {
-                Text("Edit", Modifier.border(2.dp, Color.White, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).clickable { editing = true }.padding(horizontal = 32.dp, vertical = 10.dp), style = ts(16, FontWeight.SemiBold))
-                Spacer(Modifier.width(12.dp))
-                Text("Settings", Modifier.border(1.dp, Color(0x77FFFFFF), RoundedCornerShape(50)).clip(RoundedCornerShape(50)).clickable(onClick = onSettings).padding(horizontal = 24.dp, vertical = 10.dp), style = ts(15, color = Color(0xCCFFFFFF)))
-                Spacer(Modifier.width(12.dp))
-                Text("Sign out", Modifier.border(1.dp, Color(0x77FFFFFF), RoundedCornerShape(50)).clip(RoundedCornerShape(50)).clickable(onClick = onSignOut).padding(horizontal = 24.dp, vertical = 10.dp), style = ts(15, color = Color(0xCCFFFFFF)))
+            Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp), 0.8f).padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf("Followers" to (stats?.optInt("followers") ?: 0), "Following" to (stats?.optInt("following") ?: 0), "Playlists" to (stats?.optJSONArray("playlists")?.length() ?: 0)).forEach { (l, n) ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("$n", style = ts(22, FontWeight.Bold)); Text(l, style = ts(12, color = Color(0xFFB9B2C4))) } }
             }
-            Spacer(Modifier.height(90.dp))
-            Text("Playlists", style = ts(24, FontWeight.Bold)); Spacer(Modifier.height(10.dp))
-            val pl = stats?.optJSONArray("playlists")
-            if (pl == null || pl.length() == 0) Text("No playlists yet. Playlists you add will show here.", style = ts(15, color = W.Dim))
-            else (0 until pl.length()).map { pl.getJSONObject(it) }.forEach { p ->
-                Text((if (p.optBoolean("is_favourite")) "Favourites" else p.optString("name")) + "  \u00B7  ${p.optInt("track_count")} songs", Modifier.padding(vertical = 8.dp), style = ts(16, FontWeight.Medium))
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Edit", Modifier.glass(RoundedCornerShape(50), 0.9f).pressScale().clip(RoundedCornerShape(50)).clickable { editing = true }.padding(horizontal = 28.dp, vertical = 10.dp), style = ts(15, FontWeight.SemiBold))
+                Text("Settings", Modifier.glass(RoundedCornerShape(50), 0.9f).pressScale().clip(RoundedCornerShape(50)).clickable(onClick = onSettings).padding(horizontal = 24.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium))
+                Text("Sign out", Modifier.glass(RoundedCornerShape(50), 0.6f).pressScale().clip(RoundedCornerShape(50)).clickable(onClick = onSignOut).padding(horizontal = 22.dp, vertical = 10.dp), style = ts(15, color = Color(0xFFE6DDEA)))
+            }
+            Spacer(Modifier.height(26.dp))
+            Column(Modifier.fillMaxWidth()) {
+                Text("Following", style = ts(22, FontWeight.Bold)); Spacer(Modifier.height(10.dp))
+                if (following.isEmpty()) Text("Artists you follow show here.", style = ts(15, color = W.Dim))
+                else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    following.forEach { (id, nm, th) -> Column(Modifier.width(88.dp).pressScale().clickable { ArtistNav.open?.invoke(id, nm) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Cover(th, 88.dp, 44, Modifier.border(1.5.dp, Color(0x55FFFFFF), CircleShape)); Text(nm, Modifier.padding(top = 6.dp), style = ts(12), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
+                }
+                Spacer(Modifier.height(24.dp))
+                Text("Playlists", style = ts(22, FontWeight.Bold)); Spacer(Modifier.height(10.dp))
+                val pl = stats?.optJSONArray("playlists")
+                if (pl == null || pl.length() == 0) Text("No playlists yet. Playlists you add will show here.", style = ts(15, color = W.Dim))
+                else (0 until pl.length()).map { pl.getJSONObject(it) }.forEach { p ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).glass(RoundedCornerShape(16.dp), 0.7f).padding(14.dp)) {
+                        Text(if (p.optBoolean("is_favourite")) "Favourites" else p.optString("name"), Modifier.weight(1f), style = ts(16, FontWeight.Medium), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text("${p.optInt("track_count")} songs", style = ts(13, color = W.Dim)) }
+                }
+                Spacer(Modifier.height(24.dp))
+                Text("Recently played", style = ts(22, FontWeight.Bold)); Spacer(Modifier.height(10.dp))
+                val rp = Recent.list.take(6)
+                if (rp.isEmpty()) Text("Nothing played yet.", style = ts(15, color = W.Dim))
+                else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    rp.forEach { t -> Column(Modifier.width(110.dp)) { Cover(t.cover, 110.dp, 14); Text(t.title, Modifier.padding(top = 6.dp), style = ts(12, FontWeight.Medium), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis); Text(t.artist, style = ts(11, color = W.Dim), maxLines = 1) } }
+                }
             }
         }
         if (editing) EditProfile(name, onClose = { editing = false }) { n ->
