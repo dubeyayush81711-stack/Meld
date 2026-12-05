@@ -228,7 +228,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             if (land) {
                 val ah = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 250).coerceAtLeast(150)
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { artBlock(Modifier.height(ah.dp).aspectRatio(1f)) }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { artBlock(Modifier.sizeIn(maxWidth = ah.dp, maxHeight = ah.dp).fillMaxWidth().aspectRatio(1f)) }
                     Column(Modifier.weight(1f).padding(start = 22.dp)) {
                         titleBlock()
                         Spacer(Modifier.height(10.dp))
