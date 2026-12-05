@@ -339,22 +339,22 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                             }
                         }
                     }
-                    // the list melts into the song colour at the bottom, like his reference
-                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(72.dp).background(Brush.verticalGradient(listOf(Color.Transparent, bg.copy(alpha = 0.85f), bg))))
+                    // list fades out softly at the bottom
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.0f)))))
                 }
                 val qFrac = drag ?: (pos.toFloat() / dur.coerceAtLeast(1)).coerceIn(0f, 1f)
                 AppleBar(qFrac, onSeekTo = { pc.seekTo((it * dur).toLong()) }, onDrag = { drag = it })
                 Row(Modifier.fillMaxWidth()) {
                     Text(fmt((qFrac * dur).toLong()), style = ts(12, color = Color(0xFFD6CCD3))); Spacer(Modifier.weight(1f)); Text("-" + fmt(dur - (qFrac * dur).toLong()), style = ts(12, color = Color(0xFFD6CCD3)))
                 }
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Row(Modifier.fillMaxWidth().padding(top = 19.dp, bottom = 51.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     Icon(painterResource(R.drawable.ap_rew), "Previous song", Modifier.size(64.dp).clip(CircleShape).clickable { pc.seekToPrevious() }.padding(6.dp), tint = Color.White)
                     Spacer(Modifier.width(28.dp))
                     Box(Modifier.size(88.dp).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "ppq") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
                     Spacer(Modifier.width(28.dp))
                     Icon(painterResource(R.drawable.ap_ff), "Next song", Modifier.size(64.dp).clip(CircleShape).clickable { pc.seekToNext() }.padding(6.dp), tint = Color.White)
                 }
-                Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 28.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.lyrics), "Lyrics", Modifier.size(44.dp).glass(CircleShape).clickable {
                         val mm = m ?: return@clickable
                         scope.launch {
