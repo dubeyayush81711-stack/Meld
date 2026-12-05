@@ -107,6 +107,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     LaunchedEffect(m?.id) { while (true) { pos = pc.player.currentPosition; delay(if (pc.player.isPlaying) 400 else 1000) } }
     val dur = pc.player.duration.takeIf { it > 0 } ?: ((m?.duration ?: 0) * 1000L)
     var tint by remember { mutableStateOf(Color(0xFF55091F)) }
+    var tint2 by remember { mutableStateOf(Color(0xFF3A0A1E)) }
     LaunchedEffect(m?.thumbnailUrl) {
         val u = m?.thumbnailUrl ?: return@LaunchedEffect
         try {
@@ -117,9 +118,13 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             val hsv = FloatArray(3); android.graphics.Color.colorToHSV(c, hsv)
             hsv[2] = hsv[2].coerceIn(0.45f, 0.72f); hsv[1] = hsv[1].coerceAtLeast(0.35f)
             tint = Color(android.graphics.Color.HSVToColor(hsv))
+            val c2 = p.getVibrantColor(p.getLightMutedColor(c)); val h2 = FloatArray(3); android.graphics.Color.colorToHSV(c2, h2)
+            h2[2] = h2[2].coerceIn(0.35f, 0.6f); h2[1] = h2[1].coerceIn(0.25f, 0.6f)
+            tint2 = Color(android.graphics.Color.HSVToColor(h2))
         } catch (e: Exception) { }
     }
     val bg by androidx.compose.animation.animateColorAsState(tint, tween(600), label = "bg")
+    val bg2 by androidx.compose.animation.animateColorAsState(tint2, tween(900), label = "bg2")
     val coverBg = boolPref("player_cover_bg", false)
     val bgMode = playerBgMode()
     // "black" swaps only the backdrop; everything above it (glass, text, art) is identical to the default tint look
@@ -162,7 +167,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         // Record only the backdrop, never the controls that replay it. This avoids recursive layers.
         Box(Modifier.fillMaxSize().then(if (lensOn) Modifier.drawWithContent {
             playerBackdrop.record { this@drawWithContent.drawContent() }; drawLayer(playerBackdrop)
-        } else Modifier).background(bgBrush)) {
+        } else Modifier).background(bgBrush).then(if (bgMode == "black") Modifier else Modifier.background(Brush.radialGradient(listOf(bg2.copy(alpha = 0.55f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(900f, 1500f), radius = 1100f)).background(Brush.radialGradient(listOf(bg.copy(alpha = 0.5f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(100f, 300f), radius = 900f)))) {
             // Display toggle (Ayush 5:43): the cover itself as the background, dimmed so text stays readable
             if ((bgMode == "cover" || coverBg.value) && !Reduce.on) {
                 AsyncImage(hiRes(m?.thumbnailUrl), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.5f }, contentScale = ContentScale.Crop)
