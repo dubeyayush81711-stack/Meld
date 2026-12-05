@@ -1,0 +1,220 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
+
+package com.metrolist.music.wavy
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.metrolist.music.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+/* ---------- welcome: black stage, a ring of tilted cards turning slowly, chip, headline, glass Get Started ---------- */
+
+private val HP_CARD_HUES = listOf(0xFFE5541F, 0xFF1E5BD6, 0xFF9B2D8E, 0xFFD9951C, 0xFF14A86B, 0xFFD92B2B, 0xFF5CC3D1, 0xFF7A5CFF, 0xFFFF2D78, 0xFF2D8CFF)
+
+@Composable
+fun HpWelcome(onStart: () -> Unit) {
+    var playing by remember { mutableStateOf(true) }
+    val angle = remember { mutableFloatStateOf(0f) }
+    val n = HP_CARD_HUES.size; val step = 360f / n
+    LaunchedEffect(playing) {
+        if (!playing || Reduce.on) return@LaunchedEffect
+        var last = 0L
+        while (true) { androidx.compose.runtime.withFrameNanos { t -> if (last != 0L) angle.floatValue = (angle.floatValue + (t - last) / 1e9f * 7.5f) % 360f; last = t } }
+    }
+    val order by remember { derivedStateOf { val a = (angle.floatValue / 4f).toInt() * 4f; (0 until n).sortedBy { Math.cos(Math.toRadians((a + it * step).toDouble())) } } }
+    val cfg = LocalConfiguration.current
+    val wide = cfg.screenWidthDp >= 600
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        HpGlowDrift(Color(0xFF2A1840), Color(0xFF10243A), Modifier.fillMaxSize())
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val cw = if (wide) 150.dp else 112.dp; val chh = cw * 1.38f
+            val rad = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * (if (wide) 0.34f else 0.46f)).toPx() }
+            Box(Modifier.fillMaxSize().padding(bottom = 40.dp), contentAlignment = Alignment.Center) {
+                for (i in order) key(i) {
+                    val hue = Color(HP_CARD_HUES[i])
+                    Box(Modifier.size(cw, chh).graphicsLayer {
+                        val a = Math.toRadians((angle.floatValue + i * step).toDouble())
+                        val s = Math.sin(a).toFloat(); val c = Math.cos(a).toFloat(); val k = (c + 1f) / 2f
+                        translationX = s * rad; val sc = 0.55f + 0.45f * k; scaleX = sc; scaleY = sc
+                        alpha = 0.18f + 0.82f * k; rotationY = -Math.toDegrees(a).toFloat() + 180f; cameraDistance = 14f * density
+                    }.clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(hue.copy(alpha = 0.9f), hue.copy(alpha = 0.35f), Color(0xFF101014))))) {
+                        Box(Modifier.align(Alignment.BottomStart).padding(12.dp).fillMaxWidth(0.62f).height(7.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.75f)))
+                        Box(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 26.dp).fillMaxWidth(0.4f).height(5.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.4f)))
+                        Icon(painterResource(R.drawable.wi_queue), null, Modifier.align(Alignment.Center).size(34.dp).alpha(0.55f), tint = Color.White)
+                    }
+                }
+            }
+        }
+        // top bar: dot + name, and the pause/play for the animation
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(14.dp).border(2.5.dp, Color.White, CircleShape))
+            Text("WAVY", Modifier.padding(start = 10.dp), style = ts(14, FontWeight.Bold).copy(letterSpacing = 3.sp))
+            Spacer(Modifier.weight(1f))
+            val pi = remember { MutableInteractionSource() }; val pr by pi.collectIsPressedAsState()
+            Box(Modifier.hpPress(pr).size(40.dp).clip(CircleShape).background(Color(0x22FFFFFF)).border(1.dp, Color(0x33FFFFFF), CircleShape).clickable(pi, null) { playing = !playing }, contentAlignment = Alignment.Center) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (playing) { Box(Modifier.size(3.dp, 13.dp).background(Color.White)); Box(Modifier.size(3.dp, 13.dp).background(Color.White)) }
+                    else Icon(painterResource(R.drawable.ap_play), null, Modifier.size(16.dp), tint = Color.White)
+                }
+            }
+        }
+        Column(Modifier.align(Alignment.Center).padding(horizontal = 28.dp).padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            HpPageIn(delayMs = 60) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("INDIAN MUSIC IN MOTION", Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(50)).background(Color(0x14FFFFFF)).padding(horizontal = 14.dp, vertical = 6.dp),
+                        style = ts(11, FontWeight.SemiBold, Color(0xFFCFCFD6)).copy(letterSpacing = 2.sp))
+                    Spacer(Modifier.height(14.dp))
+                    Text("Feel every song\nthat moves you.", style = ts(if (wide) 54 else 38, FontWeight.ExtraBold).copy(lineHeight = if (wide) 58.sp else 40.sp, letterSpacing = (-1).sp), textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(22.dp))
+                    HpGlassButton("Get Started", true, onStart)
+                }
+            }
+        }
+    }
+}
+
+/** dark glass pill used on the welcome page: top-lit gradient, hairline border, slow sheen */
+@Composable
+fun HpGlassButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val pi = remember { MutableInteractionSource() }; val pr by pi.collectIsPressedAsState()
+    val shape = RoundedCornerShape(50)
+    Box(modifier.hpPress(pr && enabled).alpha(if (enabled) 1f else 0.38f).widthIn(min = 170.dp).height(50.dp).clip(shape)
+        .background(Brush.verticalGradient(listOf(Color(0xFF3B3B3F), Color(0xFF0C0C0E)))).border(1.dp, Color(0x66FFFFFF), shape)
+        .hpSheen().clickable(pi, null, enabled = enabled, onClick = onClick).padding(horizontal = 36.dp), contentAlignment = Alignment.Center) {
+        Text(label, style = ts(17, FontWeight.SemiBold, Color(0xFFE8E8EC)))
+    }
+}
+
+/* ---------- name + country (this replaces the e-mail and password login; a guest account is made behind it) ---------- */
+
+class HpCountry(val code: String, val name: String) { val flag: String get() = code.uppercase().map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("") }
+
+private val HP_POPULAR = listOf("IN", "US", "GB", "CA", "AU", "KR", "JP", "BR", "MX", "DE", "FR")
+private val HP_ALL: List<HpCountry> by lazy {
+    val l = java.util.Locale.ENGLISH
+    java.util.Locale.getISOCountries().map { HpCountry(it, java.util.Locale("", it).getDisplayCountry(l)) }.filter { it.name.isNotBlank() }.sortedBy { it.name }
+}
+fun hpDefaultLangs(cc: String): List<String> = if (cc == "IN") listOf("Hindi", "Punjabi", "International") else listOf("International")
+
+/** makes the quiet guest account: random address and password kept encrypted on this phone, the display name set, the country remembered */
+suspend fun hpCreateGuest(name: String, cc: String, taste: Taste) {
+    val r = java.security.SecureRandom()
+    fun rnd(n: Int) = (1..n).map { "abcdefghjkmnpqrstuvwxyz23456789"[r.nextInt(31)] }.joinToString("")
+    val email = "guest-" + rnd(12) + "@guest.wavy.app"; val pw = rnd(28)
+    Api.setRemember(true); Api.signUp(email, pw)
+    S.put("guest_cred", TokenVault.enc("$email|$pw")); S.put("country", cc); S.put("guest_name", name)
+    try { Api.rpc("set_profile", JSONObject().put("p_name", name)) } catch (_: Exception) { }
+    taste.dob = ""; taste.langs.clear(); taste.langs.addAll(hpDefaultLangs(cc))
+    try { taste.save() } catch (_: Exception) { }
+}
+
+@Composable
+fun HpNameScreen(taste: Taste, onDone: () -> Unit, onHaveAccount: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var cc by remember { mutableStateOf<HpCountry?>(null) }
+    var sheet by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var err by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val ready = name.trim().length >= 2 && cc != null && !busy
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDDE5F6), Color(0xFFB4C0DA), Color(0xFF58648A), Color(0xFF2B3350), Color(0xFF1E2438))))) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 18.dp).widthIn(max = 520.dp).align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            HpPageIn {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Enter Your Name", style = ts(30, FontWeight.Bold).copy(shadow = androidx.compose.ui.graphics.Shadow(Color(0x66000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)))
+                    Spacer(Modifier.height(10.dp))
+                    Text("What should we call you, and where are you tuning in from?", style = ts(14, color = Color(0xE6FFFFFF)), textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(26.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(50)).background(Color(0x40FFFFFF)).border(1.2.dp, Color(0x99FFFFFF), RoundedCornerShape(50)).padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
+                            if (name.isEmpty()) Text("Your name", style = ts(16, FontWeight.Medium, Color(0xCC2B3350)))
+                            BasicTextField(name, { if (it.length <= 24) name = it }, singleLine = true, textStyle = ts(16, FontWeight.Medium, Color(0xFF111522)), cursorBrush = SolidColor(Color(0xFF111522)), modifier = Modifier.fillMaxWidth())
+                        }
+                        Row(Modifier.height(54.dp).clip(RoundedCornerShape(50)).background(Color(0x40FFFFFF)).border(1.2.dp, Color(0x99FFFFFF), RoundedCornerShape(50)).clickable { sheet = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(cc?.flag ?: "\uD83C\uDF10", style = ts(18))
+                            Text(cc?.code ?: "Country", Modifier.padding(start = 8.dp), style = ts(14, FontWeight.SemiBold, Color(0xFF111522)))
+                            Icon(painterResource(R.drawable.expand_more), null, Modifier.padding(start = 4.dp).size(18.dp), tint = Color(0xFF111522))
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    HpGlassButton(if (busy) "Please wait" else "Continue", ready, {
+                        val c = cc ?: return@HpGlassButton
+                        busy = true; err = null
+                        scope.launch { try { hpCreateGuest(name.trim(), c.code, taste); onDone() } catch (e: ApiError) { err = humanErr(e); busy = false } catch (e: Exception) { err = "Could not start. Check your connection."; busy = false } }
+                    }, Modifier.fillMaxWidth())
+                    if (err != null) Text(err!!, Modifier.padding(top = 12.dp), style = ts(13, color = Color(0xFFFFD0DA)), textAlign = TextAlign.Center)
+                    Text("I already have an account", Modifier.padding(top = 22.dp).clickable(onClick = onHaveAccount).padding(8.dp), style = ts(13, FontWeight.Medium, Color(0xCCFFFFFF)))
+                }
+            }
+        }
+        HpCountrySheet(sheet, { sheet = false }) { cc = it; sheet = false }
+    }
+}
+
+@Composable
+private fun HpCountrySheet(show: Boolean, onClose: () -> Unit, onPick: (HpCountry) -> Unit) {
+    var q by remember { mutableStateOf("") }
+    AnimatedVisibility(show, enter = fadeIn(tween(220, easing = HpEase)), exit = fadeOut(tween(180, easing = HpEase))) {
+        Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(MutableInteractionSource(), null, onClick = onClose))
+    }
+    AnimatedVisibility(show, Modifier.fillMaxSize(), enter = slideInVertically(tween(320, easing = HpEase)) { it }, exit = slideOutVertically(tween(240, easing = HpEase)) { it }) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Column(Modifier.fillMaxWidth().widthIn(max = 560.dp).fillMaxHeight(0.8f).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Color(0xFF14161E)).clickable(MutableInteractionSource(), null) { }.navigationBarsPadding()) {
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(40.dp, 4.dp).clip(RoundedCornerShape(50)).background(Color(0x44FFFFFF)))
+                Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Select your country", style = ts(19, FontWeight.Bold))
+                        Text("Popular artists, podcasts and trends adapt to your region", style = ts(12, color = W.Dim))
+                    }
+                    Icon(painterResource(R.drawable.wi_close), "Close", Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClose).padding(10.dp), tint = Color.White)
+                }
+                Box(Modifier.padding(16.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x14FFFFFF)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
+                    if (q.isEmpty()) Text("Search country (e.g. India, USA, Japan)", style = ts(14, color = W.Dim))
+                    BasicTextField(q, { q = it }, singleLine = true, textStyle = ts(15), cursorBrush = SolidColor(W.Pink), modifier = Modifier.fillMaxWidth())
+                }
+                val shown = remember(q) {
+                    if (q.isBlank()) HP_POPULAR.mapNotNull { c -> HP_ALL.firstOrNull { it.code == c } } + HP_ALL.filter { it.code !in HP_POPULAR }
+                    else HP_ALL.filter { it.name.contains(q.trim(), true) || it.code.equals(q.trim(), true) }
+                }
+                LazyColumn(Modifier.weight(1f)) {
+                    if (q.isBlank()) item { Text("Popular Regions", Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = ts(12, FontWeight.SemiBold, W.Dim)) }
+                    items(shown, key = { it.code }) { c ->
+                        Row(Modifier.fillMaxWidth().clickable { onPick(c) }.padding(horizontal = 20.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(c.flag, style = ts(22)); Text(c.name, Modifier.padding(start = 14.dp).weight(1f), style = ts(15, FontWeight.Medium)); Text(c.code, style = ts(12, color = W.Dim))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

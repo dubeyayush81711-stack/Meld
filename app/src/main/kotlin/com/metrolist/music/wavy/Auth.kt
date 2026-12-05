@@ -10,6 +10,9 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as lazyItems
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -160,64 +163,70 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
         }
         src.distinctBy { it.id }.ifEmpty { if (codes.any { byLang[it] == null }) emptyList() else artists }.let { l -> if (chip == "international") l.take(intlLimit) else l }
     }
-    Box(Modifier.fillMaxSize().background(W.Bg), contentAlignment = Alignment.TopCenter) {
+    val names = remember { mutableStateMapOf<String, String>() }
+    val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDDE5F6), Color(0xFFA9B6D4), Color(0xFF515D83), Color(0xFF2B3350), Color(0xFF1E2438)))), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.fillMaxHeight().widthIn(max = 1000.dp).fillMaxWidth().statusBarsPadding().navigationBarsPadding()) {
-            Text("Choose 3 or more\nartists you like.", Modifier.padding(start = 22.dp, top = 28.dp, end = 22.dp), style = ts(30, FontWeight.Bold).copy(lineHeight = 38.sp))
-            Row(Modifier.padding(22.dp, 20.dp, 22.dp, 14.dp).fillMaxWidth().height(54.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.wi_search), null, Modifier.size(22.dp), tint = Color(0xFF333333))
+            HpPageIn {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Choose Your Favorite Artists", Modifier.padding(start = 24.dp, top = 36.dp, end = 24.dp), style = ts(30, FontWeight.Bold).copy(lineHeight = 36.sp, shadow = androidx.compose.ui.graphics.Shadow(Color(0x55000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)), textAlign = TextAlign.Center)
+                    Text("Pick the artists you love. We'll personalize your music experience around them.", Modifier.padding(start = 28.dp, top = 8.dp, end = 28.dp), style = ts(14, color = Color(0xD9FFFFFF)), textAlign = TextAlign.Center)
+                }
+            }
+            Row(Modifier.padding(22.dp, 20.dp, 22.dp, 12.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50)).background(Color(0x47FFFFFF)).border(1.dp, Color(0x80FFFFFF), RoundedCornerShape(50)).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.wi_search), null, Modifier.size(20.dp), tint = Color(0xFF1B2136))
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) {
-                    if (q.isEmpty()) Text("Search", style = ts(18, FontWeight.SemiBold, Color(0xFF444444)))
-                    BasicTextField(q, { q = it }, singleLine = true, textStyle = ts(18, FontWeight.SemiBold, Color(0xFF111111)), cursorBrush = SolidColor(W.Pink), modifier = Modifier.fillMaxWidth())
+                    if (q.isEmpty()) Text("Search artists", style = ts(16, FontWeight.Medium, Color(0xCC1B2136)))
+                    BasicTextField(q, { q = it }, singleLine = true, textStyle = ts(16, FontWeight.Medium, Color(0xFF111522)), cursorBrush = SolidColor(Color(0xFF111522)), modifier = Modifier.fillMaxWidth())
                 }
             }
-            androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Box(Modifier.then(if (chip == null) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { chip = null }.padding(horizontal = 22.dp, vertical = 10.dp)) { Text("For You", style = ts(16, FontWeight.SemiBold)) } }
-                items(codes.size) { i -> val c = codes[i]
-                    Box(Modifier.then(if (chip == c) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { chip = c }.padding(horizontal = 22.dp, vertical = 10.dp)) {
-                        Text(OB_LANGS.first { it.second == c }.let { if (c == "south") "South" else it.first }, style = ts(16, FontWeight.SemiBold)) } }
-            }
-            Spacer(Modifier.height(10.dp))
-            Box(Modifier.weight(1f)) {
-                LazyVerticalGrid(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) GridCells.Adaptive(130.dp) else GridCells.Fixed(3), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(shownArtists, key = { it.id }) { a ->
-                        val on = a.id in picked
-                        val sc by animateFloatAsState(if (on) 0.92f else 1f, spring(0.5f), label = "sc")
-                        Column(Modifier.clickable { if (on) picked.remove(a.id) else picked.add(a.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.size(104.dp).scale(sc), contentAlignment = Alignment.Center) {
-                                Box(Modifier.fillMaxSize().clip(CircleShape).background(W.Card).then(if (on) Modifier.border(3.dp, W.Pink, CircleShape) else Modifier)) {
-                                    if (a.thumb != null) AsyncImage(a.thumb, a.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                }
-                                if (on) Box(Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape).background(W.Pink), contentAlignment = Alignment.Center) {
-                                    Icon(painterResource(R.drawable.wi_check), null, Modifier.size(18.dp), tint = Color.White) }
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Text(a.name, style = ts(14, FontWeight.SemiBold), textAlign = TextAlign.Center, maxLines = 2)
+            androidx.compose.animation.AnimatedVisibility(picked.isNotEmpty(), enter = androidx.compose.animation.fadeIn(hpTween(220)) + androidx.compose.animation.expandVertically(hpTween(260)), exit = androidx.compose.animation.fadeOut(hpTween(160)) + androidx.compose.animation.shrinkVertically(hpTween(200))) {
+                LazyRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                    lazyItems(picked.toList(), key = { it }) { id ->
+                        Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(50)).clickable { picked.remove(id) }.padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(names[id] ?: "", style = ts(13, FontWeight.Medium)); Icon(painterResource(R.drawable.wi_close), null, Modifier.padding(start = 6.dp).size(14.dp), tint = Color(0xCCFFFFFF))
                         }
                     }
-                    if (langMode && chip == "international" && (byLang["international"]?.size ?: 0) > intlLimit) item {
-                        Box(Modifier.size(104.dp).clip(CircleShape).background(W.Pink).clickable { intlLimit += 30 }, contentAlignment = Alignment.Center) {
-                            Text("Show\nmore", style = ts(16, FontWeight.SemiBold), textAlign = TextAlign.Center) }
-                    }
-                    if (!langMode && q.isEmpty() && artists.size >= limit) item {
-                        Box(Modifier.size(104.dp).clip(CircleShape).background(W.Pink).clickable { limit += 30 }, contentAlignment = Alignment.Center) {
-                            Text("More for\nyou", style = ts(16, FontWeight.SemiBold), textAlign = TextAlign.Center) }
-                    }
                 }
             }
-            if (err != null) Text(err!!, Modifier.padding(horizontal = 22.dp), style = ts(13, color = Color(0xFFFF6B8A)))
-            val ready = picked.size >= 3
-            Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.alpha(if (ready) 1f else 0.5f).clip(RoundedCornerShape(50)).background(Color.White).clickable(enabled = ready && !busy) {
-                    busy = true; err = null
-                    scope.launch {
-                        try {
-                            val ids = JSONArray(); picked.forEach { ids.put(it) }
-                            taste?.let { try { it.save() } catch (e: Exception) { } }; Api.rpc("save_artists", JSONObject().put("p_ids", ids)); onDone()
-                        } catch (e: ApiError) { err = humanErr(e); busy = false }
+            Box(Modifier.weight(1f)) {
+                LazyVerticalGrid(if (tablet) GridCells.Adaptive(120.dp) else GridCells.Fixed(3), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 110.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxSize()) {
+                    itemsIndexed(shownArtists, key = { _, it -> it.id }) { idx, a ->
+                        val on = a.id in picked
+                        val sc by animateFloatAsState(if (on) 0.94f else 1f, spring(0.55f, 380f), label = "sc")
+                        Column(Modifier.hpRise(idx).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { if (on) picked.remove(a.id) else { picked.add(a.id); names[a.id] = a.name } }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.size(92.dp).graphicsLayer { scaleX = sc; scaleY = sc }, contentAlignment = Alignment.Center) {
+                                Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(0x33FFFFFF)).border(if (on) 3.dp else 2.dp, if (on) Color.White else Color(0x80FFFFFF), CircleShape)) {
+                                    if (a.thumb != null) AsyncImage(a.thumb, a.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Box(Modifier.fillMaxSize().hpShimmer())
+                                }
+                                androidx.compose.animation.AnimatedVisibility(on, Modifier.align(Alignment.BottomEnd), enter = androidx.compose.animation.scaleIn(hpTween(200)) + androidx.compose.animation.fadeIn(hpTween(160)), exit = androidx.compose.animation.scaleOut(hpTween(140)) + androidx.compose.animation.fadeOut(hpTween(120))) {
+                                    Box(Modifier.size(26.dp).clip(CircleShape).background(Color(0xFF111522)).border(1.5.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wi_check), null, Modifier.size(15.dp), tint = Color.White) }
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Text(a.name, style = ts(13, FontWeight.SemiBold), textAlign = TextAlign.Center, maxLines = 2)
+                        }
                     }
-                }.padding(horizontal = 64.dp, vertical = 16.dp)) {
-                    Text(if (ready) "Next" else "Pick ${3 - picked.size} more", style = ts(20, FontWeight.Bold, Color.Black))
+                    if (!langMode && q.isEmpty() && artists.size >= limit) item {
+                        Box(Modifier.size(92.dp).clip(CircleShape).background(Color(0x33FFFFFF)).border(1.5.dp, Color(0x80FFFFFF), CircleShape).clickable { limit += 30 }, contentAlignment = Alignment.Center) {
+                            Text("More", style = ts(15, FontWeight.SemiBold), textAlign = TextAlign.Center) }
+                    }
+                }
+                if (err != null) Text(err!!, Modifier.align(Alignment.TopCenter).padding(horizontal = 22.dp), style = ts(13, color = Color(0xFFFFD0DA)))
+                val ready = picked.size >= 3
+                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE61E2438)))).padding(horizontal = 22.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (picked.size >= 3) "${picked.size} selected" else "${picked.size} of 3 selected", style = ts(14, FontWeight.SemiBold))
+                    Spacer(Modifier.weight(1f))
+                    HpGlassButton(if (busy) "Please wait" else "Continue", ready && !busy, {
+                        busy = true; err = null
+                        scope.launch {
+                            try {
+                                val ids = JSONArray(); picked.forEach { ids.put(it) }
+                                taste?.let { try { it.save() } catch (e: Exception) { } }; Api.rpc("save_artists", JSONObject().put("p_ids", ids)); onDone()
+                            } catch (e: ApiError) { err = humanErr(e); busy = false }
+                        }
+                    })
                 }
             }
         }

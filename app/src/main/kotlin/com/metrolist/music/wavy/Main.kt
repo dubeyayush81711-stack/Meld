@@ -77,7 +77,7 @@ fun WavyApp(pc: PlayerConnection?) {
         // Open fast: decide where to go while the logo shows, then leave after a short minimum (was a fixed 1.5 s wait).
         val t0 = android.os.SystemClock.elapsedRealtime()
         val dest = if (!Api.signedIn) "welcome" else try {
-            kotlinx.coroutines.withTimeoutOrNull(4000L) { if (onboardingDone()) "main" else "ob1" } ?: "main"
+            kotlinx.coroutines.withTimeoutOrNull(4000L) { if (onboardingDone()) "main" else "picker" } ?: "main"
         } catch (e: Exception) { if (Api.signedIn) "main" else "welcome" }
         val left = 650L - (android.os.SystemClock.elapsedRealtime() - t0)
         if (left > 0) delay(left)
@@ -91,13 +91,14 @@ fun WavyApp(pc: PlayerConnection?) {
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         run {
             AnimatedContent(stage, transitionSpec = {
-                if (initialState == "welcome" && targetState == "login") (fadeIn(tween(260)) + slideInHorizontally(tween(300)) { it / 3 }) togetherWith (fadeOut(tween(200)) + slideOutHorizontally(tween(300)) { -it / 5 })
+                if (initialState == "welcome" && targetState == "login") (fadeIn(tween(260, easing = HpEase)) + slideInHorizontally(tween(320, easing = HpEase)) { it / 5 }) togetherWith (fadeOut(tween(200, easing = HpEase)) + slideOutHorizontally(tween(320, easing = HpEase)) { -it / 8 })
                 else if (initialState == "splash") fadeIn(tween(320)) togetherWith fadeOut(tween(320))
-                else (fadeIn(tween(450)) + slideInVertically(tween(450)) { it / 14 }) togetherWith fadeOut(tween(250)) }, label = "stage") { s ->
+                else (fadeIn(tween(210, easing = HpEase)) + slideInVertically(tween(260, easing = HpEase)) { it / 40 }) togetherWith fadeOut(tween(140, easing = HpEase)) }, label = "stage") { s ->
             when (s) {
                 "splash" -> SplashScreen()
-                "welcome" -> WelcomeScreen { stage = "login" }
-                "login" -> LoginScreen { needs -> stage = if (needs) "ob1" else "main" }
+                "welcome" -> HpWelcome { stage = "login" }
+                "login" -> HpNameScreen(taste, { stage = "picker" }, { stage = "signin" })
+                "signin" -> LoginScreen { needs -> stage = if (needs) "picker" else "main" }
                 "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
                 "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
                 "ob3" -> LanguagesScreen(taste) { stage = "picker" }
@@ -108,7 +109,7 @@ fun WavyApp(pc: PlayerConnection?) {
         }
         val rl by ResetAuth.link
         val rsScope = rememberCoroutineScope()
-        rl?.let { NewPasswordScreen(it) { ok -> ResetAuth.link.value = null; if (ok) rsScope.launch { stage = if (onboardingDone()) "main" else "ob1" } } }
+        rl?.let { NewPasswordScreen(it) { ok -> ResetAuth.link.value = null; if (ok) rsScope.launch { stage = if (onboardingDone()) "main" else "picker" } } }
     }
     }
     }
