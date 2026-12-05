@@ -60,7 +60,7 @@ fun HpWelcome(onStart: () -> Unit) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val cw = if (wide) 150.dp else 112.dp; val chh = cw * 1.38f
             val rad = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * (if (land) 0.17f else if (wide) 0.34f else 0.46f)).toPx() }
-            Box(Modifier.fillMaxSize().padding(bottom = 40.dp).padding(start = if (land) maxWidth * 0.5f else 0.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().padding(bottom = 40.dp).padding(start = if (land) maxWidth * 0.5f else 0.dp).padding(top = if (land) 0.dp else cfg.screenHeightDp.dp * 0.36f), contentAlignment = Alignment.Center) {
                 for (i in order) key(i) {
                     val hue = Color(HP_CARD_HUES[i])
                     Box(Modifier.size(cw, chh).graphicsLayer {
@@ -77,7 +77,7 @@ fun HpWelcome(onStart: () -> Unit) {
             }
         }
         // top bar: dot + name, and the pause/play for the animation
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(14.dp).border(2.5.dp, Color.White, CircleShape))
             Text("WAVY", Modifier.padding(start = 10.dp), style = ts(14, FontWeight.Bold).copy(letterSpacing = 3.sp))
             Spacer(Modifier.weight(1f))
@@ -89,13 +89,13 @@ fun HpWelcome(onStart: () -> Unit) {
                 }
             }
         }
-        Column(Modifier.align(if (land) Alignment.CenterStart else Alignment.Center).then(if (land) Modifier.fillMaxWidth(0.5f) else Modifier).padding(horizontal = 28.dp).padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(if (land) Alignment.CenterStart else Alignment.TopCenter).then(if (land) Modifier.fillMaxWidth(0.5f).padding(top = 28.dp) else Modifier.padding(top = cfg.screenHeightDp.dp * 0.2f)).padding(horizontal = 28.dp).padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             HpPageIn(delayMs = 60) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("INDIAN MUSIC IN MOTION", Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(50)).background(Color(0x14FFFFFF)).padding(horizontal = 14.dp, vertical = 6.dp),
                         style = ts(11, FontWeight.SemiBold, Color(0xFFCFCFD6)).copy(letterSpacing = 2.sp))
                     Spacer(Modifier.height(14.dp))
-                    Text("Feel every song\nthat moves you.", style = ts(if (wide) 54 else 38, FontWeight.ExtraBold).copy(lineHeight = if (wide) 58.sp else 40.sp, letterSpacing = (-1).sp), textAlign = TextAlign.Center)
+                    Text("Feel every song\nthat moves you.", style = ts(if (land) 32 else if (wide) 54 else 38, FontWeight.ExtraBold).copy(lineHeight = if (land) 36.sp else if (wide) 58.sp else 40.sp, letterSpacing = (-1).sp), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(22.dp))
                     HpGlassButton("Get Started", true, onStart)
                 }
