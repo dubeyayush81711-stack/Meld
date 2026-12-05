@@ -145,6 +145,16 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
                 Column(Modifier.padding(start = 14.dp)) { Text(nm, style = ts(18, FontWeight.Bold), maxLines = 1); Text(if (ct.isNotBlank()) ct else "Your Wavy account", style = ts(13, color = Color(0xFFB9B2C4))) }
             }
         }
+        run {
+            val ds = boolPref("datasaver_on", false); val pv = boolPref("private_listening", false)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(Triple("Data saver", ds, "Half-size artwork"), Triple("Private session", pv, "No history saved")).forEach { (t, st, d) ->
+                    Column(Modifier.weight(1f).glass(RoundedCornerShape(20.dp), if (st.value) 1.4f else 0.8f).pressScale().clickable { st.value = !st.value }.padding(16.dp)) {
+                        Text(t, style = ts(15, FontWeight.SemiBold)); Text(if (st.value) "On" else "Off", style = ts(13, FontWeight.Medium, if (st.value) W.Pink else Color(0xFFB9B2C4))); Text(d, style = ts(11, color = Color(0x88FFFFFF)))
+                    }
+                }
+            }
+        }
         UpdateSettingsRows()
         SNav("Content and display", "Videos, languages, explicit content and display") { go("set:content") }
         SNav("Display", "Theme, font and look of Wavy") { go("set:display") }

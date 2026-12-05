@@ -80,11 +80,12 @@ fun HpHero(f: Feed, pc: PlayerConnection?) {
 fun HpStartListening(f: Feed, pc: PlayerConnection?) {
     val s = hpSection(f) ?: return
     val list = s.tracks.drop(6).ifEmpty { s.tracks }.take(8)
-    Column(Modifier.fillMaxWidth()) {
-        Text("Start listening", Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp), style = ts(22, FontWeight.Bold))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).glass(RoundedCornerShape(26.dp), 0.7f).padding(vertical = 12.dp)) {
+        Text("Jump into a session based on your tastes", Modifier.padding(start = 16.dp), style = ts(12, color = Color(0xB3FFFFFF)))
+        Text("Start listening", Modifier.padding(start = 16.dp, bottom = 6.dp), style = ts(22, FontWeight.Bold))
         list.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, list, i, "Start listening") } }
-        Spacer(Modifier.height(18.dp))
     }
+    Spacer(Modifier.height(18.dp))
 }
 
 /** Library "+" bottom sheet: Create playlist, Import playlist (the account connect flow), Start a Jam (Wavy's Party room). */

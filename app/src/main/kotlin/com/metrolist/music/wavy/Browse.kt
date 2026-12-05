@@ -197,6 +197,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
             col {
                 // a soft focus: the bar swells a hair and its glass brightens while it is being typed in
                 val focusA by androidx.compose.animation.core.animateFloatAsState(if (searchFocused) 1f else 0f, androidx.compose.animation.core.tween(220), label = "sfocus")
+                if (!page) Text("Search", Modifier.padding(bottom = 10.dp), style = ts(30, FontWeight.Bold))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (page && q.isEmpty()) { Icon(painterResource(R.drawable.wi_back), null, Modifier.padding(end = 12.dp).size(28.dp).clickable { page = false; q = ""; submitted = null }, tint = Color.White) }
                     Row(Modifier.weight(1f).height(56.dp).graphicsLayer { val k = 1f + 0.015f * focusA; scaleX = k; scaleY = k }.glass(RoundedCornerShape(50), 1f + 0.8f * focusA).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -237,15 +238,15 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
             if (q.isEmpty() && !page) col {
                 Text("Browse all", Modifier.padding(bottom = 10.dp), style = ts(20, FontWeight.Bold))
                 val cats = listOf("Music" to "top hits", "Party" to "party songs", "Romantic" to "romantic songs", "Chill" to "chill songs", "Devotional" to "devotional songs", "Workout" to "workout songs")
-                val tones = listOf(Color(0xFFFF2D78), Color(0xFF7A2CF0), Color(0xFFE0245E), Color(0xFF2C7BF0), Color(0xFFE08A24), Color(0xFF1FA67A))
-                cats.chunked(2).forEachIndexed { r, pair ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        pair.forEachIndexed { c, (n, qs) ->
-                            Box(Modifier.weight(1f).height(84.dp).hpRise(r * 2 + c).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(tones[r * 2 + c].copy(alpha = 0.55f), Color(0x11FFFFFF)))).border(0.7.dp, Color(0x33FFFFFF), RoundedCornerShape(18.dp)).hpSheen(4200 + 300 * (r * 2 + c), 0.1f).pressScale().clickable { go(qs) }.padding(14.dp)) {
-                                Text(n, style = ts(17, FontWeight.Bold))
-                            }
-                        }
-                    }
+                val tones = listOf(Color(0xFFFF2D78), Color(0xFF1FA67A), Color(0xFF5B4BE0), Color(0xFF2C7BF0), Color(0xFFE08A24), Color(0xFFE0245E))
+                @Composable fun tile(i: Int, mod: Modifier) { val (n, qs) = cats[i]
+                    Box(mod.hpRise(i).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(tones[i].copy(alpha = 0.6f), Color(0x11FFFFFF)))).border(0.7.dp, Color(0x33FFFFFF), RoundedCornerShape(18.dp)).hpSheen(4200 + 300 * i, 0.1f).pressScale().clickable { go(qs) }.padding(14.dp)) { Text(n, style = ts(17, FontWeight.Bold)) } }
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    tile(0, Modifier.weight(1f).height(190.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { tile(1, Modifier.fillMaxWidth().height(60.dp)); tile(2, Modifier.fillMaxWidth().height(60.dp)); tile(3, Modifier.fillMaxWidth().height(60.dp)) }
+                }
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    tile(4, Modifier.weight(1f).height(70.dp)); tile(5, Modifier.weight(1f).height(70.dp))
                 }
                 Spacer(Modifier.height(8.dp))
             }
