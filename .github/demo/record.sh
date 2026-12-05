@@ -30,8 +30,13 @@ tapt 'Get Started'; sleep 4; snap s1_after_start
 snap hp_name
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap hp_name_land
 adb shell settings put system user_rotation 0; sleep 3
+if [ -f .github/demo/quick ]; then
+  c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 1; adb shell input text "Demo"; sleep 1; adb shell input keyevent 4; sleep 1; }
+  tapt 'Country'; sleep 2; snap hp_country; tapt '^India'; sleep 2; snap hp_name_filled
+  tapt 'Continue'; sleep 12; snap hp_artists; sleep 5; snap hp_artists2
+  exit 0
+fi
 tapt 'I already have an account'; sleep 3; snap hp_signin
-[ -f .github/demo/quick ] && { exit 0; }
 # Sign-in in landscape (Ayush 5:37: form clipped into a scrolling box, card off-center).
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap signin_land
 adb shell settings put system user_rotation 0; sleep 3; snap signin_back
