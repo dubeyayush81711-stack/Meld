@@ -532,9 +532,9 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
     val shift = if (st.firstVisibleItemIndex == 0) st.firstVisibleItemScrollOffset else 4000
     // Default Home look "Midnight": Spotify-dark #121212 base (sampled from the reference screenshot) with a very soft tonal lift at the top and a faint vignette. Static, so it costs nothing on slow phones. "Aurora" is the old multicolour look, chosen in Settings > Display.
     val aurora = S.s("home_look", "midnight") == "aurora"
-    Box(Modifier.fillMaxSize().background(if (aurora) W.Bg else Color(0xFF121212))) {
+    Box(Modifier.fillMaxSize().background(if (aurora) W.Bg else Color.Black)) {
         if (aurora) Backdrop(Modifier.fillMaxWidth().height(1400.dp).offset { IntOffset(0, -shift) }, tint = Color(0xFF2B0B3A)) {}
-        else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF242424), 0.28f to Color(0xFF161616), 0.7f to Color(0xFF121212), 1f to Color(0xFF0D0D0D))))
+        else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF0E0E0E), 0.3f to Color.Black, 1f to Color.Black)))
         WallpaperLayer()
         val f = feed
         // read outside the LazyListScope lambda: it is not a @Composable context
@@ -562,7 +562,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                         else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold)) }
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    listOf("All", "Music", "Chill", "Mood", "Podcasts").forEach { c ->
+                    listOf("All", "Music", "Audiobooks", "Podcasts", "Chill", "Mood").forEach { c ->
                         Box(Modifier.height(34.dp).then(if (c == cat) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50))).clickable { cat = c }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                             Text(c, style = ts(13, if (c == cat) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1, softWrap = false)
                         }
@@ -570,7 +570,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                 }
                 Spacer(Modifier.height(10.dp))
             }
-            if (cat == "Mood") item { MoodAgentTab(pc) } else if (cat == "Podcasts") item { PodcastsTab(pc) } else if (cat == "Chill") item {
+            if (cat == "Mood") item { MoodAgentTab(pc) } else if (cat == "Podcasts") item { PodcastsTab(pc) } else if (cat == "Audiobooks") item { AudiobooksTab(pc) } else if (cat == "Chill") item {
                 Column {
                     Text("Chill", Modifier.padding(start = 20.dp, bottom = 12.dp), style = ts(24, FontWeight.SemiBold))
                     if (chill.isEmpty() && !chillFail) Text("Loading...", Modifier.padding(24.dp), style = ts(14, color = W.Dim))
@@ -578,11 +578,12 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                     chill.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, chill, i, "Chill") } }
                 }
             } else {
+                if (cat == "All" && f != null) item { HpHero(f, pc) }
+                if (cat == "All" && f != null) item { HpStartListening(f, pc) }
                 if (cat == "All" && f != null) item { QuickTiles(f.favouritesId, tiles, onPlaylist, onParty, f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() }?.let { m -> { playTracks(pc, m.tracks, 0, m.title) } }) }
                 if (cat == "All") item { PartyLive(onParty) }
                 if (cat == "All") item { FriendsNow(pc) }
                 if (cat == "All") { item { RecentList(pc) } }
-                if (f != null) item { Hero(f, pc) }
                 if (f != null && cat == "All") item { ForYouShelf(pc) }
                 if (cat == "All") item { BestOfShelf(pc) }
                 if (cat == "All") item { RelatedShelf(pc) }
