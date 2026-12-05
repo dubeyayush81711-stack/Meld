@@ -96,6 +96,8 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     var pos by remember { mutableLongStateOf(0L) }
     var drag by remember { mutableStateOf<Float?>(null) }
     var showQueue by remember { mutableStateOf(false) }
+    // one clean cross-fade between the player and Playing Next: the two views are never both visible at full strength
+    val qA by androidx.compose.animation.core.animateFloatAsState(if (showQueue) 1f else 0f, androidx.compose.animation.core.tween(220), label = "qA")
     var showAdv by remember { mutableStateOf(false) }
     var showOpts by remember { mutableStateOf(false) }
     var showEq by remember { mutableStateOf(false) }
@@ -170,7 +172,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             if (bgMode == "ambient" && !Reduce.on) ReelGlow(bg, if (playing) 1f else 0.4f)
             WallpaperLayer("player") }
         CompositionLocalProvider(LocalLensSource provides (if (lensOn) playerBackdrop else null)) {
-        Column(Modifier.fillMaxSize().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).then(if ((showOpts || showAdv || fullLy != null) && !Reduce.on && !GlassBlur.full) Modifier.blur(20.dp) else Modifier).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().verticalScroll(scroll).padding(horizontal = 22.dp)) {
+        Column(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - qA }.then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).then(if ((showOpts || showAdv || fullLy != null) && !Reduce.on && !GlassBlur.full) Modifier.blur(20.dp) else Modifier).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().verticalScroll(scroll).padding(horizontal = 22.dp)) {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF)))
             Row(Modifier.fillMaxWidth().padding(vertical = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.wi_down), null, Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable(onClick = onClose).padding(7.dp), tint = Color.White)
@@ -286,12 +288,12 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         fullLy?.let { FullLyrics(pc, m?.title ?: "", m?.artists?.joinToString { it.name } ?: "", it, m?.thumbnailUrl) { fullLy = null } }
         // in-player queue state (Ayush Dec 4 reference): tapping the queue icon swaps the art view for Playing Next,
         // no sheet, the per-song colour background keeps animating behind it
-        if (showQueue) {
+        if (showQueue || qA > 0.01f) {
             val p = pc.player
             val idx by pc.currentMediaItemIndex.collectAsState()
             var qN by remember { mutableIntStateOf(0) }
             val items = remember(idx, qN) { (0 until p.mediaItemCount).map { p.getMediaItemAt(it) } }
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).padding(horizontal = 22.dp)) {
+            Column(Modifier.fillMaxSize().graphicsLayer { alpha = qA }.pointerInput(Unit) { detectTapGestures { } }.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).padding(horizontal = 22.dp)) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF)))
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(hiRes(m?.thumbnailUrl), 42.dp, 10)
