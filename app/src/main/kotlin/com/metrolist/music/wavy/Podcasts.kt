@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
@@ -98,7 +99,12 @@ fun PodcastsTab(pc: PlayerConnection?) {
     var eps by remember { mutableStateOf<List<Ep>?>(null) }
     val defaults = remember { listOf("Hindi", "Comedy", "News India", "Motivation", "Technology") }
     var sections by remember { mutableStateOf<List<Pair<String, List<Pod>>>>(emptyList()) }
-    LaunchedEffect(Unit) { sections = defaults.map { it to searchPods(it).take(8) }.filter { it.second.isNotEmpty() } }
+    var chip by remember { mutableStateOf("All") }
+    val chipQ = remember { mapOf("Stories and Horror" to "horror stories", "Deep Conversations" to "interviews conversations", "True Crime" to "true crime", "Science and Mindset" to "science mindset", "Business and Tech" to "business technology") }
+    var fyp by remember { mutableStateOf<List<Ep>>(emptyList()) }
+    var fypPod by remember { mutableStateOf<Pod?>(null) }
+    LaunchedEffect(chip) { sections = emptyList(); sections = (if (chip == "All") defaults else listOf(chipQ[chip] ?: chip)).map { it to searchPods(it).take(8) }.filter { it.second.isNotEmpty() } }
+    LaunchedEffect(sections) { val p = sections.firstOrNull()?.second?.firstOrNull(); fypPod = p; fyp = if (p != null) loadEpisodes(p.feed).take(5) else emptyList() }
     LaunchedEffect(open) { eps = null; open?.let { eps = loadEpisodes(it.feed) } }
     androidx.activity.compose.BackHandler(enabled = open != null) { open = null }
     val sc = rememberCoroutineScope()
@@ -131,7 +137,27 @@ fun PodcastsTab(pc: PlayerConnection?) {
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { val t = term.trim(); if (t.isNotEmpty()) { label = "Results for \"$t\""; shows = null; sc.launch { shows = searchPods(t) } } }))
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
+            if (term.isBlank()) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (listOf("All") + chipQ.keys).forEach { c ->
+                        Text(c, Modifier.then(if (c == chip) Modifier.clip(RoundedCornerShape(50)).background(Color.White) else Modifier.glass(RoundedCornerShape(50), 0.8f)).pressScale().clickable { chip = c }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium, if (c == chip) Color.Black else Color.White), maxLines = 1, softWrap = false)
+                    }
+                }
+                Text("Every frame, brought into focus.", Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 14.dp), style = ts(26, FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                val flow = sections.firstOrNull()?.second?.take(6).orEmpty()
+                if (flow.isNotEmpty()) {
+                    val ps = androidx.compose.foundation.pager.rememberPagerState { flow.size }
+                    androidx.compose.foundation.pager.HorizontalPager(ps, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 48.dp), pageSpacing = 12.dp) { i ->
+                        val off = ((ps.currentPage - i) + ps.currentPageOffsetFraction).coerceIn(-1f, 1f)
+                        Box(Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { if (!Reduce.on) { val a = kotlin.math.abs(off); scaleX = 1f - 0.1f * a; scaleY = 1f - 0.1f * a; rotationY = -off * 16f; cameraDistance = 14f * density; alpha = 1f - 0.4f * a } }.clip(RoundedCornerShape(22.dp)).pressScale().clickable { open = flow[i] }) {
+                            Cover(flow[i].art, 400.dp, 0, Modifier.fillMaxSize())
+                        }
+                    }
+                    Text(flow[ps.currentPage].name, Modifier.fillMaxWidth().padding(top = 10.dp), style = ts(15, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             val sr = shows
             if (term.isNotBlank() && label.startsWith("Results")) {
                 Text(label, style = ts(20, FontWeight.SemiBold)); Spacer(Modifier.height(8.dp))
@@ -140,11 +166,20 @@ fun PodcastsTab(pc: PlayerConnection?) {
                 else sr.forEach { PodRow(it) { open = it } }
             } else {
                 if (sections.isEmpty()) Text("Loading podcasts...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
-                sections.forEach { (n, l) ->
+                sections.forEachIndexed { si, (n0, l) ->
+                    val n = if (si == 0) "Top podcasts" else n0
                     Text(n, Modifier.padding(top = 10.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         l.forEach { p -> Column(Modifier.width(120.dp).clickable { open = p }) { Cover(p.art, 120.dp, 12); Text(p.name, Modifier.padding(top = 6.dp), style = ts(13, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis) } }
                     }
+                }
+                if (fyp.isNotEmpty() && fypPod != null) {
+                    val fp = fypPod!!
+                    Text("Episodes for you", Modifier.padding(top = 14.dp, bottom = 6.dp), style = ts(20, FontWeight.SemiBold))
+                    fyp.forEachIndexed { i, ep -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).glass(RoundedCornerShape(16.dp), 0.7f).pressScale().clickable { sc.launch { val fx = fyp.toMutableList(); fx[i] = fyp[i].copy(url = finalUrl(fyp[i].url)); playEpisodes(pc, fp, fx, i) } }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Cover(fp.art, 52.dp, 10)
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(ep.title, style = ts(14, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(fp.name, style = ts(12, color = W.Dim), maxLines = 1) }
+                    } }
                 }
             }
         }

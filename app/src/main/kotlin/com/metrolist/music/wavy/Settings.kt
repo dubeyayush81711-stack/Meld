@@ -136,7 +136,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         run {
             val ctxH = LocalContext.current
             val nm = remember { S.s("guest_name", "").ifBlank { Api.email.substringBefore("@") } }
-            val ct = remember { S.s("country", "") }
+            val ct = remember { hpCountryLabel(S.s("country", "")) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glass(RoundedCornerShape(22.dp), 0.9f).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(52.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
                     val av = rememberAvatar(ctxH)
@@ -156,6 +156,12 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
             }
         }
         UpdateSettingsRows()
+        run {
+            var ctry by remember { mutableStateOf(S.s("country", "")) }
+            var csheet by remember { mutableStateOf(false) }
+            SNav("Country and region", "Used for your starting languages and charts.", if (ctry.isBlank()) "Not set" else hpCountryLabel(ctry)) { csheet = true }
+            HpCountrySheet(csheet, { csheet = false }) { c -> S.put("country", c.code); ctry = c.code; csheet = false }
+        }
         SNav("Content and display", "Videos, languages, explicit content and display") { go("set:content") }
         SNav("Display", "Theme, font and look of Wavy") { go("set:display") }
         SNav("Playback", "Audio quality, gapless playback, autoplay") { go("set:playback") }

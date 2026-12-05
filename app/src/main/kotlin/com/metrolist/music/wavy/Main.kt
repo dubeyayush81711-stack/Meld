@@ -228,7 +228,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     }
     // one-time migration: Ambient light defaults to off (Ayush Dec 4) - turn it off once for people who had it on
     LaunchedEffect(Unit) { if (!S.b("mig_glow_off")) { S.put("reel_glow", false); S.put("mig_glow_off", true) } }
-    LaunchedEffect(Unit) { RecentNav.open = { page = "recent" } }
+    LaunchedEffect(Unit) { RecentNav.open = { page = "recent" }; JamNav.open = { page = "party" } }
     LaunchedEffect(Unit) { ArtistNav.open = { id, n -> page = "artist:" + (id ?: "") + ":" + n } }
     BackHandler(full) { full = false }
     BackHandler(!full && page != null) { page = when { page == "set:hub" -> null; page!!.startsWith("set:") -> "set:hub"; else -> null } }
@@ -903,6 +903,8 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                                 R2(R.drawable.wi_music, "Ringtone cutter", "Trim the song and save it as a ringtone") { close(); cutOpen = true }
                                 R2(R.drawable.wi_listplus, "Add to playlist", "Pick one of your playlists") { close(); pick = true }
                                 R2(R.drawable.wi_heart, "Like", "Add to Favourites") { close(); scope.launch { Toast.makeText(ctx, if (likeTrack(t.id)) "Added to Favourites" else "Could not add. Try again.", Toast.LENGTH_SHORT).show() } }
+                                R2(R.drawable.group_outlined, "Start a Jam", "Listen together in a Party room") { close(); JamNav.open?.invoke() }
+                                if (!t.artistId.isNullOrBlank()) R2(R.drawable.wi_library, "Go to artist", t.artist) { close(); ArtistNav.open?.invoke(t.artistId, t.artist) }
                                 R2(R.drawable.wi_close, "Not interested", "Show fewer songs like this") { close(); TasteProfile.notInterested(t); HomeRefresh.n++; Toast.makeText(ctx, "Got it. Fewer songs like this.", Toast.LENGTH_SHORT).show() }
                                 R2(R.drawable.wi_share, "Share", "Send the song link") {
                                     close()
@@ -928,6 +930,7 @@ fun LazyListScope.col(key: Any? = null, content: @Composable ColumnScope.() -> U
 object MiniTint { var c by androidx.compose.runtime.mutableStateOf(Color.Transparent) }
 
 
+object JamNav { var open: (() -> Unit)? = null }
 object RecentNav { var open: (() -> Unit)? = null }
 
 

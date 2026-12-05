@@ -183,7 +183,7 @@ fun HpNameScreen(taste: Taste, onDone: () -> Unit, onHaveAccount: () -> Unit) {
 }
 
 @Composable
-private fun HpCountrySheet(show: Boolean, onClose: () -> Unit, onPick: (HpCountry) -> Unit) {
+fun HpCountrySheet(show: Boolean, onClose: () -> Unit, onPick: (HpCountry) -> Unit) {
     var q by remember { mutableStateOf("") }
     AnimatedVisibility(show, enter = fadeIn(tween(220, easing = HpEase)), exit = fadeOut(tween(180, easing = HpEase))) {
         Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(MutableInteractionSource(), null, onClick = onClose))
@@ -219,3 +219,5 @@ private fun HpCountrySheet(show: Boolean, onClose: () -> Unit, onPick: (HpCountr
         }
     }
 }
+
+fun hpCountryLabel(code: String): String = if (code.length == 2) java.util.Locale("", code).getDisplayCountry(java.util.Locale.ENGLISH).let { HpCountry(code, it).flag + " " + it } else code

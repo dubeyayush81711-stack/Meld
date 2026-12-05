@@ -33,7 +33,7 @@ fun ProfileScreen(onBack: () -> Unit, onSignOut: () -> Unit, onSettings: () -> U
     LaunchedEffect(reload) { try { stats = Api.rpc("profile_stats") as? JSONObject } catch (e: Exception) { } }
     val name = stats?.optString("name").orEmpty().ifBlank { Api.email.substringBefore("@") }
     val ctxP = androidx.compose.ui.platform.LocalContext.current
-    val country = remember { S.s("country", "") }
+    val country = remember { hpCountryLabel(S.s("country", "")).let { if (it.isBlank() || it.trim().isEmpty()) "" else it } }
     val following = remember { followedArtistIds().map { Triple(it, S.s("fname_$it"), S.s("fthumb_$it").ifBlank { null }) }.filter { it.second.isNotBlank() } }
     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { Recent.load() } catch (e: Exception) { } } }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
