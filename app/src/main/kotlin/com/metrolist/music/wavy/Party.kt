@@ -334,7 +334,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val stMs = try { java.time.OffsetDateTime.parse(pb.optString("server_time")).toInstant().toEpochMilli() } catch (e: Exception) { 0L }
         val posAtMs = try { java.time.OffsetDateTime.parse(pb.optString("pos_at")).toInstant().toEpochMilli() } catch (e: Exception) { 0L }
         val anchored = running && stMs > 0 && posAtMs > 0 && PartyClock.state == "done"
-        val rawPos = if (anchored) PartySyncMath.rawPosition(pb.optLong("position_ms"), stMs, posAtMs) else pb.optLong("position_ms")
+        val rawPos0 = if (anchored) PartySyncMath.rawPosition(pb.optLong("position_ms"), stMs, posAtMs) else pb.optLong("position_ms")
+        val rawPos = rawPos0.coerceIn(0L, (tr.dur * 1000L).takeIf { it > 0 } ?: Long.MAX_VALUE)
         if (pc.mediaMetadata.value?.id != tr.id) {
             playTracks(pc, listOf(tr), 0, "Party")
             if (anchored) pc.player.pause()
@@ -358,8 +359,12 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 PartyLog.add("party: preload missed the anchor, starting at the live position")
             }
         }
-        val pos = (PartyClock.roomPosition(pb) ?: (pb.optLong("position_ms") + if (running) PartyClock.oneWay else 0L)) + if (running) PartyClock.seekLead.coerceAtMost(900L) + PartyClock.latency() else 0L
-        if (kotlin.math.abs(pc.player.currentPosition - pos) > 250) pc.player.seekTo(pos.coerceAtLeast(0L))
+        val pos0 = (PartyClock.roomPosition(pb) ?: (pb.optLong("position_ms") + if (running) PartyClock.oneWay else 0L)) + if (running) PartyClock.seekLead.coerceAtMost(900L) + PartyClock.latency() else 0L
+        // A stale room (host gone, is_playing stuck true) keeps advancing the server position past the song end:
+        // never seek past the known duration or the position counter shows hours of nonsense (demo found: 3179:09).
+        val roomDur = pc.player.duration.takeIf { it > 0 } ?: (tr.dur * 1000L).takeIf { it > 0 } ?: Long.MAX_VALUE
+        val pos = pos0.coerceIn(0L, roomDur)
+        if (kotlin.math.abs(pc.player.currentPosition - pos) > 250) pc.player.seekTo(pos)
         if (pb.optBoolean("is_playing")) pc.player.play() else pc.player.pause()
     }
     // continuous drift correction: the server position is as of the reply; add half the round trip, compare with this phone, nudge the speed a little instead of jumping

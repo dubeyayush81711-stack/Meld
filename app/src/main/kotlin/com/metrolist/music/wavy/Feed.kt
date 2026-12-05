@@ -495,7 +495,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                             Spacer(Modifier.height(14.dp))
                             Column(Modifier.widthIn(max = 360.dp).fillMaxWidth()) {
                             WavySeek((pos.toFloat() / dur2).coerceIn(0f, 1f), playing && meta?.id == t.id, androidx.compose.ui.graphics.lerp(bg, Color.White, 0.82f), onSeekTo = { f -> pc?.seekTo((f * dur2).toLong()) }, modifier = Modifier.fillMaxWidth())
-                            Row(Modifier.fillMaxWidth()) { Text(mm(pos), style = ts(12, color = Color(0xCCFFFFFF))); Spacer(Modifier.weight(1f)); Text(mm(dur2), style = ts(12, color = Color(0xCCFFFFFF))) }
+                            Row(Modifier.fillMaxWidth()) { Text(mm(if (dur2 > 1) pos.coerceAtMost(dur2) else pos), style = ts(12, color = Color(0xCCFFFFFF))); Spacer(Modifier.weight(1f)); Text(mm(dur2), style = ts(12, color = Color(0xCCFFFFFF))) }
                             }
                         }
                     }
@@ -516,7 +516,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     val dur = ((if (meta?.id == t.id) pc?.player?.duration?.takeIf { it > 0 } else null) ?: (t.dur * 1000L)).coerceAtLeast(1)
                     WavySeek((pos.toFloat() / dur).coerceIn(0f, 1f), playing && meta?.id == t.id, androidx.compose.ui.graphics.lerp(bg, Color.White, 0.82f), onSeekTo = { f -> pc?.seekTo((f * dur).toLong()) })
                     fun mmss(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
-                    Row(Modifier.fillMaxWidth()) { Text(mmss(pos), style = ts(12, color = Color(0xCCFFFFFF))); Spacer(Modifier.weight(1f)); Text(mmss(dur), style = ts(12, color = Color(0xCCFFFFFF))) }
+                    Row(Modifier.fillMaxWidth()) { Text(mmss(if (dur > 1) pos.coerceAtMost(dur) else pos), style = ts(12, color = Color(0xCCFFFFFF))); Spacer(Modifier.weight(1f)); Text(mmss(dur), style = ts(12, color = Color(0xCCFFFFFF))) }
                     // no transport row in the reel: Ayush Dec 4 - "music section se ye hatana hai, 324 ke pehle ke build me ye nahi tha". Tap the art to pause, swipe for next/previous.
                     if (twoPane) {
                             Box(Modifier.fillMaxWidth().padding(top = 18.dp).heightIn(min = 64.dp, max = 140.dp)) {
