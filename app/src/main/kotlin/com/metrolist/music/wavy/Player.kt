@@ -171,8 +171,8 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             WallpaperLayer("player") }
         CompositionLocalProvider(LocalLensSource provides (if (lensOn) playerBackdrop else null)) {
         Column(Modifier.fillMaxSize().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).then(if ((showOpts || showAdv || fullLy != null) && !Reduce.on && !GlassBlur.full) Modifier.blur(20.dp) else Modifier).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().verticalScroll(scroll).padding(horizontal = 22.dp)) {
-            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF)))
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF)))
+            Row(Modifier.fillMaxWidth().padding(vertical = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.wi_down), null, Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable(onClick = onClose).padding(7.dp), tint = Color.White)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Playing from", style = ts(11, color = Color(0xCCFFFFFF)), maxLines = 1)
@@ -212,12 +212,16 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             // Reference look (Ayush Dec 4): three big WHITE glass buttons - previous, pause, next. Shuffle and repeat
             // live in the player options sheet now, and there is no volume slider row (he asked for it gone).
             val controlsBlock: @Composable () -> Unit = {
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Icon(painterResource(R.drawable.wavy_prev), "Previous song", Modifier.size(64.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToPrevious() }.padding(15.dp), tint = Color.White)
-                Spacer(Modifier.width(28.dp))
-                Box(Modifier.size(88.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable { pc.togglePlayPause() }.padding(20.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
-                Spacer(Modifier.width(28.dp))
-                Icon(painterResource(R.drawable.wavy_next), "Next song", Modifier.size(64.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToNext() }.padding(15.dp), tint = Color.White)
+            // Landscape phones are short: slightly smaller transport buttons so the whole column fits without scrolling.
+            val cSide = if (land) 56.dp else 64.dp
+            val cMain = if (land) 76.dp else 88.dp
+            val cGap = if (land) 24.dp else 28.dp
+            Row(Modifier.fillMaxWidth().padding(vertical = if (land) 2.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Icon(painterResource(R.drawable.wavy_prev), "Previous song", Modifier.size(cSide).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToPrevious() }.padding(if (land) 13.dp else 15.dp), tint = Color.White)
+                Spacer(Modifier.width(cGap))
+                Box(Modifier.size(cMain).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable { pc.togglePlayPause() }.padding(if (land) 17.dp else 20.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.wavy_pause else R.drawable.wavy_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
+                Spacer(Modifier.width(cGap))
+                Icon(painterResource(R.drawable.wavy_next), "Next song", Modifier.size(cSide).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { pc.seekToNext() }.padding(if (land) 13.dp else 15.dp), tint = Color.White)
             }
             }
             // Ayush 12:16 landscape reference: big art on the left, title/seek/controls stacked on the right
@@ -227,9 +231,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { artBlock(Modifier.height(ah.dp).aspectRatio(1f)) }
                     Column(Modifier.weight(1f).padding(start = 22.dp)) {
                         titleBlock()
-                        Spacer(Modifier.height(16.dp))
-                        seekBlock()
                         Spacer(Modifier.height(10.dp))
+                        seekBlock()
+                        Spacer(Modifier.height(6.dp))
                         controlsBlock()
                     }
                 }
@@ -288,7 +292,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             var qN by remember { mutableIntStateOf(0) }
             val items = remember(idx, qN) { (0 until p.mediaItemCount).map { p.getMediaItemAt(it) } }
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).padding(horizontal = 22.dp)) {
-                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF)))
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF)))
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(hiRes(m?.thumbnailUrl), 42.dp, 10)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
