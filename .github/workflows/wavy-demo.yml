@@ -10,7 +10,7 @@ permissions:
 jobs:
   demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Get APK from a build run (id in .github/demo/apk_run)
@@ -45,7 +45,7 @@ jobs:
             dumps
   demo-tablet:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Get APK from a build run (id in .github/demo/apk_run)
