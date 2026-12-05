@@ -17,9 +17,11 @@ act=$(adb shell cmd package resolve-activity --brief -c android.intent.category.
 for i in 1 2 3 4 5; do adb shell am force-stop $P; sleep 3; adb shell am start -W -n "$act" 2>&1 | grep TotalTime | tr -d '\r' >> dumps/coldstart_runs.txt; done
 sort -t: -k2 -n dumps/coldstart_runs.txt | sed -n 3p | sed 's/^/median of 5 - /' > dumps/coldstart.txt
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 12; snap s0_launch
+# A slow emulator can throw a system ANR dialog ("Pixel Launcher isn't responding" etc.) over the app: take Wait.
+dismiss_anr(){ c=$(python3 .github/demo/ui.py find '^Wait$' 2>/dev/null) && { tap $c; sleep 2; return 0; }; return 1; }
+sleep 12; dismiss_anr; dismiss_anr; snap s0_launch
 # Welcome screen in landscape (Ayush 5:36: card text clipped, no way in). Must show Get Started.
-adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap welcome_land
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; dismiss_anr; snap welcome_land
 python3 .github/demo/ui.py find 'Get Started' >/dev/null || { echo 'FAIL: welcome landscape has no Get Started'; exit 1; }
 adb shell settings put system user_rotation 0; sleep 3; snap welcome_back
 # ---- login clip
