@@ -54,12 +54,13 @@ fun HpWelcome(onStart: () -> Unit) {
     val order by remember { derivedStateOf { val a = (angle.floatValue / 4f).toInt() * 4f; (0 until n).sortedBy { Math.cos(Math.toRadians((a + it * step).toDouble())) } } }
     val cfg = LocalConfiguration.current
     val wide = cfg.screenWidthDp >= 600
+    val land = cfg.screenWidthDp > cfg.screenHeightDp
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         HpGlowDrift(Color(0xFF2A1840), Color(0xFF10243A), Modifier.fillMaxSize())
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val cw = if (wide) 150.dp else 112.dp; val chh = cw * 1.38f
-            val rad = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * (if (wide) 0.34f else 0.46f)).toPx() }
-            Box(Modifier.fillMaxSize().padding(bottom = 40.dp), contentAlignment = Alignment.Center) {
+            val rad = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * (if (land) 0.17f else if (wide) 0.34f else 0.46f)).toPx() }
+            Box(Modifier.fillMaxSize().padding(bottom = 40.dp).padding(start = if (land) maxWidth * 0.5f else 0.dp), contentAlignment = Alignment.Center) {
                 for (i in order) key(i) {
                     val hue = Color(HP_CARD_HUES[i])
                     Box(Modifier.size(cw, chh).graphicsLayer {
@@ -88,7 +89,7 @@ fun HpWelcome(onStart: () -> Unit) {
                 }
             }
         }
-        Column(Modifier.align(Alignment.Center).padding(horizontal = 28.dp).padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(if (land) Alignment.CenterStart else Alignment.Center).then(if (land) Modifier.fillMaxWidth(0.5f) else Modifier).padding(horizontal = 28.dp).padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             HpPageIn(delayMs = 60) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("INDIAN MUSIC IN MOTION", Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(50)).background(Color(0x14FFFFFF)).padding(horizontal = 14.dp, vertical = 6.dp),
@@ -148,7 +149,7 @@ fun HpNameScreen(taste: Taste, onDone: () -> Unit, onHaveAccount: () -> Unit) {
     val scope = rememberCoroutineScope()
     val ready = name.trim().length >= 2 && cc != null && !busy
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDDE5F6), Color(0xFFB4C0DA), Color(0xFF58648A), Color(0xFF2B3350), Color(0xFF1E2438))))) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 18.dp).widthIn(max = 520.dp).align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Column(Modifier.align(Alignment.Center).widthIn(max = 520.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             HpPageIn {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Enter Your Name", style = ts(30, FontWeight.Bold).copy(shadow = androidx.compose.ui.graphics.Shadow(Color(0x66000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)))
