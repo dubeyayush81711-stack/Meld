@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.zIndex
@@ -58,11 +59,14 @@ fun HpWelcome(onStart: () -> Unit) {
     val cfg = LocalConfiguration.current
     val wide = cfg.screenWidthDp >= 600
     val land = cfg.screenWidthDp > cfg.screenHeightDp
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        HpGlowDrift(Color(0xFF2A1840), Color(0xFF10243A), Modifier.fillMaxSize())
+    Box(Modifier.fillMaxSize().background(Color(0xFF050505))) {
         var covers by remember { mutableStateOf<List<String>>(emptyList()) }
         LaunchedEffect(Unit) { covers = hpWelcomeCovers() }
-        HpCoverBand(covers, playing && !Reduce.on, Modifier.align(if (land) Alignment.CenterEnd else Alignment.TopCenter).then(if (land) Modifier.fillMaxWidth(0.5f).padding(top = 8.dp) else Modifier.padding(top = cfg.screenHeightDp.dp * (if (wide) 0.43f else 0.40f))).fillMaxWidth().height(if (wide) 150.dp else 96.dp))
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to Color(0x1CFFFFFF), 0.18f to Color(0x09FFFFFF), 0.44f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.53f), radius = size.width * 1.1f)) })
+        HpAlbumStream(covers, playing && !Reduce.on, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to Color(0xD1050505), 0.26f to Color(0x6B050505), 0.52f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.52f), radius = size.width * 0.95f)) })
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0x8C000000), 0.18f to Color.Transparent, 0.82f to Color.Transparent, 1f to Color(0x8C000000))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x75000000), 0.25f to Color.Transparent, 0.65f to Color.Transparent, 1f to Color(0xB8000000))))
         // top bar: dot + name, and the pause/play for the animation
         Row(Modifier.fillMaxWidth().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(14.dp).border(2.5.dp, Color.White, CircleShape))
@@ -292,6 +296,45 @@ fun HpCoverBand(covers: List<String>, run: Boolean, modifier: Modifier = Modifie
                 repeat(2) { r -> items.forEachIndexed { i, u ->
                     if (u != null) Cover(u, tile, 12) else Box(Modifier.size(tile).clip(RoundedCornerShape(12.dp)).background(Color(HP_CARD_HUES[i % HP_CARD_HUES.size]).copy(alpha = 0.5f)))
                 } }
+            }
+        }
+    }
+}
+
+/** welcome album stream: two rows of cards fly out of the centre toward the screen edges, growing, turning and fading (curves and numbers measured on the reference). */
+@Composable
+fun HpAlbumStream(covers: List<String>, run: Boolean, modifier: Modifier = Modifier) {
+    val clock = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(run) {
+        if (!run) return@LaunchedEffect
+        var last = 0L
+        while (true) androidx.compose.runtime.withFrameNanos { t -> if (last != 0L) clock.floatValue += (t - last) / 1e9f; last = t }
+    }
+    val cnt = 9
+    BoxWithConstraints(modifier) {
+        val sw = with(androidx.compose.ui.platform.LocalDensity.current) { maxWidth.toPx() }
+        val contW = sw * 1.76f
+        for (row in 0..1) for (k in 0 until cnt) {
+            val idx = (k * 2 + row) % (if (covers.isEmpty()) 1 else covers.size)
+            val url = covers.getOrNull(idx)
+            Box(Modifier.align(Alignment.Center).width(100.dp).height(139.dp).graphicsLayer {
+                val tt = clock.floatValue - (if (row == 1) 1f else 0f)
+                val p = (((tt / 18f) + k / cnt.toFloat()) % 1f + 1f) % 1f
+                val a = (3.2f / 25f) * Math.pow((46f / 3.2f).toDouble(), p.toDouble()).toFloat()
+                val l = 44f - 54f * Math.pow((1f - p).toDouble(), 3.1).toFloat()
+                val c = 6f + 22f * p
+                val dir = if (row == 0) 1f else -1f
+                val wpx = a * 0.10f * contW
+                val scale = wpx / 100.dp.toPx()
+                scaleX = scale; scaleY = scale
+                translationX = dir * l / 100f * contW
+                rotationY = -dir * c
+                cameraDistance = 16f * density
+                alpha = if (p < 0.12f) p / 0.12f else if (p > 0.88f) (1f - p) / 0.12f else 1f
+                // later in the cycle is nearer the viewer: draw order follows scale through the shadow only (Compose z-order is composition order)
+            }.clip(RoundedCornerShape(5.dp)).border(1.dp, Color(0x38FFFFFF), RoundedCornerShape(5.dp))) {
+                if (url != null) Cover(url, 100.dp, 0, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.38f; scaleY = 1.38f })
+                else Box(Modifier.fillMaxSize().background(Color(HP_CARD_HUES[(k + row) % HP_CARD_HUES.size]).copy(alpha = 0.55f)))
             }
         }
     }

@@ -10,6 +10,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,52 +29,80 @@ import kotlinx.coroutines.launch
 private fun hpSection(f: Feed): Section? =
     f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() } ?: f.sections.firstOrNull { it.type == "trending" && it.tracks.isNotEmpty() }
 
-/** Home hero: tilted carousel cards, "FOR YOU" chip, play button and a prev / dots / next pill (layout and motion copied from the reference, art and data are Wavy's own). */
+/** Home hero: a 3D stack of cards (spec measured on the reference: step .54 of card width, depth as scale, 14 deg turn, 6 deg lean, side cards dimmed), springs for fling and settle. Art and data are Wavy's own. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HpHero(f: Feed, pc: PlayerConnection?, onArt: (String?) -> Unit = {}) {
     val s = hpSection(f) ?: return
-    val items = s.tracks.take(6)
+    val items = s.tracks.take(9)
     if (items.isEmpty()) return
-    val st = rememberPagerState { items.size }
+    val n = items.size
+    val pos = remember { androidx.compose.animation.core.Animatable(0f) }
     val sc = rememberCoroutineScope()
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
-    LaunchedEffect(st.currentPage) { onArt(items.getOrNull(st.currentPage)?.cover) }
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        HorizontalPager(st, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = if (wide) 120.dp else 44.dp), pageSpacing = 14.dp) { p ->
-            val t = items[p]
-            val off = ((st.currentPage - p) + st.currentPageOffsetFraction).coerceIn(-1f, 1f)
-            Box(Modifier.fillMaxWidth().then(if (wide) Modifier.height(300.dp) else Modifier.aspectRatio(1f))
-                .graphicsLayer {
-                    if (!Reduce.on) { val a = kotlin.math.abs(off); scaleX = 1f - 0.08f * a; scaleY = 1f - 0.08f * a; rotationY = -off * 14f; cameraDistance = 14f * density; alpha = 1f - 0.35f * a }
-                }
-                .clip(RoundedCornerShape(28.dp)).pressScale().clickable { playTracks(pc, s.tracks, p, s.title) }) {
-                Cover(t.cover, 400.dp, 0, Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xE6000000))))
-                Text("FOR YOU", Modifier.padding(14.dp).glass(RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp), style = ts(10, FontWeight.Bold))
-                Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 16.dp, end = 80.dp)) {
-                    Text(t.title, style = ts(22, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(t.artist, style = ts(14, color = Color(0xCCFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Box(Modifier.align(Alignment.BottomEnd).padding(14.dp).size(52.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.wavy_play), null, Modifier.size(24.dp), tint = Color.Black)
+    val cur = pos.value.let { Math.round(it).coerceIn(0, n - 1) }
+    LaunchedEffect(cur) { onArt(items.getOrNull(cur)?.cover) }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        val cardW = if (wide) 330.dp else maxWidth * 0.80f
+        val cardH = cardW * 1.10f
+        val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { cardW.toPx() * 0.54f }
+        fun settle(target: Int, v: Float = 0f) { sc.launch {
+            val spec = if (kotlin.math.abs(v) > 1800f) androidx.compose.animation.core.spring<Float>(0.76f, 460f) else if (kotlin.math.abs(v) < 300f) androidx.compose.animation.core.spring(0.82f, 205f) else androidx.compose.animation.core.spring(0.84f, 320f)
+            pos.animateTo(target.coerceIn(0, n - 1).toFloat(), spec) } }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().height(cardH + 20.dp)
+                .draggable(androidx.compose.foundation.gestures.rememberDraggableState { dx -> sc.launch { pos.snapTo((pos.value - dx / stepPx).coerceIn(-0.25f, n - 0.75f)) } }, androidx.compose.foundation.gestures.Orientation.Horizontal,
+                    onDragStopped = { v -> val tgt = Math.round(pos.value - v / stepPx * 0.18f); settle(tgt, v) }), contentAlignment = Alignment.TopCenter) {
+                (0 until n).sortedByDescending { kotlin.math.abs(it - pos.value) }.forEach { i ->
+                    val t = items[i]
+                    val nn = i - pos.value; val an = kotlin.math.abs(nn)
+                    if (an < 3f) key(i) {
+                        val active = an < 0.5f
+                        Box(Modifier.size(cardW, cardH).zIndex(50f - an * 10f)
+                            .graphicsLayer {
+                                translationX = nn * stepPx
+                                val k = (1f - 0.15f * an).coerceAtLeast(0.3f); scaleX = k; scaleY = k
+                                if (!Reduce.on) { rotationY = -14f * nn; rotationZ = 6f * nn; cameraDistance = 15f * density }
+                                alpha = if (an >= 2.5f) (3f - an) * 2f else 1f
+                                shadowElevation = if (active) 28f else 10f; shape = RoundedCornerShape(40.dp); clip = true
+                            }
+                            .border(if (active) 1.5.dp else 1.dp, Color.White.copy(alpha = if (active) 0.24f else 0.08f), RoundedCornerShape(40.dp))
+                            .pressScale().clickable { if (kotlin.math.abs(i - pos.value) < 0.5f) playTracks(pc, s.tracks, i, s.title) else settle(i) }) {
+                            Cover(t.cover, 500.dp, 0, Modifier.fillMaxSize())
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.25f to Color.Transparent, 0.55f to Color(0x66000000), 1f to Color(0xEB000000))))
+                            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = (0.45f * an).coerceAtMost(0.45f))))
+                            val ta = (1f - an * 2f).coerceIn(0f, 1f)
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = ta }) {
+                                Text("FOR YOU", Modifier.padding(16.dp).glass(RoundedCornerShape(50)).padding(horizontal = 11.dp, vertical = 4.dp), style = ts(10, FontWeight.Bold).copy(letterSpacing = 1.sp))
+                                Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 20.dp, end = 84.dp)) {
+                                    Text(t.title, style = ts(22, FontWeight.Bold).copy(letterSpacing = (-0.4).sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(t.artist, style = ts(13, FontWeight.Medium, Color(0xCCFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Box(Modifier.align(Alignment.BottomEnd).padding(16.dp).size(48.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFD4D4D4)))), contentAlignment = Alignment.Center) {
+                                    Icon(painterResource(R.drawable.wavy_play), null, Modifier.size(22.dp), tint = Color.Black)
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.glass(RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).clip(CircleShape).clickable { sc.launch { st.animateScrollToPage((st.currentPage - 1).coerceAtLeast(0), animationSpec = hpTween(340)) } }, contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.expand_more), null, Modifier.size(20.dp).graphicsLayer { rotationZ = 90f }, tint = Color.White) }
-            Row(Modifier.padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                items.indices.forEach { i ->
-                    val sel = i == st.currentPage
-                    val w by androidx.compose.animation.core.animateDpAsState(if (sel) 18.dp else 6.dp, hpTween(280), label = "dot")
-                    Box(Modifier.height(6.dp).width(w).clip(CircleShape).background(if (sel) Color.White else Color(0x66FFFFFF)))
+            Spacer(Modifier.height(4.dp))
+            Row(Modifier.clip(RoundedCornerShape(50)).background(Brush.linearGradient(listOf(Color(0x24FFFFFF), Color(0x0DFFFFFF), Color(0x1CFFFFFF)))).border(1.dp, Color(0x38FFFFFF), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0x1AFFFFFF)).pressScale().clickable { settle(cur - 1) }, contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.expand_more), null, Modifier.size(22.dp).graphicsLayer { rotationZ = 90f }, tint = Color.White) }
+                Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    items.indices.forEach { i ->
+                        val sel = i == cur
+                        val w by androidx.compose.animation.core.animateDpAsState(if (sel) 18.dp else 6.dp, hpTween(280), label = "dot")
+                        Box(Modifier.height(6.dp).width(w).clip(CircleShape).background(if (sel) Color.White else Color(0x66FFFFFF)))
+                    }
                 }
+                Text("%02d / %02d".format(cur + 1, n), Modifier.padding(end = 10.dp), style = ts(12, FontWeight.Medium, Color(0xB3FFFFFF)))
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0x1AFFFFFF)).pressScale().clickable { settle(cur + 1) }, contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.expand_more), null, Modifier.size(22.dp).graphicsLayer { rotationZ = -90f }, tint = Color.White) }
             }
-            Box(Modifier.size(32.dp).clip(CircleShape).clickable { sc.launch { st.animateScrollToPage((st.currentPage + 1).coerceAtMost(items.size - 1), animationSpec = hpTween(340)) } }, contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.expand_more), null, Modifier.size(20.dp).graphicsLayer { rotationZ = -90f }, tint = Color.White) }
+            Spacer(Modifier.height(18.dp))
         }
-        Spacer(Modifier.height(18.dp))
     }
 }
 
