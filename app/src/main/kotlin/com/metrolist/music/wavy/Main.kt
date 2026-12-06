@@ -543,7 +543,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF0E0E0E), 0.3f to Color.Black, 1f to Color.Black)))
         WallpaperLayer()
         HpDrawer(drawer, name, { drawer = false }, onProfile, { RecentNav.open?.invoke(); Unit }, onParty, onSettings)
-        if (!aurora && cat == "All") Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to artTint.copy(alpha = artTint.alpha * 0.62f), 0.55f to artTint.copy(alpha = artTint.alpha * 0.18f), 1f to Color.Transparent)))
+        if (!aurora && cat == "All") Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to artTint.copy(alpha = artTint.alpha * 0.30f), 0.45f to artTint.copy(alpha = artTint.alpha * 0.06f), 1f to Color.Transparent)))
         val f = feed
         // read outside the LazyListScope lambda: it is not a @Composable context
         val widePairHome = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }
@@ -576,7 +576,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                     chill.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, chill, i, "Chill") } }
                 }
             } else {
-                if (cat == "All" && f != null) item { HpHero(f, pc) { heroArt = it } }
+                if (cat == "All" && f != null) item { HpHero(f, pc, onArt = { heroArt = it }) }
                 if (cat == "All" && f != null) item { HpStartListening(f, pc) }
                 if (cat == "All" && f != null) item { QuickTiles(f.favouritesId, tiles, onPlaylist, onParty, f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() }?.let { m -> { playTracks(pc, m.tracks, 0, m.title) } }) }
                 if (cat == "All") item { PartyLive(onParty) }

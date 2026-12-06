@@ -37,7 +37,7 @@ fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> 
         val dragState = androidx.compose.foundation.gestures.rememberDraggableState { d -> drag = (drag + d).coerceAtMost(0f) }
         AnimatedVisibility(open, Modifier.align(Alignment.CenterStart), enter = slideInHorizontally(hpTween(300)) { -it } + fadeIn(hpTween(200)), exit = slideOutHorizontally(hpTween(260)) { -it } + fadeOut(hpTween(200))) {
             val wPx = with(androidx.compose.ui.platform.LocalDensity.current) { 285.dp.toPx() }
-            Column(Modifier.fillMaxHeight().width(285.dp).graphicsLayer { translationX = drag }.draggable(dragState, androidx.compose.foundation.gestures.Orientation.Horizontal, onDragStopped = { v -> if (drag < -wPx * 0.3f || v < -900f) onClose() else drag = 0f }).background(Brush.verticalGradient(listOf(Color(0xFF1E2030), Color(0xFF13141C), Color(0xFF13141C)))).border(0.5.dp, Color(0x26FFFFFF)).statusBarsPadding().navigationBarsPadding().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}.padding(vertical = 18.dp)) {
+            Column(Modifier.fillMaxHeight().width(285.dp).graphicsLayer { translationX = drag }.draggable(dragState, androidx.compose.foundation.gestures.Orientation.Horizontal, onDragStopped = { v -> if (drag < -wPx * 0.3f || v < -900f) onClose() else drag = 0f }).background(Brush.verticalGradient(listOf(Color(0xFF0A0A0A), Color.Black, Color.Black))).border(0.5.dp, Color(0x26FFFFFF)).statusBarsPadding().navigationBarsPadding().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}.padding(vertical = 18.dp)) {
                 Row(Modifier.fillMaxWidth().clickable { onClose(); onProfile() }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(46.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
                         val av = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
@@ -47,11 +47,12 @@ fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> 
                     Column(Modifier.padding(start = 12.dp)) { Text(name.ifBlank { "Wavy" }, style = ts(18, FontWeight.Bold), maxLines = 1); Text("View profile", style = ts(12, color = W.Dim)) }
                 }
                 Spacer(Modifier.height(14.dp))
-                listOf(Triple("Recents", R.drawable.history, onRecents), Triple("Party", R.drawable.group_outlined, onParty), Triple("Updates", R.drawable.update, onSettings), Triple("Settings and privacy", R.drawable.settings, onSettings)).forEachIndexed { i, (t, ic, f) ->
+                listOf(Triple("Recents", R.drawable.history, onRecents), Triple("Your Updates", R.drawable.update, onSettings), Triple("Settings and privacy", R.drawable.settings, onSettings), Triple("Listen Together", R.drawable.group_outlined, onParty)).forEachIndexed { i, (t, ic, f) ->
                     HpPageIn(Modifier.fillMaxWidth(), delayMs = 60 + i * 45) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x0AFFFFFF)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(16.dp)).pressScale().clickable { onClose(); f() }.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(painterResource(ic), null, Modifier.size(22.dp), tint = Color.White)
                             Text(t, Modifier.padding(start = 16.dp).weight(1f), style = ts(16, FontWeight.SemiBold))
+                            if (t == "Your Updates") Text("New", Modifier.padding(end = 8.dp).clip(RoundedCornerShape(50)).background(Color(0x26FFFFFF)).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(10, FontWeight.SemiBold))
                             Icon(painterResource(R.drawable.arrow_forward), null, Modifier.size(18.dp), tint = Color(0x80FFFFFF))
                         }
                     }
