@@ -87,6 +87,8 @@ object Ai {
 
     suspend fun bugReport(text: String, history: List<Pair<String, String>>): Boolean = try {
         val h = history.takeLast(8).joinToString("\n") { it.first + ": " + it.second.take(300) }
+        // one copy with the phone details goes to bug_reports too (private table the app owner reads), tagged so a user calling a feature bad or useless can be spotted
+        try { Api.post("bug_reports", JSONObject().put("source", "agent").put("text", text.take(1500)).put("device", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).put("android", android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")").put("build", WAVY_BUILD).put("screen", ErrorLog.screen).put("logs", h.take(3000))) } catch (_: Exception) { }
         Api.fn("wavy-ai", JSONObject().put("task", "bug").put("text", text.take(1500)).put("context", h).put("build", WAVY_BUILD))?.optBoolean("ok", false) ?: false
     } catch (e: Exception) { false }
 }

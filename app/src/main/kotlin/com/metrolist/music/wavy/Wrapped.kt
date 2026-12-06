@@ -84,7 +84,7 @@ fun WrappedScreen(onBack: () -> Unit) {
             topSongs.forEachIndexed { i, t -> WLine(i + 1, t.first, t.second + "  ·  " + t.third + " plays") }
             Text("Share my story", Modifier.padding(20.dp, 24.dp, 20.dp, 0.dp).fillMaxWidth().clip(RoundedCornerShape(50)).background(W.Pink).clickable {
                 try {
-                    val bmp = wrappedBitmap(period, year, ev.size, mins, topArtists.map { it.key }, topSongs.map { it.first })
+                    val bmp = wrappedBitmap(period, year, ev.size, mins.toLong(), topArtists.map { it.key }, topSongs.map { it.first })
                     val f = java.io.File(ctx.cacheDir, "wavy-wrapped.png"); f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.FileProvider", f)
                     ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png").putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share your Wrapped"))
