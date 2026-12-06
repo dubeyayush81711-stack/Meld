@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -99,4 +101,19 @@ fun hpPopScale(trigger: Any?): Float {
     val s = remember { Animatable(1f) }
     LaunchedEffect(trigger) { s.animateTo(1.14f, tween(110, easing = HpEase)); s.animateTo(1f, tween(160, easing = HpEase)) }
     return s.value
+}
+
+/** a rim of light that travels slowly around the button edge (the highlight seen moving along the reference buttons) */
+fun Modifier.hpRim(widthDp: Float = 1.3f, periodMs: Int = 5200): Modifier = composed {
+    val t = rememberInfiniteTransition(label = "rim")
+    val a by t.animateFloat(0f, 360f, infiniteRepeatable(tween(periodMs, easing = LinearEasing)), label = "rimA")
+    drawWithContent {
+        drawContent()
+        val w = widthDp.dp.toPx(); val r = size.height / 2f
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(w)
+        drawRoundRect(Color(0x40FFFFFF), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r), style = stroke)
+        androidx.compose.ui.graphics.drawscope.rotate(a, center) {
+            drawRoundRect(Brush.sweepGradient(0f to Color.Transparent, 0.62f to Color.Transparent, 0.82f to Color(0x99FFFFFF), 0.92f to Color.White, 1f to Color.Transparent, center = center), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r), style = stroke)
+        }
+    }
 }

@@ -97,7 +97,7 @@ fun HpGlassButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier
     val pi = remember { MutableInteractionSource() }; val pr by pi.collectIsPressedAsState()
     val shape = RoundedCornerShape(50)
     Box(modifier.hpPress(pr && enabled).alpha(if (enabled) 1f else 0.38f).widthIn(min = 170.dp).height(50.dp).clip(shape)
-        .background(Brush.verticalGradient(listOf(Color(0xFF3B3B3F), Color(0xFF0C0C0E)))).border(1.dp, Color(0x66FFFFFF), shape)
+        .background(Brush.verticalGradient(listOf(Color(0xFF3B3B3F), Color(0xFF0C0C0E)))).hpRim()
         .hpSheen().clickable(pi, null, enabled = enabled, onClick = onClick).padding(horizontal = 36.dp), contentAlignment = Alignment.Center) {
         Text(label, style = ts(17, FontWeight.SemiBold, Color(0xFFE8E8EC)))
     }
