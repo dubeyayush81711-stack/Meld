@@ -15,8 +15,8 @@ adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12
 snap tab_e0_welcome
-tapt 'Get Started'; sleep 4; snap tab_e1_after_getstarted
-tapt 'I already have an account'; sleep 3; snap tab_e1b_signin
+tapt 'Get Started'; sleep 0.6; snap tab_logo_a; sleep 3.4; snap tab_e1_after_getstarted
+sleep 2; snap tab_e1b_signin
 for k in 1 2 3; do
   if c=$(python3 .github/demo/ui.py edit 0); then break; fi
   snap tab_e2_login$k

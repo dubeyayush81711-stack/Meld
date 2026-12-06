@@ -26,24 +26,10 @@ python3 .github/demo/ui.py find 'Get Started' >/dev/null || { echo 'FAIL: welcom
 adb shell settings put system user_rotation 0; sleep 3; snap welcome_back
 # ---- login clip
 rec_start 01_login
-tapt 'Get Started'; sleep 4; snap s1_after_start
-snap hp_name
-adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap hp_name_land
+tapt 'Get Started'; sleep 0.5; snap logo_a; sleep 0.5; snap logo_b; sleep 3; snap s1_after_start
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap login_land
 adb shell settings put system user_rotation 0; sleep 3
-if [ -f .github/demo/quick ]; then
-  c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 1; adb shell input text "Demo"; sleep 1; adb shell input keyevent 4; sleep 1; }
-  tapt 'Country'; sleep 2; snap hp_country; tapt '^India'; sleep 2; snap hp_name_filled
-  tapt 'Continue'; sleep 12; snap hp_artists; sleep 5; snap hp_artists2
-  W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
-  for fx in 18 50 82; do adb shell input tap $((SW*fx/100)) $((SH*46/100)); sleep 1; done; snap hp_artists_sel
-  tapt 'Continue'; sleep 1; snap hp_prep; sleep 1; snap hp_prep2; sleep 6; snap hp_home_guest
-  tap $((SW*56/100)) $((SH - SW*200/1000)); sleep 7; snap hp_music_land
-  adb shell input swipe $((SW*80/100)) $((SH*45/100)) $((SW*20/100)) $((SH*45/100)) 300; sleep 2; snap hp_music_swipe
-  adb shell input swipe $((SW*75/100)) $((SH*38/100)) $((SW*25/100)) $((SH*38/100)) 700; sleep 3; snap hp_music_swipe2
-  tap $((SW*90/100)) $((SH*66/100)); sleep 3; snap hp_music_arrow
-  exit 0
-fi
-tapt 'I already have an account'; sleep 3; snap hp_signin
+sleep 3; snap hp_signin
 # Sign-in in landscape (Ayush 5:37: form clipped into a scrolling box, card off-center).
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap signin_land
 adb shell settings put system user_rotation 0; sleep 3; snap signin_back
@@ -65,6 +51,15 @@ done
 sleep 8; snap s5_home_first
 # Dismiss the in-app update prompt: it appears whenever the demo runs an older build than the released one (e.g. regression baselines).
 for i in 1 2 3; do tapq '^Later$' && { sleep 3; break; }; sleep 2; done
+if [ -f .github/demo/quick ]; then
+  W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
+  snap hp_home_guest
+  tap $((SW*56/100)) $((SH - SW*200/1000)); sleep 7; snap hp_music_land
+  adb shell input swipe $((SW*80/100)) $((SH*45/100)) $((SW*20/100)) $((SH*45/100)) 300; sleep 2; snap hp_music_swipe
+  adb shell input swipe $((SW*75/100)) $((SH*38/100)) $((SW*25/100)) $((SH*38/100)) 700; sleep 3; snap hp_music_swipe2
+  tap $((SW*90/100)) $((SH*66/100)); sleep 3; snap hp_music_arrow
+  exit 0
+fi
 rec_stop 01_login
 # ---- home
 rec_start 02_home

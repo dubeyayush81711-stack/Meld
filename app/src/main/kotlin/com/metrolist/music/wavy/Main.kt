@@ -91,14 +91,16 @@ fun WavyApp(pc: PlayerConnection?) {
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         run {
             AnimatedContent(stage, transitionSpec = {
-                if (initialState == "welcome" && targetState == "login") (fadeIn(tween(260, easing = HpEase)) + slideInHorizontally(tween(320, easing = HpEase)) { it / 5 }) togetherWith (fadeOut(tween(200, easing = HpEase)) + slideOutHorizontally(tween(320, easing = HpEase)) { -it / 8 })
+                if (initialState == "welcome" && targetState == "logo") fadeIn(tween(300)) togetherWith fadeOut(tween(300))
+                else if (initialState == "logo") fadeIn(tween(380, easing = HpEase)) togetherWith fadeOut(tween(200))
+                else if (initialState == "welcome" && targetState == "login") (fadeIn(tween(260, easing = HpEase)) + slideInHorizontally(tween(320, easing = HpEase)) { it / 5 }) togetherWith (fadeOut(tween(200, easing = HpEase)) + slideOutHorizontally(tween(320, easing = HpEase)) { -it / 8 })
                 else if (initialState == "splash") fadeIn(tween(320)) togetherWith fadeOut(tween(320))
                 else (fadeIn(tween(210, easing = HpEase)) + slideInVertically(tween(260, easing = HpEase)) { it / 40 }) togetherWith fadeOut(tween(140, easing = HpEase)) }, label = "stage") { s ->
             when (s) {
                 "splash" -> SplashScreen()
-                "welcome" -> HpWelcome { stage = "login" }
-                "login" -> HpNameScreen(taste, { stage = "picker" }, { stage = "signin" })
-                "signin" -> LoginScreen { needs -> stage = if (needs) "picker" else "main" }
+                "welcome" -> HpWelcome { stage = "logo" }
+                "logo" -> HpLogoReveal { stage = "login" }
+                "login", "signin" -> LoginScreen { needs -> stage = if (needs) "picker" else "main" }
                 "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
                 "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
                 "ob3" -> LanguagesScreen(taste) { stage = "picker" }

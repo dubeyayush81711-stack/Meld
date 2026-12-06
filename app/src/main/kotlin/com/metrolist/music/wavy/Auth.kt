@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
@@ -52,6 +53,42 @@ fun SplashScreen() {
     Box(Modifier.fillMaxSize().background(W.Bg), contentAlignment = Alignment.Center) {
         Box(Modifier.size(260.dp).alpha(0.5f).background(Brush.radialGradient(listOf(Color(0x66FF2D78), Color.Transparent)), CircleShape))
         Image(painterResource(R.mipmap.ic_launcher_static), null, Modifier.size(112.dp).clip(RoundedCornerShape(28.dp)))
+    }
+}
+
+/** After Get Started: the Wavy logo tile fades and scales in on black with a prismatic rim of light turning round it, then hands over to the login page. */
+@Composable
+fun HpLogoReveal(onDone: () -> Unit) {
+    val done by rememberUpdatedState(onDone)
+    val sc = remember { Animatable(0.72f) }; val al = remember { Animatable(0f) }; val out = remember { Animatable(1f) }
+    val inf = rememberInfiniteTransition(label = "logoRim")
+    val ang by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "logoAng")
+    LaunchedEffect(Unit) {
+        launch { al.animateTo(1f, tween(420, easing = HpEase)) }
+        launch { sc.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 220f)) }
+        delay(1250)
+        launch { sc.animateTo(0.94f, tween(380, easing = HpEase)) }
+        out.animateTo(0f, tween(380, easing = HpEase))
+        done()
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        Box(Modifier.graphicsLayer { scaleX = sc.value; scaleY = sc.value; alpha = al.value * out.value }
+            .size(150.dp).drawWithContent {
+                val r = 36.dp.toPx(); val w = 5.dp.toPx()
+                val brush = object : androidx.compose.ui.graphics.ShaderBrush() {
+                    override fun createShader(size: androidx.compose.ui.geometry.Size): android.graphics.Shader {
+                        val sh = android.graphics.SweepGradient(size.width / 2f, size.height / 2f,
+                            intArrayOf(0xFF6FA8FF.toInt(), 0xFFFF2D78.toInt(), 0xFFFFD27A.toInt(), 0xFF7DF0D2.toInt(), 0xFF6FA8FF.toInt()), null)
+                        sh.setLocalMatrix(android.graphics.Matrix().apply { setRotate(ang, size.width / 2f, size.height / 2f) })
+                        return sh
+                    }
+                }
+                drawRoundRect(brush, alpha = 0.35f, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 3.2f))
+                drawContent()
+                drawRoundRect(brush, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r), style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+            }.padding(5.dp).clip(RoundedCornerShape(32.dp)).background(Color(0xFF0B0B0D)), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.mipmap.ic_launcher_static), null, Modifier.size(120.dp).clip(RoundedCornerShape(28.dp)))
+        }
     }
 }
 
