@@ -368,7 +368,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         }
         Row(Modifier.padding(20.dp, 28.dp)) { Text("Version", Modifier.weight(1f), style = ts(18, FontWeight.Medium)); Text("${ver ?: ""} ($WAVY_BUILD)", style = ts(15, color = Color(0xFFB9B2C4))) }
         SDivider()
-        SToggle("Send error reports", "Off by default. When on, sends crashes and errors (app version, screen, error text, phone model). No personal data.", boolPref("send_errors", false))
+        SToggle("Send error reports", "On by default so problems get fixed. Sends crashes and errors (app version, screen, error text, phone model). No personal data. Turn off anytime.", boolPref("send_errors", true))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(20.dp), 0.8f)) {
         SNav("Alternate website", "bangersongs.vercel.app") { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://bangersongs.vercel.app"))) } catch (_: Exception) {} }
         var lic by remember { mutableStateOf(false) }

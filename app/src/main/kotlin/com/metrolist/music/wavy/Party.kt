@@ -608,6 +608,29 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(34.dp).clickable { scope.launch { try { if (can) call("party_next", "p_party" to pid, "p_ended_queue" to qid) else call("party_skip_vote", "p_party" to pid); tick++ } catch (e: Exception) { PartyLog.add("next/skip failed: ${e.message}") } } }, tint = Color.White)
                 }
             }
+            if (cur != null && pc != null) Column(Modifier.fillMaxWidth()) {
+                // seek bar: follows the song, drag to go forward or back; the host (or anyone allowed to control) sends it and every phone follows through the same playback push as play/pause
+                var posMs by remember { mutableStateOf(0L) }; var drag by remember { mutableStateOf<Float?>(null) }
+                LaunchedEffect(pc, cur.title) { while (true) { posMs = pc.player.currentPosition.coerceAtLeast(0L); delay(500) } }
+                val durMs = (pc.player.duration.takeIf { it > 0 } ?: (cur.dur * 1000L)).coerceAtLeast(1L)
+                fun mmss(ms: Long): String { val t = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(t / 60, t % 60) }
+                val frac = drag ?: (posMs.toFloat() / durMs).coerceIn(0f, 1f)
+                Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(mmss((frac * durMs).toLong()), style = ts(12, color = Color(0xFFCFC8D9)))
+                    androidx.compose.material3.Slider(frac, { drag = it }, Modifier.weight(1f).padding(horizontal = 8.dp), enabled = can,
+                        onValueChangeFinished = { val f = drag; drag = null; if (f != null) { val target = (f * durMs).toLong(); pc.player.seekTo(target); scope.launch { try { call("party_set_playback", "p_party" to pid, "p_is_playing" to playing, "p_position_ms" to target); tick++ } catch (e: Exception) { PartyLog.add("seek failed: ${e.message}") } } } },
+                        colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = W.Pink, activeTrackColor = W.Pink, inactiveTrackColor = Color(0x33FFFFFF), disabledThumbColor = Color(0x55FFFFFF), disabledActiveTrackColor = Color(0x66FFFFFF), disabledInactiveTrackColor = Color(0x22FFFFFF)))
+                    Text(mmss(durMs), style = ts(12, color = Color(0xFFCFC8D9)))
+                }
+                if (can) {
+                    fun jump(d: Long) { val target = (pc.player.currentPosition + d).coerceIn(0L, durMs); pc.player.seekTo(target); scope.launch { try { call("party_set_playback", "p_party" to pid, "p_is_playing" to playing, "p_position_ms" to target); tick++ } catch (e: Exception) { PartyLog.add("seek failed: ${e.message}") } } }
+                    Row(Modifier.padding(top = 6.dp).align(Alignment.CenterHorizontally).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 26.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(30.dp)) {
+                        Icon(painterResource(R.drawable.wavy_prev), "Back 10 seconds", Modifier.size(30.dp).clickable { jump(-10_000L) }, tint = Color.White)
+                        Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(34.dp).clickable { scope.launch { try { call("party_set_playback", "p_party" to pid, "p_is_playing" to !playing, "p_position_ms" to pc.player.currentPosition); tick++ } catch (e: Exception) { PartyLog.add("play/pause failed: ${e.message}") } } }, tint = Color.White)
+                        Icon(painterResource(R.drawable.wavy_next), "Forward 10 seconds", Modifier.size(30.dp).clickable { jump(10_000L) }, tint = Color.White)
+                    }
+                }
+            }
             run {
                 // shared volume slider: only when "Party volume control" is on in Settings (Ayush Dec 4: the always-on slider lagged the app;
                 // the option belongs in Settings and appears here only when switched on). The host's drags broadcast to the room, debounced.

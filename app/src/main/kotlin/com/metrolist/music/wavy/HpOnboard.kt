@@ -371,7 +371,7 @@ fun HpCountryPill(modifier: Modifier = Modifier) {
 @Composable
 fun HpGreeting(onDone: () -> Unit) {
     val done by rememberUpdatedState(onDone)
-    val name = remember { S.s("sess_name", "").ifBlank { Api.email.substringBefore("@") }.trim().ifBlank { "there" } }
+    val name = remember { S.s("sess_name", "").ifBlank { S.s("guest_name", "") }.ifBlank { Api.email.substringBefore("@") }.trim().ifBlank { "there" } }
     val a1 = remember { androidx.compose.animation.core.Animatable(0f) }; val a2 = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         launch { a1.animateTo(1f, hpTween(500)) }

@@ -20,7 +20,7 @@ object ErrorLog {
     private var sent = 0
     @Volatile var screen = "start"
 
-    private fun enabled() = S.b("send_errors", false)
+    private fun enabled() = S.b("send_errors", true)
 
     fun init(ctx: Context) {
         dir = ctx.applicationContext.filesDir
