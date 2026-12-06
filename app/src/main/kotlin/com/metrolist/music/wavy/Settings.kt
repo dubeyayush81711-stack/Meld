@@ -381,6 +381,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
             }
         }
         SNav("Talk with agent", "Ask how Wavy works or report a bug.") { go("support") }
+        SNav("Report a problem", "Send a description with photos or a video.") { go("report") }
         }
     }
 }

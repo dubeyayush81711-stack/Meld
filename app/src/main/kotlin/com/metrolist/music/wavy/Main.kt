@@ -307,6 +307,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "recent" -> TrackListScreen("Recently played", pc, { page = null }) { Recent.list }
                     p == "picker" -> ArtistPicker(null) { page = null }
                     p == "party" -> PartyScreen(pc) { page = null }
+                    p == "report" -> ReportScreen { page = "set:about" }
                     p == "agent" -> AiChatScreen("agent", "Ultron", "Hey, I am Ultron, your music buddy. Tell me your mood, an artist or a language and I will find your next song. You can ask how Wavy works too.") { page = null }
                     p == "support" -> AiChatScreen("support", "Ultron", "Ultron here. Ask how anything in Wavy works. If something is broken, describe it and tap Send a bug report.") { page = "set:about" }
                     p == "profile" -> ProfileScreen(onBack = { page = null }, onSignOut = onSignOut, onSettings = { page = "set:hub" })
