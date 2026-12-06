@@ -72,7 +72,7 @@ fun HpWelcome(onStart: () -> Unit) {
         Column(Modifier.align(Alignment.Center).offset(y = cfg.screenHeightDp.dp * 0.02f).fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             HpPageIn(delayMs = 60) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Feel every song\nthat moves you.", style = ts(if (land) 32 else if (wide) 54 else 38, FontWeight.ExtraBold).copy(lineHeight = if (land) 36.sp else if (wide) 58.sp else 40.sp, letterSpacing = (-1).sp), textAlign = TextAlign.Center)
+                    Text(if (wide && !land) "Feel every song that moves you." else "Feel every song\nthat moves you.", style = ts(if (land) 32 else if (wide) 44 else 38, FontWeight.ExtraBold).copy(lineHeight = if (land) 36.sp else if (wide) 58.sp else 40.sp, letterSpacing = (-1).sp), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(22.dp))
                     HpGlassButton("Get Started", true, onStart)
                 }
@@ -267,7 +267,7 @@ suspend fun hpWelcomeCovers(): List<String> = kotlinx.coroutines.withContext(kot
         for (t in listOf("bollywood hits", "punjabi pop", "arijit singh", "lofi hindi")) {
             val body = c.newCall(okhttp3.Request.Builder().url("https://itunes.apple.com/search?media=music&entity=album&limit=12&country=IN&term=" + java.net.URLEncoder.encode(t, "UTF-8")).build()).execute().use { if (it.isSuccessful) it.body?.string() else null } ?: continue
             val a = org.json.JSONObject(body).optJSONArray("results") ?: continue
-            for (i in 0 until a.length()) a.getJSONObject(i).optString("artworkUrl100").takeIf { it.startsWith("http") }?.let { out.add(it.replace("100x100", "300x300")) }
+            for (i in 0 until a.length()) { val o = a.getJSONObject(i); o.optString("artworkUrl100").takeIf { it.startsWith("http") }?.let { out.add(it.replace("100x100", "300x300") + "\u0001" + o.optString("collectionName").substringBefore(" (").substringBefore(" - ") + "\u0001" + o.optString("artistName")) } }
         }
         out.toList().take(24)
     } catch (e: Exception) { emptyList() }
@@ -316,7 +316,7 @@ fun HpAlbumStream(covers: List<String>, run: Boolean, modifier: Modifier = Modif
         val contW = sw * 1.76f
         for (row in 0..1) for (k in 0 until cnt) {
             val idx = (k * 3 + row) % (if (covers.isEmpty()) 1 else covers.size)
-            val url = covers.getOrNull(idx)
+            val parts = covers.getOrNull(idx)?.split('\u0001'); val url = parts?.getOrNull(0); val cname = parts?.getOrNull(1) ?: ""; val cart = parts?.getOrNull(2) ?: ""
             Box(Modifier.align(Alignment.Center).width(100.dp).height(139.dp).graphicsLayer {
                 val tt = clock.floatValue - (if (row == 1) 1f else 0f)
                 val p = (((tt / 18f) + k / cnt.toFloat()) % 1f + 1f) % 1f
@@ -332,9 +332,19 @@ fun HpAlbumStream(covers: List<String>, run: Boolean, modifier: Modifier = Modif
                 cameraDistance = 16f * density
                 alpha = if (p < 0.12f) p / 0.12f else if (p > 0.88f) (1f - p) / 0.12f else 1f
                 // later in the cycle is nearer the viewer: draw order follows scale through the shadow only (Compose z-order is composition order)
-            }.clip(RoundedCornerShape(5.dp)).border(1.dp, Color(0x38FFFFFF), RoundedCornerShape(5.dp))) {
-                if (url != null) Cover(url, 100.dp, 0, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.38f; scaleY = 1.38f })
-                else Box(Modifier.fillMaxSize().background(Color(HP_CARD_HUES[(k + row) % HP_CARD_HUES.size]).copy(alpha = 0.55f)))
+            }) {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(5.dp)).border(1.dp, Color(0x38FFFFFF), RoundedCornerShape(5.dp))) {
+                    if (url != null) Cover(url, 100.dp, 0, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.38f; scaleY = 1.38f })
+                    else Box(Modifier.fillMaxSize().background(Color(HP_CARD_HUES[(k + row) % HP_CARD_HUES.size]).copy(alpha = 0.55f)))
+                }
+                if (cname.isNotEmpty()) Column(Modifier.align(Alignment.TopStart).offset(y = 145.dp).requiredWidth(100.dp).graphicsLayer {
+                    val tt = clock.floatValue - (if (row == 1) 1f else 0f)
+                    val p = (((tt / 18f) + k / cnt.toFloat()) % 1f + 1f) % 1f
+                    alpha = ((p - 0.5f) / 0.25f).coerceIn(0f, 1f)
+                }) {
+                    Text(cname, style = ts(8, FontWeight.SemiBold, Color(0xFFEDEDF0)), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(cart, style = ts(6, FontWeight.Medium, Color(0x99FFFFFF)), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
             }
         }
     }
