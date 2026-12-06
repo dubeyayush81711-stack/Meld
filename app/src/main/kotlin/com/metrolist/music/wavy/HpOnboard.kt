@@ -2,6 +2,8 @@
 
 package com.metrolist.music.wavy
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -120,7 +122,7 @@ fun HpGlassButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier
 @Composable
 fun HpPulseLabel(text: String) {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "pl")
-    Row {
+    Row(Modifier.clearAndSetSemantics { contentDescription = text }) {
         text.forEachIndexed { i, ch ->
             val a by t.animateFloat(0.48f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1000, easing = HpEaseInOut), androidx.compose.animation.core.RepeatMode.Reverse, androidx.compose.animation.core.StartOffset(i * 80)), label = "l$i")
             Text(ch.toString(), Modifier.graphicsLayer { alpha = a }, style = ts(17, FontWeight.SemiBold, Color(0xFFF0F0F2)).copy(letterSpacing = 0.3.sp, shadow = androidx.compose.ui.graphics.Shadow(Color(0x59FFFFFF), androidx.compose.ui.geometry.Offset.Zero, 6f)))
