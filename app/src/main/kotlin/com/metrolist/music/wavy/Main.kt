@@ -533,11 +533,13 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
     // Default Home look "Midnight": Spotify-dark #121212 base (sampled from the reference screenshot) with a very soft tonal lift at the top and a faint vignette. Static, so it costs nothing on slow phones. "Aurora" is the old multicolour look, chosen in Settings > Display.
     val aurora = S.s("home_look", "midnight") == "aurora"
     var heroArt by remember { mutableStateOf<String?>(null) }
+    var drawer by remember { mutableStateOf(false) }
     val artTint by rememberArtTint(heroArt)
     Box(Modifier.fillMaxSize().background(if (aurora) W.Bg else Color.Black)) {
         if (aurora) Backdrop(Modifier.fillMaxWidth().height(1400.dp).offset { IntOffset(0, -shift) }, tint = Color(0xFF2B0B3A)) {}
         else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF0E0E0E), 0.3f to Color.Black, 1f to Color.Black)))
         WallpaperLayer()
+        HpDrawer(drawer, name, { drawer = false }, onProfile, { RecentNav.open?.invoke(); Unit }, onParty, onSettings)
         if (!aurora) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to artTint.copy(alpha = artTint.alpha * 0.62f), 0.55f to artTint.copy(alpha = artTint.alpha * 0.18f), 1f to Color.Transparent)))
         val f = feed
         // read outside the LazyListScope lambda: it is not a @Composable context
@@ -559,7 +561,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                         Box(Modifier.padding(start = 6.dp).size(40.dp).glass(CircleShape).clickable(onClick = f), contentAlignment = Alignment.Center) {
                             Icon(painterResource(ic), null, Modifier.size(20.dp), tint = Color.White) }
                     }
-                    Box(Modifier.padding(start = 6.dp).size(40.dp).clip(CircleShape).background(W.Grad).clickable(onClick = onProfile), contentAlignment = Alignment.Center) {
+                    Box(Modifier.padding(start = 6.dp).size(40.dp).clip(CircleShape).background(W.Grad).clickable { drawer = true }, contentAlignment = Alignment.Center) {
                         val hav = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
                         if (hav != null) androidx.compose.foundation.Image(hav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                         else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold)) }

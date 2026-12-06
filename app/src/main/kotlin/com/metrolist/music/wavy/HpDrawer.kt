@@ -1,0 +1,53 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
+package com.metrolist.music.wavy
+
+import androidx.compose.animation.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.metrolist.music.R
+
+/** Side drawer that slides in from the left edge when the profile photo is tapped: profile, Recents, Updates, Party, Settings. */
+@Composable
+fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> Unit, onRecents: () -> Unit, onParty: () -> Unit, onSettings: () -> Unit) {
+    androidx.activity.compose.BackHandler(enabled = open) { onClose() }
+    Box(Modifier.fillMaxSize().zIndex(20f)) {
+        AnimatedVisibility(open, enter = fadeIn(hpTween(260)), exit = fadeOut(hpTween(220))) {
+            Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onClose() })
+        }
+        AnimatedVisibility(open, Modifier.align(Alignment.CenterStart), enter = slideInHorizontally(hpTween(340)) { -it } + fadeIn(hpTween(200)), exit = slideOutHorizontally(hpTween(260)) { -it } + fadeOut(hpTween(200))) {
+            Column(Modifier.fillMaxHeight().width(290.dp).background(Color(0xFF0B0B0D)).border(0.5.dp, Color(0x22FFFFFF)).statusBarsPadding().navigationBarsPadding().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}.padding(vertical = 18.dp)) {
+                Row(Modifier.fillMaxWidth().clickable { onClose(); onProfile() }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(46.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
+                        val av = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
+                        if (av != null) androidx.compose.foundation.Image(av.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold))
+                    }
+                    Column(Modifier.padding(start = 12.dp)) { Text(name.ifBlank { "Wavy" }, style = ts(18, FontWeight.Bold), maxLines = 1); Text("View profile", style = ts(12, color = W.Dim)) }
+                }
+                Spacer(Modifier.height(14.dp))
+                listOf(Triple("Recents", R.drawable.history, onRecents), Triple("Party", R.drawable.group_outlined, onParty), Triple("Updates", R.drawable.settings, onSettings), Triple("Settings and privacy", R.drawable.settings, onSettings)).forEachIndexed { i, (t, ic, f) ->
+                    HpPageIn(Modifier.fillMaxWidth(), delayMs = 60 + i * 45) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).clip(RoundedCornerShape(14.dp)).pressScale().clickable { onClose(); f() }.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(ic), null, Modifier.size(22.dp), tint = Color.White)
+                            Text(t, Modifier.padding(start = 16.dp), style = ts(16, FontWeight.Medium))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
