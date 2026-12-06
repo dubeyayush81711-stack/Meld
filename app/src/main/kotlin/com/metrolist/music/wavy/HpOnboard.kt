@@ -336,7 +336,7 @@ fun HpAlbumStream(covers: List<String>, run: Boolean, modifier: Modifier = Modif
                 val l = 44f - 54f * Math.pow((1f - p).toDouble(), 3.1).toFloat()
                 val c = 6f + 22f * p
                 val dir = if (row == 0) 1f else -1f
-                val wpx = a * 0.10f * contW
+                val wpx = a * 0.21f * contW
                 val scale = wpx / 100.dp.toPx()
                 scaleX = scale; scaleY = scale
                 translationX = dir * l / 100f * contW

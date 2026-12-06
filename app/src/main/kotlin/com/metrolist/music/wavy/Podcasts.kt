@@ -7,6 +7,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -146,10 +148,12 @@ fun PodcastsTab(pc: PlayerConnection?) {
                 val flow = sections.firstOrNull()?.second?.take(6).orEmpty()
                 if (flow.isNotEmpty()) {
                     val ps = androidx.compose.foundation.pager.rememberPagerState { flow.size }
-                    androidx.compose.foundation.pager.HorizontalPager(ps, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 48.dp), pageSpacing = 12.dp) { i ->
-                        val off = ((ps.currentPage - i) + ps.currentPageOffsetFraction).coerceIn(-1f, 1f)
-                        Box(Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer { if (!Reduce.on) { val a = kotlin.math.abs(off); scaleX = 1f - 0.1f * a; scaleY = 1f - 0.1f * a; rotationY = -off * 16f; cameraDistance = 14f * density; alpha = 1f - 0.4f * a } }.clip(RoundedCornerShape(22.dp)).pressScale().clickable { open = flow[i] }) {
-                            Cover(flow[i].art, 400.dp, 0, Modifier.fillMaxSize())
+                    val dragging by ps.interactionSource.collectIsDraggedAsState()
+                    LaunchedEffect(dragging, flow.size) { if (!dragging && !Reduce.on) while (true) { kotlinx.coroutines.delay(3800); ps.animateScrollToPage((ps.currentPage + 1) % flow.size, animationSpec = hpTween(900)) } }
+                    androidx.compose.foundation.pager.HorizontalPager(ps, Modifier.fillMaxWidth().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent { drawContent(); drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Transparent, 0.10f to Color.Black, 0.90f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn) }, contentPadding = PaddingValues(horizontal = 64.dp), pageSpacing = (-26).dp) { i ->
+                        val off = ((ps.currentPage - i) + ps.currentPageOffsetFraction).coerceIn(-2f, 2f)
+                        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).graphicsLayer { if (!Reduce.on) { val a = kotlin.math.abs(off); scaleX = 1f - 0.12f * a; scaleY = 1f - 0.12f * a; rotationY = -off * 30f; cameraDistance = 12f * density; alpha = 1f - 0.35f * a } }.clip(RoundedCornerShape(16.dp)).pressScale().clickable { open = flow[i] }) {
+                            Cover(flow[i].art, 400.dp, 0, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.0f; scaleY = 1.0f })
                         }
                     }
                     Text(flow[ps.currentPage].name, Modifier.fillMaxWidth().padding(top = 10.dp), style = ts(15, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
