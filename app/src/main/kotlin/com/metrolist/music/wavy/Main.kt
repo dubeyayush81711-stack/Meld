@@ -553,26 +553,16 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         }, modifier = Modifier.fillMaxSize().statusBarsPadding()) {
         LazyColumn(state = st, contentPadding = PaddingValues(bottom = 210.dp), modifier = Modifier.fillMaxSize().edgeFade()) {
             col {
-                Row(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    var hr by remember { mutableIntStateOf(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) }
-                    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60000); hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) } }
-                    Column(Modifier.weight(1f)) {
-                        Text(if (hr in 5..11) "Good morning" else if (hr in 12..16) "Good afternoon" else if (hr in 17..20) "Good evening" else "Good night", style = ts(13, color = Color(0x99FFFFFF)))
-                        Text("Home", style = ts(34, FontWeight.Bold))
-                    }
-                    listOf(Triple(R.drawable.history, { RecentNav.open?.invoke(); Unit }, 0), Triple(R.drawable.group_outlined, onParty, 1), Triple(R.drawable.settings, onSettings, 2)).forEach { (ic, f, _) ->
-                        Box(Modifier.padding(start = 6.dp).size(40.dp).glass(CircleShape).clickable(onClick = f), contentAlignment = Alignment.Center) {
-                            Icon(painterResource(ic), null, Modifier.size(20.dp), tint = Color.White) }
-                    }
-                    Box(Modifier.padding(start = 6.dp).size(40.dp).clip(CircleShape).background(W.Grad).clickable { drawer = true }, contentAlignment = Alignment.Center) {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(W.Grad).pressScale().clickable { drawer = true }, contentAlignment = Alignment.Center) {
                         val hav = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
                         if (hav != null) androidx.compose.foundation.Image(hav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                         else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold)) }
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    listOf("All", "Music", "Audiobooks", "Podcasts", "Chill", "Mood").forEach { c ->
-                        Box(Modifier.height(34.dp).then(if (c == cat) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50))).clickable { cat = c }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                            Text(c, style = ts(13, if (c == cat) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1, softWrap = false)
+                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 10.dp, end = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf("All", "Music", "Audiobooks", "Podcasts", "Chill", "Mood").forEach { c ->
+                            Box(Modifier.height(38.dp).clip(RoundedCornerShape(50)).then(if (c == cat) Modifier.background(Color.White) else Modifier.glass(RoundedCornerShape(50))).pressScale().clickable { cat = c }.padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+                                Text(c, style = ts(14, if (c == cat) FontWeight.SemiBold else FontWeight.Medium, if (c == cat) Color.Black else Color.White), maxLines = 1, softWrap = false)
+                            }
                         }
                     }
                 }
