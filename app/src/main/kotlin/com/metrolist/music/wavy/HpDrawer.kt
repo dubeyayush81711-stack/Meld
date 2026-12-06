@@ -39,7 +39,7 @@ fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> 
             val wPx = with(androidx.compose.ui.platform.LocalDensity.current) { 285.dp.toPx() }
             Column(Modifier.fillMaxHeight().width(285.dp).graphicsLayer { translationX = drag }.draggable(dragState, androidx.compose.foundation.gestures.Orientation.Horizontal, onDragStopped = { v -> if (drag < -wPx * 0.3f || v < -900f) onClose() else drag = 0f }).background(Brush.verticalGradient(listOf(Color(0xFF0A0A0A), Color.Black, Color.Black))).border(0.5.dp, Color(0x26FFFFFF)).statusBarsPadding().navigationBarsPadding().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}.padding(vertical = 18.dp)) {
                 Row(Modifier.fillMaxWidth().clickable { onClose(); onProfile() }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(46.dp).clip(CircleShape).background(W.SlateGrad), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(46.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
                         val av = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
                         if (av != null) androidx.compose.foundation.Image(av.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                         else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold))

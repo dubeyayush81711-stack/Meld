@@ -392,7 +392,7 @@ fun Avatar(size: Int, onClick: () -> Unit) {
     var name by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { try { name = ((Api.get("profiles?id=eq.${Api.uid}&select=name") as? JSONArray)?.optJSONObject(0)?.optString("name")).orEmpty().ifBlank { Api.email } } catch (e: Exception) { } }
     val av = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
-    Box(Modifier.size(size.dp).clip(CircleShape).background(W.SlateGrad).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size.dp).clip(CircleShape).background(W.Grad).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         if (av != null) Image(av.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(size / 2, FontWeight.Bold)) }
 }

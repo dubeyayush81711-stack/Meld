@@ -1023,7 +1023,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     items((0 until members.length()).map { members.getJSONObject(it) }, key = { it.optString("user_id") }) { m ->
                         val uid = m.optString("user_id"); var menu by remember { mutableStateOf(false) }
                         Row(Modifier.animateItem().fillMaxWidth().padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(42.dp).clip(CircleShape).background(W.SlateGrad), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(42.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
                                 val pav = if (uid == Api.uid) rememberAvatar(androidx.compose.ui.platform.LocalContext.current) else null
                                 if (pav != null) androidx.compose.foundation.Image(pav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                                 else Text(m.optString("name").take(1).uppercase(), style = ts(18, FontWeight.Bold)) }
@@ -1185,7 +1185,7 @@ fun PartyLive(onParty: () -> Unit) {
 }
 
 @Composable
-private fun WSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = Switch(checked, onChange, colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = W.Slate, checkedBorderColor = Color(0xFF5A6C8A)))
+private fun WSwitch(checked: Boolean, onChange: (Boolean) -> Unit) = Switch(checked, onChange, colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = W.Pink, checkedBorderColor = W.Pink))
 
 /** Real events of this phone's room connection, newest last, kept in memory only. */
 object PartyLog {

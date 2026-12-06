@@ -76,7 +76,7 @@ fun Switch2(on: Boolean) {
     // the thumb stretches while it travels and settles round, like a drop of glass
     val travel = kotlin.math.abs(x.value - (if (on) 24f else 2f)) / 22f
     val thumbW = 28.dp + 8.dp * travel.coerceIn(0f, 1f)
-    val track by androidx.compose.animation.animateColorAsState(if (on) W.Slate else Color(0x44FFFFFF), androidx.compose.animation.core.tween(220), label = "swc")
+    val track by androidx.compose.animation.animateColorAsState(if (on) W.Pink else Color(0x44FFFFFF), androidx.compose.animation.core.tween(220), label = "swc")
     Box(Modifier.width(58.dp).height(32.dp).clip(CircleShape).background(track, CircleShape).border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)) {
         Box(Modifier.offset(x = x, y = 2.dp).width(thumbW).height(28.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFE9E4EF)))).border(0.8.dp, Color.White.copy(alpha = 0.7f), CircleShape))
     }
@@ -138,7 +138,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
             val nm = remember { S.s("guest_name", "").ifBlank { Api.email.substringBefore("@") } }
             val ct = remember { hpCountryLabel(S.s("country", "")) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glass(RoundedCornerShape(22.dp), 0.9f).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(W.SlateGrad), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
                     val av = rememberAvatar(ctxH)
                     if (av != null) androidx.compose.foundation.Image(av.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                     else Text(nm.take(1).uppercase().ifEmpty { "W" }, style = ts(22, FontWeight.Bold)) }

@@ -36,7 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "t-522"
+const val WAVY_BUILD = "t-521"
 
 /** Highest release this build was shipped as. Bump to the release number before cutting each release; the in-app updater compares against this, not the dev number. */
 const val WAVY_SHIP = 327
@@ -51,9 +51,6 @@ object W {
     val Base get() = Theming.cur().base
     val Maroon = Color(0xFF3B0C20)
     val Dim = Color(0xFFA9A3B3)
-    /** Ayush Dec 7: the dark blue-grey of his swatch (toggles ON, profile photo placeholder) instead of pink */
-    val Slate = Color(0xFF3D4C63)
-    val SlateGrad = Brush.verticalGradient(listOf(Color(0xFF3D4C63), Color(0xFF262F40)))
     val Grad get() = Brush.linearGradient(listOf(Theming.cur().accent, Theming.cur().accent2))
 }
 
