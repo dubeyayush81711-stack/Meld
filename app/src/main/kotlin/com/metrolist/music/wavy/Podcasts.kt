@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.PlayerConnection
 import kotlinx.coroutines.Dispatchers
@@ -131,7 +132,7 @@ fun PodcastsTab(pc: PlayerConnection?) {
         } else {
             Row(Modifier.fillMaxWidth().height(48.dp).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    if (term.isEmpty()) Text("Search podcasts", style = ts(16, color = Color(0xAAFFFFFF)))
+                    if (term.isEmpty()) Text("What do you want to listen to?", style = ts(16, color = Color(0xAAFFFFFF)))
                     BasicTextField(term, { term = it }, singleLine = true, textStyle = ts(16), cursorBrush = SolidColor(W.Pink), modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { val t = term.trim(); if (t.isNotEmpty()) { label = "Results for \"$t\""; shows = null; sc.launch { shows = searchPods(t) } } }))
@@ -144,7 +145,7 @@ fun PodcastsTab(pc: PlayerConnection?) {
                         Text(c, Modifier.then(if (c == chip) Modifier.clip(RoundedCornerShape(50)).background(Color.White) else Modifier.glass(RoundedCornerShape(50), 0.8f)).pressScale().clickable { chip = c }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium, if (c == chip) Color.Black else Color.White), maxLines = 1, softWrap = false)
                     }
                 }
-                Text("Every frame, brought into focus.", Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 14.dp), style = ts(26, FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("Every frame, brought into focus.", Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 14.dp), style = ts(30, FontWeight.Medium).copy(lineHeight = 34.sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 val flow = sections.firstOrNull()?.second?.take(6).orEmpty()
                 if (flow.isNotEmpty()) {
                     val ps = androidx.compose.foundation.pager.rememberPagerState { flow.size }
