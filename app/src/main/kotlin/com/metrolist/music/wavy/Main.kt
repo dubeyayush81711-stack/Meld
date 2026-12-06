@@ -99,7 +99,7 @@ fun WavyApp(pc: PlayerConnection?) {
                 else (fadeIn(tween(210, easing = HpEase)) + slideInVertically(tween(260, easing = HpEase)) { it / 40 }) togetherWith fadeOut(tween(140, easing = HpEase)) }, label = "stage") { s ->
             when (s) {
                 "splash" -> SplashScreen()
-                "welcome" -> HpWelcome { stage = "logo" }
+                "welcome" -> if (S.b("look_enhanced", true)) HpWelcome { stage = "logo" } else WelcomeUi { stage = "login" }
                 "logo" -> HpLogoReveal { stage = "login" }
                 "login", "signin" -> LoginScreen { needs ->
                     if (taste.langs.isEmpty()) taste.langs.addAll(hpDefaultLangs(S.s("country", "")))
@@ -586,8 +586,8 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                     chill.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, chill, i, "Chill") } }
                 }
             } else {
-                if (cat == "All" && f != null) item { HpHero(f, pc, onArt = { heroArt = it }) }
-                if (cat == "All" && f != null) item { HpStartListening(f, pc) }
+                if (cat == "All" && f != null && S.b("look_enhanced", true)) item { HpHero(f, pc, onArt = { heroArt = it }) }
+                if (cat == "All" && f != null && S.b("look_enhanced", true)) item { HpStartListening(f, pc) }
                 if (cat == "All" && f != null) item { QuickTiles(f.favouritesId, tiles, onPlaylist, onParty, f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() }?.let { m -> { playTracks(pc, m.tracks, 0, m.title) } }) }
                 if (cat == "All") item { PartyLive(onParty) }
                 if (cat == "All") item { FriendsNow(pc) }
