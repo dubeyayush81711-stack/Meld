@@ -17,6 +17,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,25 +60,9 @@ fun HpWelcome(onStart: () -> Unit) {
     val land = cfg.screenWidthDp > cfg.screenHeightDp
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         HpGlowDrift(Color(0xFF2A1840), Color(0xFF10243A), Modifier.fillMaxSize())
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val cw = if (wide) 150.dp else 112.dp; val chh = cw * 1.38f
-            val rad = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * (if (land) 0.17f else if (wide) 0.34f else 0.46f)).toPx() }
-            Box(Modifier.fillMaxSize().padding(bottom = 40.dp).padding(start = if (land) maxWidth * 0.5f else 0.dp).padding(top = if (land) 0.dp else cfg.screenHeightDp.dp * 0.36f), contentAlignment = Alignment.Center) {
-                for (i in order) key(i) {
-                    val hue = Color(HP_CARD_HUES[i])
-                    Box(Modifier.size(cw, chh).graphicsLayer {
-                        val a = Math.toRadians((angle.floatValue + i * step).toDouble())
-                        val s = Math.sin(a).toFloat(); val c = Math.cos(a).toFloat(); val k = (c + 1f) / 2f
-                        translationX = s * rad; val sc = 0.55f + 0.45f * k; scaleX = sc; scaleY = sc
-                        alpha = 0.18f + 0.82f * k; rotationY = -Math.toDegrees(a).toFloat() + 180f; cameraDistance = 14f * density
-                    }.clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(hue.copy(alpha = 0.9f), hue.copy(alpha = 0.35f), Color(0xFF101014))))) {
-                        Box(Modifier.align(Alignment.BottomStart).padding(12.dp).fillMaxWidth(0.62f).height(7.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.75f)))
-                        Box(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 26.dp).fillMaxWidth(0.4f).height(5.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.4f)))
-                        Icon(painterResource(R.drawable.wi_queue), null, Modifier.align(Alignment.Center).size(34.dp).alpha(0.55f), tint = Color.White)
-                    }
-                }
-            }
-        }
+        var covers by remember { mutableStateOf<List<String>>(emptyList()) }
+        LaunchedEffect(Unit) { covers = hpWelcomeCovers() }
+        HpCoverBand(covers, playing && !Reduce.on, Modifier.align(if (land) Alignment.CenterEnd else Alignment.TopCenter).then(if (land) Modifier.fillMaxWidth(0.5f).padding(top = 8.dp) else Modifier.padding(top = cfg.screenHeightDp.dp * (if (wide) 0.43f else 0.40f))).fillMaxWidth().height(if (wide) 150.dp else 96.dp))
         // top bar: dot + name, and the pause/play for the animation
         Row(Modifier.fillMaxWidth().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(14.dp).border(2.5.dp, Color.White, CircleShape))
@@ -255,6 +241,49 @@ fun HpPreparing(onDone: () -> Unit) {
             Text("Preparing your", style = ts(24, FontWeight.Bold)); Text("Wavy Home", style = ts(24, FontWeight.Bold))
             Spacer(Modifier.height(16.dp))
             Box(Modifier.width(150.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x40FFFFFF))) { Box(Modifier.fillMaxWidth(prog.value).fillMaxHeight().background(Color.White)) }
+        }
+    }
+}
+
+
+/** real album art for the welcome strip from the free public music catalogue (no key); empty when offline, the strip then shows plain glass tiles */
+suspend fun hpWelcomeCovers(): List<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    try {
+        val c = okhttp3.OkHttpClient()
+        val out = LinkedHashSet<String>()
+        for (t in listOf("bollywood hits", "punjabi pop", "arijit singh", "lofi hindi")) {
+            val body = c.newCall(okhttp3.Request.Builder().url("https://itunes.apple.com/search?media=music&entity=album&limit=12&country=IN&term=" + java.net.URLEncoder.encode(t, "UTF-8")).build()).execute().use { if (it.isSuccessful) it.body?.string() else null } ?: continue
+            val a = org.json.JSONObject(body).optJSONArray("results") ?: continue
+            for (i in 0 until a.length()) a.getJSONObject(i).optString("artworkUrl100").takeIf { it.startsWith("http") }?.let { out.add(it.replace("100x100", "300x300")) }
+        }
+        out.toList().take(24)
+    } catch (e: Exception) { emptyList() }
+}
+
+/** the welcome strip: a row of covers drifting left forever (seamless loop), softly faded at the edges and top and bottom */
+@Composable
+fun HpCoverBand(covers: List<String>, run: Boolean, modifier: Modifier = Modifier) {
+    val items = if (covers.isEmpty()) List(12) { null } else covers
+    val off = remember { mutableFloatStateOf(0f) }
+    BoxWithConstraints(modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.12f to Color.Black, 0.88f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.18f to Color.Black, 0.82f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }) {
+        val h = maxHeight; val tile = h * 0.86f; val gap = 10.dp
+        val loopPx = with(androidx.compose.ui.platform.LocalDensity.current) { (tile + gap).toPx() * items.size }
+        LaunchedEffect(run, items.size) {
+            if (!run) return@LaunchedEffect
+            var last = 0L
+            while (true) androidx.compose.runtime.withFrameNanos { t -> if (last != 0L) off.floatValue = (off.floatValue + (t - last) / 1e9f * 26f * 2.6f) % loopPx; last = t }
+        }
+        Box(Modifier.fillMaxSize().clipToBounds()) {
+            Row(Modifier.wrapContentWidth(unbounded = true, align = Alignment.Start).align(Alignment.CenterStart).graphicsLayer { translationX = -off.floatValue }, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                repeat(2) { r -> items.forEachIndexed { i, u ->
+                    if (u != null) Cover(u, tile, 12) else Box(Modifier.size(tile).clip(RoundedCornerShape(12.dp)).background(Color(HP_CARD_HUES[i % HP_CARD_HUES.size]).copy(alpha = 0.5f)))
+                } }
+            }
         }
     }
 }
