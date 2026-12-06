@@ -560,7 +560,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         LazyColumn(state = st, contentPadding = PaddingValues(bottom = 210.dp), modifier = Modifier.fillMaxSize().edgeFade()) {
             col {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(W.Grad).pressScale().clickable { drawer = true }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(W.SlateGrad).pressScale().clickable { drawer = true }, contentAlignment = Alignment.Center) {
                         val hav = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
                         if (hav != null) androidx.compose.foundation.Image(hav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                         else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold)) }
@@ -787,7 +787,7 @@ fun HomeEditor(secs: List<Pair<String, String>>) {
                 var on by remember(k) { mutableStateOf(!S.b("hide_$k")) }
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(t, Modifier.weight(1f), style = ts(15), maxLines = 1)
-                    androidx.compose.material3.Switch(on, { v -> on = v; S.put("hide_$k", !v) })
+                    androidx.compose.material3.Switch(on, { v -> on = v; S.put("hide_$k", !v) }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = W.Slate, checkedBorderColor = Color(0xFF5A6C8A)))
                 }
             }
         }
