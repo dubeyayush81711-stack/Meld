@@ -96,10 +96,19 @@ fun HpWelcome(onStart: () -> Unit) {
 fun HpGlassButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val pi = remember { MutableInteractionSource() }; val pr by pi.collectIsPressedAsState()
     val shape = RoundedCornerShape(50)
-    Box(modifier.hpPress(pr && enabled).alpha(if (enabled) 1f else 0.38f).widthIn(min = 170.dp).height(50.dp).clip(shape)
-        .background(Brush.verticalGradient(listOf(Color(0xFF3B3B3F), Color(0xFF0C0C0E)))).hpRim()
-        .hpSheen().clickable(pi, null, enabled = enabled, onClick = onClick).padding(horizontal = 36.dp), contentAlignment = Alignment.Center) {
-        Text(label, style = ts(17, FontWeight.SemiBold, Color(0xFFE8E8EC)))
+    val rip = remember { androidx.compose.animation.core.Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    Box(modifier.hpPress(pr && enabled).alpha(if (enabled) 1f else 0.38f).widthIn(min = 162.dp).height(48.dp)
+        .shadow(14.dp, shape, ambientColor = Color(0x33000000), spotColor = Color(0x66000000)).clip(shape)
+        .background(Brush.verticalGradient(listOf(Color(0xFF202020), Color(0xFF000000)))).hpRim()
+        .hpSheen()
+        .drawWithContent {
+            drawContent()
+            val v = rip.value
+            if (v < 1f) drawCircle(Color.White.copy(alpha = 0.6f * (1f - v)), size.height / 2f * (4f * v), center)
+        }
+        .clickable(pi, null, enabled = enabled) { scope.launch { rip.snapTo(0f); rip.animateTo(1f, androidx.compose.animation.core.tween(600, easing = HpEase)) }; onClick() }.padding(horizontal = 36.dp), contentAlignment = Alignment.Center) {
+        Text(label, style = ts(14, FontWeight.SemiBold, Color(0xFFD4D4D8)).copy(letterSpacing = 0.3.sp))
     }
 }
 
@@ -136,8 +145,8 @@ fun HpNameScreen(taste: Taste, onDone: () -> Unit, onHaveAccount: () -> Unit) {
     var err by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val ready = name.trim().length >= 2 && cc != null && !busy
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDDE5F6), Color(0xFFB4C0DA), Color(0xFF58648A), Color(0xFF2B3350), Color(0xFF1E2438))))) {
-        HpMist()
+    Box(Modifier.fillMaxSize()) {
+        HpOnbBg()
         androidx.compose.animation.AnimatedVisibility(welcomed, Modifier.fillMaxSize().zIndex(5f), enter = androidx.compose.animation.fadeIn(hpTween(500)), exit = androidx.compose.animation.fadeOut(hpTween(200))) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDDE5F6), Color(0xFF58648A), Color(0xFF1E2438)))), contentAlignment = Alignment.Center) {
                 HpMist()
@@ -227,8 +236,8 @@ fun HpPreparing(onDone: () -> Unit) {
     LaunchedEffect(Unit) { prog.animateTo(1f, androidx.compose.animation.core.tween(1900, easing = HpEaseInOut)); kotlinx.coroutines.delay(150); onDone() }
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "prep")
     val spin by t.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.LinearEasing)), label = "spin")
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFB4C0DA), Color(0xFF515D83), Color(0xFF1E2438)))), contentAlignment = Alignment.Center) {
-        HpMist()
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        HpOnbBg()
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             androidx.compose.foundation.Canvas(Modifier.size(64.dp)) {
                 val n = 8
