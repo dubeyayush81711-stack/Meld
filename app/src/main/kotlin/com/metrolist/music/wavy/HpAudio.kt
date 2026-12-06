@@ -51,23 +51,42 @@ suspend fun librivox(path: String): List<Pod> = withContext(Dispatchers.IO) {
 fun HpBookShelf(books: List<Pod>, onOpen: (Pod) -> Unit) {
     if (books.isEmpty()) return
     val st = rememberPagerState(initialPage = books.size / 2) { books.size }
-    Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
-        Text("Audiobooks", style = ts(64, FontWeight.ExtraBold, Color(0x14FFFFFF)).copy(letterSpacing = (-2).sp), maxLines = 1)
+    val sc = rememberCoroutineScope()
+    val cur = st.currentPage
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("FEATURED SHELF", style = ts(11, FontWeight.SemiBold, Color(0xB3FFFFFF)).copy(letterSpacing = 2.4.sp))
+        Text("  \u00B7  " + books[cur].name, Modifier.weight(1f), style = ts(11, color = Color(0x73FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("%02d / %02d".format(cur + 1, books.size), style = ts(11, FontWeight.Medium, Color(0x80FFFFFF)))
+    }
+    Box(Modifier.fillMaxWidth().height(310.dp), contentAlignment = Alignment.Center) {
+        Text("Audiobooks", style = ts(64, FontWeight.ExtraBold, Color(0x12FFFFFF)).copy(letterSpacing = (-2).sp), maxLines = 1)
         HorizontalPager(st, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 110.dp), pageSpacing = (-34).dp) { i ->
             val off = ((st.currentPage - i) + st.currentPageOffsetFraction)
             val a = kotlin.math.abs(off).coerceAtMost(2f)
-            Box(Modifier.fillMaxWidth().height(280.dp).graphicsLayer {
+            Box(Modifier.fillMaxWidth().height(290.dp).graphicsLayer {
+                // each book hinges around its bottom edge, up to 30 degrees, saturating with distance from the centre
                 rotationY = (off * 38f).coerceIn(-60f, 60f)
+                rotationX = (Math.tanh(off.toDouble()) * 6.0).toFloat()
                 cameraDistance = 14f * density
-                val sc = 1f - 0.16f * a; scaleX = sc; scaleY = sc
+                val k = 1f - 0.16f * a; scaleX = k; scaleY = k
                 alpha = 1f - 0.28f * a
                 translationY = 14f * a * density
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
             }.pressScale().clickable { onOpen(books[i]) }, contentAlignment = Alignment.Center) {
-                Cover(books[i].art, 190.dp, 10)
+                Box {
+                    Cover(books[i].art, 190.dp, 10, Modifier.graphicsLayer { shadowElevation = 30f; shape = RoundedCornerShape(10.dp); clip = true })
+                    // page edge: a pale stripe stack on the right side of the book
+                    Row(Modifier.align(Alignment.CenterEnd).offset(x = 5.dp).height(184.dp), horizontalArrangement = Arrangement.spacedBy(1.dp)) { repeat(3) { Box(Modifier.width(1.5.dp).fillMaxHeight().background(Color(0x66FFFFFF))) } }
+                    if (i == cur) Text("OPEN", Modifier.align(Alignment.BottomEnd).padding(8.dp).glass(RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp), style = ts(9, FontWeight.Bold).copy(letterSpacing = 1.6.sp))
+                }
             }
         }
+        listOf(-1 to Alignment.CenterStart, 1 to Alignment.CenterEnd).forEach { (d, al) ->
+            Box(Modifier.align(al).padding(horizontal = 4.dp).size(40.dp).glass(androidx.compose.foundation.shape.CircleShape).clickable { sc.launch { st.animateScrollToPage((cur + d).coerceIn(0, books.size - 1), animationSpec = hpTween(420)) } }, contentAlignment = Alignment.Center) {
+                androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.metrolist.music.R.drawable.expand_more), null, Modifier.size(22.dp).graphicsLayer { rotationZ = if (d < 0) 90f else -90f }, tint = Color.White) }
+        }
     }
-    Text("Click any book to open  -  Slide to browse", Modifier.fillMaxWidth(), style = ts(11, color = W.Dim), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    Text("Tap any book to open  \u00B7  Slide to browse", Modifier.fillMaxWidth(), style = ts(11, color = Color(0x80FFFFFF)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 }
 
 private val abCats = listOf("Fiction and Literature" to "%5Eliterary", "Self-Help" to "%5Eself", "Mystery and Crime" to "%5Emyster", "Sci-Fi and Fantasy" to "%5Escience", "Adventure" to "%5Eadventure", "Romance" to "%5Eromance", "Classics" to "%5Eclassic", "Poetry" to "%5Epoetry")
