@@ -248,7 +248,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     LaunchedEffect(Unit) { RecentNav.open = { page = "recent" }; JamNav.open = { page = "party" } }
     LaunchedEffect(Unit) { ArtistNav.open = { id, n -> page = "artist:" + (id ?: "") + ":" + n } }
     BackHandler(full) { full = false }
-    BackHandler(!full && page != null) { page = when { page == "set:hub" -> null; page!!.startsWith("set:") -> "set:hub"; else -> null } }
+    BackHandler(!full && page != null) { page = when { page == "set:hub" -> null; page == "report" || page == "wrapped" || page == "support" -> "set:about"; page!!.startsWith("set:") -> "set:hub"; else -> null } }
     BackHandler(!full && page == null && tab != 0) { tab = 0 }
     val haze = dev.chrisbanes.haze.rememberHazeState()
     // landscape: keep every section in a centred column so nothing stretches, clips behind a camera cut-out or crowds the bars
