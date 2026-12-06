@@ -66,7 +66,7 @@ fun HpWelcome(onStart: () -> Unit) {
         LaunchedEffect(Unit) { covers = hpWelcomeCovers() }
         Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to Color(0x1CFFFFFF), 0.18f to Color(0x09FFFFFF), 0.44f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.53f), radius = size.width * 1.1f)) })
         HpAlbumStream(covers, playing, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to Color(0x59050505), 0.26f to Color(0x26050505), 0.52f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.52f), radius = size.width * 0.95f)) })
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to Color(0x99050505), 0.26f to Color(0x66050505), 0.52f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.52f), radius = size.width * 0.95f)) })
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0x8C000000), 0.18f to Color.Transparent, 0.82f to Color.Transparent, 1f to Color(0x8C000000))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x75000000), 0.25f to Color.Transparent, 0.65f to Color.Transparent, 1f to Color(0xB8000000))))
         Column(Modifier.align(Alignment.Center).offset(y = cfg.screenHeightDp.dp * 0.02f).fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {

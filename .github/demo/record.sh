@@ -26,7 +26,7 @@ python3 .github/demo/ui.py find 'Get Started' >/dev/null || { echo 'FAIL: welcom
 adb shell settings put system user_rotation 0; sleep 3; snap welcome_back
 # ---- login clip
 rec_start 01_login
-tapt 'Get Started'; sleep 0.5; snap logo_a; sleep 0.5; snap logo_b; sleep 3; snap s1_after_start
+tapt 'Get Started'; for i in 1 2 3 4 5 6 7 8 9 10; do adb exec-out screencap -p > dumps/logo_$i.png; done; sleep 2; snap s1_after_start
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap login_land
 adb shell settings put system user_rotation 0; sleep 3
 sleep 3; snap hp_signin
