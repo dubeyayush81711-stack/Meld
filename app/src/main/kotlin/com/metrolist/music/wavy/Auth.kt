@@ -166,6 +166,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
     val names = remember { mutableStateMapOf<String, String>() }
     val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDDE5F6), Color(0xFFA9B6D4), Color(0xFF515D83), Color(0xFF2B3350), Color(0xFF1E2438)))), contentAlignment = Alignment.TopCenter) {
+        HpMist()
         Column(Modifier.fillMaxHeight().widthIn(max = 1000.dp).fillMaxWidth().statusBarsPadding().navigationBarsPadding()) {
             HpPageIn {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

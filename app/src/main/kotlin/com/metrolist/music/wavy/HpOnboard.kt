@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -145,10 +146,21 @@ fun HpNameScreen(taste: Taste, onDone: () -> Unit, onHaveAccount: () -> Unit) {
     var cc by remember { mutableStateOf<HpCountry?>(null) }
     var sheet by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var welcomed by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val ready = name.trim().length >= 2 && cc != null && !busy
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDDE5F6), Color(0xFFB4C0DA), Color(0xFF58648A), Color(0xFF2B3350), Color(0xFF1E2438))))) {
+        HpMist()
+        androidx.compose.animation.AnimatedVisibility(welcomed, Modifier.fillMaxSize().zIndex(5f), enter = androidx.compose.animation.fadeIn(hpTween(500)), exit = androidx.compose.animation.fadeOut(hpTween(200))) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDDE5F6), Color(0xFF58648A), Color(0xFF1E2438)))), contentAlignment = Alignment.Center) {
+                HpMist()
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Welcome,", style = ts(22, FontWeight.Medium, Color(0xE6FFFFFF)))
+                    Text(name.trim().uppercase(), style = ts(34, FontWeight.ExtraBold).copy(letterSpacing = 3.sp))
+                }
+            }
+        }
         Column(Modifier.align(Alignment.Center).widthIn(max = 520.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             HpPageIn {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -171,7 +183,7 @@ fun HpNameScreen(taste: Taste, onDone: () -> Unit, onHaveAccount: () -> Unit) {
                     HpGlassButton(if (busy) "Please wait" else "Continue", ready, {
                         val c = cc ?: return@HpGlassButton
                         busy = true; err = null
-                        scope.launch { try { hpCreateGuest(name.trim(), c.code, taste); onDone() } catch (e: ApiError) { err = humanErr(e); busy = false } catch (e: Exception) { err = "Could not start. Check your connection."; busy = false } }
+                        scope.launch { try { hpCreateGuest(name.trim(), c.code, taste); welcomed = true; kotlinx.coroutines.delay(1700); onDone() } catch (e: ApiError) { err = humanErr(e); busy = false } catch (e: Exception) { err = "Could not start. Check your connection."; busy = false } }
                     }, Modifier.fillMaxWidth())
                     if (err != null) Text(err!!, Modifier.padding(top = 12.dp), style = ts(13, color = Color(0xFFFFD0DA)), textAlign = TextAlign.Center)
                     Text("I already have an account", Modifier.padding(top = 22.dp).clickable(onClick = onHaveAccount).padding(8.dp), style = ts(13, FontWeight.Medium, Color(0xCCFFFFFF)))

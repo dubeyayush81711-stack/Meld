@@ -29,18 +29,19 @@ private fun hpSection(f: Feed): Section? =
 
 /** Home hero: tilted carousel cards, "FOR YOU" chip, play button and a prev / dots / next pill (layout and motion copied from the reference, art and data are Wavy's own). */
 @Composable
-fun HpHero(f: Feed, pc: PlayerConnection?) {
+fun HpHero(f: Feed, pc: PlayerConnection?, onArt: (String?) -> Unit = {}) {
     val s = hpSection(f) ?: return
     val items = s.tracks.take(6)
     if (items.isEmpty()) return
     val st = rememberPagerState { items.size }
     val sc = rememberCoroutineScope()
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    LaunchedEffect(st.currentPage) { onArt(items.getOrNull(st.currentPage)?.cover) }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         HorizontalPager(st, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = if (wide) 120.dp else 44.dp), pageSpacing = 14.dp) { p ->
             val t = items[p]
             val off = ((st.currentPage - p) + st.currentPageOffsetFraction).coerceIn(-1f, 1f)
-            Box(Modifier.fillMaxWidth().height(if (wide) 300.dp else 330.dp)
+            Box(Modifier.fillMaxWidth().then(if (wide) Modifier.height(300.dp) else Modifier.aspectRatio(1f))
                 .graphicsLayer {
                     if (!Reduce.on) { val a = kotlin.math.abs(off); scaleX = 1f - 0.08f * a; scaleY = 1f - 0.08f * a; rotationY = -off * 14f; cameraDistance = 14f * density; alpha = 1f - 0.35f * a }
                 }
@@ -80,10 +81,24 @@ fun HpHero(f: Feed, pc: PlayerConnection?) {
 fun HpStartListening(f: Feed, pc: PlayerConnection?) {
     val s = hpSection(f) ?: return
     val list = s.tracks.drop(6).ifEmpty { s.tracks }.take(8)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).glass(RoundedCornerShape(26.dp), 0.7f).padding(vertical = 12.dp)) {
-        Text("Jump into a session based on your tastes", Modifier.padding(start = 16.dp), style = ts(12, color = Color(0xB3FFFFFF)))
-        Text("Start listening", Modifier.padding(start = 16.dp, bottom = 6.dp), style = ts(22, FontWeight.Bold))
-        list.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, list, i, "Start listening") } }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        Text("Jump into a session based on your tastes", Modifier.padding(start = 4.dp), style = ts(12, color = Color(0xB3FFFFFF)))
+        Text("Start listening", Modifier.padding(start = 4.dp, bottom = 10.dp), style = ts(22, FontWeight.Bold))
+        list.chunked(2).forEachIndexed { r, pair ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEachIndexed { c, t ->
+                    val i = r * 2 + c
+                    Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).glass(RoundedCornerShape(14.dp), 0.7f).pressScale().clickable { playTracks(pc, list, i, "Start listening") }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Cover(t.cover, 48.dp, 10)
+                        Column(Modifier.padding(start = 8.dp).weight(1f)) {
+                            Text(t.title, style = ts(13, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(t.artist, style = ts(11, color = Color(0xB3FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
     }
     Spacer(Modifier.height(18.dp))
 }

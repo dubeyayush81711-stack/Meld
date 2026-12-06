@@ -532,10 +532,13 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
     val shift = if (st.firstVisibleItemIndex == 0) st.firstVisibleItemScrollOffset else 4000
     // Default Home look "Midnight": Spotify-dark #121212 base (sampled from the reference screenshot) with a very soft tonal lift at the top and a faint vignette. Static, so it costs nothing on slow phones. "Aurora" is the old multicolour look, chosen in Settings > Display.
     val aurora = S.s("home_look", "midnight") == "aurora"
+    var heroArt by remember { mutableStateOf<String?>(null) }
+    val artTint by rememberArtTint(heroArt)
     Box(Modifier.fillMaxSize().background(if (aurora) W.Bg else Color.Black)) {
         if (aurora) Backdrop(Modifier.fillMaxWidth().height(1400.dp).offset { IntOffset(0, -shift) }, tint = Color(0xFF2B0B3A)) {}
         else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF0E0E0E), 0.3f to Color.Black, 1f to Color.Black)))
         WallpaperLayer()
+        if (!aurora) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to artTint.copy(alpha = artTint.alpha * 0.62f), 0.55f to artTint.copy(alpha = artTint.alpha * 0.18f), 1f to Color.Transparent)))
         val f = feed
         // read outside the LazyListScope lambda: it is not a @Composable context
         val widePairHome = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }
@@ -578,7 +581,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                     chill.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, chill, i, "Chill") } }
                 }
             } else {
-                if (cat == "All" && f != null) item { HpHero(f, pc) }
+                if (cat == "All" && f != null) item { HpHero(f, pc) { heroArt = it } }
                 if (cat == "All" && f != null) item { HpStartListening(f, pc) }
                 if (cat == "All" && f != null) item { QuickTiles(f.favouritesId, tiles, onPlaylist, onParty, f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() }?.let { m -> { playTracks(pc, m.tracks, 0, m.title) } }) }
                 if (cat == "All") item { PartyLive(onParty) }

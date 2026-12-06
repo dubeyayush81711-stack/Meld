@@ -5,6 +5,10 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,6 +43,33 @@ suspend fun librivox(path: String): List<Pod> = withContext(Dispatchers.IO) {
         }
     } catch (e: Exception) { emptyList() }
 }
+
+/** the featured 3D shelf: books tilt and shrink away from the centre, the middle one stands up and glows */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun HpBookShelf(books: List<Pod>, onOpen: (Pod) -> Unit) {
+    if (books.isEmpty()) return
+    val st = rememberPagerState(initialPage = books.size / 2) { books.size }
+    Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
+        Text("Audiobooks", style = ts(64, FontWeight.ExtraBold, Color(0x14FFFFFF)).copy(letterSpacing = (-2).sp), maxLines = 1)
+        HorizontalPager(st, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 110.dp), pageSpacing = (-34).dp) { i ->
+            val off = ((st.currentPage - i) + st.currentPageOffsetFraction)
+            val a = kotlin.math.abs(off).coerceAtMost(2f)
+            Box(Modifier.fillMaxWidth().height(280.dp).graphicsLayer {
+                rotationY = (off * 38f).coerceIn(-60f, 60f)
+                cameraDistance = 14f * density
+                val sc = 1f - 0.16f * a; scaleX = sc; scaleY = sc
+                alpha = 1f - 0.28f * a
+                translationY = 14f * a * density
+            }.pressScale().clickable { onOpen(books[i]) }, contentAlignment = Alignment.Center) {
+                Cover(books[i].art, 190.dp, 10)
+            }
+        }
+    }
+    Text("Click any book to open  -  Slide to browse", Modifier.fillMaxWidth(), style = ts(11, color = W.Dim), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+}
+
+private val abCats = listOf("Fiction and Literature" to "%5Eliterary", "Self-Help" to "%5Eself", "Mystery and Crime" to "%5Emyster", "Sci-Fi and Fantasy" to "%5Escience", "Adventure" to "%5Eadventure", "Romance" to "%5Eromance", "Classics" to "%5Eclassic", "Poetry" to "%5Epoetry")
 
 @Composable
 fun AudiobooksTab(pc: PlayerConnection?) {
@@ -92,7 +123,21 @@ fun AudiobooksTab(pc: PlayerConnection?) {
                     Cover(p.art, 64.dp, 10); Column(Modifier.padding(start = 14.dp)) { Text(p.name, style = ts(16, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(p.author, style = ts(13, color = W.Dim), maxLines = 1) } } }
             } else {
                 if (shelves.isEmpty()) Text("Loading audiobooks...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
-                shelves.forEach { (n, l) ->
+                shelves.firstOrNull()?.let { HpBookShelf(it.second.take(10)) { p -> open = p } }
+                shelves.forEachIndexed { si, (n, l) ->
+                    if (si == 1) {
+                        Text("Browse categories", Modifier.padding(top = 14.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))
+                        val tints = listOf(Color(0xFF7B5CFF), Color(0xFF1FB57A), Color(0xFFE5484D), Color(0xFF2F7DE1), Color(0xFFE08A1E), Color(0xFFD6409F), Color(0xFF2E9CA6), Color(0xFF8A6E4B))
+                        abCats.chunked(2).forEachIndexed { r, row ->
+                            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                row.forEachIndexed { c, (nm, q) ->
+                                    Box(Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(14.dp)).background(tints[(r * 2 + c) % tints.size]).pressScale().clickable { term = nm; results = null; sc.launch { results = librivox("/genre/$q") } }.padding(12.dp)) {
+                                        Text(nm, style = ts(15, FontWeight.Bold), maxLines = 2)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     Text(n, Modifier.padding(top = 10.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         l.forEach { p -> Column(Modifier.width(130.dp).pressScale().clickable { open = p }) { Cover(p.art, 130.dp, 12); Text(p.name, Modifier.padding(top = 6.dp), style = ts(13, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(p.author, style = ts(11, color = W.Dim), maxLines = 1) } }
