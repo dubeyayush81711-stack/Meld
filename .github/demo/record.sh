@@ -60,6 +60,18 @@ if [ -f .github/demo/quick ]; then
   adb shell input swipe $((SW*75/100)) $((SH*38/100)) $((SW*25/100)) $((SH*38/100)) 700; sleep 3; snap hp_music_swipe2
   tap $((SW*90/100)) $((SH*66/100)); sleep 3; snap hp_music_arrow
   adb shell dumpsys gfxinfo $P | grep -E 'Total frames|Janky|50th|90th|95th|99th|Slow' > dumps/jank_music.txt 2>&1
+  # new screens tour (t-531): Library pills, drawer, See updates, Settings, Accounts, About, Wrapped, Report, Display
+  tsc(){ for k in 1 2 3 4 5 6 7; do tapq "$1" && return 0; adb shell input swipe $((SW/2)) $((SH*75/100)) $((SW/2)) $((SH*30/100)) 400; sleep 1; done; echo "NOT FOUND $1"; return 1; }
+  tap $((SW*88/100)) $((SH - SW*200/1000)); sleep 5; snap t_library
+  tap $((SW*12/100)) $((SH - SW*200/1000)); sleep 4
+  tap $((SW*9/100)) $((SH*10/100)); sleep 2; snap t_drawer
+  tapq 'See updates' ; sleep 6; snap t_updates; adb shell input keyevent 4; sleep 2
+  tap $((SW*9/100)) $((SH*10/100)); sleep 2; tapq 'Settings and privacy'; sleep 3; snap t_settings
+  tsc 'Display'; sleep 3; snap t_display; adb shell input keyevent 4; sleep 2
+  tsc 'Accounts'; sleep 3; snap t_accounts; adb shell input keyevent 4; sleep 2
+  tsc 'About and support'; sleep 3; snap t_about
+  tsc 'Wavy Wrapped'; sleep 3; snap t_wrapped; adb shell input keyevent 4; sleep 2
+  tsc 'Report a problem'; sleep 3; snap t_report; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
   # brutal pass: fast rotation loop, rapid taps and swipes, then count crashes and ANRs
   adb logcat -c
   for i in 1 2 3 4 5 6; do adb shell settings put system user_rotation $((i%2)); sleep 1; done; adb shell settings put system user_rotation 0; sleep 2
