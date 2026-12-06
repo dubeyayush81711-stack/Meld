@@ -104,18 +104,19 @@ fun hpPopScale(trigger: Any?): Float {
 }
 
 /** a rim of light that travels slowly around the button edge (the highlight seen moving along the reference buttons) */
-fun Modifier.hpRim(widthDp: Float = 1.3f, periodMs: Int = 5200): Modifier = composed {
+fun Modifier.hpRim(widthDp: Float = 1.3f, periodMs: Int = 8000): Modifier = composed {
     val t = rememberInfiniteTransition(label = "rim")
     val a by t.animateFloat(0f, 360f, infiniteRepeatable(tween(periodMs, easing = LinearEasing)), label = "rimA")
     drawWithContent {
         drawContent()
         val w = widthDp.dp.toPx(); val r = size.height / 2f
         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(w)
-        drawRoundRect(Color(0x40FFFFFF), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r), style = stroke)
+        drawRoundRect(Color(0x59FFFFFF), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r), style = stroke)
         val brush = object : androidx.compose.ui.graphics.ShaderBrush() {
             override fun createShader(size: androidx.compose.ui.geometry.Size): android.graphics.Shader {
                 val sh = android.graphics.SweepGradient(size.width / 2f, size.height / 2f,
-                    intArrayOf(0x00FFFFFF, 0x00FFFFFF, 0x99FFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0x00FFFFFF), floatArrayOf(0f, 0.62f, 0.82f, 0.92f, 1f))
+                    intArrayOf(0x00FFFFFF, 0x00FFFFFF, 0xCC9DBDFF.toInt(), 0xFFFFFFFF.toInt(), 0xCCFFE2A8.toInt(), 0x00FFFFFF, 0x00FFFFFF, 0xCC9DBDFF.toInt(), 0xFFFFFFFF.toInt(), 0xCCFFE2A8.toInt(), 0x00FFFFFF, 0x00FFFFFF),
+                    floatArrayOf(0f, 0.12f, 0.16f, 0.20f, 0.24f, 0.28f, 0.62f, 0.66f, 0.70f, 0.74f, 0.78f, 1f))
                 sh.setLocalMatrix(android.graphics.Matrix().apply { setRotate(a, size.width / 2f, size.height / 2f) })
                 return sh
             }

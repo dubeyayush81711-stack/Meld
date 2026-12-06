@@ -90,7 +90,7 @@ fun HpGlassButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier
     val scope = rememberCoroutineScope()
     Box(modifier.hpPress(pr && enabled).alpha(if (enabled) 1f else 0.38f).widthIn(min = 162.dp).height(48.dp)
         .shadow(14.dp, shape, ambientColor = Color(0x33000000), spotColor = Color(0x66000000)).clip(shape)
-        .background(Brush.verticalGradient(listOf(Color(0xFF202020), Color(0xFF000000)))).hpRim()
+        .background(Brush.verticalGradient(listOf(Color(0xFF191919), Color(0xFF050505)))).hpRim()
         .hpSheen()
         .drawWithContent {
             drawContent()
