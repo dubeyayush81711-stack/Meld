@@ -251,15 +251,17 @@ fun HpPreparing(onDone: () -> Unit) {
     val prog = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) { prog.animateTo(1f, androidx.compose.animation.core.tween(1900, easing = HpEaseInOut)); kotlinx.coroutines.delay(150); onDone() }
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "prep")
-    val spin by t.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.LinearEasing)), label = "spin")
+    val spin by t.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(4000, easing = androidx.compose.animation.core.LinearEasing)), label = "spin")
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         HpOnbBg()
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            androidx.compose.foundation.Canvas(Modifier.size(64.dp)) {
-                val n = 8
-                for (i in 0 until n) {
-                    val a = Math.toRadians((spin + i * 360.0 / n)); val r = size.minDimension / 2.4f
-                    drawCircle(Color.White.copy(alpha = 0.25f + 0.75f * (i / n.toFloat())), 4.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width / 2 + (r * Math.cos(a)).toFloat(), size.height / 2 + (r * Math.sin(a)).toFloat()))
+            Box(Modifier.size(90.dp).graphicsLayer { rotationZ = spin * (360f / 360f) }, contentAlignment = Alignment.Center) {
+                val delays = listOf(0, 400, 800, 1200, 1600)
+                for (i in 0 until 5) {
+                    val ph by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2000, easing = HpEaseInOut), androidx.compose.animation.core.RepeatMode.Reverse, androidx.compose.animation.core.StartOffset(delays[i])), label = "d$i")
+                    Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = i * 72f }, contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.size(14.dp).graphicsLayer { val k = 1f - 0.7f * ph; scaleX = k; scaleY = k; translationY = 32.dp.toPx() * ph; alpha = 1f - 0.8f * ph }.clip(CircleShape).background(Color.White))
+                    }
                 }
             }
             Spacer(Modifier.height(18.dp))
