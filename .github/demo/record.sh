@@ -34,6 +34,9 @@ if [ -f .github/demo/quick ]; then
   c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 1; adb shell input text "Demo"; sleep 1; adb shell input keyevent 4; sleep 1; }
   tapt 'Country'; sleep 2; snap hp_country; tapt '^India'; sleep 2; snap hp_name_filled
   tapt 'Continue'; sleep 12; snap hp_artists; sleep 5; snap hp_artists2
+  W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
+  for fx in 18 50 82; do adb shell input tap $((SW*fx/100)) $((SH*28/100)); sleep 1; done; snap hp_artists_sel
+  tapt 'Continue'; sleep 1; snap hp_prep; sleep 1; snap hp_prep2; sleep 6; snap hp_home_guest
   exit 0
 fi
 tapt 'I already have an account'; sleep 3; snap hp_signin
