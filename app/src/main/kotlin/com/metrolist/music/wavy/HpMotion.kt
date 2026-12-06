@@ -112,8 +112,14 @@ fun Modifier.hpRim(widthDp: Float = 1.3f, periodMs: Int = 5200): Modifier = comp
         val w = widthDp.dp.toPx(); val r = size.height / 2f
         val stroke = androidx.compose.ui.graphics.drawscope.Stroke(w)
         drawRoundRect(Color(0x40FFFFFF), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r), style = stroke)
-        androidx.compose.ui.graphics.drawscope.rotate(a, center) {
-            drawRoundRect(Brush.sweepGradient(0f to Color.Transparent, 0.62f to Color.Transparent, 0.82f to Color(0x99FFFFFF), 0.92f to Color.White, 1f to Color.Transparent, center = center), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r), style = stroke)
+        val brush = object : androidx.compose.ui.graphics.ShaderBrush() {
+            override fun createShader(size: androidx.compose.ui.geometry.Size): android.graphics.Shader {
+                val sh = android.graphics.SweepGradient(size.width / 2f, size.height / 2f,
+                    intArrayOf(0x00FFFFFF, 0x00FFFFFF, 0x99FFFFFF, 0xFFFFFFFF.toInt(), 0x00FFFFFF), floatArrayOf(0f, 0.62f, 0.82f, 0.92f, 1f))
+                sh.setLocalMatrix(android.graphics.Matrix().apply { setRotate(a, size.width / 2f, size.height / 2f) })
+                return sh
+            }
         }
+        drawRoundRect(brush, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r), style = stroke)
     }
 }
