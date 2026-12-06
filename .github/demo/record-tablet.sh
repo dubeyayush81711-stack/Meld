@@ -33,6 +33,7 @@ for k in $(seq 1 12); do
   tapq '^(Get started|Let.s go|Start listening|Done|Finish|Continue|Next|Skip|Allow|OK|Create)' || break
 done
 sleep 8
+for i in 1 2 3; do tapq 'Keep on' && break; sleep 2; done; sleep 2
 # pixel_c is landscape-native: rotation 1 is its portrait
 rot 1; tapq '^Allow$'; sleep 2
 # Dismiss the in-app update prompt (older baseline builds).
