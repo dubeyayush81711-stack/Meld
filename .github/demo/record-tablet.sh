@@ -4,7 +4,7 @@
 mkdir -p dumps-tablet
 P=com.wavy.app
 snap(){ adb exec-out screencap -p > dumps-tablet/$1.png; }
-typeslow(){ local s="$1"; adb shell input keyevent 123; for i in $(seq 1 40); do adb shell input keyevent 67; done; for ((i=0;i<${#s};i+=3)); do adb shell input text "${s:i:3}"; sleep 0.5; done; }
+typeslow(){ local s="$1"; adb shell input keyevent 123; for i in $(seq 1 40); do adb shell input keyevent 67; done; for ((i=0;i<${#s};i+=1)); do adb shell input text "${s:i:1}"; sleep 0.25; done; }
 tap(){ adb shell input tap $1 $2; }
 tapq(){ c=$(python3 .github/demo/ui.py find "$1") && { tap $c; return 0; }; return 1; }
 tapt(){ for i in 1 2 3 4 5 6; do c=$(python3 .github/demo/ui.py find "$1") && { tap $c; return 0; }; sleep 2; done; echo "NOT FOUND $1"; return 1; }
@@ -24,7 +24,8 @@ for k in 1 2 3; do
 done
 snap tab_e2_login_form
 c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 1; typeslow "$DEMO_EMAIL"; sleep 1; }
-c=$(python3 .github/demo/ui.py edit 1) && { tap $c; sleep 1; typeslow "$DEMO_PASS"; sleep 1; }
+snap tab_e2_email_typed
+if c=$(python3 .github/demo/ui.py edit 1); then tap $c; else adb shell input keyevent 61; fi; sleep 1; typeslow "$DEMO_PASS"; sleep 1; snap tab_e2_pass_typed
 adb shell input keyevent 4; sleep 2; tapt '^Sign in$'; sleep 14
 for k in $(seq 1 12); do
   sleep 3; snap tab_e3_setup$k

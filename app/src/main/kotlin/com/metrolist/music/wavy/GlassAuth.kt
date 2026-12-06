@@ -154,7 +154,7 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
     val wideScr = lcfg.screenWidthDp >= 600
     val land = wideScr && lcfg.screenWidthDp > lcfg.screenHeightDp
     AuthBg {
-        Column((if (land) Modifier.align(Alignment.Center).statusBarsPadding().navigationBarsPadding().widthIn(max = 480.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp) else (if (wideScr) Modifier.align(Alignment.Center).fillMaxHeight().widthIn(max = 520.dp) else Modifier.fillMaxSize()).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (land) Arrangement.Center else Arrangement.Top) {
+        Column((if (land) Modifier.align(Alignment.Center).statusBarsPadding().navigationBarsPadding().imePadding().widthIn(max = 480.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp) else (if (wideScr) Modifier.align(Alignment.Center).fillMaxHeight().widthIn(max = 520.dp) else Modifier.fillMaxSize()).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 28.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (land) Arrangement.Center else Arrangement.Top) {
             // Ayush Dec 4: landscape keeps the portrait structure - Wavy up top centre, the login card below it, centred; no side-by-side split
             if (land) {
             Box(Modifier.rise(enterT(60))) { AuthLogo(56) }
