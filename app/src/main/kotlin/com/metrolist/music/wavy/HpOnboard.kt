@@ -97,7 +97,7 @@ fun HpWelcome(onStart: () -> Unit) {
 
 /** dark glass pill used on the welcome page: top-lit gradient, hairline border, slow sheen */
 @Composable
-fun HpGlassButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun HpGlassButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, pulse: Boolean = false) {
     val pi = remember { MutableInteractionSource() }; val pr by pi.collectIsPressedAsState()
     val shape = RoundedCornerShape(50)
     val rip = remember { androidx.compose.animation.core.Animatable(1f) }
@@ -112,7 +112,19 @@ fun HpGlassButton(label: String, enabled: Boolean, onClick: () -> Unit, modifier
             if (v < 1f) drawCircle(Color.White.copy(alpha = 0.6f * (1f - v)), size.height / 2f * (4f * v), center)
         }
         .clickable(pi, null, enabled = enabled) { scope.launch { rip.snapTo(0f); rip.animateTo(1f, androidx.compose.animation.core.tween(600, easing = HpEase)) }; onClick() }.padding(horizontal = 36.dp), contentAlignment = Alignment.Center) {
-        Text(label, style = ts(14, FontWeight.SemiBold, Color(0xFFD4D4D8)).copy(letterSpacing = 0.3.sp))
+        if (pulse && enabled && !Reduce.on) HpPulseLabel(label) else Text(label, style = ts(if (pulse) 17 else 14, FontWeight.SemiBold, Color(0xFFD4D4D8)).copy(letterSpacing = 0.3.sp))
+    }
+}
+
+/** every letter breathes between .48 and 1 opacity, 2 s, each 80 ms after the one before (the Continue button on the reference) */
+@Composable
+fun HpPulseLabel(text: String) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "pl")
+    Row {
+        text.forEachIndexed { i, ch ->
+            val a by t.animateFloat(0.48f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1000, easing = HpEaseInOut), androidx.compose.animation.core.RepeatMode.Reverse, androidx.compose.animation.core.StartOffset(i * 80)), label = "l$i")
+            Text(ch.toString(), Modifier.graphicsLayer { alpha = a }, style = ts(17, FontWeight.SemiBold, Color(0xFFF0F0F2)).copy(letterSpacing = 0.3.sp, shadow = androidx.compose.ui.graphics.Shadow(Color(0x59FFFFFF), androidx.compose.ui.geometry.Offset.Zero, 6f)))
+        }
     }
 }
 
@@ -179,11 +191,11 @@ fun HpNameScreen(taste: Taste, onDone: () -> Unit, onHaveAccount: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(18.dp))
-                    HpGlassButton(if (busy) "Please wait" else "Continue", ready, {
+                    HpGlassButton(if (busy) "Please wait" else "Continue", ready, pulse = true, onClick = {
                         val c = cc ?: return@HpGlassButton
                         busy = true; err = null
                         scope.launch { try { hpCreateGuest(name.trim(), c.code, taste); welcomed = true; kotlinx.coroutines.delay(1700); onDone() } catch (e: ApiError) { err = humanErr(e); busy = false } catch (e: Exception) { err = "Could not start. Check your connection."; busy = false } }
-                    }, Modifier.fillMaxWidth())
+                    }, modifier = Modifier.fillMaxWidth())
                     if (err != null) Text(err!!, Modifier.padding(top = 12.dp), style = ts(13, color = Color(0xFFFFD0DA)), textAlign = TextAlign.Center)
                     Text("I already have an account", Modifier.padding(top = 22.dp).clickable(onClick = onHaveAccount).padding(8.dp), style = ts(13, FontWeight.Medium, Color(0xCCFFFFFF)))
                 }

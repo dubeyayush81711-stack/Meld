@@ -3,6 +3,8 @@ package com.metrolist.music.wavy
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -67,19 +69,19 @@ fun HpOnbBg(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifie
         run {
             val sc = 0.9f + 0.4f * g1; val cx = w * (0.45f - 0.14f + 0.28f * g1); val cy = h * (0.32f - 0.08f + 0.18f * g1)
             val rx = w * 0.62f * sc; val ry = h * 0.32f * sc
-            androidx.compose.ui.graphics.drawscope.withTransform({ translate(cx, cy); scale(1f, ry / rx, androidx.compose.ui.geometry.Offset.Zero) }) {
+            withTransform({ translate(cx, cy); scale(1f, ry / rx, androidx.compose.ui.geometry.Offset.Zero) }) {
                 drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(0f to Color(0xFFF5F8FC), 0.78f to Color.Transparent, center = androidx.compose.ui.geometry.Offset.Zero, radius = rx), rx, androidx.compose.ui.geometry.Offset.Zero)
             }
         }
         run {
             val sc = 1.2f - 0.3f * g2; val cx = w * (0.72f + 0.12f - 0.24f * g2); val cy = h * (0.24f + 0.08f - 0.16f * g2)
             val rx = w * 0.54f * sc; val ry = h * 0.30f * sc
-            androidx.compose.ui.graphics.drawscope.withTransform({ translate(cx, cy); scale(1f, ry / rx, androidx.compose.ui.geometry.Offset.Zero) }) {
+            withTransform({ translate(cx, cy); scale(1f, ry / rx, androidx.compose.ui.geometry.Offset.Zero) }) {
                 drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(0f to Color(0xBFD7E2F4), 0.78f to Color.Transparent, center = androidx.compose.ui.geometry.Offset.Zero, radius = rx), rx, androidx.compose.ui.geometry.Offset.Zero)
             }
         }
         val ty = h * (-0.10f + 0.22f * dp)
-        androidx.compose.ui.graphics.drawscope.withTransform({ translate(0f, ty) }) {
+        withTransform({ translate(0f, ty) }) {
             drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.26f to Color(0x85566482), 0.58f to Color(0xD9343E56), 1f to Color(0xFF1E2332)), topLeft = androidx.compose.ui.geometry.Offset(0f, 0f), size = size)
         }
     }

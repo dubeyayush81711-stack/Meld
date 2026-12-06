@@ -115,7 +115,7 @@ fun Modifier.hpRim(widthDp: Float = 1.3f, periodMs: Int = 5200): Modifier = comp
         val brush = object : androidx.compose.ui.graphics.ShaderBrush() {
             override fun createShader(size: androidx.compose.ui.geometry.Size): android.graphics.Shader {
                 val sh = android.graphics.SweepGradient(size.width / 2f, size.height / 2f,
-                    intArrayOf(0x00FFFFFF, 0x00FFFFFF, 0x99FFFFFF, 0xFFFFFFFF.toInt(), 0x00FFFFFF), floatArrayOf(0f, 0.62f, 0.82f, 0.92f, 1f))
+                    intArrayOf(0x00FFFFFF, 0x00FFFFFF, 0x99FFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0x00FFFFFF), floatArrayOf(0f, 0.62f, 0.82f, 0.92f, 1f))
                 sh.setLocalMatrix(android.graphics.Matrix().apply { setRotate(a, size.width / 2f, size.height / 2f) })
                 return sh
             }

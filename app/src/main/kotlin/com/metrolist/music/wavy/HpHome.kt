@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
