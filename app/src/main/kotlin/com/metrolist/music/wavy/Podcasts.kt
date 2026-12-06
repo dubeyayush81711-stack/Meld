@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.PlayerConnection
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -197,18 +198,28 @@ fun HpShowHeader(p: Pod, kind: String, onBack: () -> Unit, onPlay: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth()) { Text("Back", Modifier.glass(RoundedCornerShape(50), 0.8f).pressScale().clickable { onBack() }.padding(16.dp, 8.dp), style = ts(14, FontWeight.Medium)) }
         Spacer(Modifier.height(14.dp))
+        // reveal: the cover lifts up off the shelf and tilts upright on a soft spring, then name, author and the buttons follow one after another (all graphicsLayer, so nothing recomposes while it plays)
         val fl = remember(p.feed) { androidx.compose.animation.core.Animatable(0f) }
-        LaunchedEffect(p.feed) { fl.animateTo(1f, androidx.compose.animation.core.spring(0.72f, 90f)) }
+        val r1 = remember(p.feed) { androidx.compose.animation.core.Animatable(0f) }
+        val r2 = remember(p.feed) { androidx.compose.animation.core.Animatable(0f) }
+        val r3 = remember(p.feed) { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(p.feed) {
+            launch { fl.animateTo(1f, androidx.compose.animation.core.spring(0.78f, 140f)) }
+            launch { delay(140); r1.animateTo(1f, androidx.compose.animation.core.tween(520, easing = HpEase)) }
+            launch { delay(230); r2.animateTo(1f, androidx.compose.animation.core.tween(520, easing = HpEase)) }
+            launch { delay(330); r3.animateTo(1f, androidx.compose.animation.core.spring(0.7f, 260f)) }
+        }
         Cover(p.art, 190.dp, 16, Modifier.graphicsLayer {
             val v = fl.value
-            rotationY = (1f - v) * -85f; cameraDistance = 14f * density
-            val k = 0.55f + 0.45f * v; scaleX = k; scaleY = k; alpha = (v * 2.2f).coerceIn(0f, 1f)
-            shadowElevation = 30f * v; shape = RoundedCornerShape(16.dp); clip = true
+            rotationY = (1f - v) * -70f; rotationX = (1f - v) * 14f; cameraDistance = 16f * density
+            translationY = (1f - v) * 70f * density
+            val k = 0.62f + 0.38f * v; scaleX = k; scaleY = k; alpha = (v * 2.4f).coerceIn(0f, 1f)
+            shadowElevation = 36f * v; shape = RoundedCornerShape(16.dp); clip = true
         })
-        Text(p.name, Modifier.padding(top = 14.dp), style = ts(22, FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        Text(p.author, style = ts(14, color = W.Dim), maxLines = 1)
-        Row(Modifier.padding(top = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Play", Modifier.clip(RoundedCornerShape(50)).background(Color.White).pressScale().clickable { onPlay() }.padding(26.dp, 9.dp), style = ts(14, FontWeight.Bold, Color.Black))
+        Text(p.name, Modifier.padding(top = 14.dp).graphicsLayer { alpha = r1.value; translationY = (1f - r1.value) * 24f * density }, style = ts(22, FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(p.author, Modifier.graphicsLayer { alpha = r2.value; translationY = (1f - r2.value) * 20f * density }, style = ts(14, color = W.Dim), maxLines = 1)
+        Row(Modifier.padding(top = 12.dp, bottom = 10.dp).graphicsLayer { alpha = r3.value.coerceIn(0f, 1f); translationY = (1f - r3.value) * 28f * density; val k = 0.9f + 0.1f * r3.value; scaleX = k; scaleY = k }, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(remember { val n = S.s("sess_name", "").ifBlank { S.s("guest_name", "") }.ifBlank { Api.email.substringBefore("@").takeIf { it.isNotBlank() && !it.startsWith("guest-") }.orEmpty() }.trim().substringBefore(" ").replaceFirstChar { it.uppercase() }; if (n.isBlank()) "Let\'s listen" else "Let\'s listen, $n" }, Modifier.clip(RoundedCornerShape(50)).background(Color.White).pressScale().clickable { onPlay() }.padding(26.dp, 9.dp), style = ts(14, FontWeight.Bold, Color.Black), maxLines = 1)
             Text(if (on) "Following" else "Follow", Modifier.clip(RoundedCornerShape(50)).then(if (on) Modifier.background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).pressScale().clickable { on = !on; S.put(key, if (on) "1" else "") }.padding(22.dp, 9.dp), style = ts(14, FontWeight.SemiBold))
         }
     }

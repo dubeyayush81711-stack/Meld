@@ -116,7 +116,7 @@ fun HpStartListening(f: Feed, pc: PlayerConnection?) {
     val list = s.tracks.drop(6).ifEmpty { s.tracks }.take(8)
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         Text("Jump into a session based on your tastes", Modifier.padding(start = 4.dp), style = ts(12, color = Color(0xB3FFFFFF)))
-        Text("Start listening", Modifier.padding(start = 4.dp, bottom = 10.dp), style = ts(22, FontWeight.Bold))
+        Text(remember { val n = S.s("sess_name", "").ifBlank { S.s("guest_name", "") }.ifBlank { Api.email.substringBefore("@").takeIf { it.isNotBlank() && !it.startsWith("guest-") }.orEmpty() }.trim().substringBefore(" ").replaceFirstChar { it.uppercase() }; if (n.isBlank()) "Let's listen" else "Let's listen, $n" }, Modifier.padding(start = 4.dp, bottom = 10.dp), style = ts(22, FontWeight.Bold))
         list.chunked(2).forEachIndexed { r, pair ->
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEachIndexed { c, t ->
