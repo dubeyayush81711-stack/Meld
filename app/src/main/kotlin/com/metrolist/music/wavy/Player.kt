@@ -223,7 +223,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             val cSide = if (land) 56.dp else 64.dp
             val cMain = if (land) 76.dp else 88.dp
             val cGap = if (land) 24.dp else 28.dp
-            Row(Modifier.fillMaxWidth().padding(vertical = if (land) 2.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Row(Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).padding(vertical = if (land) 2.dp else 6.dp).glass(RoundedCornerShape(50), 0.9f).padding(horizontal = if (land) 20.dp else 26.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 Icon(painterResource(R.drawable.ap_rew), "Previous song", Modifier.size(cSide).clip(CircleShape).clickable { pc.seekToPrevious() }.padding(6.dp), tint = Color.White)
                 Spacer(Modifier.width(cGap))
                 Box(Modifier.size(cMain).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
@@ -321,7 +321,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 var dragDy by remember { mutableFloatStateOf(0f) }
                 val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 60.dp.toPx() }
                 Box(Modifier.weight(1f)) {
-                    LazyColumn(Modifier.fillMaxSize()) {
+                    LazyColumn(Modifier.fillMaxSize(), flingBehavior = hpFling()) {
                         itemsIndexed(items, key = { i, it -> it.mediaId + "#" + i }) { i, it ->
                             if (i < idx) return@itemsIndexed
                             val now = i == idx
@@ -406,7 +406,7 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
             }
             Text("${items.size} songs" + if (total > 0) " \u00B7 ${if (total >= 3600) "${total / 3600} hr " else ""}${(total % 3600) / 60} min" else "", Modifier.padding(start = 22.dp, bottom = 10.dp), style = ts(13, color = W.Dim))
             val showHist = S.b("queue_show_history", true)
-            LazyColumn(Modifier.navigationBarsPadding()) {
+            LazyColumn(Modifier.navigationBarsPadding(), flingBehavior = hpFling()) {
                 itemsIndexed(items, key = { i, it -> it.mediaId + "#" + i }) { i, it ->
                     if (i < idx && !showHist) return@itemsIndexed
                     val now = i == idx

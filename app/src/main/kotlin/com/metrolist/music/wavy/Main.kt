@@ -557,7 +557,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
             refreshing = true; clearMoodCache(); TasteProfile.invalidate(); HomeRefresh.n++; reload++
         }, modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        LazyColumn(state = st, contentPadding = PaddingValues(bottom = 210.dp), modifier = Modifier.fillMaxSize().edgeFade()) {
+        LazyColumn(state = st, contentPadding = PaddingValues(bottom = 210.dp), modifier = Modifier.fillMaxSize().edgeFade(), flingBehavior = hpFling()) {
             col {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(42.dp).clip(CircleShape).background(W.Grad).pressScale().clickable { drawer = true }, contentAlignment = Alignment.Center) {

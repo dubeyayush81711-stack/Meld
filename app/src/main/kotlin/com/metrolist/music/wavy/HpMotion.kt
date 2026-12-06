@@ -124,3 +124,22 @@ fun Modifier.hpRim(widthDp: Float = 1.3f, periodMs: Int = 8000): Modifier = comp
         drawRoundRect(brush, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r), style = stroke)
     }
 }
+
+/** Quicker, longer fling for every vertical list (Ayush: scrolling up and down must feel fast). Lower friction and a small velocity boost over the stock fling. */
+class HpFling(private val spec: androidx.compose.animation.core.DecayAnimationSpec<Float>) : androidx.compose.foundation.gestures.FlingBehavior {
+    override suspend fun androidx.compose.foundation.gestures.ScrollScope.performFling(initialVelocity: Float): Float {
+        val v0 = initialVelocity * 1.2f
+        if (kotlin.math.abs(v0) <= 1f) return initialVelocity
+        var last = 0f
+        androidx.compose.animation.core.AnimationState(0f, v0).animateDecay(spec) {
+            val delta = value - last
+            val used = scrollBy(delta)
+            last = value
+            if (kotlin.math.abs(delta - used) > 0.5f) cancelAnimation()
+        }
+        return 0f
+    }
+}
+
+@androidx.compose.runtime.Composable
+fun hpFling(): androidx.compose.foundation.gestures.FlingBehavior = androidx.compose.runtime.remember { HpFling(androidx.compose.animation.core.exponentialDecay(frictionMultiplier = 0.62f)) }

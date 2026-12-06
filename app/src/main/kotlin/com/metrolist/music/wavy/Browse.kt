@@ -193,7 +193,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
     LaunchedEffect(page) { if (page) { try { focusReq.requestFocus() } catch (e: Exception) { } } }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         WallpaperLayer("search")
-        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp) 1080.dp else 720.dp }).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 210.dp)) {
+        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp) 1080.dp else 720.dp }).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 210.dp), flingBehavior = hpFling()) {
             col {
                 // a soft focus: the bar swells a hair and its glass brightens while it is being typed in
                 val focusA by androidx.compose.animation.core.animateFloatAsState(if (searchFocused) 1f else 0f, androidx.compose.animation.core.tween(220), label = "sfocus")
@@ -427,7 +427,7 @@ fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, pl
                         Text("${l.size} songs", Modifier.padding(top = 4.dp), style = ts(14, color = W.Dim))
                         Text("Play all", Modifier.padding(top = 16.dp).clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, l, 0, title) }.padding(28.dp, 11.dp), style = ts(15, FontWeight.SemiBold))
                     }
-                    LazyColumn(Modifier.then(if (twoPane) Modifier.weight(1f) else Modifier.widthIn(max = 800.dp).fillMaxWidth()).fillMaxHeight().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
+                    LazyColumn(Modifier.then(if (twoPane) Modifier.weight(1f) else Modifier.widthIn(max = 800.dp).fillMaxWidth()).fillMaxHeight().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp), flingBehavior = hpFling()) {
                         if (title == "Favourites" && pc != null) col { FavPlayer(pc) }
                         if (!twoPane) col { Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${l.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
@@ -517,7 +517,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     val q = query.trim().lowercase()
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         WallpaperLayer("library")
-        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = if (cfgL.screenWidthDp >= 840 && cfgL.screenWidthDp > cfgL.screenHeightDp) 1080.dp else 800.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
+        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = if (cfgL.screenWidthDp >= 840 && cfgL.screenWidthDp > cfgL.screenHeightDp) 1080.dp else 800.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp), flingBehavior = hpFling()) {
             col { Row(Modifier.padding(16.dp, 12.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(38, onProfile)
                 if (searching) {
@@ -904,7 +904,7 @@ fun LangListScreen(title: String, code: String, pc: PlayerConnection?, onBack: (
                 }
             }
             if (l.isEmpty()) Text(if (pager.exhausted) "Nothing here yet." else "Loading...", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
-            else LazyColumn(Modifier.edgeFade(), state = state, contentPadding = PaddingValues(bottom = 210.dp)) {
+            else LazyColumn(Modifier.edgeFade(), state = state, contentPadding = PaddingValues(bottom = 210.dp), flingBehavior = hpFling()) {
                 col { Row(Modifier.padding(20.dp, 8.dp, 20.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(name, Modifier.weight(1f), style = ts(14, color = W.Dim))
                     Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, l.toList(), 0, name) }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold)) } }

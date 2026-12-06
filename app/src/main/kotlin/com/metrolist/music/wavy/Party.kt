@@ -682,7 +682,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                         }
                     }
                     val addSong = { t: Track -> scope.launch { try { call("party_add_external_song", "p_party" to pid, "p_video_id" to t.id, "p_title" to t.title, "p_artist" to t.artist, "p_cover" to (t.cover ?: ""), "p_dur" to t.dur); q = ""; tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } }
-                    LazyColumn(Modifier.weight(1f).edgeFade(), contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)) {
+                    LazyColumn(Modifier.weight(1f).edgeFade(), contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp), flingBehavior = hpFling()) {
                         if (!wide) item { headerBlock() }
                         if (!wide) item { tabsBlock() }
                         item { searchRow() }
@@ -1016,7 +1016,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                     else Toast.makeText(ctx, "Ultron could not answer right now.", Toast.LENGTH_SHORT).show() } } } } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } } } }, tint = W.Pink)
                     } else Text("You are muted by the host.", Modifier.padding(16.dp), style = ts(13, color = W.Dim))
                 }
-                else -> LazyColumn(Modifier.weight(1f).edgeFade(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                else -> LazyColumn(Modifier.weight(1f).edgeFade(), contentPadding = PaddingValues(bottom = 24.dp), flingBehavior = hpFling()) {
                     item {
                         Text("Listening (${members.length()})", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 2.dp), style = ts(18, FontWeight.Bold))
                     }

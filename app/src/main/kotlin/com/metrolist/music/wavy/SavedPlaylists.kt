@@ -70,7 +70,7 @@ fun SavedPlaylistScreen(p: SavedPlaylist, pc: PlayerConnection?, fromYouTube: Bo
     androidx.activity.compose.BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().background(W.Bg)) {
         BackBar(p.name, onBack)
-        LazyColumn(Modifier.edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) {
+        LazyColumn(Modifier.edgeFade(), contentPadding = PaddingValues(bottom = 210.dp), flingBehavior = hpFling()) {
             item { Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Cover(p.cover, 92.dp, 16)
                 Column {

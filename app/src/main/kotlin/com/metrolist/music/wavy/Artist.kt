@@ -250,11 +250,11 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
             val twoPane = maxWidth >= 840.dp
             if (twoPane) {
                 Row(Modifier.fillMaxSize()) {
-                    LazyColumn(Modifier.width(400.dp).fillMaxHeight().edgeFade(), state = lst, contentPadding = PaddingValues(bottom = 210.dp)) { headerBlock(); popularBlock() }
-                    LazyColumn(Modifier.weight(1f).fillMaxHeight().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp)) { restBlock() }
+                    LazyColumn(Modifier.width(400.dp).fillMaxHeight().edgeFade(), state = lst, contentPadding = PaddingValues(bottom = 210.dp), flingBehavior = hpFling()) { headerBlock(); popularBlock() }
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp), flingBehavior = hpFling()) { restBlock() }
                 }
             } else {
-                LazyColumn(Modifier.fillMaxSize().edgeFade(), state = lst, contentPadding = PaddingValues(bottom = 210.dp)) { headerBlock(); popularBlock(); restBlock() }
+                LazyColumn(Modifier.fillMaxSize().edgeFade(), state = lst, contentPadding = PaddingValues(bottom = 210.dp), flingBehavior = hpFling()) { headerBlock(); popularBlock(); restBlock() }
             }
         }
         if (lst.firstVisibleItemIndex > 0 || lst.firstVisibleItemScrollOffset > 600) Box(Modifier.align(Alignment.TopStart).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Color(0xE607070B)))

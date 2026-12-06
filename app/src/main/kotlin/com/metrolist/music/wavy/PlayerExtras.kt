@@ -246,7 +246,7 @@ fun FullLyrics(pc: PlayerConnection, title: String, artist: String, lines: List<
                 Text(artist, style = ts(14, color = Color(0xE6FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 22.dp), state = st) {
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 22.dp), state = st, flingBehavior = hpFling()) {
             itemsIndexed(lines) { i, l ->
                 // Apple Music lyrics behaviour: the current line is large and bright, the others shrink and fade with distance; tap a line to seek
                 val on = cur < 0 || i == cur
