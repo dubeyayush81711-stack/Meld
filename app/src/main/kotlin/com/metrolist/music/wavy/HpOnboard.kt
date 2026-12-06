@@ -326,12 +326,12 @@ fun HpAlbumStream(covers: List<String>, run: Boolean, modifier: Modifier = Modif
         var last = 0L
         while (true) androidx.compose.runtime.withFrameNanos { t -> if (last != 0L) clock.floatValue += (t - last) / 1e9f; last = t }
     }
-    val cnt = 9
+    val cnt = 14
     BoxWithConstraints(modifier) {
         val sw = with(androidx.compose.ui.platform.LocalDensity.current) { maxWidth.toPx() }
         val contW = sw * 1.76f
         for (row in 0..1) for (k in 0 until cnt) {
-            val idx = (k * 2 + row) % (if (covers.isEmpty()) 1 else covers.size)
+            val idx = (k * 3 + row) % (if (covers.isEmpty()) 1 else covers.size)
             val url = covers.getOrNull(idx)
             Box(Modifier.align(Alignment.Center).width(100.dp).height(139.dp).graphicsLayer {
                 val tt = clock.floatValue - (if (row == 1) 1f else 0f)
@@ -340,7 +340,7 @@ fun HpAlbumStream(covers: List<String>, run: Boolean, modifier: Modifier = Modif
                 val l = 44f - 54f * Math.pow((1f - p).toDouble(), 3.1).toFloat()
                 val c = 6f + 22f * p
                 val dir = if (row == 0) 1f else -1f
-                val wpx = a * 0.21f * contW
+                val wpx = a * 0.24f * contW
                 val scale = wpx / 100.dp.toPx()
                 scaleX = scale; scaleY = scale
                 translationX = dir * l / 100f * contW
