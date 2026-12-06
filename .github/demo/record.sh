@@ -37,7 +37,7 @@ if [ -f .github/demo/quick ]; then
   W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
   for fx in 18 50 82; do adb shell input tap $((SW*fx/100)) $((SH*46/100)); sleep 1; done; snap hp_artists_sel
   tapt 'Continue'; sleep 1; snap hp_prep; sleep 1; snap hp_prep2; sleep 6; snap hp_home_guest
-  tap $((SW*3/8)) $((SH - SW*200/1000)); sleep 7; snap hp_music_land
+  tap $((SW*56/100)) $((SH - SW*200/1000)); sleep 7; snap hp_music_land
   adb shell input swipe $((SW*80/100)) $((SH*45/100)) $((SW*20/100)) $((SH*45/100)) 300; sleep 2; snap hp_music_swipe
   exit 0
 fi
