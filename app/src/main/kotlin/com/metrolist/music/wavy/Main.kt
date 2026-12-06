@@ -86,6 +86,14 @@ fun WavyApp(pc: PlayerConnection?) {
     }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
     LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore(); SpAuth.restore() } catch (_: Exception) { } }
+    // one-time notice: crash and error reports are on by default so problems get fixed; one tap turns them off
+    var seNotice by remember { mutableStateOf(false) }
+    LaunchedEffect(stage) { if (stage == "main" && !S.b("se_notice_v1")) seNotice = true }
+    if (seNotice) androidx.compose.material3.AlertDialog(onDismissRequest = { }, containerColor = Color(0xFF16121A),
+        title = { Text("Help us fix problems", style = ts(20, FontWeight.Bold)) },
+        text = { Text("Wavy sends crash and error reports (app version, screen, error text and phone model, no personal data) so bugs get fixed fast. You can turn this off any time in Settings > About and support.", style = ts(14, color = Color(0xFFCFC8D9))) },
+        confirmButton = { Text("Keep on", Modifier.clickable { S.put("se_notice_v1", true); seNotice = false }.padding(12.dp), style = ts(15, FontWeight.SemiBold, W.Pink)) },
+        dismissButton = { Text("Turn off", Modifier.clickable { S.put("send_errors", false); S.put("se_notice_v1", true); seNotice = false }.padding(12.dp), style = ts(15, FontWeight.Medium, Color(0xFFB9B2C4))) })
     val d0 = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d0.density, minOf(d0.fontScale, 1f))) {
     androidx.compose.runtime.key(SettingsSync.epoch) {
