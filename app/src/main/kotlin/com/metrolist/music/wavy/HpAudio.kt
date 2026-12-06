@@ -106,7 +106,7 @@ fun AudiobooksTab(pc: PlayerConnection?) {
     androidx.activity.compose.BackHandler(enabled = open != null) { open = null }
     HpPageIn(Modifier.fillMaxWidth()) {
     val tintC by rememberArtTint(open?.art)
-    Column(Modifier.fillMaxWidth().drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tintC.copy(alpha = tintC.alpha * 0.6f), androidx.compose.ui.graphics.Color.Transparent), endY = size.height.coerceAtMost(1400f))) }.padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxWidth().drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tintC.copy(alpha = tintC.alpha * 0.1f), androidx.compose.ui.graphics.Color.Transparent), endY = size.height.coerceAtMost(1400f))) }.padding(horizontal = 16.dp)) {
         val o = open
         if (o != null) {
             HpShowHeader(o, "book", { open = null }) { val e0 = eps; if (!e0.isNullOrEmpty()) sc.launch { val fixed = e0.toMutableList(); fixed[0] = e0[0].copy(url = finalUrl(e0[0].url)); playEpisodes(pc, o, fixed, 0) } }

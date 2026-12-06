@@ -543,7 +543,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF0E0E0E), 0.3f to Color.Black, 1f to Color.Black)))
         WallpaperLayer()
         HpDrawer(drawer, name, { drawer = false }, onProfile, { RecentNav.open?.invoke(); Unit }, onParty, onSettings)
-        if (!aurora) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to artTint.copy(alpha = artTint.alpha * 0.62f), 0.55f to artTint.copy(alpha = artTint.alpha * 0.18f), 1f to Color.Transparent)))
+        if (!aurora && cat == "All") Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to artTint.copy(alpha = artTint.alpha * 0.62f), 0.55f to artTint.copy(alpha = artTint.alpha * 0.18f), 1f to Color.Transparent)))
         val f = feed
         // read outside the LazyListScope lambda: it is not a @Composable context
         val widePairHome = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }

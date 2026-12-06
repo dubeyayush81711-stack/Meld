@@ -113,7 +113,7 @@ fun PodcastsTab(pc: PlayerConnection?) {
     androidx.activity.compose.BackHandler(enabled = open != null) { open = null }
     val sc = rememberCoroutineScope()
     val tintC by rememberArtTint(open?.art)
-    Column(Modifier.fillMaxWidth().drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tintC.copy(alpha = tintC.alpha * 0.6f), androidx.compose.ui.graphics.Color.Transparent), endY = size.height.coerceAtMost(1400f))) }.padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxWidth().drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tintC.copy(alpha = tintC.alpha * 0.1f), androidx.compose.ui.graphics.Color.Transparent), endY = size.height.coerceAtMost(1400f))) }.padding(horizontal = 16.dp)) {
         val o = open
         if (o != null) {
             HpShowHeader(o, "pod", { open = null }) { val e0 = eps; if (!e0.isNullOrEmpty()) sc.launch { val fixed = e0.toMutableList(); fixed[0] = e0[0].copy(url = finalUrl(e0[0].url)); playEpisodes(pc, o, fixed, 0) } }
@@ -197,7 +197,14 @@ fun HpShowHeader(p: Pod, kind: String, onBack: () -> Unit, onPlay: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth()) { Text("Back", Modifier.glass(RoundedCornerShape(50), 0.8f).pressScale().clickable { onBack() }.padding(16.dp, 8.dp), style = ts(14, FontWeight.Medium)) }
         Spacer(Modifier.height(14.dp))
-        HpPageIn { Cover(p.art, 190.dp, 16) }
+        val fl = remember(p.feed) { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(p.feed) { fl.animateTo(1f, androidx.compose.animation.core.spring(0.72f, 90f)) }
+        Cover(p.art, 190.dp, 16, Modifier.graphicsLayer {
+            val v = fl.value
+            rotationY = (1f - v) * -85f; cameraDistance = 14f * density
+            val k = 0.55f + 0.45f * v; scaleX = k; scaleY = k; alpha = (v * 2.2f).coerceIn(0f, 1f)
+            shadowElevation = 30f * v; shape = RoundedCornerShape(16.dp); clip = true
+        })
         Text(p.name, Modifier.padding(top = 14.dp), style = ts(22, FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Text(p.author, style = ts(14, color = W.Dim), maxLines = 1)
         Row(Modifier.padding(top = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

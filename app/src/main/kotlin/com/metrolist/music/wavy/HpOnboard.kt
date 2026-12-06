@@ -65,11 +65,11 @@ fun HpWelcome(onStart: () -> Unit) {
         var covers by remember { mutableStateOf<List<String>>(emptyList()) }
         LaunchedEffect(Unit) { covers = hpWelcomeCovers() }
         Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to Color(0x1CFFFFFF), 0.18f to Color(0x09FFFFFF), 0.44f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.53f), radius = size.width * 1.1f)) })
-        HpAlbumStream(covers, playing && !Reduce.on, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to Color(0xD1050505), 0.26f to Color(0x6B050505), 0.52f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.52f), radius = size.width * 0.95f)) })
+        HpAlbumStream(covers, playing, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to Color(0x59050505), 0.26f to Color(0x26050505), 0.52f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.52f), radius = size.width * 0.95f)) })
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0x8C000000), 0.18f to Color.Transparent, 0.82f to Color.Transparent, 1f to Color(0x8C000000))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x75000000), 0.25f to Color.Transparent, 0.65f to Color.Transparent, 1f to Color(0xB8000000))))
-        Column(Modifier.align(if (land) Alignment.CenterStart else Alignment.TopCenter).then(if (land) Modifier.fillMaxWidth(0.5f).padding(top = 28.dp) else Modifier.padding(top = cfg.screenHeightDp.dp * 0.2f)).padding(horizontal = 28.dp).padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(if (land) Alignment.CenterStart else Alignment.TopCenter).then(if (land) Modifier.fillMaxWidth(0.5f).padding(top = 120.dp) else Modifier.padding(top = cfg.screenHeightDp.dp * 0.40f)).padding(horizontal = 28.dp).padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             HpPageIn(delayMs = 60) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Feel every song\nthat moves you.", style = ts(if (land) 32 else if (wide) 54 else 38, FontWeight.ExtraBold).copy(lineHeight = if (land) 36.sp else if (wide) 58.sp else 40.sp, letterSpacing = (-1).sp), textAlign = TextAlign.Center)
@@ -324,7 +324,7 @@ fun HpAlbumStream(covers: List<String>, run: Boolean, modifier: Modifier = Modif
                 val l = 44f - 54f * Math.pow((1f - p).toDouble(), 3.1).toFloat()
                 val c = 6f + 22f * p
                 val dir = if (row == 0) 1f else -1f
-                val wpx = a * 0.24f * contW
+                val wpx = a * 0.30f * contW
                 val scale = wpx / 100.dp.toPx()
                 scaleX = scale; scaleY = scale
                 translationX = dir * l / 100f * contW
