@@ -71,8 +71,8 @@ if [ -f .github/demo/quick ]; then
   tsc '^Display$'; sleep 3; snap t_display; adb shell input keyevent 4; sleep 2
   tsc 'Accounts'; sleep 3; snap t_accounts; adb shell input keyevent 4; sleep 2
   tsc 'About and support'; sleep 3; snap t_about
-  tsc 'Wavy Wrapped'; sleep 3; snap t_wrapped; adb shell input keyevent 4; sleep 2
-  tsc 'Report a problem'; sleep 3; snap t_report; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+  tsc 'Wavy Wrapped'; sleep 3; snap t_wrapped; adb shell input keyevent 4; sleep 2; snap t_afterwrapped
+  tsc "Report a problem"; sleep 3; snap t_report_try; snap t_report; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
   # brutal pass: fast rotation loop, rapid taps and swipes, then count crashes and ANRs
   adb logcat -c
   for i in 1 2 3 4 5 6; do adb shell settings put system user_rotation $((i%2)); sleep 1; done; adb shell settings put system user_rotation 0; sleep 2
