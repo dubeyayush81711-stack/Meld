@@ -60,6 +60,12 @@ if [ -f .github/demo/quick ]; then
   adb shell input swipe $((SW*75/100)) $((SH*38/100)) $((SW*25/100)) $((SH*38/100)) 700; sleep 3; snap hp_music_swipe2
   tap $((SW*90/100)) $((SH*66/100)); sleep 3; snap hp_music_arrow
   adb shell dumpsys gfxinfo $P | grep -E 'Total frames|Janky|50th|90th|95th|99th|Slow' > dumps/jank_music.txt 2>&1
+  # brutal pass: fast rotation loop, rapid taps and swipes, then count crashes and ANRs
+  adb logcat -c
+  for i in 1 2 3 4 5 6; do adb shell settings put system user_rotation $((i%2)); sleep 1; done; adb shell settings put system user_rotation 0; sleep 2
+  adb shell monkey -p $P --pct-syskeys 0 --pct-nav 0 --pct-appswitch 0 --throttle 60 -s 11 600 > dumps/monkey.txt 2>&1
+  { echo "fatal: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"; echo "anr: $(adb logcat -d | grep -c 'ANR in')"; adb logcat -d | grep -A6 'FATAL EXCEPTION' | head -30; } > dumps/stress.txt
+  snap after_stress
   exit 0
 fi
 rec_stop 01_login
