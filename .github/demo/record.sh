@@ -39,6 +39,8 @@ if [ -f .github/demo/quick ]; then
   tapt 'Continue'; sleep 1; snap hp_prep; sleep 1; snap hp_prep2; sleep 6; snap hp_home_guest
   tap $((SW*56/100)) $((SH - SW*200/1000)); sleep 7; snap hp_music_land
   adb shell input swipe $((SW*80/100)) $((SH*45/100)) $((SW*20/100)) $((SH*45/100)) 300; sleep 2; snap hp_music_swipe
+  adb shell input swipe $((SW*75/100)) $((SH*38/100)) $((SW*25/100)) $((SH*38/100)) 700; sleep 3; snap hp_music_swipe2
+  tap $((SW*90/100)) $((SH*66/100)); sleep 3; snap hp_music_arrow
   exit 0
 fi
 tapt 'I already have an account'; sleep 3; snap hp_signin
