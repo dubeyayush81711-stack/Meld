@@ -366,7 +366,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
             }.padding(vertical = 5.dp), style = ts(16, FontWeight.Normal, Color(0xFFB9B2C4)))
         }
         SDivider()
-        SToggle("Send error reports", "On by default so problems get fixed. Sends crashes and errors (app version, screen, error text, phone model). No personal data. Turn off anytime.", boolPref("send_errors", true))
+        SToggle("Send error reports", "On by default so problems get fixed. Sends crashes and errors (app version, screen, error text, phone model). No personal data. Turn off anytime.", boolPref("send_errors2", true))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(20.dp), 0.8f)) {
         SNav("Alternate website", "bangersongs.vercel.app") { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://bangersongs.vercel.app"))) } catch (_: Exception) {} }
         var lic by remember { mutableStateOf(false) }

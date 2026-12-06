@@ -93,7 +93,7 @@ fun WavyApp(pc: PlayerConnection?) {
         title = { Text("Help us fix problems", style = ts(20, FontWeight.Bold)) },
         text = { Text("Wavy sends crash and error reports (app version, screen, error text and phone model, no personal data) so bugs get fixed fast. You can turn this off any time in Settings > About and support.", style = ts(14, color = Color(0xFFCFC8D9))) },
         confirmButton = { Text("Keep on", Modifier.clickable { S.put("se_notice_v1", true); seNotice = false }.padding(12.dp), style = ts(15, FontWeight.SemiBold, W.Pink)) },
-        dismissButton = { Text("Turn off", Modifier.clickable { S.put("send_errors", false); S.put("se_notice_v1", true); seNotice = false }.padding(12.dp), style = ts(15, FontWeight.Medium, Color(0xFFB9B2C4))) })
+        dismissButton = { Text("Turn off", Modifier.clickable { S.put("send_errors2", false); S.put("se_notice_v1", true); seNotice = false }.padding(12.dp), style = ts(15, FontWeight.Medium, Color(0xFFB9B2C4))) })
     val d0 = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d0.density, minOf(d0.fontScale, 1f))) {
     androidx.compose.runtime.key(SettingsSync.epoch) {
@@ -317,7 +317,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "picker" -> ArtistPicker(null) { page = null }
                     p == "party" -> PartyScreen(pc) { page = null }
                     p == "report" -> ReportScreen { page = "set:about" }
-                    p == "wrapped" -> WrappedScreen { page = "set:hub" }
+                    p == "wrapped" -> WrappedScreen { page = "set:about" }
                     p == "updates" -> UpdatesPage { page = null }
                     p == "agent" -> AiChatScreen("agent", "Ultron", "Hey, I am Ultron, your music buddy. Tell me your mood, an artist or a language and I will find your next song. You can ask how Wavy works too.") { page = null }
                     p == "support" -> AiChatScreen("support", "Ultron", "Ultron here. Ask how anything in Wavy works. If something is broken, describe it and tap Send a bug report.") { page = "set:about" }

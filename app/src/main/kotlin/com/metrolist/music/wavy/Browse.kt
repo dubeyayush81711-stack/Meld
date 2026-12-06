@@ -650,11 +650,11 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         YtAuth.restore()
                         if (YtAuth.connected) ytLists = try { val l = YtAuth.loadPlaylists(); ytFailed = false; l } catch (e: Exception) { ytFailed = true; YtAuth.cachedPlaylists() }
                     }
-                    if (q.isEmpty()) Row(Modifier.fillMaxWidth().padding(16.dp, 20.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (q.isEmpty() && YtAuth.connected) Row(Modifier.fillMaxWidth().padding(16.dp, 20.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("YouTube", Modifier.weight(1f), style = ts(22, FontWeight.Bold))
                         if (YtAuth.connected) Text("Disconnect", Modifier.clickable { YtAuth.signOut() }.padding(8.dp), style = ts(13, color = W.Dim))
                     }
-                    if (!YtAuth.connected) { if (q.isEmpty()) Row(Modifier.fillMaxWidth().padding(16.dp, 0.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { onYtSignIn() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!YtAuth.connected) { if (false) Row(Modifier.fillMaxWidth().padding(16.dp, 0.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { onYtSignIn() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.wi_add), null, Modifier.size(26.dp), tint = W.Pink)
                         Column(Modifier.padding(start = 14.dp)) {
                             Text("Sign in with Google", style = ts(16, FontWeight.SemiBold))
@@ -680,11 +680,11 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         SpAuth.restore()
                         if (SpAuth.connected) spLists = try { val l = SpAuth.loadPlaylists(); spFailed = false; l } catch (e: Exception) { spFailed = true; SpAuth.cachedPlaylists() }
                     }
-                    if (q.isEmpty()) Row(Modifier.fillMaxWidth().padding(16.dp, 20.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (q.isEmpty() && SpAuth.connected) Row(Modifier.fillMaxWidth().padding(16.dp, 20.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Linked playlists", Modifier.weight(1f), style = ts(22, FontWeight.Bold))
                         if (SpAuth.connected) Text("Disconnect", Modifier.clickable { SpAuth.signOut(); spLists = emptyList() }.padding(8.dp), style = ts(13, color = W.Dim))
                     }
-                    if (!SpAuth.connected) { if (q.isEmpty()) Row(Modifier.fillMaxWidth().padding(16.dp, 0.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { onSpSignIn() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!SpAuth.connected) { if (false) Row(Modifier.fillMaxWidth().padding(16.dp, 0.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { onSpSignIn() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.wi_add), null, Modifier.size(26.dp), tint = W.Pink)
                         Column(Modifier.padding(start = 14.dp)) {
                             Text("Sign in with Spotify", style = ts(16, FontWeight.SemiBold))

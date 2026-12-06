@@ -68,7 +68,7 @@ if [ -f .github/demo/quick ]; then
   tap $((SW*9/100)) $((SH*10/100)); sleep 2; snap t_drawer
   tapq 'See updates' ; sleep 6; snap t_updates; adb shell input keyevent 4; sleep 2
   tap $((SW*9/100)) $((SH*10/100)); sleep 2; tapq 'Settings and privacy'; sleep 3; snap t_settings
-  tsc 'Display'; sleep 3; snap t_display; adb shell input keyevent 4; sleep 2
+  tsc '^Display$'; sleep 3; snap t_display; adb shell input keyevent 4; sleep 2
   tsc 'Accounts'; sleep 3; snap t_accounts; adb shell input keyevent 4; sleep 2
   tsc 'About and support'; sleep 3; snap t_about
   tsc 'Wavy Wrapped'; sleep 3; snap t_wrapped; adb shell input keyevent 4; sleep 2
