@@ -1054,7 +1054,10 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                 val lastSeenMs = try { java.time.OffsetDateTime.parse(m.optString("last_seen")).toInstant().toEpochMilli() } catch (e: Exception) { 0L }
                                 // no heartbeat for 15 s means that phone dropped (app killed or network dead); the room keeps going without it
                                 val gone = m.optString("status") == "active" && lastSeenMs > 0 && (System.currentTimeMillis() + PartyClock.offsetMs) - lastSeenMs > 15000
-                                val loading = m.optString("status") == "active" && m.optLong("ready_v", 0L).let { it > 0 && it < s.optJSONObject("playback")?.optLong("version") ?: 0L }
+                                val loading = m.optString("status") == "active" && m.optLong("ready_v", 0L).let { it > 0 && it < s.optJSONObject("playback")?.optLong("version") ?: 0L }.let { lag ->
+                                    // the playback version moves on every pause and seek, so a member who has not re-reported yet is not "loading": only say so after 8 s of lag on the same version
+                                    val key = uid + ":" + (s.optJSONObject("playback")?.optLong("version") ?: 0L); val now = android.os.SystemClock.elapsedRealtime()
+                                    if (!lag) { PartyLoadSeen.map.remove(key); false } else now - PartyLoadSeen.map.getOrPut(key) { now } > 8000L }
                                 if (gone) Text("Reconnecting...", style = ts(12, color = Color(0xFFFFB454)))
                                 else if (loading) Text("Loading...", style = ts(12, color = Color(0xFFFFB454)))
                                 else Text(when { m.optString("status") == "pending" -> "Wants to join"; m.optString("role") == "admin" -> "Host"; !m.optBoolean("can_control") -> "Listen only"; m.optBoolean("muted") -> "Muted"; else -> "Can control" }, style = ts(12, color = Color(0xFFB9B2C4))) }
@@ -1403,3 +1406,6 @@ fun CalibrationCard(scope: kotlinx.coroutines.CoroutineScope, onClose: () -> Uni
         }
     }
 }
+
+/** First time a member was seen lagging behind a playback version; People shows "Loading..." only after it has lasted a while. */
+object PartyLoadSeen { val map = java.util.concurrent.ConcurrentHashMap<String, Long>() }

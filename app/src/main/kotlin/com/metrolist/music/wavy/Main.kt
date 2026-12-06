@@ -284,7 +284,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             }
             AnimatedContent(tab, transitionSpec = { (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { w -> if (targetState > initialState) w / 7 else -w / 7 }) togetherWith (fadeOut(tween(140)) + slideOutHorizontally(tween(260)) { w -> if (targetState > initialState) -w / 7 else w / 7 }) }, label = "tab") { t ->
                 when (t) {
-                    0 -> HomeScreen(pc, onSearch = { tab = 1 }, onSignOut = onSignOut, onProfile = { page = "editprofile" }, onParty = { page = "party" }, onSettings = { page = "set:hub" }, onPlaylist = { id, n -> page = "pl:$id:$n" })
+                    0 -> HomeScreen(pc, onSearch = { tab = 1 }, onSignOut = onSignOut, onProfile = { page = "editprofile" }, onParty = { page = "party" }, onSettings = { page = "set:hub" }, onUpdates = { page = "updates" }, onPlaylist = { id, n -> page = "pl:$id:$n" })
                     1 -> SearchScreen(pc, onLang = { l -> page = "lang:" + l.lang + ":" + l.title }, onProfile = { page = "editprofile" }, initial = "")
                     2 -> Box(Modifier.fillMaxSize())
                     3 -> LibraryScreen(pc, onProfile = { page = "editprofile" }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onAddArtists = { page = "picker" }, onYtSignIn = { page = "yt_signin" }, onSpSignIn = { page = "sp_signin" }, onSpOpen = { spList = it; page = "sp_playlist" }, onParty = { page = "party" })
@@ -308,6 +308,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "picker" -> ArtistPicker(null) { page = null }
                     p == "party" -> PartyScreen(pc) { page = null }
                     p == "report" -> ReportScreen { page = "set:about" }
+                    p == "updates" -> UpdatesPage { page = null }
                     p == "agent" -> AiChatScreen("agent", "Ultron", "Hey, I am Ultron, your music buddy. Tell me your mood, an artist or a language and I will find your next song. You can ask how Wavy works too.") { page = null }
                     p == "support" -> AiChatScreen("support", "Ultron", "Ultron here. Ask how anything in Wavy works. If something is broken, describe it and tap Send a bug report.") { page = "set:about" }
                     p == "profile" -> ProfileScreen(onBack = { page = null }, onSignOut = onSignOut, onSettings = { page = "set:hub" })
@@ -500,7 +501,7 @@ fun Cover(url: String?, size: androidx.compose.ui.unit.Dp, radius: Int = 10, mod
 }
 
 @Composable
-fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Unit, onProfile: () -> Unit, onParty: () -> Unit = {}, onSettings: () -> Unit = {}, onPlaylist: (Long, String) -> Unit = { _, _ -> }) {
+fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Unit, onProfile: () -> Unit, onParty: () -> Unit = {}, onSettings: () -> Unit = {}, onUpdates: () -> Unit = onSettings, onPlaylist: (Long, String) -> Unit = { _, _ -> }) {
     var feed by remember { mutableStateOf<Feed?>(null) }
     // the cached Home is parsed off the main thread so opening the app does not stall
     LaunchedEffect(Unit) { val c = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { S.s("home_feed_cache_" + Api.uid, "").takeIf { it.length > 20 }?.let { parseFeed(JSONObject(it)) } } catch (e: Exception) { null } }; if (feed == null) feed = c }
@@ -549,7 +550,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         if (aurora) Backdrop(Modifier.fillMaxWidth().height(1400.dp).offset { IntOffset(0, -shift) }, tint = Color(0xFF2B0B3A)) {}
         else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF0E0E0E), 0.3f to Color.Black, 1f to Color.Black)))
         WallpaperLayer()
-        HpDrawer(drawer, name, { drawer = false }, onProfile, { RecentNav.open?.invoke(); Unit }, onParty, onSettings)
+        HpDrawer(drawer, name, { drawer = false }, onProfile, { RecentNav.open?.invoke(); Unit }, onParty, onSettings, onUpdates)
         if (!aurora && cat == "All") Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to artTint.copy(alpha = artTint.alpha * 0.30f), 0.45f to artTint.copy(alpha = artTint.alpha * 0.06f), 1f to Color.Transparent)))
         val f = feed
         // read outside the LazyListScope lambda: it is not a @Composable context

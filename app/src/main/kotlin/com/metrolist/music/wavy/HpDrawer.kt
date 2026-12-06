@@ -26,7 +26,7 @@ import com.metrolist.music.R
 
 /** Side drawer that slides in from the left edge when the profile photo is tapped: profile, Recents, Updates, Party, Settings. */
 @Composable
-fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> Unit, onRecents: () -> Unit, onParty: () -> Unit, onSettings: () -> Unit) {
+fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> Unit, onRecents: () -> Unit, onParty: () -> Unit, onSettings: () -> Unit, onUpdates: () -> Unit = onSettings) {
     androidx.activity.compose.BackHandler(enabled = open) { onClose() }
     Box(Modifier.fillMaxSize().zIndex(20f)) {
         AnimatedVisibility(open, enter = fadeIn(hpTween(260)), exit = fadeOut(hpTween(220))) {
@@ -47,12 +47,12 @@ fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> 
                     Column(Modifier.padding(start = 12.dp)) { Text(name.ifBlank { "Wavy" }, style = ts(18, FontWeight.Bold), maxLines = 1); Text("View profile", style = ts(12, color = W.Dim)) }
                 }
                 Spacer(Modifier.height(14.dp))
-                listOf(Triple("Recents", R.drawable.history, onRecents), Triple("Your Updates", R.drawable.update, onSettings), Triple("Settings and privacy", R.drawable.settings, onSettings), Triple("Listen Together", R.drawable.group_outlined, onParty)).forEachIndexed { i, (t, ic, f) ->
+                listOf(Triple("Recents", R.drawable.history, onRecents), Triple("See updates", R.drawable.update, onUpdates), Triple("Settings and privacy", R.drawable.settings, onSettings), Triple("Listen Together", R.drawable.group_outlined, onParty)).forEachIndexed { i, (t, ic, f) ->
                     HpPageIn(Modifier.fillMaxWidth(), delayMs = 60 + i * 45) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x0AFFFFFF)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(16.dp)).pressScale().clickable { onClose(); f() }.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(painterResource(ic), null, Modifier.size(22.dp), tint = Color.White)
                             Text(t, Modifier.padding(start = 16.dp).weight(1f), style = ts(16, FontWeight.SemiBold))
-                            if (t == "Your Updates") Text("New", Modifier.padding(end = 8.dp).clip(RoundedCornerShape(50)).background(Color(0x26FFFFFF)).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(10, FontWeight.SemiBold))
+                            if (false) Text("New", Modifier.padding(end = 8.dp).clip(RoundedCornerShape(50)).background(Color(0x26FFFFFF)).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(10, FontWeight.SemiBold))
                             Icon(painterResource(R.drawable.arrow_forward), null, Modifier.size(18.dp), tint = Color(0x80FFFFFF))
                         }
                     }

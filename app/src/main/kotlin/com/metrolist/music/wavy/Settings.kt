@@ -171,9 +171,8 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Advanced options", "Sleep timer, Focus timer, game mode, privacy and more") { go("set:adv") }
         SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
         SNav("Accounts", "Sign-in and playlist import accounts") { go("set:accounts") }
-        SNav("About and support", "Version and licenses") { go("set:about") }
+        SNav("About and support", "Licenses and support") { go("set:about") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
-        Text("Wavy $WAVY_BUILD", Modifier.padding(start = 20.dp, top = 18.dp), style = ts(12, color = W.Dim))
     }
 }
 
@@ -366,7 +365,6 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
                 try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://instagram.com/aaa_aaryann"))) } catch (_: Exception) { }
             }.padding(vertical = 5.dp), style = ts(16, FontWeight.Normal, Color(0xFFB9B2C4)))
         }
-        Row(Modifier.padding(20.dp, 28.dp)) { Text("Version", Modifier.weight(1f), style = ts(18, FontWeight.Medium)); Text("${ver ?: ""} ($WAVY_BUILD)", style = ts(15, color = Color(0xFFB9B2C4))) }
         SDivider()
         SToggle("Send error reports", "On by default so problems get fixed. Sends crashes and errors (app version, screen, error text, phone model). No personal data. Turn off anytime.", boolPref("send_errors", true))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(20.dp), 0.8f)) {
