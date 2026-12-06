@@ -176,6 +176,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         // Private listening (Settings > Content): nothing is recorded, on the phone or the server.
         if (!S.b("private_listening")) {
             try { Api.post("plays", JSONObject().put("user_id", Api.uid).put("track_id", id)) } catch (e: Exception) { }
+            meta?.let { m -> WrappedLog.log(m.id, m.title, m.artists.joinToString { it.name }, m.artists.firstOrNull()?.id, m.duration ?: 0) }
             meta?.let { m -> Recent.add(Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, m.artists.firstOrNull()?.id, m.album?.title)) }
         }
         if (S.b("share_now")) NowPlaying.publish(meta)
@@ -308,6 +309,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "picker" -> ArtistPicker(null) { page = null }
                     p == "party" -> PartyScreen(pc) { page = null }
                     p == "report" -> ReportScreen { page = "set:about" }
+                    p == "wrapped" -> WrappedScreen { page = "set:hub" }
                     p == "updates" -> UpdatesPage { page = null }
                     p == "agent" -> AiChatScreen("agent", "Ultron", "Hey, I am Ultron, your music buddy. Tell me your mood, an artist or a language and I will find your next song. You can ask how Wavy works too.") { page = null }
                     p == "support" -> AiChatScreen("support", "Ultron", "Ultron here. Ask how anything in Wavy works. If something is broken, describe it and tap Send a bug report.") { page = "set:about" }

@@ -379,6 +379,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
             }
         }
         SNav("Talk with agent", "Ask how Wavy works or report a bug.") { go("support") }
+        SNav("Wavy Wrapped", "Your year in music. Private, opt-in, deletable.") { go("wrapped") }
         SNav("Report a problem", "Send a description with photos or a video.") { go("report") }
         }
     }
@@ -562,7 +563,7 @@ fun AccountsSettings(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String
         } else {
             SNote("Not signed in.")
         }
-        SSection("Playlist import account")
+        SSection("YouTube")
         if (YtAuth.connected) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -573,9 +574,9 @@ fun AccountsSettings(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String
                 Text("Disconnect", Modifier.clip(RoundedCornerShape(50)).clickable { YtAuth.signOut() }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(14, FontWeight.Medium, Color(0xFFFF6B8A)))
             }
         } else {
-            SNav("Connect an account", "Your playlists show in Your Library. The login stays encrypted on this phone.") { go("yt_signin") }
+            BrandAccountRow(false) { go("yt_signin") }
         }
-        SSection("Sync account")
+        SSection("Spotify")
         if (SpAuth.connected) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -586,7 +587,7 @@ fun AccountsSettings(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String
             }
             SToggle("Keep my likes in sync", "A song you heart in Wavy is also liked there, and removing the heart removes it. Only songs that match for sure are changed. Off by default.", boolPref("sp_sync_likes", false))
         } else {
-            SNav("Connect an account", "Your playlists and liked songs show in Your Library. The login stays encrypted on this phone.") { go("sp_signin") }
+            BrandAccountRow(true) { go("sp_signin") }
         }
         Spacer(Modifier.height(24.dp))
     }

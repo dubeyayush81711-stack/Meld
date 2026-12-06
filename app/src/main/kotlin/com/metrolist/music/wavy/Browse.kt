@@ -526,7 +526,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     Icon(painterResource(R.drawable.wi_close), null, Modifier.padding(start = 12.dp).size(28.dp).clickable { query = ""; searching = false }, tint = Color.White)
                 } else {
                     Text("Your Library", Modifier.padding(start = 14.dp).weight(1f), style = ts(24, FontWeight.Bold))
-                    Text("Connect", Modifier.padding(end = 14.dp).clip(RoundedCornerShape(50)).background(Color(0x331ED760)).border(1.dp, Color(0x661ED760), RoundedCornerShape(50)).pressScale().clickable { onSpSignIn() }.padding(14.dp, 6.dp), style = ts(13, FontWeight.SemiBold, Color(0xFF7BF0A4)))
+                    Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { BrandPill(true, SpAuth.connected) { onSpSignIn() }; BrandPill(false, YtAuth.connected) { onYtSignIn() } }
                     Icon(painterResource(R.drawable.wi_search), null, Modifier.size(30.dp).clickable { searching = true }, tint = Color.White)
                     Icon(painterResource(R.drawable.wi_add), if (chip == "Artists" || chip == "Following") "Add artists" else "New playlist", Modifier.padding(start = 22.dp).size(32.dp).clickable { if (chip == "Artists" || chip == "Following") onAddArtists() else createSheet = true }, tint = Color.White)
                 }
