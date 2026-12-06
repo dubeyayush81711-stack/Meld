@@ -51,7 +51,7 @@ done
 sleep 8; snap s5_home_first
 # Dismiss the in-app update prompt: it appears whenever the demo runs an older build than the released one (e.g. regression baselines).
 for i in 1 2 3; do tapq '^Later$' && { sleep 3; break; }; sleep 2; done
-tapq '^Keep on$' && sleep 2
+for i in 1 2 3 4 5 6; do tapq '^Keep on$' && { sleep 2; break; }; sleep 3; done
 if [ -f .github/demo/quick ]; then
   W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
   snap hp_home_guest
