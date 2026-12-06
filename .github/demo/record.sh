@@ -54,10 +54,12 @@ for i in 1 2 3; do tapq '^Later$' && { sleep 3; break; }; sleep 2; done
 if [ -f .github/demo/quick ]; then
   W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
   snap hp_home_guest
+  adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1
   tap $((SW*56/100)) $((SH - SW*200/1000)); sleep 7; snap hp_music_land
   adb shell input swipe $((SW*80/100)) $((SH*45/100)) $((SW*20/100)) $((SH*45/100)) 300; sleep 2; snap hp_music_swipe
   adb shell input swipe $((SW*75/100)) $((SH*38/100)) $((SW*25/100)) $((SH*38/100)) 700; sleep 3; snap hp_music_swipe2
   tap $((SW*90/100)) $((SH*66/100)); sleep 3; snap hp_music_arrow
+  adb shell dumpsys gfxinfo $P | grep -E 'Total frames|Janky|50th|90th|95th|99th|Slow' > dumps/jank_music.txt 2>&1
   exit 0
 fi
 rec_stop 01_login

@@ -221,6 +221,13 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var st by remember { mutableStateOf<JSONObject?>(null) }
     var tab by remember { mutableIntStateOf(0) }
     val syncEngine = remember { PartySyncEngine() }   // one owner for every seek/stall/scheduled-start flag below
+    // coming back (from Home, from another app, screen on) re-syncs at once: the seek throttle is lifted and the drift reading starts fresh, so nobody has to re-sync by hand
+    val lifeOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifeOwner) {
+        val ob = androidx.lifecycle.LifecycleEventObserver { _, ev -> if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME && PartyState.active) { syncEngine.driftHistory.clear(); syncEngine.onStallRecovered(android.os.SystemClock.elapsedRealtime()); PartyLog.add("back in the room, resyncing") } }
+        lifeOwner.lifecycle.addObserver(ob); syncEngine.onStallRecovered(android.os.SystemClock.elapsedRealtime())
+        onDispose { lifeOwner.lifecycle.removeObserver(ob) }
+    }
     // the room state changes rarely, the position changes every poll: only a real change recomposes the screen, the drift loop gets every poll through this channel
     val livePulse = remember { kotlinx.coroutines.channels.Channel<JSONObject>(kotlinx.coroutines.channels.Channel.CONFLATED) }
     val lastKey = remember { arrayOfNulls<String>(1) }
@@ -416,10 +423,12 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     var volPush by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     LaunchedEffect(isHost, shareVol) {
         var last = -1
-        // hardware-button changes on the host still broadcast (the slider pushes directly, below)
+        // hardware-button changes on the host still broadcast (the slider pushes directly, below).
+        // Only a CHANGE of the phone's own volume is sent: comparing with the last sent value made this loop overwrite the slider's room volume with the hardware volume every 2 s.
         while (isHost && shareVol) {
             val v = amg.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100 / amg.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-            if (v != last) { try { call("party_set_host_volume", "p_party" to pid, "p_vol" to v); last = v; PartyLog.add("host volume $v%") } catch (e: Exception) { PartyLog.add("host volume failed: ${e.message}") } }
+            if (v != last && (last >= 0 || hostVol < 0)) { try { call("party_set_host_volume", "p_party" to pid, "p_vol" to v); PartyLog.add("host volume $v%") } catch (e: Exception) { PartyLog.add("host volume failed: ${e.message}") } }
+            last = v
             delay(2000)
         }
     }
