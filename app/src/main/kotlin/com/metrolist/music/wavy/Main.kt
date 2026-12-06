@@ -123,6 +123,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     var tab by remember { mutableIntStateOf(S.s("start_tab", "0").toIntOrNull()?.coerceIn(0, 3) ?: 0) }
     var full by remember { mutableStateOf(false) }
     var musicSeen by remember { mutableStateOf(false) }
+    var musicReel by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<String?>(null) }
     var savedPlaylist by remember { mutableStateOf<SavedPlaylist?>(null) }
     var savedFromYt by remember { mutableStateOf(false) }
@@ -269,7 +270,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         val lensLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
         Box(Modifier.fillMaxSize().then(if (GlassBlur.active && CanBlur) Modifier.hazeSource(haze).then(if (LensBudget.allowed) Modifier.drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier) else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
-            if (tab == 2) musicSeen = true
+            if (tab == 2 && musicReel) musicSeen = true
+            if (tab == 2 && !musicReel) MusicLanding(pc, onSearch = { tab = 1 }, onOpen = { musicReel = true })
             if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }) {
                 MusicFeed(pc, onSearch = { tab = 1 }, active = tab == 2)
                 if (tab != 2) Box(Modifier.fillMaxSize().pointerInput(Unit) {})

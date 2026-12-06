@@ -33,9 +33,11 @@ private fun hpSection(f: Feed): Section? =
 /** Home hero: a 3D stack of cards (spec measured on the reference: step .54 of card width, depth as scale, 14 deg turn, 6 deg lean, side cards dimmed), springs for fling and settle. Art and data are Wavy's own. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun HpHero(f: Feed, pc: PlayerConnection?, onArt: (String?) -> Unit = {}) {
-    val s = hpSection(f) ?: return
-    val items = s.tracks.take(9)
+fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, override: List<Track>? = null, badge: String = "FOR YOU", onPick: ((Int) -> Unit)? = null) {
+    val sec = f?.let { hpSection(it) }
+    val src: List<Track> = override ?: sec?.tracks ?: return
+    val ttl = if (override != null) "Music" else sec?.title ?: ""
+    val items = src.take(9)
     if (items.isEmpty()) return
     val n = items.size
     val pos = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -68,13 +70,13 @@ fun HpHero(f: Feed, pc: PlayerConnection?, onArt: (String?) -> Unit = {}) {
                                 shadowElevation = if (active) 28f else 10f; shape = RoundedCornerShape(40.dp); clip = true
                             }
                             .border(if (active) 1.5.dp else 1.dp, Color.White.copy(alpha = if (active) 0.24f else 0.08f), RoundedCornerShape(40.dp))
-                            .pressScale().clickable { if (kotlin.math.abs(i - pos.value) < 0.5f) playTracks(pc, s.tracks, i, s.title) else settle(i) }) {
+                            .pressScale().clickable { if (kotlin.math.abs(i - pos.value) < 0.5f) (onPick?.invoke(i) ?: playTracks(pc, src, i, ttl)) else settle(i) }) {
                             Cover(t.cover, 500.dp, 0, Modifier.fillMaxSize())
                             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.25f to Color.Transparent, 0.55f to Color(0x66000000), 1f to Color(0xEB000000))))
                             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = (0.45f * an).coerceAtMost(0.45f))))
                             val ta = (1f - an * 2f).coerceIn(0f, 1f)
                             Box(Modifier.fillMaxSize().graphicsLayer { alpha = ta }) {
-                                Text("FOR YOU", Modifier.padding(16.dp).glass(RoundedCornerShape(50)).padding(horizontal = 11.dp, vertical = 4.dp), style = ts(10, FontWeight.Bold).copy(letterSpacing = 1.sp))
+                                Text(badge, Modifier.padding(16.dp).glass(RoundedCornerShape(50)).padding(horizontal = 11.dp, vertical = 4.dp), style = ts(10, FontWeight.Bold).copy(letterSpacing = 1.sp))
                                 Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 20.dp, end = 84.dp)) {
                                     Text(t.title, style = ts(22, FontWeight.Bold).copy(letterSpacing = (-0.4).sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Text(t.artist, style = ts(13, FontWeight.Medium, Color(0xCCFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -148,6 +150,30 @@ fun HpCreateSheet(onClose: () -> Unit, onNew: () -> Unit, onImport: () -> Unit, 
                         Text(t, style = ts(17, FontWeight.SemiBold)); Text(d, style = ts(13, color = Color(0xFFB9B2C4))) }
                 }
             }
+        }
+    }
+}
+
+
+/** Music tab landing: pure black, the song cards stacked in the middle (same motion as the Home hero). Tapping the front card plays it and opens the reel. */
+@Composable
+fun MusicLanding(pc: PlayerConnection?, onSearch: () -> Unit, onOpen: () -> Unit) {
+    var songs by remember { mutableStateOf(loadFeedCache(S.s("feed_langs", "Punjabi,Haryanvi"))) }
+    LaunchedEffect(Unit) {
+        if (songs.size < 6) try {
+            val got = feedPage(S.s("feed_langs", "Punjabi,Haryanvi").split(",").filter { it.isNotBlank() }, 0, System.currentTimeMillis().toString())
+            if (got.isNotEmpty()) songs = got
+        } catch (_: Exception) { }
+    }
+    val scope = rememberCoroutineScope()
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Music", style = ts(28, FontWeight.Bold)); Spacer(Modifier.weight(1f))
+            Box(Modifier.size(40.dp).clip(CircleShape).glass(CircleShape).pressScale().clickable { onSearch() }, contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.search), null, Modifier.size(20.dp), tint = Color.White) }
+        }
+        Box(Modifier.fillMaxSize().padding(bottom = 90.dp), contentAlignment = Alignment.Center) {
+            if (songs.size >= 2) HpHero(null, pc, override = songs, badge = "PICKED", onPick = { i -> playTracks(pc, songs, i, "Music"); scope.launch { kotlinx.coroutines.delay(600); onOpen() } })
+            else Text("Finding songs for you...", style = ts(14, color = Color(0xB3FFFFFF)))
         }
     }
 }

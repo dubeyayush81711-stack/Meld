@@ -646,7 +646,7 @@ suspend fun squareArt(t: Track): String? {
     return good
 }
 
-private fun loadFeedCache(langs: String): List<Track> = try {
+internal fun loadFeedCache(langs: String): List<Track> = try {
     val a = org.json.JSONArray(S.s("feed_cache_" + langs, "[]"))
     (0 until a.length()).map { val o = a.getJSONObject(it); Track(o.getString("i"), o.getString("t"), o.getString("a"), o.optString("c").ifBlank { null }, o.optInt("d"), o.optString("x").ifBlank { null }, o.optString("l").ifBlank { null }) }
 } catch (e: Exception) { emptyList() }
