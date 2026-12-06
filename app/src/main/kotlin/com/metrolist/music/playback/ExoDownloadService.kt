@@ -42,7 +42,8 @@ class ExoDownloadService : DownloadService(
 
     override fun getDownloadManager() = downloadUtil.downloadManager
 
-    override fun getScheduler(): Scheduler = PlatformScheduler(this, JOB_ID)
+    // a missing job service must never crash downloads: fall back to no scheduler
+    override fun getScheduler(): Scheduler? = try { PlatformScheduler(this, JOB_ID) } catch (e: Throwable) { null }
 
     override fun getForegroundNotification(
         downloads: MutableList<Download>,

@@ -215,3 +215,6 @@
 # Wavy UI and Haze
 -keep class com.metrolist.music.wavy.** { *; }
 -dontwarn dev.chrisbanes.haze.**
+
+-keep class androidx.media3.exoplayer.scheduler.PlatformScheduler$PlatformSchedulerService { *; }
+-keep class androidx.media3.exoplayer.scheduler.PlatformScheduler { *; }

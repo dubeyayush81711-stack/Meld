@@ -233,3 +233,28 @@ fun HpCountrySheet(show: Boolean, onClose: () -> Unit, onPick: (HpCountry) -> Un
 }
 
 fun hpCountryLabel(code: String): String = if (code.length == 2) java.util.Locale("", code).getDisplayCountry(java.util.Locale.ENGLISH).let { HpCountry(code, it).flag + " " + it } else code
+
+/** the step after the artist picker: a short "Preparing your Home" screen with a ring of dots and a filling line, then Home opens */
+@Composable
+fun HpPreparing(onDone: () -> Unit) {
+    val prog = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { prog.animateTo(1f, androidx.compose.animation.core.tween(1900, easing = HpEaseInOut)); kotlinx.coroutines.delay(150); onDone() }
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "prep")
+    val spin by t.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.LinearEasing)), label = "spin")
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFB4C0DA), Color(0xFF515D83), Color(0xFF1E2438)))), contentAlignment = Alignment.Center) {
+        HpMist()
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            androidx.compose.foundation.Canvas(Modifier.size(64.dp)) {
+                val n = 8
+                for (i in 0 until n) {
+                    val a = Math.toRadians((spin + i * 360.0 / n)); val r = size.minDimension / 2.4f
+                    drawCircle(Color.White.copy(alpha = 0.25f + 0.75f * (i / n.toFloat())), 4.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width / 2 + (r * Math.cos(a)).toFloat(), size.height / 2 + (r * Math.sin(a)).toFloat()))
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Text("Preparing your", style = ts(24, FontWeight.Bold)); Text("Wavy Home", style = ts(24, FontWeight.Bold))
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.width(150.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x40FFFFFF))) { Box(Modifier.fillMaxWidth(prog.value).fillMaxHeight().background(Color.White)) }
+        }
+    }
+}
