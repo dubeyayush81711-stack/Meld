@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
@@ -85,14 +86,11 @@ fun AudiobooksTab(pc: PlayerConnection?) {
     LaunchedEffect(open) { eps = null; open?.let { eps = loadEpisodes(it.feed) } }
     androidx.activity.compose.BackHandler(enabled = open != null) { open = null }
     HpPageIn(Modifier.fillMaxWidth()) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    val tintC by rememberArtTint(open?.art)
+    Column(Modifier.fillMaxWidth().drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tintC.copy(alpha = tintC.alpha * 0.6f), androidx.compose.ui.graphics.Color.Transparent), endY = size.height.coerceAtMost(1400f))) }.padding(horizontal = 16.dp)) {
         val o = open
         if (o != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Cover(o.art, 110.dp, 14)
-                Column(Modifier.padding(start = 14.dp)) { Text(o.name, style = ts(20, FontWeight.Bold), maxLines = 3, overflow = TextOverflow.Ellipsis); Text(o.author, style = ts(14, color = W.Dim), maxLines = 1) }
-            }
-            Text("Back to audiobooks", Modifier.padding(vertical = 12.dp).glass(RoundedCornerShape(50), 0.8f).clickable { open = null }.padding(16.dp, 8.dp), style = ts(14, FontWeight.Medium))
+            HpShowHeader(o, "book", { open = null }) { val e0 = eps; if (!e0.isNullOrEmpty()) sc.launch { val fixed = e0.toMutableList(); fixed[0] = e0[0].copy(url = finalUrl(e0[0].url)); playEpisodes(pc, o, fixed, 0) } }
             val e = eps
             if (e == null) Text("Loading chapters...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
             else if (e.isEmpty()) Text("No playable chapters found.", Modifier.padding(8.dp), style = ts(14, color = W.Dim))

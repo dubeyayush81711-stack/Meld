@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -108,14 +109,11 @@ fun PodcastsTab(pc: PlayerConnection?) {
     LaunchedEffect(open) { eps = null; open?.let { eps = loadEpisodes(it.feed) } }
     androidx.activity.compose.BackHandler(enabled = open != null) { open = null }
     val sc = rememberCoroutineScope()
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    val tintC by rememberArtTint(open?.art)
+    Column(Modifier.fillMaxWidth().drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tintC.copy(alpha = tintC.alpha * 0.6f), androidx.compose.ui.graphics.Color.Transparent), endY = size.height.coerceAtMost(1400f))) }.padding(horizontal = 16.dp)) {
         val o = open
         if (o != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Cover(o.art, 96.dp, 12)
-                Column(Modifier.padding(start = 14.dp)) { Text(o.name, style = ts(20, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(o.author, style = ts(14, color = W.Dim), maxLines = 1) }
-            }
-            Text("Back to podcasts", Modifier.padding(vertical = 12.dp).glass(RoundedCornerShape(50), 0.8f).clickable { open = null }.padding(16.dp, 8.dp), style = ts(14, FontWeight.Medium))
+            HpShowHeader(o, "pod", { open = null }) { val e0 = eps; if (!e0.isNullOrEmpty()) sc.launch { val fixed = e0.toMutableList(); fixed[0] = e0[0].copy(url = finalUrl(e0[0].url)); playEpisodes(pc, o, fixed, 0) } }
             val e = eps
             if (e == null) Text("Loading episodes...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
             else if (e.isEmpty()) Text("This feed has no playable episodes.", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
@@ -182,6 +180,24 @@ fun PodcastsTab(pc: PlayerConnection?) {
                     } }
                 }
             }
+        }
+    }
+}
+
+/** show / book header like the reference: centred art with a soft glow, name, author, a Follow (saved on this device) and a Play button */
+@Composable
+fun HpShowHeader(p: Pod, kind: String, onBack: () -> Unit, onPlay: () -> Unit) {
+    val key = "follow_" + kind + "_" + Integer.toHexString(p.feed.hashCode())
+    var on by remember(key) { mutableStateOf(S.s(key, "") == "1") }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth()) { Text("Back", Modifier.glass(RoundedCornerShape(50), 0.8f).pressScale().clickable { onBack() }.padding(16.dp, 8.dp), style = ts(14, FontWeight.Medium)) }
+        Spacer(Modifier.height(14.dp))
+        HpPageIn { Cover(p.art, 190.dp, 16) }
+        Text(p.name, Modifier.padding(top = 14.dp), style = ts(22, FontWeight.Bold), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(p.author, style = ts(14, color = W.Dim), maxLines = 1)
+        Row(Modifier.padding(top = 12.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Play", Modifier.clip(RoundedCornerShape(50)).background(Color.White).pressScale().clickable { onPlay() }.padding(26.dp, 9.dp), style = ts(14, FontWeight.Bold, Color.Black))
+            Text(if (on) "Following" else "Follow", Modifier.clip(RoundedCornerShape(50)).then(if (on) Modifier.background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).pressScale().clickable { on = !on; S.put(key, if (on) "1" else "") }.padding(22.dp, 9.dp), style = ts(14, FontWeight.SemiBold))
         }
     }
 }
