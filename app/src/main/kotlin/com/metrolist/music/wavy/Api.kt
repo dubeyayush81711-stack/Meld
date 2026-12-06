@@ -68,7 +68,7 @@ object Api {
     private fun saveSession(j: JSONObject) {
         access = j.getString("access_token"); refresh = j.getString("refresh_token")
         val u = j.optJSONObject("user"); if (u != null) { val nid = u.optString("id"); val prev = S.s("pend_last_uid", ""); if (nid.isNotEmpty()) { if ((prev.isNotEmpty() && nid != prev) || (prev.isEmpty() && S.s("my_langs_" + nid).isEmpty())) wipeUserData(); S.put("pend_last_uid", nid) } }
-        if (u != null) { uid = u.optString("id"); email = u.optString("email") }
+        if (u != null) { uid = u.optString("id"); email = u.optString("email"); val md = u.optJSONObject("user_metadata"); val fn = md?.optString("full_name").orEmpty().ifBlank { md?.optString("name").orEmpty() }; if (fn.isNotBlank()) S.put("sess_name", fn) else if (u.optString("id") != S.s("sess_name_uid", "")) S.put("sess_name", ""); S.put("sess_name_uid", u.optString("id")) }
         prefs?.edit()?.putString("a", TokenVault.enc(access))?.putString("r", TokenVault.enc(refresh))?.putString("uid", uid)?.putString("email", email)?.apply()
     }
 

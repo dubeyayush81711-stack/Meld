@@ -72,6 +72,7 @@ import kotlin.math.roundToInt
 @Composable
 fun WavyApp(pc: PlayerConnection?) {
     var stage by remember { mutableStateOf("splash") }
+    var greetNext by remember { mutableStateOf("picker") }
     val taste = remember { Taste() }
     LaunchedEffect(Unit) {
         // Open fast: decide where to go while the logo shows, then leave after a short minimum (was a fixed 1.5 s wait).
@@ -100,7 +101,10 @@ fun WavyApp(pc: PlayerConnection?) {
                 "splash" -> SplashScreen()
                 "welcome" -> HpWelcome { stage = "logo" }
                 "logo" -> HpLogoReveal { stage = "login" }
-                "login", "signin" -> LoginScreen { needs -> stage = if (needs) "picker" else "main" }
+                "login", "signin" -> LoginScreen { needs ->
+                    if (taste.langs.isEmpty()) taste.langs.addAll(hpDefaultLangs(S.s("country", "")))
+                    greetNext = if (needs) "picker" else "main"; stage = "greet" }
+                "greet" -> HpGreeting { stage = greetNext }
                 "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
                 "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
                 "ob3" -> LanguagesScreen(taste) { stage = "picker" }

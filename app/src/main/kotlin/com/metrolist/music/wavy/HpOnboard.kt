@@ -253,6 +253,9 @@ fun HpPreparing(onDone: () -> Unit) {
             Spacer(Modifier.height(18.dp))
             Text("Preparing your", style = ts(24, FontWeight.Bold)); Text("Wavy Home", style = ts(24, FontWeight.Bold))
             Spacer(Modifier.height(16.dp))
+            val steps = listOf("Finding your favorite artists...", "Tuning your mix...", "Getting songs ready...")
+            Text(steps[(prog.value * 2.99f).toInt().coerceIn(0, 2)], style = ts(13, color = Color(0xCCFFFFFF)))
+            Spacer(Modifier.height(14.dp))
             Box(Modifier.width(150.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x40FFFFFF))) { Box(Modifier.fillMaxWidth(prog.value).fillMaxHeight().background(Color.White)) }
         }
     }
@@ -346,6 +349,40 @@ fun HpAlbumStream(covers: List<String>, run: Boolean, modifier: Modifier = Modif
                     Text(cart, style = ts(6, FontWeight.Medium, Color(0x99FFFFFF)), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
+        }
+    }
+}
+
+
+/** Country selector for the login page. Defaults to the phone's region; the choice is remembered and picks the artists shown first. */
+@Composable
+fun HpCountryPill(modifier: Modifier = Modifier) {
+    var code by remember { mutableStateOf(S.s("country", "").ifBlank { java.util.Locale.getDefault().country.ifBlank { "IN" }.also { S.put("country", it) } }) }
+    var sheet by remember { mutableStateOf(false) }
+    val c = remember(code) { HpCountry(code, java.util.Locale("", code).getDisplayCountry(java.util.Locale.ENGLISH)) }
+    Row(modifier.height(54.dp).clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50), 0.9f).clickable { sheet = true }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(c.flag, style = ts(18)); Text(c.name, Modifier.padding(start = 10.dp).weight(1f), style = ts(15, FontWeight.Medium), maxLines = 1)
+        Icon(painterResource(R.drawable.expand_more), null, Modifier.size(20.dp), tint = Color.White)
+    }
+    HpCountrySheet(sheet, { sheet = false }) { code = it.code; S.put("country", it.code); sheet = false }
+}
+
+/** "Welcome, NAME" after sign-in: the Google account name, or the email prefix. Fades in on the misty backdrop, then hands on. */
+@Composable
+fun HpGreeting(onDone: () -> Unit) {
+    val done by rememberUpdatedState(onDone)
+    val name = remember { S.s("sess_name", "").ifBlank { Api.email.substringBefore("@") }.trim().ifBlank { "there" } }
+    val a1 = remember { androidx.compose.animation.core.Animatable(0f) }; val a2 = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) {
+        launch { a1.animateTo(1f, hpTween(500)) }
+        delay(350); a2.animateTo(1f, hpTween(650))
+        delay(1100); done()
+    }
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDDE5F6), Color(0xFF58648A), Color(0xFF1E2438)))), contentAlignment = Alignment.Center) {
+        HpMist()
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Welcome,", Modifier.graphicsLayer { alpha = a1.value; translationY = (1f - a1.value) * 14f }, style = ts(22, FontWeight.Medium, Color(0xE6FFFFFF)))
+            Text(name.uppercase(), Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = a2.value; translationY = (1f - a2.value) * 18f }, style = ts(34, FontWeight.ExtraBold).copy(letterSpacing = 3.sp), maxLines = 1, textAlign = TextAlign.Center)
         }
     }
 }
