@@ -187,7 +187,7 @@ for page in 'Content and display' 'Display' 'Playback' 'Storage and offline' 'Ba
   # Hub scroll position can survive returning from a page.
   for k in 1 2 3; do adb shell input swipe 540 600 540 1750 350; done
   found=0
-  for k in 1 2 3 4 5; do
+  for k in 1 2 3 4 5 6 7 8 9 10; do
     if tapq "^$page$"; then found=1; break; fi
     swipe_up; sleep 1
   done
