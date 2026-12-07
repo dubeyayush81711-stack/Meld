@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 package com.metrolist.music.wavy
 
+import com.kyant.backdrop.backdrops.layerBackdrop
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.offset
 import androidx.activity.compose.BackHandler
@@ -288,7 +289,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         WatchTilt()
         FocusHost(pc)
         val lensLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
-        Box(Modifier.fillMaxSize().then(if (GlassBlur.active && CanBlur) Modifier.hazeSource(haze).then(if (LensBudget.allowed) Modifier.drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier) else Modifier)) {
+        val navBd = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+        Box(Modifier.fillMaxSize().then(if (hpEnh() && GlassBlur.active && CanBlur) Modifier.layerBackdrop(navBd) else Modifier).then(if (GlassBlur.active && CanBlur) Modifier.hazeSource(haze).then(if (LensBudget.allowed) Modifier.drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier) else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
             if (tab == 2 && (musicReel || !hpEnh())) musicSeen = true
             if (tab == 2 && !musicReel && hpEnh()) MusicLanding(pc, onSearch = { tab = 1 }, onOpen = { musicReel = true })
@@ -363,7 +365,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         // the full-screen player covers the navigation (Ayush: rail was overlapping the landscape player)
         if (!full && !settingsPage) { if (showSidebar) WideSidebar(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onSel = { page = null; full = false; tab = it }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onCollapse = { sideOpen = false; S.put("nav_side_open", false) })
         else if (wide) WideRail(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onExpand = if (expanded) ({ sideOpen = true; S.put("nav_side_open", true) }) else null) { page = null; full = false; tab = it } }
-        CompositionLocalProvider(LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { if (miniShown || barShown) Column(Modifier.align(Alignment.BottomCenter).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
+        CompositionLocalProvider(LocalNavBackdrop provides navBd, LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { if (miniShown || barShown) Column(Modifier.align(Alignment.BottomCenter).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
             // landscape tablet: the mini player docks as a full-width bar (Spotify-style now-playing bar), not a small floating pill
@@ -391,6 +393,7 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
     var lastTap by remember { mutableStateOf(-1 to 0L) }
     val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
     val pill = RoundedCornerShape(34.dp)
+    val bdG = if (hpEnh() && haze != null) LocalNavBackdrop.current else null
     // a soft dark fade so the floating pill stays readable over any list, then the glass pill itself
     // the system gesture strip is mostly empty glass below the labels, so only a third of it is kept as a gap: the bar sits nearer the screen edge
     val gap = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() }.let { inset -> if (inset >= 40.dp) inset + 2.dp else inset * 0.3f + 2.dp }   // gesture bar: sit close to the edge; three-button bar: stay clear of the system buttons
@@ -398,8 +401,9 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
         val tabW = (maxWidth - 36.dp - 8.dp) / tabs.size
         val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 150f, visibilityThreshold = 0.05.dp), label = "ind")   // a calm glide: soft start, soft landing, barely any bounce
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = gap).fillMaxWidth()
-            .then(if (haze != null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
-            .then(if (haze != null) Modifier.lensMagnify(pill) else Modifier)
+            .then(if (bdG != null) Modifier.clip(pill).backdropGlass(bdG, pill) else Modifier)
+            .then(if (haze != null && bdG == null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
+            .then(if (haze != null && bdG == null) Modifier.lensMagnify(pill) else Modifier)
             .background(Color(if (haze != null) 0x70141414L else 0xEE141414L), pill).glassClassic(pill, 0.9f).liquidPress()) {
             // Colour follows what is actually behind the bar: the blurred page content is sampled from the recorded
             // screen layer (a thin strip behind the bar, averaged to one colour, twice a second, only while blur is on).
@@ -469,6 +473,7 @@ fun MiniPos(pc: PlayerConnection, id: String, fallback: Long, mod: Modifier = Mo
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null, docked: Boolean = false, onOpen: () -> Unit) {
+    val bdG = if (hpEnh() && haze != null) LocalNavBackdrop.current else null
     val meta by pc.mediaMetadata.collectAsState()
     val playing by pc.isPlaying.collectAsState()
     val m = meta ?: return
@@ -496,8 +501,9 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
     val shape = if (docked) RoundedCornerShape(16.dp) else RoundedCornerShape(percent = 50)   // docked: a wide now-playing bar; otherwise a full pill, like the navbar below it
     val ta = if (haze != null) 0.5f else 1f   // with real blur behind it the tint lets the page show through
     Box(Modifier.padding(horizontal = if (docked) 10.dp else 16.dp).fillMaxWidth().height(if (docked) 64.dp else 62.dp).graphicsLayer { scaleX = 1f - 0.02f * fl; scaleY = 1f - 0.02f * fl }.clip(shape)
-        .then(if (haze != null) Modifier.clip(shape).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
-        .then(if (haze != null) Modifier.lensMagnify(shape) else Modifier)
+        .then(if (bdG != null) Modifier.clip(shape).backdropGlass(bdG, shape) else Modifier)
+        .then(if (haze != null && bdG == null) Modifier.clip(shape).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
+        .then(if (haze != null && bdG == null) Modifier.lensMagnify(shape) else Modifier)
         .background(Color(0xFF131313).copy(alpha = if (haze != null) 0.5f else 1f)).background(Brush.linearGradient(listOf(tintA.copy(alpha = 0.92f * ta), tintA.copy(alpha = 0.78f * ta), tintA.copy(alpha = 0.92f * ta)))).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)))
         .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.08f))), shape).combinedClickable(onClick = onOpen, onLongClick = { addDlg = true }).liquidPress()
         .then(if (docked) Modifier.pointerInput(Unit) { var acc = 0f; detectVerticalDragGestures(onDragStart = { acc = 0f }, onDragEnd = { if (acc < -40f) onOpen() }) { _, d -> acc += d } } else Modifier)   // docked bar: swipe up opens the full player

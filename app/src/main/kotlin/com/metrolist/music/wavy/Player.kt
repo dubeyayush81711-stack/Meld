@@ -517,11 +517,13 @@ fun AddToPlaylistDialog(trackId: String, onClose: () -> Unit) {
     }
 }
 
-/** Round liquid-glass button background (Kyant0 Backdrop, Apache-2.0). Android 13+: blur + lens refraction. Android 12: blur only. Older: the normal Wavy glass. */
-fun Modifier.backdropGlass(bd: com.kyant.backdrop.backdrops.LayerBackdrop): Modifier =
+val LocalNavBackdrop = androidx.compose.runtime.compositionLocalOf<com.kyant.backdrop.backdrops.LayerBackdrop?> { null }
+
+/** Liquid-glass background (Kyant0 Backdrop, Apache-2.0). Android 13+: blur + lens refraction. Android 12: blur only. Older: the normal Wavy glass. */
+fun Modifier.backdropGlass(bd: com.kyant.backdrop.backdrops.LayerBackdrop, shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape): Modifier =
     if (android.os.Build.VERSION.SDK_INT >= 31) this.drawBackdrop(
         backdrop = bd,
-        shape = { androidx.compose.foundation.shape.CircleShape },
+        shape = { shape },
         effects = { vibrancy(); blur(6.dp.toPx()); if (android.os.Build.VERSION.SDK_INT >= 33) lens(14.dp.toPx(), 22.dp.toPx()) },
         onDrawSurface = { drawRect(Color.White.copy(alpha = 0.14f)) }
-    ) else this.glass(androidx.compose.foundation.shape.CircleShape, 1.2f)
+    ) else this.glass(shape, 1.2f)
