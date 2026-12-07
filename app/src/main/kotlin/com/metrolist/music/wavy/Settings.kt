@@ -217,6 +217,7 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
             }.padding(horizontal = 18.dp, vertical = 8.dp), style = ts(14, FontWeight.SemiBold, Color(0xFFFF6B8A)))
         }
         SDivider()
+        SToggle("Hide video-only songs", "Songs that only exist as a music video are left out of lists and the endless queue.", dsBool(HideVideoSongsKey, false))
         SSection("Network")
         ProxySettingsRows()
         SDivider()
@@ -307,6 +308,19 @@ fun PlaybackSettings(onBack: () -> Unit) {
                 override var value: Boolean get() = xf; set(v) { xf = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
             if (xf) SSlider("Blend length", ((xfDur - 1f) / 11f).coerceIn(0f, 1f)) { xfDur = (1f + it * 11f).coerceIn(1f, 12f) }
         }
+        SDivider()
+        SSection("Queue and sessions")
+        SToggle("Remember my queue", "Wavy restores the songs you were playing when you open it again.", dsBool(PersistentQueueKey, true))
+        SToggle("No repeats in the queue", "Songs already in the queue are not added a second time.", dsBool(PreventDuplicateTracksInQueueKey, false))
+        SToggle("Keep the playlist first when shuffling", "Shuffle mixes the playlist you started from before songs that were added later.", dsBool(ShufflePlaylistFirstKey, false))
+        SToggle("No endless queue on repeat all", "When repeat all is on, Wavy loops your queue instead of adding new songs.", dsBool(DisableLoadMoreWhenRepeatAllKey, false))
+        SToggle("Skip songs that fail to play", "If a song cannot play, Wavy moves to the next one by itself.", dsBool(AutoSkipNextOnErrorKey, false))
+        SToggle("Stop after the current song when the sleep timer ends", "The sleep timer lets the song finish before it stops.", dsBool(SleepTimerStopAfterCurrentSongKey, false))
+        SDivider()
+        SSection("Audio focus and silence")
+        SToggle("Pause for calls and other apps", "Wavy pauses when a call or another app needs the sound. Turn off to keep playing over them.", dsBool(AudioFocusEnabledKey, true))
+        SToggle("Skip silence instantly", "When skip silence is on, jump past quiet parts at once instead of fading.", dsBool(SkipSilenceInstantKey, false))
+        SToggle("SponsorBlock notice", "Shows a small message when a part is skipped.", dsBool(SponsorBlockShowToastKey, false))
     }
 }
 

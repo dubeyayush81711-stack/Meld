@@ -88,6 +88,10 @@ fun ListeningHistorySettings(onBack: () -> Unit, go: (String) -> Unit) {
         SToggle("Download songs you like", "Saves a song for offline play when you heart it, at your download quality. Removing a like never deletes a download. Off by default.", object : MutableState<Boolean> {
             override var value: Boolean get() = dl; set(v) { dl = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
         SToggle("Smart downloads", "On Wi-Fi, saves the songs you play most (up to 10 a day) so they play offline. Off by default.", boolPref("smart_dl", false))
+        SDivider()
+        SSection("Privacy")
+        SToggle("Pause search history", "Searches are not saved on this phone while this is on.", dsBool(PauseSearchHistoryKey, false))
+        SToggle("Block screenshots", "Hides Wavy from screenshots and the recent apps view.", dsBool(DisableScreenshotKey, false))
     }
 }
 
