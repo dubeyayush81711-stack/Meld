@@ -98,7 +98,7 @@ fun DisplaySettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
                     Text(label, Modifier.weight(1f).clip(RoundedCornerShape(50)).then(if (enh == v) Modifier.background(W.Pink) else Modifier).clickable { enh = v; S.put("look_enhanced", v); Look.enh = v }.padding(vertical = 11.dp), style = ts(15, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
-            Text(if (enh) "Enhanced: the new look with the Home hero, 3D shelves, glass and the animated welcome." else "Normal: the calmer look from before. No Home hero, no animated welcome, a plain profile page instead of the side drawer, flat audiobook shelves. Takes full effect the next time you open the app.", Modifier.padding(20.dp, 8.dp), style = ts(13, color = Color(0xFFB9B2C4)))
+            Text(if (enh) "Enhanced: the new look with the Home hero, 3D shelves, glass and the animated welcome." else "Normal: the look from before the redesign. Original welcome, Home, Music tab, Search, Library, login, podcasts and profile page. Changes right away.", Modifier.padding(20.dp, 8.dp), style = ts(13, color = Color(0xFFB9B2C4)))
         }
         SToggle("Full glass blur", when {
             !CanBlur -> "Real blur needs Android 12 or newer. This phone shows frosted glass instead."
