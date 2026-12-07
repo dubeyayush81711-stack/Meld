@@ -602,9 +602,8 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                         if (hav != null) androidx.compose.foundation.Image(hav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                         else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold)) }
                     var catSheet by remember { mutableStateOf(false) }
-                    Row(Modifier.weight(1f).padding(start = 10.dp, end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val shown = buildList { add("All"); if (cat != "All" && cat != "Mood") add(cat); add("Mood") }
-                        shown.forEach { c ->
+                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 10.dp, end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf("All", "Music", "Audiobooks", "Podcasts", "Chill", "Mood").forEach { c ->
                             Box(Modifier.height(38.dp).clip(RoundedCornerShape(50)).then(if (c == cat) Modifier.background(W.Pink) else Modifier.glass(RoundedCornerShape(50))).pressScale().clickable { cat = c }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                                 Text(c, style = ts(14, if (c == cat) FontWeight.SemiBold else FontWeight.Medium, Color.White), maxLines = 1, softWrap = false)
                             }
@@ -616,9 +615,9 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                     }
                     if (catSheet) androidx.compose.ui.window.Dialog(onDismissRequest = { catSheet = false }) {
                         Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(vertical = 12.dp)) {
-                            Text("Browse", Modifier.padding(20.dp, 8.dp), style = ts(18, FontWeight.SemiBold))
-                            listOf("Music", "Audiobooks", "Podcasts", "Chill").forEach { c ->
-                                Text(c, Modifier.fillMaxWidth().clickable { cat = c; catSheet = false }.padding(20.dp, 14.dp), style = ts(16, if (c == cat) FontWeight.SemiBold else FontWeight.Medium, if (c == cat) W.Pink else Color.White))
+                            Text("Quick actions", Modifier.padding(20.dp, 8.dp), style = ts(18, FontWeight.SemiBold))
+                            listOf<Pair<String, () -> Unit>>("Search" to onSearch, "Listen together" to onParty, "Recently played" to { RecentNav.open?.invoke(); Unit }).forEach { (l, fn) ->
+                                Text(l, Modifier.fillMaxWidth().clickable { catSheet = false; fn() }.padding(20.dp, 14.dp), style = ts(16, FontWeight.Medium))
                             }
                         }
                     }
