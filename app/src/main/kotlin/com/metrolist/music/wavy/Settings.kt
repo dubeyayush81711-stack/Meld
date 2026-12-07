@@ -169,7 +169,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SSection("Audio")
         SNav("Pro audio", "Equalizer, reverb, echo, 3D and 8D, beat effects") { go("set:pro") }
         SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
-        SSection("Playback")
+        SSection("Player")
         SNav("Playback", "Quality, crossfade, endless queue, SponsorBlock") { go("set:playback") }
         SSection("Listening history")
         SNav("Listening history", "Private listening, clear history, downloads from likes") { go("set:history") }
@@ -182,7 +182,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Scrobbling", "Record what you play in your own history account") { go("set:scrobble") }
         SSection("Storage")
         SNav("Storage and offline", "Data saver, cache, smart downloads") { go("set:data") }
-        SSection("Music alarm")
+        SSection("Wake up")
         SNav("Music alarm", "Wake up to a playlist") { go("set:alarm") }
         SSection("Backup")
         SNav("Backup and restore", "Save or restore the library data on this phone") { go("set:backup") }

@@ -183,7 +183,7 @@ true
 adb shell input keyevent 4; sleep 3
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings
 sleep 3; assert_ui '^Settings$' settings_hub; snap settings_hub
-for page in 'Content and display' 'Display' 'Playback' 'Data-saving and offline' 'Sound profiles' 'Pro audio' 'Advanced options' 'Ultron' 'About and support'; do
+for page in 'Content and display' 'Display' 'Playback' 'Storage and offline' 'Backup and restore' 'Music alarm' 'Scrobbling' 'Sound profiles' 'Pro audio' 'Advanced options' 'Ultron' 'About and support'; do
   # Hub scroll position can survive returning from a page.
   for k in 1 2 3; do adb shell input swipe 540 600 540 1750 350; done
   found=0
