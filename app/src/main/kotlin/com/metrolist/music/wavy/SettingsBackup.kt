@@ -55,6 +55,7 @@ fun BackupSettings(onBack: () -> Unit) {
     var lastMs by remember { mutableStateOf(S.s("last_backup_ms", "0").toLongOrNull() ?: 0L) }
     val autoState = remember { object : MutableState<Boolean> { var v by mutableStateOf(S.b("auto_backup", false)); override var value: Boolean get() = v; set(x) { v = x; S.put("auto_backup", x) }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } } }
     var pending by remember { mutableStateOf<Uri?>(null) }
+    var showImport by remember { mutableStateOf(false) }
     val make = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) { vm.backup(ctx, uri); lastMs = System.currentTimeMillis(); S.put("last_backup_ms", lastMs.toString()) }
     }
@@ -66,9 +67,12 @@ fun BackupSettings(onBack: () -> Unit) {
         SToggle("Auto backup", "Once a day, Wavy saves a backup inside its own folder on this phone and keeps the last 5. Off by default.", autoState)
         SNav("Last backup", if (lastMs > 0) SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(lastMs)) else "No backup yet") { }
         SDivider()
+        SSection("Import")
+        SNav("Import a playlist file", "Bring in an M3U or CSV playlist. Songs are matched by title and artist.") { showImport = true }
         SSection("Restore")
         SNav("Restore from a backup file", "Replaces the library data on this phone with the file's.") { pick.launch(arrayOf("application/octet-stream", "*/*")) }
     }
+    if (showImport) FileImportDialog { showImport = false }
     pending?.let { u ->
         androidx.compose.ui.window.Dialog(onDismissRequest = { pending = null }) {
             Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(20.dp)) {

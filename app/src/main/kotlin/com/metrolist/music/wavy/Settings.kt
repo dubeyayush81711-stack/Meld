@@ -311,6 +311,7 @@ fun PlaybackSettings(onBack: () -> Unit) {
             var xfDur by rememberPreference(CrossfadeDurationKey, 5f)
             SToggle("Crossfade", "One song blends smoothly into the next.", object : MutableState<Boolean> {
                 override var value: Boolean get() = xf; set(v) { xf = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+            if (xf) SToggle("DJ-style blend", "While songs cross, the old one loses its bass and the new one brings it in, like a DJ swap. Off by default.", dsBool(CrossfadeDjKey, false))
             if (xf) SSlider("Blend length", ((xfDur - 1f) / 11f).coerceIn(0f, 1f)) { xfDur = (1f + it * 11f).coerceIn(1f, 12f) }
         }
         SDivider()

@@ -179,6 +179,11 @@ object SpotifyImport {
         val id = parseId(link) ?: throw Fail("That is not a Spotify playlist link.")
         status("Reading the playlist...")
         val pl = withContext(Dispatchers.IO) { read(id) { status("Reading the playlist... $it") } }
+        return importList(pl, status)
+    }
+
+    /** Matches every song of an already-read list, creates a Wavy playlist and adds what matched. Used by the Spotify link and by file import. */
+    suspend fun importList(pl: SpPlaylist, status: (String) -> Unit): Imported {
         Api.post("playlists", JSONObject().put("owner_id", Api.uid).put("name", pl.name.take(60)))
         val pid = (Api.get("playlists?select=id&owner_id=eq.${Api.uid}&order=id.desc&limit=1") as? org.json.JSONArray)?.optJSONObject(0)?.optLong("id") ?: 0L
         if (pid == 0L) throw Fail("Could not create the playlist. Try again.")

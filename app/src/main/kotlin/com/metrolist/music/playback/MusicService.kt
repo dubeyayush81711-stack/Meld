@@ -102,6 +102,7 @@ import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.lastfm.LastFM
 import com.metrolist.music.MainActivity
 import com.metrolist.music.R
+import com.metrolist.music.constants.CrossfadeDjKey
 import com.metrolist.music.constants.AddToPlaylistPosition
 import com.metrolist.music.constants.AddToPlaylistPositionKey
 import com.metrolist.music.constants.AndroidAutoTargetPlaylistKey
@@ -462,6 +463,7 @@ class MusicService :
     val playerFlow = _playerFlow.asStateFlow()
 
     private val playerSilenceProcessors = HashMap<Player, SilenceDetectorAudioProcessor>()
+    private val playerDjProcessors = HashMap<Player, com.metrolist.music.wavy.DjFilterAudioProcessor>()
 
     private val instantSilenceSkipEnabled = MutableStateFlow(false)
 
@@ -1468,6 +1470,7 @@ class MusicService :
         val eqProcessor = CustomEqualizerAudioProcessor()
 
         val silenceProcessor = SilenceDetectorAudioProcessor { handleLongSilenceDetected() }
+        val djProcessor = com.metrolist.music.wavy.DjFilterAudioProcessor()
 
         // Set initial state — use pre-read prefs when available, otherwise fall back to DataStore
         val useAudioTrackPlaybackParams = if (prefs != null) {
@@ -1491,7 +1494,7 @@ class MusicService :
                 .setMediaSourceFactory(
                     createMediaSourceFactory(normalizationProcessor) { createdPlayer },
                 )
-                .setRenderersFactory(createRenderersFactory(normalizationProcessor, eqProcessor, silenceProcessor, useAudioTrackPlaybackParams))
+                .setRenderersFactory(createRenderersFactory(normalizationProcessor, eqProcessor, silenceProcessor, useAudioTrackPlaybackParams, djProcessor))
                 .setLoadControl(
                     // Start playback once ~750ms is buffered so first audio is audible a touch sooner.
                     // After a stall wait for 5s of audio before resuming (media3's default is 2s), so a slow
@@ -1515,6 +1518,7 @@ class MusicService :
 
         playerNormalizationProcessors[player] = normalizationProcessor
         playerSilenceProcessors[player] = silenceProcessor
+        playerDjProcessors[player] = djProcessor
         playerEqualizerProcessors[player] = eqProcessor
         equalizerService.addAudioProcessor(eqProcessor)
 
@@ -4987,6 +4991,7 @@ class MusicService :
         eqProcessor: CustomEqualizerAudioProcessor,
         silenceProcessor: SilenceDetectorAudioProcessor,
         useAudioTrackPlaybackParams: Boolean,
+        djProcessor: com.metrolist.music.wavy.DjFilterAudioProcessor,
     ) = object : DefaultRenderersFactory(this) {
         override fun buildAudioRenderers(
             context: Context,
@@ -5045,6 +5050,7 @@ class MusicService :
                     arrayOf(
                         normalizationProcessor,
                         eqProcessor,
+                        djProcessor,
                         com.metrolist.music.wavy.WavySpatialProcessor(),
                         silenceProcessor,
                     ),
@@ -6137,6 +6143,9 @@ class MusicService :
                 val duration = (crossfadeDuration / speed).toLong()
                 val steps = 20
                 val stepTime = duration / steps
+                val djOn = dataStore.get(CrossfadeDjKey, false)
+                val djOut = fadingPlayer?.let { playerDjProcessors[it] }
+                val djIn = playerDjProcessors[player]
                 val startVolume =
                     try {
                         fadingPlayer?.volume ?: 1f
@@ -6154,6 +6163,12 @@ class MusicService :
                     val fadeIn = 1.0f - (1.0f - progress) * (1.0f - progress)
                     val fadeOut = (1.0f - progress) * (1.0f - progress)
 
+                    if (djOn) {
+                        // bass swap: the old song loses its bass (30 Hz up to 900 Hz), the new one gets it back (900 Hz down to 30 Hz)
+                        val sweep = Math.pow(900.0 / 30.0, progress.toDouble()).toFloat() * 30f
+                        djOut?.cutoffHz = if (progress < 0.02f) 0f else sweep
+                        djIn?.cutoffHz = if (progress > 0.98f) 0f else 900f * Math.pow(30.0 / 900.0, progress.toDouble()).toFloat()
+                    }
                     try {
                         player.volume = startVolume * fadeIn
                         fadingPlayer?.volume = startVolume * fadeOut
@@ -6164,6 +6179,8 @@ class MusicService :
                     delay(stepTime)
                 }
 
+                djOut?.cutoffHz = 0f
+                djIn?.cutoffHz = 0f
                 try {
                     fadingPlayer?.volume = 0f
                     player.volume = startVolume
@@ -6196,6 +6213,7 @@ class MusicService :
     private fun releaseExoPlayer(player: ExoPlayer) {
         playerNormalizationProcessors.remove(player)
         playerSilenceProcessors.remove(player)
+        playerDjProcessors.remove(player)
         playerEqualizerProcessors.remove(player)?.let(equalizerService::removeAudioProcessor)
         player.release()
     }
