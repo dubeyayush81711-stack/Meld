@@ -76,7 +76,7 @@ if [ -f .github/demo/quick ]; then
   # podcast show tabs (t-537)
   tap $((SW*12/100)) $((SH - SW*200/1000)); sleep 4
   tapq '^Podcasts$'; sleep 9; snap pod_tab
-  tapq 'Desi Crime|Chanakya|Learn Hindi|Stand up|Comedy Central'; sleep 8; snap pod_show
+  tap $((SW*15/100)) $((SH*48/100)); sleep 8; snap pod_show
   tapq '^Video$'; sleep 2; snap pod_video
   tapq '^Save$'; sleep 1; tapq '^Saved$'; sleep 2; snap pod_saved
   tapq '^In progress$'; sleep 2; snap pod_inprog
@@ -85,6 +85,7 @@ if [ -f .github/demo/quick ]; then
   adb logcat -c
   for i in 1 2 3 4 5 6; do adb shell settings put system user_rotation $((i%2)); sleep 1; done; adb shell settings put system user_rotation 0; sleep 2
   adb shell monkey -p $P --pct-syskeys 0 --pct-nav 0 --pct-appswitch 0 --throttle 60 -s 11 600 > dumps/monkey.txt 2>&1
+  adb shell input swipe $((SW/2)) $((SH*10/100)) $((SW/2)) $((SH*75/100)) 300; sleep 2; snap mx_start
   # extra matrix: background/foreground, low memory + process death, offline
   adb shell input keyevent 3; sleep 4; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 5; snap mx_bgfg
   adb shell am send-trim-memory $P RUNNING_CRITICAL; sleep 3; adb shell input keyevent 3; sleep 2; adb shell am kill $P; sleep 2; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; snap mx_after_kill
