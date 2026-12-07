@@ -325,7 +325,11 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     var autoQ by com.metrolist.music.utils.rememberPreference(com.metrolist.music.constants.AutoLoadMoreKey, true)
                     Icon(painterResource(R.drawable.shuffle), "Shuffle", Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).then(if (shufQ) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { p.shuffleModeEnabled = !shufQ; shufQ = !shufQ }.padding(8.dp), tint = Color.White)
                     Icon(painterResource(if (repQ == 1) R.drawable.repeat_one else R.drawable.repeat), "Repeat", Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).then(if (repQ != 0) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { p.repeatMode = when (repQ) { 0 -> 2; 2 -> 1; else -> 0 }; repQ = p.repeatMode }.padding(8.dp), tint = Color.White)
-                    Box(Modifier.size(36.dp).clip(CircleShape).then(if (autoQ) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { autoQ = !autoQ }, contentAlignment = Alignment.Center) { Text("\u221E", style = ts(18, FontWeight.Bold)) }
+                    // Endless queue switch moved to its own labelled row below
+                }
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clickable { autoQ = !autoQ }, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Text("Endless queue", style = ts(16, FontWeight.Medium)); Text("Keeps adding songs related to what is playing, in your languages, with no repeats.", style = ts(12, color = Color(0xFFB9B2C4))) }
+                    Switch2(autoQ)
                 }
                 var dragIdx by remember { mutableIntStateOf(-1) }
                 var dragDy by remember { mutableFloatStateOf(0f) }

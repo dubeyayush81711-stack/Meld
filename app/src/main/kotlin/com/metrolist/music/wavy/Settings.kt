@@ -170,7 +170,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Pro audio", "Equalizer, reverb, echo, 3D and 8D, beat effects") { go("set:pro") }
         SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
         SSection("Playback")
-        SNav("Playback", "Quality, crossfade, autoplay, SponsorBlock") { go("set:playback") }
+        SNav("Playback", "Quality, crossfade, endless queue, SponsorBlock") { go("set:playback") }
         SSection("Listening history")
         SNav("Listening history", "Private listening, clear history, downloads from likes") { go("set:history") }
         SSection("Lyrics")
@@ -293,7 +293,7 @@ fun PlaybackSettings(onBack: () -> Unit) {
         SSection("Party")
         // Ayush Dec 4: the room volume control belongs in Settings and appears in the room only when switched on (the always-on slider lagged the app)
         SToggle("Party volume control", "Show a volume slider in the Party room. The room follows the host's volume on every phone that has this on.", boolPref("party_volume_ctrl", false))
-        SToggle("Autoplay", "Similar songs will play when what you're listening to ends.", object : MutableState<Boolean> {
+        SToggle("Endless queue", "When the queue runs out, Wavy keeps adding songs related to what is playing, in your languages, without repeats.", object : MutableState<Boolean> {
             override var value: Boolean get() = auto; set(v) { auto = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
         SToggle("Normalize volume", "Every song plays at a consistent loudness.", dsBool(AudioNormalizationKey, true))
         SDivider()
