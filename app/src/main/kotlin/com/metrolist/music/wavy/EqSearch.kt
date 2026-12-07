@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Gives Compose screens the app-wide EQ profile store the player listens to. Set by WavyActivity. */
-object WEq { var repo: EQProfileRepository? = null }
+object WEqRepo { var repo: EQProfileRepository? = null }
 
 private fun generic(name: String, bands: List<ParametricEQBand>, pre: Double) =
     SavedEQProfile(id = "wavy_generic_" + name.lowercase().replace(" ", "_"), name = "General $name preset", deviceModel = "General $name",
@@ -40,7 +40,7 @@ private val genericPresets = listOf(
 fun EqDeviceSearch(onBack: () -> Unit) {
     androidx.activity.compose.BackHandler { onBack() }
     val ctx = LocalContext.current; val scope = rememberCoroutineScope()
-    val repo = WEq.repo
+    val repo = WEqRepo.repo
     val search = remember { GitHubAutoEqSearch(ctx.applicationContext) }
     var q by remember { mutableStateOf("") }
     var indexState by remember { mutableStateOf(if (search.isDatabaseCached()) "ready" else "loading") }
