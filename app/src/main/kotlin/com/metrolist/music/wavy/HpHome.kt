@@ -159,11 +159,16 @@ fun HpCreateSheet(onClose: () -> Unit, onNew: () -> Unit, onImport: () -> Unit, 
 @Composable
 fun MusicLanding(pc: PlayerConnection?, onSearch: () -> Unit, onOpen: () -> Unit) {
     var songs by remember { mutableStateOf(loadFeedCache(S.s("feed_langs", "Punjabi,Haryanvi"))) }
+    var failed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (songs.size < 6) try {
-            val got = feedPage(S.s("feed_langs", "Punjabi,Haryanvi").split(",").filter { it.isNotBlank() }, 0, System.currentTimeMillis().toString())
-            if (got.isNotEmpty()) songs = got
-        } catch (_: Exception) { }
+        // retries every 6 s until songs arrive, so the tab fills itself once the network is back
+        while (songs.size < 6) {
+            try {
+                val got = feedPage(S.s("feed_langs", "Punjabi,Haryanvi").split(",").filter { it.isNotBlank() }, 0, System.currentTimeMillis().toString())
+                if (got.isNotEmpty()) { songs = got; failed = false } else failed = true
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { failed = true }
+            if (songs.size < 6) kotlinx.coroutines.delay(6000)
+        }
     }
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -173,7 +178,7 @@ fun MusicLanding(pc: PlayerConnection?, onSearch: () -> Unit, onOpen: () -> Unit
         }
         Box(Modifier.fillMaxSize().padding(bottom = 90.dp), contentAlignment = Alignment.Center) {
             if (songs.size >= 2) HpHero(null, pc, override = songs, badge = "PICKED", onPick = { i -> playTracks(pc, songs, i, "Music"); scope.launch { kotlinx.coroutines.delay(600); onOpen() } })
-            else Text("Finding songs for you...", style = ts(14, color = Color(0xB3FFFFFF)))
+            else Text(if (failed) "Can't reach the music service. Retrying..." else "Finding songs for you...", style = ts(14, color = Color(0xB3FFFFFF)))
         }
     }
 }
