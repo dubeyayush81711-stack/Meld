@@ -204,6 +204,9 @@ for page in 'Content and display' 'Display' 'Playback' 'Data-saving and offline'
     # Explicitly enable optional blur for API31 visual evidence, then restore after capture.
     if tapq '^Full glass blur$'; then sleep 2; snap glass_blur_enabled; tapq '^Full glass blur$'; fi
   fi
+  if [ "$page" = "Sound profiles" ]; then
+    if tapq '^Play on many speakers$'; then sleep 2; snap multi_speaker_top; swipe_up; sleep 1; snap multi_speaker_mid; swipe_up; sleep 1; snap multi_speaker_bottom; adb shell input keyevent 4; sleep 2; fi
+  fi
   python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_top.json" || { echo "TOGGLES FAILED on $page top"; cat "dumps/toggles_${page// /_}_top.json"; echo "$page top" >> dumps/toggle_failures.txt; }
   swipe_up; sleep 1; snap "settings_${page// /_}_bottom"
   python3 .github/demo/toggles.py > "dumps/toggles_${page// /_}_bottom.json" || { echo "TOGGLES FAILED on $page bottom"; cat "dumps/toggles_${page// /_}_bottom.json"; echo "$page bottom" >> dumps/toggle_failures.txt; }
