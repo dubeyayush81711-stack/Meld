@@ -127,6 +127,9 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
                     if (android.os.Build.VERSION.SDK_INT < 29 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) permSave.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     else doSavePhone()
                 }
+                var cmtOpen by remember { mutableStateOf(false) }
+                if (cmtOpen) YtCommentsDialog(t.id) { cmtOpen = false }
+                OptRow(R.drawable.group_outlined, "Comments", "Read what people wrote on the video") { cmtOpen = true }
                 var converting by remember { mutableStateOf(false) }
                 OptRow(R.drawable.download, if (converting) "Converting..." else "Convert to M4A (AAC)", "Makes an .m4a copy in Music/Wavy that plays on any device") {
                     if (converting) { Toast.makeText(ctx, "Still converting", Toast.LENGTH_SHORT).show(); return@OptRow }

@@ -33,6 +33,15 @@ object NewPipeFallback {
         }
     }
 
+    class Cmt(val who: String, val text: String, val likes: Int, val whenText: String)
+
+    /** Top comments of a YouTube video (read only). Blocking: call from a background thread. */
+    fun comments(videoId: String): List<Cmt>? = try {
+        init()
+        val info = org.schabi.newpipe.extractor.comments.CommentsInfo.getInfo("https://www.youtube.com/watch?v=$videoId")
+        info.relatedItems.take(40).map { Cmt(it.uploaderName ?: "", it.commentText?.content ?: "", it.likeCount, it.textualUploadDate ?: "") }
+    } catch (e: Exception) { null }
+
     @Synchronized private fun init() { if (!ready) { NewPipe.init(Dl); ready = true } }
 
     /** Best audio-only stream for a YouTube video id, or null. Blocking: call from a background thread. */

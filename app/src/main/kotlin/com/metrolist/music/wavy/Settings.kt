@@ -302,6 +302,7 @@ fun DataSettings(onBack: () -> Unit) {
     val total = st.totalBytes; val free = st.availableBytes
     fun gb(b: Long) = if (b > 1_000_000_000) "%.1f GB".format(b / 1e9) else "%.1f MB".format(b / 1e6)
     SPage("Data-saving and offline", onBack) {
+        SToggle("Smart downloads", "On Wi-Fi, saves the songs you play most (up to 10 a day) so they play offline. Off by default.", boolPref("smart_dl", false))
         SSection("Storage")
         Text("Storage breakdown", Modifier.padding(horizontal = 20.dp), style = ts(17, FontWeight.Medium))
         Spacer(Modifier.height(10.dp))
@@ -698,11 +699,14 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit, go: (String) -> Unit = {
 fun SoundProfiles(onBack: () -> Unit) {
     var eqFind by remember { mutableStateOf(false) }
     if (eqFind) { EqDeviceSearch { eqFind = false }; return }
+    var msGuide by remember { mutableStateOf(false) }
+    if (msGuide) { MultiSpeakerGuide { msGuide = false }; return }
     val (kind, dev) = remember { WavyFx.currentDevice() }
     var edit by remember { mutableStateOf<String?>(null) }
     val profiles = listOf("earbuds" to ("Earphones / Earbuds" to "Clear vocals, safe volume limit, spatial feel"), "wired" to ("Wired / AUX" to "Flat studio sound, no delay"), "phone" to ("Phone speaker" to "Loudness + voice boost"))
     SPage("Sound profiles", onBack) {
         Text("When earbuds, headphones or speakers connect, Wavy detects them and adjusts the sound automatically.", Modifier.padding(20.dp), style = ts(14, color = Color(0xFFB9B2C4)))
+        SNav("Play on many speakers", "What works for 2, 3 or more speakers, in plain words") { msGuide = true }
         SNav("Find your headphones", "Search any earphone or headphone and tune the equalizer for it") { eqFind = true }
         SSection("Now connected")
         Row(Modifier.padding(20.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
