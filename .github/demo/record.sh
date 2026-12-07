@@ -92,12 +92,25 @@ if [ -f .github/demo/quick ]; then
   tapq 'Country and region'; sleep 2; snap country_sheet; adb shell input text 'United%sStates'; sleep 2; snap country_typed; tapq '^United States'; sleep 2; snap country_set
   adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; tap $((SW*7/8)) $((SH - SW*200/1000)); sleep 6
   tapq '^Artists$'; sleep 2; tap $((SW*91/100)) $((SH*10/100)); sleep 5; sleep 20; snap picker_open; tap $((SW/2)) $((SH*29/100)); sleep 2; adb shell input text 'taylor%sswift'; sleep 8; snap picker_search; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; snap picker_back
+  # NORMAL look tour (t-543): switch in Settings > Display, then every main screen
+  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 4
+  tapq '^Display$'; sleep 3; tapq '^Normal$'; sleep 2; snap n_display
+  adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12
+  snap n_home; adb shell input swipe $((SW/2)) $((SH*70/100)) $((SW/2)) $((SH*25/100)) 400; sleep 2; snap n_home2; adb shell input swipe $((SW/2)) $((SH*25/100)) $((SW/2)) $((SH*80/100)) 400; sleep 1
+  tapq '^Podcasts$'; sleep 8; snap n_pod; tapq '^All$'; sleep 2
+  tap $((SW*3/8)) $((SH - SW*200/1000)); sleep 5; snap n_search
+  tap $((SW*5/8)) $((SH - SW*200/1000)); sleep 8; snap n_music
+  tap $((SW*7/8)) $((SH - SW*200/1000)); sleep 8; snap n_library
+  tap $((SW*12/100)) $((SH - SW*200/1000)); sleep 3
+  tap $((SW*91/100)) $((SH*7/100)); sleep 4; snap n_profile_try
+  tapq 'Edit'; sleep 2; snap n_edit; adb shell input keyevent 4; sleep 2
   # brutal pass: fast rotation loop, rapid taps and swipes, then count crashes and ANRs
   adb logcat -c
   for i in 1 2 3 4 5 6; do adb shell settings put system user_rotation $((i%2)); sleep 1; done; adb shell settings put system user_rotation 0; sleep 2
   adb shell monkey -p $P --pct-syskeys 0 --pct-nav 0 --pct-appswitch 0 --throttle 60 -s 11 600 > dumps/monkey.txt 2>&1
   { echo "fatal: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"; echo "anr: $(adb logcat -d | grep -c 'ANR in')"; adb logcat -d | grep -A6 'FATAL EXCEPTION' | head -30; } > dumps/stress.txt
   snap after_stress
+  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 3; tapq 'Profile|Your Wavy account'; sleep 3; tapq '^Sign out$|Sign out'; sleep 6; snap n_welcome; tapq 'Get Started'; sleep 6; snap n_login
   exit 0
 fi
 rec_stop 01_login
