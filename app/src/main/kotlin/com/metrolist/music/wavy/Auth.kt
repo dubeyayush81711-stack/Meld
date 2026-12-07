@@ -180,6 +180,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
     var intlLimit by remember { mutableIntStateOf(30) }
     var artists by remember { mutableStateOf<List<ArtistItem>>(emptyList()) }
     val picked = remember { mutableStateListOf<String>() }
+    val webFound = remember { HashMap<String, ArtistItem>() }
     var busy by remember { mutableStateOf(false) }; var err by remember { mutableStateOf<String?>(null) }
     val byLang = remember { mutableStateMapOf<String, List<ArtistItem>>() }
     LaunchedEffect(codes) {
@@ -188,7 +189,10 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
     LaunchedEffect(q, limit) {
         if (q.isNotEmpty()) delay(300)
         try {
-            artists = (Api.rpc("search_artists", JSONObject().put("p_q", q).put("p_limit", if (q.isEmpty()) limit else 60)) as? JSONArray).artistItems()
+            val cat = (Api.rpc("search_artists", JSONObject().put("p_q", q).put("p_limit", if (q.isEmpty()) limit else 60)) as? JSONArray).artistItems()
+            // worldwide: when the catalog has few matches, add artists straight from the music search so any artist can be found
+            val web = if (q.trim().length >= 2 && cat.size < 12) try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.metrolist.innertube.YouTube.search(q.trim(), com.metrolist.innertube.YouTube.SearchFilter.FILTER_ARTIST).getOrNull()?.items.orEmpty().filterIsInstance<com.metrolist.innertube.models.ArtistItem>().filter { it.id.startsWith("UC") }.map { ArtistItem(it.id, it.title, it.thumbnail) }.also { l -> l.forEach { webFound[it.id] = it } } } } catch (e: Exception) { emptyList() } else emptyList()
+            artists = (cat + web).distinctBy { it.id }
             err = null
         } catch (e: ApiError) { err = humanErr(e) } catch (e: Exception) { err = "Could not load artists. Check your connection." }
     }
@@ -262,7 +266,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
                         scope.launch {
                             try {
                                 val ids = JSONArray(); picked.forEach { ids.put(it) }
-                                taste?.let { try { it.save() } catch (e: Exception) { } }; Api.rpc("save_artists", JSONObject().put("p_ids", ids)); onDone()
+                                taste?.let { try { it.save() } catch (e: Exception) { } }; run { val ex = JSONArray(); picked.forEach { id -> webFound[id]?.let { ex.put(JSONObject().put("id", it.id).put("name", it.name).put("thumb", it.thumb ?: "")) } }; if (ex.length() > 0) Api.rpc("save_artists_ext", JSONObject().put("p_ids", ids).put("p_items", ex)) else Api.rpc("save_artists", JSONObject().put("p_ids", ids)) }; onDone()
                             } catch (e: ApiError) { err = humanErr(e); busy = false }
                         }
                     })
