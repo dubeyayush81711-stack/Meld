@@ -230,7 +230,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             Row(Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).padding(vertical = if (land) 2.dp else 6.dp).then(if (hpEnh()) Modifier.glass(RoundedCornerShape(50), 0.9f) else Modifier).padding(horizontal = if (land) 20.dp else 26.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 Icon(painterResource(R.drawable.ap_rew), "Previous song", Modifier.size(cSide).clip(CircleShape).clickable { pc.seekToPrevious() }.padding(6.dp), tint = Color.White)
                 Spacer(Modifier.width(cGap))
-                Box(Modifier.size(cMain).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
+                Box(Modifier.size(cMain).then(if (hpEnh()) Modifier.glass(CircleShape, 1.2f) else Modifier).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
                 Spacer(Modifier.width(cGap))
                 Icon(painterResource(R.drawable.ap_ff), "Next song", Modifier.size(cSide).clip(CircleShape).clickable { pc.seekToNext() }.padding(6.dp), tint = Color.White)
             }
@@ -354,7 +354,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(top = 19.dp, bottom = 51.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     Icon(painterResource(R.drawable.ap_rew), "Previous song", Modifier.size(64.dp).clip(CircleShape).clickable { pc.seekToPrevious() }.padding(6.dp), tint = Color.White)
                     Spacer(Modifier.width(28.dp))
-                    Box(Modifier.size(88.dp).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "ppq") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
+                    Box(Modifier.size(88.dp).then(if (hpEnh()) Modifier.glass(CircleShape, 1.2f) else Modifier).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "ppq") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
                     Spacer(Modifier.width(28.dp))
                     Icon(painterResource(R.drawable.ap_ff), "Next song", Modifier.size(64.dp).clip(CircleShape).clickable { pc.seekToNext() }.padding(6.dp), tint = Color.White)
                 }
