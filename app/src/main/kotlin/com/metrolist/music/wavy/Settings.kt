@@ -239,6 +239,15 @@ fun PlaybackSettings(onBack: () -> Unit) {
         QualityPick("Streaming quality on mobile data", "Used when you are on mobile data.", AudioQualityMobileKey)
         QualityPick("Download quality", "Applies to new downloads. A song already downloaded plays from its saved copy.", DownloadAudioQualityKey)
         SDivider()
+        SSection("YouTube extras (all off by default)")
+        run {
+            var sb by rememberPreference(SponsorBlockEnabledKey, false)
+            SToggle("SponsorBlock", "Skips sponsor, intro and non-music parts that people marked on YouTube videos. Sends only a short hash of the video id.", object : MutableState<Boolean> {
+                override var value: Boolean get() = sb; set(v) { sb = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        }
+        SToggle("Dislike count", "Shows the dislike count under the artist, from Return YouTube Dislike. Sends the video id to returnyoutubedislikeapi.com.", boolPref("ryd_on", false))
+        SToggle("Better titles", "Uses clearer titles that the DeArrow community wrote, when there is one. Sends a short hash of the video id.", boolPref("dearrow_on", false))
+        SDivider()
         SSection("Listening controls")
         run {
             var stopOnClear by rememberPreference(StopMusicOnTaskClearKey, false)
