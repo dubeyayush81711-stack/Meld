@@ -605,23 +605,10 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                         val hav = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
                         if (hav != null) androidx.compose.foundation.Image(hav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                         else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold)) }
-                    var catSheet by remember { mutableStateOf(false) }
-                    Row(Modifier.weight(1f).graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent { drawContent(); drawRect(Brush.horizontalGradient(0.88f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn) }.horizontalScroll(rememberScrollState()).padding(start = 8.dp, end = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent { drawContent(); drawRect(Brush.horizontalGradient(0.88f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn) }.horizontalScroll(rememberScrollState()).padding(start = 8.dp, end = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         listOf("All", "Music", "Audiobooks", "Podcasts", "Chill", "Mood").forEach { c ->
                             Box(Modifier.height(38.dp).clip(RoundedCornerShape(50)).then(if (c == cat) Modifier.background(Brush.linearGradient(listOf(Color(0xFFFF6AA8), Color(0xFFE0186F), Color(0xFF8D1A86)))).border(1.dp, Color(0x99FFFFFF), RoundedCornerShape(50)) else Modifier.glass(RoundedCornerShape(50))).pressScale().clickable { cat = c }.padding(horizontal = 13.dp), contentAlignment = Alignment.Center) {
                                 Text(c, style = ts(14, if (c == cat) FontWeight.SemiBold else FontWeight.Medium, Color.White), maxLines = 1, softWrap = false)
-                            }
-                        }
-                    }
-                    Row(Modifier.padding(end = 16.dp).height(42.dp).glass(RoundedCornerShape(50)).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(38.dp).clip(CircleShape).pressScale().clickable { catSheet = true }, contentAlignment = Alignment.Center) { Text("+", style = ts(22, FontWeight.Medium)) }
-                        Box(Modifier.size(38.dp).clip(CircleShape).pressScale().clickable(onClick = onSettings), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.settings), null, Modifier.size(20.dp), tint = Color.White) }
-                    }
-                    if (catSheet) androidx.compose.ui.window.Dialog(onDismissRequest = { catSheet = false }) {
-                        Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(vertical = 12.dp)) {
-                            Text("Quick actions", Modifier.padding(20.dp, 8.dp), style = ts(18, FontWeight.SemiBold))
-                            listOf<Pair<String, () -> Unit>>("Search" to onSearch, "Listen together" to onParty, "Recently played" to { RecentNav.open?.invoke(); Unit }).forEach { (l, fn) ->
-                                Text(l, Modifier.fillMaxWidth().clickable { catSheet = false; fn() }.padding(20.dp, 14.dp), style = ts(16, FontWeight.Medium))
                             }
                         }
                     }
