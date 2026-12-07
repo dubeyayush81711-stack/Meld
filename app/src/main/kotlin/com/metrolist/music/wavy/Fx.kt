@@ -256,7 +256,6 @@ object WavyFx {
         var bassV = prof("bass", dBass); var spaceV = prof("space", dSpace); var loudV = prof("loud", dLoud)
         if (S.b("fx_bass_boost")) bassV = maxOf(bassV, S.f("fx_bass_level", 0.6f))
         if (S.b("fx_knobs")) bassV = maxOf(bassV, S.f("bassknob", 0.3f))
-        if (S.b("fx_spatial")) spaceV = maxOf(spaceV, 0.8f)
         if (S.b("fx_surround")) spaceV = maxOf(spaceV, S.f("fx_surround_level", 0.65f))
         if (S.b("fx_loudness")) loudV = maxOf(loudV, S.f("fx_loudness_level", 0.45f))
         if (S.b("fx_enhance")) loudV = maxOf(loudV, 0.2f)
@@ -269,7 +268,8 @@ object WavyFx {
             WavySpatial.night = S.b("fx_night")
             WavySpatial.gain = 1f + S.f("vol_boost", 0f).coerceIn(0f, 1f)
             WavySpatial.rotationHz = 0.05f + 0.35f * S.f("fx_8d_speed", 0.3f)
-            WavySpatial.mode = if (hp && S.b("fx_8d")) 2 else if (hp && S.b("fx_spatial")) 1 else 0
+            WavySpatial.amount3d = S.f("fx_spatial_amt", 0.5f); WavySpatial.depth8d = S.f("fx_8d_depth", 0.8f)
+            WavySpatial.mode = if (S.b("fx_8d")) 2 else if (S.b("fx_spatial")) 1 else 0
         }
         try { bass?.let { it.setStrength((bassV * 1000).toInt().toShort()); it.enabled = bassV > 0.01f } } catch (e: Exception) { }
         try { virt?.let {

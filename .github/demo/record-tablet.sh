@@ -14,6 +14,7 @@ nav(){ local lbl=Home; case $1 in 3) lbl=Search;; 5) lbl=Music;; 7) lbl="Your Li
 adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; for pm in POST_NOTIFICATIONS BLUETOOTH_CONNECT BLUETOOTH_SCAN NEARBY_WIFI_DEVICES RECORD_AUDIO; do adb shell pm grant $P android.permission.$pm 2>/dev/null; done; adb shell cmd statusbar collapse
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12
+snap tab_mode_choice; tapt 'Continue with Enhanced'; sleep 5
 snap tab_e0_welcome
 tapt 'Get Started'; for i in 1 2 3 4 5 6 7 8; do adb exec-out screencap -p > dumps/tab_logo_$i.png; done; sleep 2; snap tab_e1_after_getstarted
 sleep 2; snap tab_e1b_signin

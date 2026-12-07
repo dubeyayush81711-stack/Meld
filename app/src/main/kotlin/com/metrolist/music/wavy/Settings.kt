@@ -670,26 +670,12 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit, go: (String) -> Unit = {
         run {
             val hp = WavyFx.device.value.first.let { it == "earbuds" || it == "wired" }
             val sp = boolPref("fx_spatial", false)
-            Box(Modifier.alpha(if (hp) 1f else 0.4f)) {
-                if (hp) SToggle("Spatial / 3D audio", "Sound feels like it comes from all around.", sp)
-                else Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(end = 16.dp)) { Text("Spatial / 3D audio", style = ts(17, FontWeight.Medium)); Text("Connect Bluetooth or wired earphones to turn this on.", style = ts(13, color = Color(0xFFB9B2C4))) }
-                    Switch2(false)
-                }
-            }
-        }
-        run {
-            val hp = WavyFx.device.value.first.let { it == "earbuds" || it == "wired" }
             val e8 = boolPref("fx_8d", false)
-            Box(Modifier.alpha(if (hp) 1f else 0.4f)) {
-                if (hp) Column {
-                    SToggle("8D audio", "Sound slowly circles around your head. Earphones only.", e8)
-                    if (e8.value) { var sp8 by floatPref("fx_8d_speed", 0.3f); SSlider("Rotation speed", sp8) { sp8 = it } }
-                } else Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(end = 16.dp)) { Text("8D audio", style = ts(17, FontWeight.Medium)); Text("Connect Bluetooth or wired earphones to turn this on.", style = ts(13, color = Color(0xFFB9B2C4))) }
-                    Switch2(false)
-                }
-            }
+            SToggle("3D audio", if (hp) "Wider sound that feels like it comes from around you." else "Wider sound. Best with earphones, still works on the speaker.", sp)
+            if (sp.value) { var am by floatPref("fx_spatial_amt", 0.5f); SSlider("3D strength", am) { am = it } }
+            SToggle("8D audio", if (hp) "Sound slowly circles around your head." else "Sound circles around you. Needs earphones to feel right.", e8)
+            if (e8.value) { var sp8 by floatPref("fx_8d_speed", 0.3f); SSlider("Rotation speed", sp8) { sp8 = it }; var dp8 by floatPref("fx_8d_depth", 0.8f); SSlider("8D depth", dp8) { dp8 = it } }
+            if (sp.value && e8.value) Text("8D is on, so 3D is paused. Turn 8D off to hear 3D.", Modifier.padding(20.dp, 4.dp), style = ts(13, color = Color(0xFFB9B2C4)))
         }
         SDivider()
         SSection("Beat effects")

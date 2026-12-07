@@ -73,6 +73,7 @@ import kotlin.math.roundToInt
 fun WavyApp(pc: PlayerConnection?) {
     var stage by remember { mutableStateOf("splash") }
     var greetNext by remember { mutableStateOf("picker") }
+    var afterMode by remember { mutableStateOf("welcome") }
     val taste = remember { Taste() }
     LaunchedEffect(Unit) {
         // Open fast: decide where to go while the logo shows, then leave after a short minimum (was a fixed 1.5 s wait).
@@ -82,7 +83,7 @@ fun WavyApp(pc: PlayerConnection?) {
         } catch (e: Exception) { if (Api.signedIn) "main" else "welcome" }
         val left = 650L - (android.os.SystemClock.elapsedRealtime() - t0)
         if (left > 0) delay(left)
-        stage = dest
+        if (!S.b("look_chosen_v1", false)) { afterMode = dest; stage = "mode" } else stage = dest
     }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
     LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore(); SpAuth.restore() } catch (_: Exception) { } }
@@ -107,6 +108,7 @@ fun WavyApp(pc: PlayerConnection?) {
                 else (fadeIn(tween(210, easing = HpEase)) + slideInVertically(tween(260, easing = HpEase)) { it / 40 }) togetherWith fadeOut(tween(140, easing = HpEase)) }, label = "stage") { s ->
             when (s) {
                 "splash" -> SplashScreen()
+                "mode" -> ModeChoiceScreen { stage = afterMode }
                 "welcome" -> if (hpEnh()) HpWelcome { stage = "logo" } else WelcomeUi { stage = "login" }
                 "logo" -> HpLogoReveal { stage = "login" }
                 "login", "signin" -> LoginScreen { needs ->
@@ -621,7 +623,6 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                             }
                         }
                     }
-                }
                 }
                 }
                 Spacer(Modifier.height(10.dp))

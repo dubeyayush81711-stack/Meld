@@ -20,6 +20,11 @@ adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 # A slow emulator can throw a system ANR dialog ("Pixel Launcher isn't responding" etc.) over the app: take Wait.
 dismiss_anr(){ c=$(python3 .github/demo/ui.py find '^Wait$' 2>/dev/null) && { tap $c; sleep 2; return 0; }; return 1; }
 sleep 12; dismiss_anr; dismiss_anr; snap s0_launch
+# First-run mode choice (Ayush Dec 7): must appear before welcome; show both options, then continue with Enhanced
+snap mode_choice
+python3 .github/demo/ui.py find 'Continue with Enhanced' >/dev/null || { echo 'FAIL: mode choice page missing'; exit 1; }
+tapq '^Normal$'; sleep 2; snap mode_choice_normal_selected
+tapq '^Enhanced$'; sleep 2; tapt 'Continue with Enhanced'; sleep 5; dismiss_anr; snap after_mode_choice
 # Welcome screen in landscape (Ayush 5:36: card text clipped, no way in). Must show Get Started.
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; dismiss_anr; snap welcome_land
 python3 .github/demo/ui.py find 'Get Started' >/dev/null || { echo 'FAIL: welcome landscape has no Get Started'; exit 1; }

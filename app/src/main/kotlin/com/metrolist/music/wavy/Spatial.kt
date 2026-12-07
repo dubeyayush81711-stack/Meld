@@ -17,6 +17,8 @@ object WavySpatial {
     @Volatile var mode = 0          // 0 off, 1 = 3D, 2 = 8D
     @Volatile var rotationHz = 0.12f // 8D: turns per second around the head
     @Volatile var gain = 1f          // Volume boost: linear gain 1.0 to 2.0 (100% to 200%), soft limiter keeps peaks under full scale
+    @Volatile var amount3d = 0.5f    // 3D intensity 0..1
+    @Volatile var depth8d = 0.8f     // 8D intensity 0..1 (how far the sound is pushed around the head)
     @Volatile var night = false      // Night mode: gentle compressor that evens out loud and quiet parts
 }
 
@@ -56,42 +58,62 @@ class WavySpatialProcessor : BaseAudioProcessor() {
         return a + (b - a) * f
     }
 
+    private var w = 0f            // wet amount 0..1, ramps so switching on or off never clicks
+    private var curMode = 1
+    private var farL = 0f; private var farR = 0f; private var bk = 0f
+
     override fun queueInput(inputBuffer: ByteBuffer) {
         val n = inputBuffer.remaining()
         if (n == 0) return
         val out = replaceOutputBuffer(n)
         val mode = WavySpatial.mode
-        if (mode != lastMode) { dl.fill(0f); dr.fill(0f); lpL = 0f; lpR = 0f; lastMode = mode }
+        if (mode != 0 && mode != curMode) { dl.fill(0f); dr.fill(0f); lpL = 0f; lpR = 0f; farL = 0f; farR = 0f; curMode = mode }
         val night = WavySpatial.night
         val boostG = WavySpatial.gain.coerceIn(1f, 2f)
-        if (mode == 0 && !night && WavySpatial.gain <= 1.001f) { out.put(inputBuffer); out.flip(); gainS = 1f; env = 0f; return }
+        if (mode == 0 && w < 0.001f && !night && WavySpatial.gain <= 1.001f) { w = 0f; out.put(inputBuffer); out.flip(); gainS = 1f; env = 0f; return }
         val inc = 2.0 * PI * WavySpatial.rotationHz.coerceIn(0.03f, 0.6f) / rate
-        val itdMax = 0.0006f * rate           // about 0.6 ms
-        val cross = 0.00025f * rate
+        val itdMax = 0.00066f * rate          // about 0.66 ms, the largest delay between ears for a human head
         val k = 1f / 32768f
+        val target = if (mode != 0) 1f else 0f
+        val rampStep = 1f / (0.08f * rate)    // 80 ms fade in or out
+        val amt3 = WavySpatial.amount3d.coerceIn(0f, 1f); val dep = WavySpatial.depth8d.coerceIn(0f, 1f)
         var i = 0
         val frames = n / 4
         while (i < frames) {
             val l = inputBuffer.short * k; val r = inputBuffer.short * k
             dl[wp and mask] = l; dr[wp and mask] = r
-            var ol: Float; var or: Float
-            if (mode == 0) { ol = l; or = r }
-            else if (mode == 2) {
-                // 8D: the stereo image slowly circles the head. Constant-power pan keeps the volume steady (no pumping),
-                // the original left/right signal is kept (no mono collapse), and a tiny far-ear delay adds realism.
-                val th = phase; phase += inc; if (phase > 2 * PI) phase -= 2 * PI
-                val p = sin(th).toFloat()                       // -1 left .. +1 right
-                val ang = (p + 1f) * (PI.toFloat() / 4f)
-                val gl = cos(ang) * 1.4142f; val gr = sin(ang) * 1.4142f
-                val dLeft = itdMax * maxOf(p, 0f); val dRight = itdMax * maxOf(-p, 0f)
-                ol = (if (dLeft > 0.5f) tap(dl, dLeft) else l) * gl
-                or = (if (dRight > 0.5f) tap(dr, dRight) else r) * gr
-            } else {
-                // 3D: gentle stereo widening. The center (vocals, kick, bass) stays exactly as mixed; only the sides open up.
-                // No cross-channel delay, so no comb filtering or hollow tone.
-                val m = (l + r) * 0.5f; val s = (l - r) * 0.5f
-                ol = m + s * 1.25f
-                or = m - s * 1.25f
+            w = if (w < target) minOf(target, w + rampStep) else maxOf(target, w - rampStep)
+            var ol = l; var or = r
+            if (w > 0f) {
+                if (curMode == 2) {
+                    // 8D: the song circles the head. Constant-power pan on a mix that keeps part of the original stereo,
+                    // a delay on the far ear, a darker far ear (head shadow) and a duller sound behind the head.
+                    val th = phase; phase += inc; if (phase > 2 * PI) phase -= 2 * PI
+                    val p = sin(th).toFloat(); val front = cos(th).toFloat()
+                    val m = (l + r) * 0.5f
+                    val ang = (p * dep + 1f) * (PI.toFloat() / 4f)
+                    val gl = cos(ang) * 1.4142f; val gr = sin(ang) * 1.4142f
+                    val dLeft = itdMax * dep * maxOf(p, 0f); val dRight = itdMax * dep * maxOf(-p, 0f)
+                    val ml = (if (dLeft > 0.5f) tapMono(dl, dr, dLeft) else m)
+                    val mr = (if (dRight > 0.5f) tapMono(dl, dr, dRight) else m)
+                    var wl = ml * gl; var wr = mr * gr
+                    // head shadow: the far ear loses treble (one-pole low-pass, cut-off falls as the sound moves to the other side)
+                    val aL = 1f - 0.75f * dep * maxOf(p, 0f); val aR = 1f - 0.75f * dep * maxOf(-p, 0f)
+                    farL += (wl - farL) * aL; farR += (wr - farR) * aR; wl = farL; wr = farR
+                    // behind the head: soften both ears a little
+                    val ab = 1f - 0.45f * dep * maxOf(-front, 0f); bk += ((wl + wr) * 0.5f - bk) * ab
+                    val soft = maxOf(-front, 0f) * 0.5f * dep
+                    wl = wl * (1f - soft) + bk * soft; wr = wr * (1f - soft) + bk * soft
+                    val keep = 0.25f * (1f - dep)                 // lower depth keeps more of the original stereo
+                    ol = wl * (1f - keep) + l * keep; or = wr * (1f - keep) + r * keep
+                } else {
+                    // 3D: wider stereo. The centre (vocals, bass) stays as mixed, only the sides open up. Strength follows the slider.
+                    val m = (l + r) * 0.5f; val s = (l - r) * 0.5f
+                    val g = 1f + 1.1f * amt3
+                    ol = m + s * g; or = m - s * g
+                    val comp = 1f / (1f + 0.18f * amt3); ol *= comp; or *= comp
+                }
+                ol = l + (ol - l) * w; or = r + (or - r) * w
             }
             wp = (wp + 1) and mask
             if (night) {
@@ -101,8 +123,9 @@ class WavySpatialProcessor : BaseAudioProcessor() {
                 gainS += (tgt - gainS) * 0.01f
                 ol *= gainS * 1.15f; or *= gainS * 1.15f
             }
-            out.putShort((limit(ol * boostG * (if (mode == 0) 1f else 0.95f)) * 32767f).toInt().coerceIn(-32768, 32767).toShort())
-            out.putShort((limit(or * boostG * (if (mode == 0) 1f else 0.95f)) * 32767f).toInt().coerceIn(-32768, 32767).toShort())
+            val trim = 1f - 0.05f * w
+            out.putShort((limit(ol * boostG * trim) * 32767f).toInt().coerceIn(-32768, 32767).toShort())
+            out.putShort((limit(or * boostG * trim) * 32767f).toInt().coerceIn(-32768, 32767).toShort())
             i++
         }
         out.flip()
