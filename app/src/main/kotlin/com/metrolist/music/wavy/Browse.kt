@@ -916,4 +916,8 @@ fun LangListScreen(title: String, code: String, pc: PlayerConnection?, onBack: (
 }
 
 @Composable
-fun EmptyCard(text: String) = Text(text, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).glass(RoundedCornerShape(20.dp), 0.8f).padding(20.dp), style = ts(15, color = W.Dim))
+fun EmptyCard(text: String) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).glass(RoundedCornerShape(24.dp), 0.8f).padding(horizontal = 22.dp, vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(Modifier.size(52.dp).clip(CircleShape).background(W.Pink.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { Text("\u266A", style = ts(24, FontWeight.Bold, W.Pink)) }
+    Spacer(Modifier.height(14.dp))
+    Text(text, style = ts(15, color = W.Dim), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+}

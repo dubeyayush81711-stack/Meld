@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 package com.metrolist.music.wavy
 
+import androidx.compose.ui.draw.shadow
 import android.content.Intent
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -235,7 +236,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
                         val sc by animateFloatAsState(if (on) 0.94f else 1f, spring(0.55f, 380f), label = "sc")
                         Column(Modifier.hpRise(idx).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { if (on) picked.remove(a.id) else { picked.add(a.id); names[a.id] = a.name } }, horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.size(92.dp).graphicsLayer { scaleX = sc; scaleY = sc }, contentAlignment = Alignment.Center) {
-                                Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(0x33FFFFFF)).border(if (on) 3.dp else 2.dp, if (on) Color.White else Color(0x80FFFFFF), CircleShape)) {
+                                Box(Modifier.fillMaxSize().shadow(6.dp, CircleShape, clip = false, ambientColor = Color(0x33000000), spotColor = Color(0x33000000)).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0x33FFFFFF), Color(0x0DFFFFFF)))).border(if (on) 3.dp else 2.dp, if (on) Color.White else Color(0x80FFFFFF), CircleShape)) {
                                     if (a.thumb != null) AsyncImage(a.thumb, a.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Box(Modifier.fillMaxSize().hpShimmer())
                                 }
                                 androidx.compose.animation.AnimatedVisibility(on, Modifier.align(Alignment.BottomEnd), enter = androidx.compose.animation.scaleIn(hpTween(200)) + androidx.compose.animation.fadeIn(hpTween(160)), exit = androidx.compose.animation.scaleOut(hpTween(140)) + androidx.compose.animation.fadeOut(hpTween(120))) {
