@@ -399,7 +399,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
                     if (glowPref.value && page == pager.settledPage && active && playing) ReelGlow(bg, 0.55f)
                     run {
                         val synced = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
-                        val ci = synced.indexOfLast { it.t <= pos }
+                        val ci = synced.indexOfLast { it.t <= pos - LyricOff.ms }
                         if (synced.isNotEmpty() && ci >= 0) { Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(420.dp).background(Brush.verticalGradient(0f to Color.Transparent, 1f to Color(0x99000000)))); 
 if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 16.dp, end = 90.dp, top = 64.dp).fillMaxWidth(0.7f).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { lyricStyle = (lyricStyle + 1) % LYRIC_STYLES.size; S.put("lyric_style", lyricStyle.toFloat()) }) }
                     }
@@ -427,7 +427,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                             // lyric strip under the art: clipped and capped so it can never paint over the title (Ayush 5:43 overlap bug)
                             Box(Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 56.dp, max = 84.dp).clipToBounds()) {
                                 val synced = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
-                                val ci = synced.indexOfLast { it.t <= pos }
+                                val ci = synced.indexOfLast { it.t <= pos - LyricOff.ms }
                             if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modifier.align(Alignment.CenterStart).padding(horizontal = 28.dp).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { lyricStyle = (lyricStyle + 1) % LYRIC_STYLES.size; S.put("lyric_style", lyricStyle.toFloat()) })
                             else if (lyricsPref.value && lyrics.none { it.t >= 0 } && lyrics.isNotEmpty()) Text("Lyrics", Modifier.align(Alignment.CenterStart).padding(start = 28.dp).clip(RoundedCornerShape(50)).background(Color(0x55000000)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showPlain = true }.padding(horizontal = 20.dp, vertical = 9.dp), style = ts(15, FontWeight.SemiBold))
                             }
@@ -462,7 +462,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 if (wideTwo) {
                     val artSide = (lcfg.screenHeightDp - 56 - 56 - 28).coerceIn(210, 520).dp
                     val synced2 = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
-                    val ci2 = synced2.indexOfLast { it.t <= pos }
+                    val ci2 = synced2.indexOfLast { it.t <= pos - LyricOff.ms }
                     var art2 by remember(t.id) { mutableStateOf(t.cover) }
                     LaunchedEffect(t.id) { art2 = squareArt(t) ?: t.cover }
                     val dur2 = ((if (meta?.id == t.id) pc?.player?.duration?.takeIf { it > 0 } else null) ?: (t.dur * 1000L)).coerceAtLeast(1)
@@ -518,12 +518,12 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     val dur = ((if (meta?.id == t.id) pc?.player?.duration?.takeIf { it > 0 } else null) ?: (t.dur * 1000L)).coerceAtLeast(1)
                     WavySeek((pos.toFloat() / dur).coerceIn(0f, 1f), playing && meta?.id == t.id, androidx.compose.ui.graphics.lerp(bg, Color.White, 0.82f), onSeekTo = { f -> pc?.seekTo((f * dur).toLong()) })
                     fun mmss(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
-                    Row(Modifier.fillMaxWidth()) { Text(mmss(if (dur > 1) pos.coerceAtMost(dur) else pos), style = ts(12, color = Color(0xCCFFFFFF))); Spacer(Modifier.weight(1f)); Text(mmss(dur), style = ts(12, color = Color(0xCCFFFFFF))) }
+                    Row(Modifier.fillMaxWidth()) { Text(mmss(if (dur > 1) pos.coerceAtMost(dur) else pos), style = tn(ts(12, color = Color(0xCCFFFFFF)))); Spacer(Modifier.weight(1f)); Text(mmss(dur), style = tn(ts(12, color = Color(0xCCFFFFFF)))) }
                     // no transport row in the reel: Ayush Dec 4 - "music section se ye hatana hai, 324 ke pehle ke build me ye nahi tha". Tap the art to pause, swipe for next/previous.
                     if (twoPane) {
                             Box(Modifier.fillMaxWidth().padding(top = 18.dp).heightIn(min = 64.dp, max = 140.dp)) {
                                 val synced = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
-                                val ci = synced.indexOfLast { it.t <= pos }
+                                val ci = synced.indexOfLast { it.t <= pos - LyricOff.ms }
                             if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modifier.align(Alignment.CenterStart).padding(horizontal = 0.dp).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { lyricStyle = (lyricStyle + 1) % LYRIC_STYLES.size; S.put("lyric_style", lyricStyle.toFloat()) })
                             else if (lyricsPref.value && lyrics.none { it.t >= 0 } && lyrics.isNotEmpty()) Text("Lyrics", Modifier.align(Alignment.CenterStart).padding(start = 0.dp).clip(RoundedCornerShape(50)).background(Color(0x55000000)).border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(50)).clickable { showPlain = true }.padding(horizontal = 20.dp, vertical = 9.dp), style = ts(15, FontWeight.SemiBold))
                             }

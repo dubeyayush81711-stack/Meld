@@ -252,7 +252,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     LaunchedEffect(Unit) { RecentNav.open = { page = "recent" }; JamNav.open = { page = "party" } }
     LaunchedEffect(Unit) { ArtistNav.open = { id, n -> page = "artist:" + (id ?: "") + ":" + n } }
     BackHandler(full) { full = false }
-    BackHandler(!full && page != null) { page = when { page == "set:hub" -> null; page == "report" || page == "wrapped" || page == "support" -> "set:about"; page!!.startsWith("set:") -> "set:hub"; else -> null } }
+    BackHandler(!full && page != null) { page = when { page == "set:hub" -> null; page == "report" || page == "wrapped" || page == "support" || page == "set:licenses" -> "set:about"; page!!.startsWith("set:") -> "set:hub"; else -> null } }
     BackHandler(!full && page == null && tab != 0) { tab = 0 }
     val haze = dev.chrisbanes.haze.rememberHazeState()
     // landscape: keep every section in a centred column so nothing stretches, clips behind a camera cut-out or crowds the bars
@@ -338,11 +338,14 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:pro" -> ProSettings({ page = "set:hub" }, { askMic() }) { page = it }
                     p == "set:eq" -> EqualizerPage(pc) { page = "set:hub" }
                     p == "set:adv" -> AdvancedSettings(pc, go = { page = it }) { page = "set:hub" }
-                    p == "set:mostplayed" -> MostPlayedSettings(pc) { page = "set:hub" }
+                    p == "set:mostplayed" -> MostPlayedSettings(pc) { page = "set:history" }
                     p == "set:apps" -> AppsSettings { page = "set:hub" }
                     p == "set:notif" -> NotifSettings { page = "set:hub" }
                     p == "set:ultron" -> UltronSettings({ page = "set:hub" }) { page = "agent" }
                     p == "set:accounts" -> AccountsSettings({ page = "set:hub" }, onSignOut = onSignOut) { page = it }
+                    p == "set:history" -> ListeningHistorySettings({ page = "set:hub" }) { page = it }
+                    p == "set:lyrics" -> LyricsSettings { page = "set:hub" }
+                    p == "set:licenses" -> LicensesPage { page = "set:about" }
                     p == "set:about" -> AboutSettings({ page = "set:hub" }) { page = it }
                 }
             }

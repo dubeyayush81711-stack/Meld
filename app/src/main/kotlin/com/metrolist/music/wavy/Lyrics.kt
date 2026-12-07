@@ -78,7 +78,7 @@ val LYRIC_STYLES = listOf("Bold", "Karaoke", "Neon", "Minimal", "Big word")
 fun LyricsView(synced: List<LyricLine>, ci: Int, pos: Long, style: Int, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
     val line = synced.getOrNull(ci) ?: return
     val next = synced.getOrNull(ci + 1)
-    val frac = if (next != null && next.t > line.t) ((pos - line.t).toFloat() / (next.t - line.t)).coerceIn(0f, 1f) else 0f
+    val frac = if (next != null && next.t > line.t) ((pos - LyricOff.ms - line.t).toFloat() / (next.t - line.t)).coerceIn(0f, 1f) else 0f
     val white = androidx.compose.ui.graphics.Color.White
     val dim = androidx.compose.ui.graphics.Color(0x66FFFFFF)
     androidx.compose.animation.AnimatedContent(ci, modifier, transitionSpec = {

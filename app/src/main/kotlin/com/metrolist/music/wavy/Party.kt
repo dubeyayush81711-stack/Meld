@@ -618,11 +618,11 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 fun mmss(ms: Long): String { val t = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(t / 60, t % 60) }
                 val frac = drag ?: (posMs.toFloat() / durMs).coerceIn(0f, 1f)
                 Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(mmss((frac * durMs).toLong()), style = ts(12, color = Color(0xFFCFC8D9)))
+                    Text(mmss((frac * durMs).toLong()), style = tn(ts(12, color = Color(0xFFCFC8D9))))
                     androidx.compose.material3.Slider(frac, { drag = it }, Modifier.weight(1f).padding(horizontal = 8.dp), enabled = can,
                         onValueChangeFinished = { val f = drag; drag = null; if (f != null) { val target = (f * durMs).toLong(); pc.player.seekTo(target); scope.launch { try { call("party_set_playback", "p_party" to pid, "p_is_playing" to playing, "p_position_ms" to target); tick++ } catch (e: Exception) { PartyLog.add("seek failed: ${e.message}") } } } },
                         colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = W.Pink, activeTrackColor = W.Pink, inactiveTrackColor = Color(0x33FFFFFF), disabledThumbColor = Color(0x55FFFFFF), disabledActiveTrackColor = Color(0x66FFFFFF), disabledInactiveTrackColor = Color(0x22FFFFFF)))
-                    Text(mmss(durMs), style = ts(12, color = Color(0xFFCFC8D9)))
+                    Text(mmss(durMs), style = tn(ts(12, color = Color(0xFFCFC8D9))))
                 }
                 if (can) {
                     fun jump(d: Long) { val target = (pc.player.currentPosition + d).coerceIn(0L, durMs); pc.player.seekTo(target); scope.launch { try { call("party_set_playback", "p_party" to pid, "p_is_playing" to playing, "p_position_ms" to target); tick++ } catch (e: Exception) { PartyLog.add("seek failed: ${e.message}") } } }

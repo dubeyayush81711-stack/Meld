@@ -36,7 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "t-562"
+const val WAVY_BUILD = "t-563"
 
 /** Highest release this build was shipped as. Bump to the release number before cutting each release; the in-app updater compares against this, not the dev number. */
 const val WAVY_SHIP = 327
@@ -76,6 +76,9 @@ val Inter = FontFamily(
     Font(R.font.inter_semibold, FontWeight.SemiBold),
     Font(R.font.inter_bold, FontWeight.Bold),
 )
+
+/** Fixed-width digits for clocks and counters so numbers do not jitter as they change. */
+fun tn(st: TextStyle) = st.copy(fontFeatureSettings = "tnum")
 
 fun ts(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = Color.White) =
     TextStyle(fontFamily = Theming.family(), fontSize = (size * 0.92f).sp, fontWeight = weight, color = color, lineHeight = (size * 0.92f * 1.25f).sp)

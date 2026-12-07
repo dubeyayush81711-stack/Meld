@@ -270,6 +270,8 @@ object WavyFx {
             WavySpatial.rotationHz = 0.05f + 0.35f * S.f("fx_8d_speed", 0.3f)
             WavySpatial.amount3d = S.f("fx_spatial_amt", 0.5f); WavySpatial.depth8d = S.f("fx_8d_depth", 0.8f)
             WavySpatial.mode = if (S.b("fx_8d")) 2 else if (S.b("fx_spatial")) 1 else 0
+            WavySpatial.dir = if (S.s("fx_8d_dir", "lr") == "rl") -1f else 1f
+            WavySpatial.echo = S.b("fx_echo"); WavySpatial.echoMs = S.f("fx_echo_ms", 400f); WavySpatial.echoFb = S.f("fx_echo_fb", 0.45f); WavySpatial.echoMix = S.f("fx_echo_mix", 0.3f)
         }
         try { bass?.let { it.setStrength((bassV * 1000).toInt().toShort()); it.enabled = bassV > 0.01f } } catch (e: Exception) { }
         try { virt?.let {
@@ -281,7 +283,7 @@ object WavyFx {
             it.enabled = spaceV > 0.01f } } catch (e: Exception) { }
         try { loud?.let { it.setTargetGain(((loudV + (if (pocket && !S.b("fx_night")) 0.2f else 0f) + (if (S.b("gym_mode")) 0.5f else 0f)) * 1000).toInt() ); it.enabled = it.targetGain > 0 } } catch (e: Exception) { }
         try {
-            rev?.let { val on = S.b("fx_reverb"); it.preset = if (on) PresetReverb.PRESET_LARGEHALL else PresetReverb.PRESET_NONE; it.enabled = on }
+            rev?.let { val on = S.b("fx_reverb"); it.preset = if (on) when (S.s("fx_rev_preset", "hall")) { "room" -> PresetReverb.PRESET_MEDIUMROOM; "plate" -> PresetReverb.PRESET_PLATE; else -> PresetReverb.PRESET_LARGEHALL } else PresetReverb.PRESET_NONE; it.enabled = on }
         } catch (e: Exception) { }
         try {
             eq?.let { e ->

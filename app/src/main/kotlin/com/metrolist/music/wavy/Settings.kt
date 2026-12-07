@@ -162,16 +162,29 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
             SNav("Country and region", "Used for your starting languages and charts.", if (ctry.isBlank()) "Not set" else hpCountryLabel(ctry)) { csheet = true }
             HpCountrySheet(csheet, { csheet = false }) { c -> S.put("country", c.code); ctry = c.code; csheet = false }
         }
-        SNav("Content and display", "Videos, languages, explicit content and display") { go("set:content") }
+        SSection("Interface")
         SNav("Display", "Theme, font and look of Wavy") { go("set:display") }
-        SNav("Playback", "Audio quality, gapless playback, autoplay") { go("set:playback") }
-        SNav("Data-saving and offline", "Data saver, storage and cache") { go("set:data") }
+        SSection("Content")
+        SNav("Content and display", "Videos, languages, explicit content, proxy") { go("set:content") }
+        SSection("Audio")
+        SNav("Pro audio", "Equalizer, reverb, echo, 3D and 8D, beat effects") { go("set:pro") }
         SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
-        SNav("Pro audio", "Equalizer, spatial audio, beat effects") { go("set:pro") }
-        SNav("Advanced options", "Sleep timer, Focus timer, game mode, privacy and more") { go("set:adv") }
+        SSection("Playback")
+        SNav("Playback", "Quality, crossfade, autoplay, SponsorBlock") { go("set:playback") }
+        SSection("Listening history")
+        SNav("Listening history", "Private listening, clear history, downloads from likes") { go("set:history") }
+        SSection("Lyrics")
+        SNav("Lyrics", "Timing offset and sources") { go("set:lyrics") }
+        SSection("AI")
         SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
+        SSection("Integrations")
         SNav("Accounts", "Sign-in and playlist import accounts") { go("set:accounts") }
-        SNav("About and support", "Licenses and support") { go("set:about") }
+        SSection("Storage")
+        SNav("Storage and offline", "Data saver, cache, smart downloads") { go("set:data") }
+        SSection("More")
+        SNav("Advanced options", "Sleep timer, Focus timer, game mode, privacy and more") { go("set:adv") }
+        SSection("About")
+        SNav("About and support", "Credits, licenses and support") { go("set:about") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
     }
 }
@@ -203,6 +216,9 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
                 HomeRefresh.n++
             }.padding(horizontal = 18.dp, vertical = 8.dp), style = ts(14, FontWeight.SemiBold, Color(0xFFFF6B8A)))
         }
+        SDivider()
+        SSection("Network")
+        ProxySettingsRows()
         SDivider()
         SSection("Display preferences")
         SToggle("Reduce animations", "Disables various autoplaying animations that can be distracting.", Reduce.state)
@@ -239,12 +255,14 @@ fun PlaybackSettings(onBack: () -> Unit) {
         QualityPick("Streaming quality on mobile data", "Used when you are on mobile data.", AudioQualityMobileKey)
         QualityPick("Download quality", "Applies to new downloads. A song already downloaded plays from its saved copy.", DownloadAudioQualityKey)
         SDivider()
-        SSection("YouTube extras (all off by default)")
+        SSection("SponsorBlock")
         run {
             var sb by rememberPreference(SponsorBlockEnabledKey, false)
             SToggle("SponsorBlock", "Skips sponsor, intro and non-music parts that people marked on YouTube videos. Sends only a short hash of the video id.", object : MutableState<Boolean> {
                 override var value: Boolean get() = sb; set(v) { sb = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
         }
+        SDivider()
+        SSection("YouTube extras (all off by default)")
         SToggle("Dislike count", "Shows the dislike count under the artist, from Return YouTube Dislike. Sends the video id to returnyoutubedislikeapi.com.", boolPref("ryd_on", false))
         SToggle("Backup stream finder", "If a song will not play, Wavy tries a second method to find the audio. Off by default.", boolPref("newpipe_backup", false))
         SToggle("Better titles", "Uses clearer titles that the DeArrow community wrote, when there is one. Sends a short hash of the video id.", boolPref("dearrow_on", false))
@@ -301,7 +319,7 @@ fun DataSettings(onBack: () -> Unit) {
     val st = remember { StatFs(android.os.Environment.getDataDirectory().path) }
     val total = st.totalBytes; val free = st.availableBytes
     fun gb(b: Long) = if (b > 1_000_000_000) "%.1f GB".format(b / 1e9) else "%.1f MB".format(b / 1e6)
-    SPage("Data-saving and offline", onBack) {
+    SPage("Storage and offline", onBack) {
         SToggle("Smart downloads", "On Wi-Fi, saves the songs you play most (up to 10 a day) so they play offline. Off by default.", boolPref("smart_dl", false))
         SSection("Storage")
         Text("Storage breakdown", Modifier.padding(horizontal = 20.dp), style = ts(17, FontWeight.Medium))
@@ -324,6 +342,7 @@ fun DataSettings(onBack: () -> Unit) {
         Text("Manage how much space Wavy uses for cached songs: ${cacheMb} MB", Modifier.padding(horizontal = 20.dp), style = ts(13, color = Color(0xFFB9B2C4)))
         Slider(cacheMb / 5000f, { cacheMb = (it * 5000).toInt().coerceIn(100, 5000) }, Modifier.padding(horizontal = 20.dp), colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = W.Pink, inactiveTrackColor = Color(0xFF444448)))
         SNote("A new cache limit applies the next time you open Wavy.")
+        StorageExtraRows()
     }
 }
 
@@ -384,15 +403,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         SToggle("Send error reports", "On by default so problems get fixed. Sends crashes and errors (app version, screen, error text, phone model). No personal data. Turn off anytime.", boolPref("send_errors2", true))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(20.dp), 0.8f)) {
         SNav("Alternate website", "bangersongs.vercel.app") { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://bangersongs.vercel.app"))) } catch (_: Exception) {} }
-        var lic by remember { mutableStateOf(false) }
-        SNav("Third-party licenses", "Wavy is built on open-source software (GPL-3.0).") { lic = true }
-        if (lic) androidx.compose.ui.window.Dialog(onDismissRequest = { lic = false }) {
-            Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(20.dp)) {
-                Text("Open-source licenses", style = ts(18, FontWeight.SemiBold))
-                Text("Wavy is free software under the GNU General Public License v3.0. It is built on the open-source Metrolist music player (GPL-3.0) and other open-source libraries (Apache-2.0 and MIT) such as Jetpack Compose, Media3, OkHttp, Coil, Haze (Chris Banes) and Backdrop (Kyant0, Apache-2.0) for the glass effects, and NewPipe Extractor (GPL-3.0). Headphone equalizer data comes from the AutoEq project (MIT License, Jaakko Pasanen) with measurements by oratory1990, crinacle, Rtings and others. SponsorBlock, Return YouTube Dislike and DeArrow are free community services. The full license text is in the LICENSE file of the source code.", Modifier.padding(top = 10.dp), style = ts(14, color = Color(0xFFD6CCD3)))
-                Text("Source code and license", Modifier.padding(top = 14.dp), style = ts(15, FontWeight.Medium, W.Dim))
-            }
-        }
+        SNav("Licenses", "Open-source parts Wavy is built on") { go("set:licenses") }
         SNav("Talk with agent", "Ask how Wavy works or report a bug.") { go("support") }
         SNav("Wavy Wrapped", "Your year in music. Private, opt-in, deletable.") { go("wrapped") }
         SNav("Report a problem", "Send a description with photos or a video.") { go("report") }
@@ -547,14 +558,6 @@ fun AdvancedSettings(pc: PlayerConnection?, go: (String) -> Unit = {}, onBack: (
         SSection("Data and privacy")
         SToggle("Save data", "Loads artwork at half resolution everywhere, so lists and covers use much less data. Songs still play at your chosen audio quality.", boolPref("datasaver_on", false))
         SNote("Applies to artwork loaded after the switch; cached artwork keeps its quality.")
-        SToggle("Private listening", "Pauses your listening history: songs you play are not saved to Recently played and do not shape recommendations until you turn this back off.", boolPref("private_listening", false))
-        var recentCleared by remember { mutableStateOf(false) }
-        SNav("Clear recently played", if (recentCleared) "Cleared" else "Removes the Recently played list on this phone. Your liked songs stay.") {
-            if (!recentCleared) { S.clearPrefix("recent_tracks_"); Recent.reset(); PlayCount.reset(); recentCleared = true }
-        }
-        SDivider()
-        SSection("Your stats")
-        SNav("Most played", "Your most played songs on this phone, by real play count") { go("set:mostplayed") }
         SDivider()
         SSection("Start screen")
         var startTab by remember { mutableIntStateOf(S.s("start_tab", "0").toIntOrNull()?.coerceIn(0, 3) ?: 0) }
@@ -668,7 +671,7 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit, go: (String) -> Unit = {
         }
         SToggle("Steady volume", "Every song plays at a consistent loudness.", dsBool(AudioNormalizationKey, true))
         SNav("Equalizer", "Presets, bands, bass boost and more.") { go("set:eq") }
-        SToggle("Reverb", "Hall preset.", boolPref("fx_reverb", false))
+        ReverbEchoRows()
         SToggle("Bass + Treble knobs", "Separate sliders.", knobs)
         if (knobs.value) { var tr by floatPref("treble", 0.5f); var bs by floatPref("bassknob", 0.3f); SSlider("Treble", tr) { tr = it }
             SSlider("Bass", bs) { bs = it } }
@@ -681,7 +684,7 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit, go: (String) -> Unit = {
             SToggle("3D audio", if (hp) "Wider sound that feels like it comes from around you." else "Wider sound. Best with earphones, still works on the speaker.", sp)
             if (sp.value) { var am by floatPref("fx_spatial_amt", 0.5f); SSlider("3D strength", am) { am = it } }
             SToggle("8D audio", if (hp) "Sound slowly circles around your head." else "Sound circles around you. Needs earphones to feel right.", e8)
-            if (e8.value) { var sp8 by floatPref("fx_8d_speed", 0.3f); SSlider("Rotation speed", sp8) { sp8 = it }; var dp8 by floatPref("fx_8d_depth", 0.8f); SSlider("8D depth", dp8) { dp8 = it } }
+            if (e8.value) { var sp8 by floatPref("fx_8d_speed", 0.3f); EightDDirection(); SSlider("Rotation speed", sp8) { sp8 = it }; var dp8 by floatPref("fx_8d_depth", 0.8f); SSlider("8D depth", dp8) { dp8 = it } }
             if (sp.value && e8.value) Text("8D is on, so 3D is paused. Turn 8D off to hear 3D.", Modifier.padding(20.dp, 4.dp), style = ts(13, color = Color(0xFFB9B2C4)))
         }
         SDivider()

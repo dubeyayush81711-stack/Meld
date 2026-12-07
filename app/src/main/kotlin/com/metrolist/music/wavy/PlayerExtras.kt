@@ -144,7 +144,7 @@ fun PlayerDetails(pc: PlayerConnection, id: String, title: String, artistNames: 
     Column(Modifier.fillMaxWidth().padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (false && lyrics.isNotEmpty()) {
             val synced = lyrics.any { it.t >= 0 }
-            val cur = if (synced) lyrics.indexOfLast { it.t in 0..pos }.coerceAtLeast(0) else 0
+            val cur = if (synced) lyrics.indexOfLast { it.t in 0..(pos - LyricOff.ms) }.coerceAtLeast(0) else 0
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(PX.lyricsCard).padding(20.dp)) {
                 Text("Lyrics preview", style = ts(18, FontWeight.Bold))
                 Spacer(Modifier.height(12.dp))
@@ -234,7 +234,7 @@ fun FullLyrics(pc: PlayerConnection, title: String, artist: String, lines: List<
     val bg by androidx.compose.animation.animateColorAsState(tint, androidx.compose.animation.core.tween(500), label = "lybg")
     val synced = lines.any { it.t >= 0 }
     // Hold on the last line whose timestamp has actually passed: during an instrumental the highlight stays put and never runs ahead.
-    val cur = if (synced) lines.indexOfLast { it.t in 0..pos }.coerceAtLeast(0) else -1
+    val cur = if (synced) lines.indexOfLast { it.t in 0..(pos - LyricOff.ms) }.coerceAtLeast(0) else -1
     val st = rememberLazyListState()
     WatchScroll(st.isScrollInProgress)
     LaunchedEffect(cur) { if (cur >= 0) st.animateScrollToItem((cur - 1).coerceAtLeast(0)) }
