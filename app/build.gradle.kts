@@ -298,6 +298,7 @@ dependencies {
 
     implementation(libs.coil)
     implementation("dev.chrisbanes.haze:haze:2.1.0")
+    implementation("io.github.kyant0:backdrop:2.0.1")
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.camera:camera-core:1.3.4")
     implementation("androidx.camera:camera-camera2:1.3.4")

@@ -32,6 +32,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import dev.chrisbanes.haze.hazeSource
 import androidx.compose.runtime.*
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -87,6 +92,7 @@ fun PlayerBgPicker(onClose: () -> Unit) {
 
 @Composable
 fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
+    val pBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val ctx = LocalContext.current
     val meta by pc.mediaMetadata.collectAsState()
     val playing by pc.isPlaying.collectAsState()
@@ -163,7 +169,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             onDragCancel = { pullScope.launch { pullY.animateTo(0f) } }
         ) { _, d -> pullScope.launch { pullY.snapTo((pullY.value + d).coerceAtLeast(0f)) } } }) {
         // everything under the sheets is one blur source, so the 3-dot sheets frost the real player
-        Box(Modifier.fillMaxSize().hazeSource(sheetHaze)) {
+        Box(Modifier.fillMaxSize().hazeSource(sheetHaze).layerBackdrop(pBackdrop)) {
         // Record only the backdrop, never the controls that replay it. This avoids recursive layers.
         Box(Modifier.fillMaxSize().then(if (lensOn) Modifier.drawWithContent {
             playerBackdrop.record { this@drawWithContent.drawContent() }; drawLayer(playerBackdrop)
@@ -230,7 +236,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             Row(Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).padding(vertical = if (land) 2.dp else 6.dp).then(if (hpEnh()) Modifier.glass(RoundedCornerShape(50), 0.9f) else Modifier).padding(horizontal = if (land) 20.dp else 26.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 Icon(painterResource(R.drawable.ap_rew), "Previous song", Modifier.size(cSide).clip(CircleShape).clickable { pc.seekToPrevious() }.padding(6.dp), tint = Color.White)
                 Spacer(Modifier.width(cGap))
-                Box(Modifier.size(cMain).then(if (hpEnh()) Modifier.glass(CircleShape, 1.2f) else Modifier).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
+                Box(Modifier.size(cMain).then(if (hpEnh()) Modifier.backdropGlass(pBackdrop) else Modifier).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
                 Spacer(Modifier.width(cGap))
                 Icon(painterResource(R.drawable.ap_ff), "Next song", Modifier.size(cSide).clip(CircleShape).clickable { pc.seekToNext() }.padding(6.dp), tint = Color.White)
             }
@@ -354,7 +360,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(top = 19.dp, bottom = 51.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     Icon(painterResource(R.drawable.ap_rew), "Previous song", Modifier.size(64.dp).clip(CircleShape).clickable { pc.seekToPrevious() }.padding(6.dp), tint = Color.White)
                     Spacer(Modifier.width(28.dp))
-                    Box(Modifier.size(88.dp).then(if (hpEnh()) Modifier.glass(CircleShape, 1.2f) else Modifier).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "ppq") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
+                    Box(Modifier.size(88.dp).then(if (hpEnh()) Modifier.backdropGlass(pBackdrop) else Modifier).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "ppq") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
                     Spacer(Modifier.width(28.dp))
                     Icon(painterResource(R.drawable.ap_ff), "Next song", Modifier.size(64.dp).clip(CircleShape).clickable { pc.seekToNext() }.padding(6.dp), tint = Color.White)
                 }
@@ -506,3 +512,12 @@ fun AddToPlaylistDialog(trackId: String, onClose: () -> Unit) {
         }
     }
 }
+
+/** Round liquid-glass button background (Kyant0 Backdrop, Apache-2.0). Android 13+: blur + lens refraction. Android 12: blur only. Older: the normal Wavy glass. */
+fun Modifier.backdropGlass(bd: com.kyant.backdrop.backdrops.LayerBackdrop): Modifier =
+    if (android.os.Build.VERSION.SDK_INT >= 31) this.drawBackdrop(
+        backdrop = bd,
+        shape = { androidx.compose.foundation.shape.CircleShape },
+        effects = { vibrancy(); blur(6.dp.toPx()); if (android.os.Build.VERSION.SDK_INT >= 33) lens(14.dp.toPx(), 22.dp.toPx()) },
+        onDrawSurface = { drawRect(Color.White.copy(alpha = 0.14f)) }
+    ) else this.glass(androidx.compose.foundation.shape.CircleShape, 1.2f)
