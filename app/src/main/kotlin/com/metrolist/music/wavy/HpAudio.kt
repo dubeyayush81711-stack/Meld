@@ -60,7 +60,7 @@ fun HpBookShelf(books: List<Pod>, onOpen: (Pod) -> Unit) {
     }
     Box(Modifier.fillMaxWidth().height(310.dp), contentAlignment = Alignment.Center) {
         Text("Audiobooks", style = ts(64, FontWeight.ExtraBold, Color(0x12FFFFFF)).copy(letterSpacing = (-2).sp), maxLines = 1)
-        HorizontalPager(st, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 110.dp), pageSpacing = (-34).dp) { i ->
+        HorizontalPager(st, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 110.dp), pageSpacing = (-34).dp, flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(state = st, pagerSnapDistance = androidx.compose.foundation.pager.PagerSnapDistance.atMost(6), snapAnimationSpec = androidx.compose.animation.core.spring(0.85f, 140f))) { i ->
             val off = ((st.currentPage - i) + st.currentPageOffsetFraction)
             val a = kotlin.math.abs(off).coerceAtMost(2f)
             Box(Modifier.fillMaxWidth().height(290.dp).graphicsLayer {
@@ -140,7 +140,7 @@ fun AudiobooksTab(pc: PlayerConnection?) {
                     Cover(p.art, 64.dp, 10); Column(Modifier.padding(start = 14.dp)) { Text(p.name, style = ts(16, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(p.author, style = ts(13, color = W.Dim), maxLines = 1) } } }
             } else {
                 if (shelves.isEmpty()) Text("Loading audiobooks...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
-                shelves.firstOrNull()?.let { HpBookShelf(it.second.take(10)) { p -> open = p } }
+                if (S.b("look_enhanced", true)) shelves.firstOrNull()?.let { HpBookShelf(it.second.take(10)) { p -> open = p } }
                 shelves.forEachIndexed { si, (n, l) ->
                     if (si == 1) {
                         Text("Browse categories", Modifier.padding(top = 14.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))

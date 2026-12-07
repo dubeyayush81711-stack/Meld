@@ -561,7 +561,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF0E0E0E), 0.3f to Color.Black, 1f to Color.Black)))
         WallpaperLayer()
         HpDrawer(drawer, name, { drawer = false }, onProfile, { RecentNav.open?.invoke(); Unit }, onParty, onSettings, onUpdates)
-        if (!aurora && cat == "All") Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to artTint.copy(alpha = artTint.alpha * 0.30f), 0.45f to artTint.copy(alpha = artTint.alpha * 0.06f), 1f to Color.Transparent)))
+        if (!aurora && cat == "All") Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to artTint.copy(alpha = artTint.alpha * 0.42f), 0.55f to artTint.copy(alpha = artTint.alpha * 0.14f), 1f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.20f), radius = size.width * 1.15f)) })
         val f = feed
         // read outside the LazyListScope lambda: it is not a @Composable context
         val widePairHome = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }
@@ -572,7 +572,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         LazyColumn(state = st, contentPadding = PaddingValues(bottom = 210.dp), modifier = Modifier.fillMaxSize().edgeFade(), flingBehavior = hpFling()) {
             col {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(W.Grad).pressScale().clickable { drawer = true }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(W.Grad).pressScale().clickable { if (S.b("look_enhanced", true)) drawer = true else onProfile() }, contentAlignment = Alignment.Center) {
                         val hav = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
                         if (hav != null) androidx.compose.foundation.Image(hav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                         else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold)) }

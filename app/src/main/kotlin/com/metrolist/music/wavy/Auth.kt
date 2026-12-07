@@ -170,6 +170,19 @@ suspend fun langArtists(code: String): List<ArtistItem> {
     return names.mapNotNull { n -> found[n.lowercase()]?.let { ArtistItem(it.optString("id"), it.optString("name"), if (it.isNull("thumbnail_url")) null else it.optString("thumbnail_url")) } }
 }
 
+/** Artist names from Apple's public top-songs chart for a country (free, no key). Features and collaborations are split so each artist counts once. */
+fun countryChartArtists(cc: String): List<String> {
+    val c = okhttp3.OkHttpClient.Builder().callTimeout(12, java.util.concurrent.TimeUnit.SECONDS).build()
+    val body = c.newCall(okhttp3.Request.Builder().url("https://itunes.apple.com/$cc/rss/topsongs/limit=100/json").build()).execute().use { if (it.isSuccessful) it.body?.string() else null } ?: return emptyList()
+    val e = JSONObject(body).optJSONObject("feed")?.optJSONArray("entry") ?: return emptyList()
+    val count = LinkedHashMap<String, Int>()
+    for (i in 0 until e.length()) {
+        val raw = e.getJSONObject(i).optJSONObject("im:artist")?.optString("label") ?: continue
+        raw.split(",", "&", " feat. ", " ft. ", " x ", " and ").map { it.trim() }.filter { it.length > 1 }.forEach { count[it] = (count[it] ?: 0) + 1 }
+    }
+    return count.entries.sortedByDescending { it.value }.map { it.key }
+}
+
 @Composable
 fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
     var chip by remember { mutableStateOf<String?>(null) }
@@ -181,6 +194,21 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
     var artists by remember { mutableStateOf<List<ArtistItem>>(emptyList()) }
     val picked = remember { mutableStateListOf<String>() }
     val webFound = remember { HashMap<String, ArtistItem>() }
+    var countryList by remember { mutableStateOf<List<ArtistItem>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        // famous artists of the user's own country: Apple's public country charts give the names, the music search gives the artist pages
+        val cc = S.s("country", "").lowercase()
+        if (cc.length == 2 && cc != "in") try {
+            val names = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { countryChartArtists(cc) }
+            val out = ArrayList<ArtistItem>()
+            for (n in names.take(24)) {
+                val a = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { com.metrolist.innertube.YouTube.search(n, com.metrolist.innertube.YouTube.SearchFilter.FILTER_ARTIST).getOrNull()?.items.orEmpty().filterIsInstance<com.metrolist.innertube.models.ArtistItem>().firstOrNull { it.id.startsWith("UC") && it.title.lowercase().contains(n.lowercase().take(6)) } } catch (e: Exception) { null } } ?: continue
+                val ai = ArtistItem(a.id, a.title, a.thumbnail); webFound[ai.id] = ai; out.add(ai)
+                if (out.size % 4 == 0) countryList = out.toList()
+            }
+            countryList = out.toList()
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
+    }
     var busy by remember { mutableStateOf(false) }; var err by remember { mutableStateOf<String?>(null) }
     val byLang = remember { mutableStateMapOf<String, List<ArtistItem>>() }
     LaunchedEffect(codes) {
@@ -197,7 +225,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
         } catch (e: ApiError) { err = humanErr(e) } catch (e: Exception) { err = "Could not load artists. Check your connection." }
     }
     val langMode = q.isEmpty() && codes.isNotEmpty()
-    val shownArtists: List<ArtistItem> = if (!langMode) artists else {
+    val baseArtists: List<ArtistItem> = if (!langMode) artists else {
         val src = if (chip != null) byLang[chip!!].orEmpty() else {
             val ls = codes.map { byLang[it].orEmpty() }; val out = ArrayList<ArtistItem>()
             for (i in 0 until (ls.maxOfOrNull { it.size } ?: 0)) ls.forEach { l -> l.getOrNull(i)?.let { out.add(it) } }
@@ -205,6 +233,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
         }
         src.distinctBy { it.id }.ifEmpty { if (codes.any { byLang[it] == null }) emptyList() else artists }.let { l -> if (chip == "international") l.take(intlLimit) else l }
     }
+    val shownArtists: List<ArtistItem> = if (q.isEmpty() && countryList.isNotEmpty()) (countryList + baseArtists).distinctBy { it.id } else baseArtists
     val names = remember { mutableStateMapOf<String, String>() }
     val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
