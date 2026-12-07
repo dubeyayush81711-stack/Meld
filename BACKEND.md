@@ -154,3 +154,8 @@ Called by the app through `/rest/v1/rpc/<name>`. Names starting with `_` are int
 4. Enable the realtime publication for the tables listed above and the `refresh-hot-chart` cron job.
 5. Put the new project URL and anon key into the app build config and the repo secrets, then rebuild.
 6. Restore data from the daily backup/export if one exists (the free plan has no point-in-time restore: **export regularly**).
+
+## Added in t-558 (no backend change)
+- User-added lyrics are stored only on the phone (SharedPreferences `wavy_user_lyrics`), never uploaded.
+- Party invite link `com.wavy.app://party?code=XXXX` only pre-fills the join code; the user still taps Join. No new RPC or table.
+- Party load check (25 simulated guest accounts, one room): joins, member state reads, member actions (listen_only, allow_control, mute, unmute, remove), blocked rejoin after remove, unblock, leave + rejoin. Test guests are deleted afterwards.

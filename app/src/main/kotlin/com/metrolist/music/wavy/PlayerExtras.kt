@@ -245,7 +245,25 @@ fun FullLyrics(pc: PlayerConnection, title: String, artist: String, lines: List<
                 Text(title, style = ts(17, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(artist, style = ts(14, color = Color(0xE6FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            val songId = pc.player.currentMediaItem?.mediaId
+            var edit by remember { mutableStateOf(false) }
+            var draft by remember { mutableStateOf("") }
+            if (songId != null) {
+                Text(if (lines.isEmpty()) "Add lyrics" else "Edit", Modifier.clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).clickable { draft = UserLyrics.get(ctx, songId) ?: lines.joinToString("\n") { it.text }; edit = true }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(14, FontWeight.SemiBold))
+            }
+            if (edit && songId != null) androidx.compose.ui.window.Dialog(onDismissRequest = { edit = false }) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF1B1B1F)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Your lyrics", style = ts(18, FontWeight.Bold))
+                    Text("Paste the words. Plain lines work. Lines like [01:23.45] words are shown in time with the song. Saved only on this phone and used before online lyrics.", style = ts(13, color = Color(0xB3FFFFFF)))
+                    androidx.compose.foundation.text.BasicTextField(draft, { draft = it }, Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF2A2A2D)).padding(12.dp), textStyle = ts(15), cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFFFF2D78)))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Remove mine", Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { UserLyrics.set(ctx, songId, ""); edit = false; android.widget.Toast.makeText(ctx, "Removed. Close and reopen lyrics to reload.", android.widget.Toast.LENGTH_SHORT).show() }.padding(vertical = 12.dp), style = ts(14, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text("Save", Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color(0xFFFF2D78)).clickable { UserLyrics.set(ctx, songId, draft); edit = false; android.widget.Toast.makeText(ctx, "Saved. Close and reopen lyrics to see it.", android.widget.Toast.LENGTH_SHORT).show() }.padding(vertical = 12.dp), style = ts(14, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+            }
         }
+        if (lines.isEmpty()) Text("No lyrics found for this song. Tap Add lyrics to paste your own.", Modifier.padding(24.dp), style = ts(15, color = Color(0xB3FFFFFF)))
         LazyColumn(Modifier.weight(1f).padding(horizontal = 22.dp), state = st, flingBehavior = hpFling()) {
             itemsIndexed(lines) { i, l ->
                 // Apple Music lyrics behaviour: the current line is large and bright, the others shrink and fade with distance; tap a line to seek

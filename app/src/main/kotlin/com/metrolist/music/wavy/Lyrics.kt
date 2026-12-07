@@ -16,6 +16,13 @@ import androidx.compose.foundation.layout.padding
 /** Small thread-safe cache of the last 60 songs. Failures (empty results) are never stored, so a network hiccup does not hide lyrics until the app restarts. */
 private val lyricCache: MutableMap<String, List<LyricLine>> = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, List<LyricLine>>(64, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, List<LyricLine>>?) = size > 60 })
 
+/** Lyrics the user typed or pasted for a song. Stored only on this phone (plain or [mm:ss.xx] lines), always wins over providers. */
+object UserLyrics {
+    private fun sp(c: Context) = c.getSharedPreferences("wavy_user_lyrics", Context.MODE_PRIVATE)
+    fun get(c: Context, id: String): String? = sp(c).getString(id, null)?.takeIf { it.isNotBlank() }
+    fun set(c: Context, id: String, raw: String) { if (raw.isBlank()) sp(c).edit().remove(id).apply() else sp(c).edit().putString(id, raw).apply(); lyricCache.remove(id) }
+}
+
 /** Strips marketing words, feat. credits and brackets so providers match on the real song name. */
 fun cleanSongTitle(t: String): String {
     var s = LyricsUtils.cleanTitleForSearch(t)
@@ -32,6 +39,7 @@ fun cleanSongTitle(t: String): String {
  * is returned with t = -1 per line. Nothing is generated. Empty list when no provider has the song.
  */
 suspend fun fetchLyrics(ctx: Context, id: String, title: String, artist: String, durSec: Int, album: String?): List<LyricLine> = withContext(Dispatchers.IO) {
+    UserLyrics.get(ctx, id)?.let { raw -> val l = try { parseLyrics(raw) } catch (e: Exception) { emptyList() }; if (l.isNotEmpty()) return@withContext l }
     lyricCache[id]?.let { return@withContext it }
     val names = listOf("LrcLib", "BetterLyrics", "KuGou", "Paxsenix", "LyricsPlus", "Zemer", "YouTubeSubtitle", "YouTube")
     val ct = cleanSongTitle(title)

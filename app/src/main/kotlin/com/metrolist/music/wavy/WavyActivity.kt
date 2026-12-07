@@ -76,6 +76,13 @@ class WavyActivity : ComponentActivity() {
             i.data = null
             return
         }
+        // A Wavy party invite link: com.wavy.app://party?code=ABCD. It only opens the Party page with the code typed in; the user still taps Join.
+        if (d.scheme == "com.wavy.app" && d.host == "party") {
+            val c = (d.getQueryParameter("code") ?: d.lastPathSegment ?: "").uppercase().filter { it.isLetterOrDigit() }.take(12)
+            if (c.length >= 4) { PartyLink.code.value = c; WidgetRoute.value.value = "party" }
+            i.data = null
+            return
+        }
         if (d.scheme != "com.wavy.app" || (d.host != "login" && d.host != "reset")) return
         // Only accept a link this phone asked for (Google tap or reset request in the last 2 hours), so a crafted link cannot sign the user into someone else's account.
         val asked = S.s("pend_" + d.host, "0").toLongOrNull() ?: 0L
@@ -113,4 +120,5 @@ class WavyActivity : ComponentActivity() {
     }
 }
 
+object PartyLink { val code = androidx.compose.runtime.mutableStateOf<String?>(null) }
 object WidgetRoute { val value = androidx.compose.runtime.mutableStateOf<String?>(null) }

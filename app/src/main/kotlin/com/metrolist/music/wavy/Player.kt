@@ -267,7 +267,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     val mm = m ?: return@clickable
                     scope.launch {
                         val l = fetchLyrics(ctx, mm.id, mm.title, mm.artists.joinToString { it.name }, mm.duration ?: 0, mm.album?.title)
-                        if (l.isEmpty()) android.widget.Toast.makeText(ctx, "No lyrics found for this song", android.widget.Toast.LENGTH_SHORT).show() else fullLy = l
+                        fullLy = l
                     }
                 }.padding(10.dp), tint = Color.White)
                 Row(Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50)).clickable {
@@ -363,7 +363,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                         val mm = m ?: return@clickable
                         scope.launch {
                             val l = fetchLyrics(ctx, mm.id, mm.title, mm.artists.joinToString { it.name }, mm.duration ?: 0, mm.album?.title)
-                            if (l.isEmpty()) android.widget.Toast.makeText(ctx, "No lyrics found for this song", android.widget.Toast.LENGTH_SHORT).show() else fullLy = l
+                            fullLy = l
                         }
                     }.padding(10.dp), tint = Color.White)
                     val devQ by WavyFx.device

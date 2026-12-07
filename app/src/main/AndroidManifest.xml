@@ -76,6 +76,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.wavy.app" android:host="login" />
                 <data android:scheme="com.wavy.app" android:host="reset" />
+                <data android:scheme="com.wavy.app" android:host="party" />
             </intent-filter>
             <!-- YouTube playlist links open inside Wavy (the playlist page loads and plays them). -->
             <intent-filter>

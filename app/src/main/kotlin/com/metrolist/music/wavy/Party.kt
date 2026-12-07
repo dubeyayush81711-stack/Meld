@@ -157,6 +157,8 @@ fun PartyScreen(pc: PlayerConnection?, onBack: () -> Unit) {
             scanOpen = false
             if (r.optString("status") == "pending") { err = "Waiting for the host to approve you. Try again in a moment." ; Toast.makeText(ctx, "Join request sent", Toast.LENGTH_SHORT).show() } else pid = r.optString("id") } catch (e: Exception) { err = partyErr(e); if (fromScan) { scanMsg = err; scanTick++ } else Toast.makeText(ctx, err, Toast.LENGTH_SHORT).show() }; busy = false }
     }
+    val linkCode by PartyLink.code
+    LaunchedEffect(linkCode) { linkCode?.let { code = it; PartyLink.code.value = null } }
     val accent = W.Pink
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).graphicsLayer { alpha = enter; translationY = (1f - enter) * 40f }) {
@@ -591,7 +593,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.height(40.dp).glass(RoundedCornerShape(50), 0.8f).clickable { (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("code", s.optString("code"))); Toast.makeText(ctx, "Code copied", Toast.LENGTH_SHORT).show() }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Copy", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.height(40.dp).glass(RoundedCornerShape(50), 0.8f).clickable { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Join my Wavy party! Room code: ${s.optString("code")}\n\nGet the app (Android, tap the APK, allow install from this source if asked): $WAVY_DOWNLOAD\n\nThen open Wavy > Party, type the code or tap Scan QR."), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Invite", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
+                Box(Modifier.height(40.dp).glass(RoundedCornerShape(50), 0.8f).clickable { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Join my Wavy party! Room code: ${s.optString("code")}\n\nGet the app (Android, tap the APK, allow install from this source if asked): $WAVY_DOWNLOAD\n\nAlready have Wavy? Tap this link, then tap Join: com.wavy.app://party?code=${s.optString("code")}\n\nOr open Wavy > Party, type the code or tap Scan QR."), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("Invite", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.height(40.dp).glass(RoundedCornerShape(50), 0.8f).clickable { showQr = true }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text("QR", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
                 }
