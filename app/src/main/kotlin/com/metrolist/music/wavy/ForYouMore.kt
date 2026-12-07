@@ -102,3 +102,18 @@ fun BestOfShelf(pc: PlayerConnection?) {
         Spacer(Modifier.height(26.dp))
     }
 }
+
+/** Replay mix: the songs you keep coming back to, from real play counts on this phone. Songs you often skip and songs marked not interested are left out. */
+@Composable
+fun ReplayMixShelf(pc: PlayerConnection?) {
+    if (!S.b("recs_personal", true)) return
+    val list = remember { Hidden.filter(PlayCount.top(30).filter { it.id.isNotBlank() && SongStats.skipRatio(it.id) < 0.5f }).take(20) }
+    if (list.size < 6) return
+    Column {
+        HomeHead("Replay mix")
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            itemsIndexed(list) { i, t -> MiniCard(t.cover, t.title, t.artist) { playTracks(pc, list, i, "Replay mix") } }
+        }
+        Spacer(Modifier.height(26.dp))
+    }
+}
