@@ -344,6 +344,7 @@ dependencies {
     implementation(libs.protobuf.kotlin.lite)
 
     coreLibraryDesugaring(libs.desugaring)
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.24.8")
 
     implementation(libs.timber)
 

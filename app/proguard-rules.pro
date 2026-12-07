@@ -218,3 +218,10 @@
 
 -keep class androidx.media3.exoplayer.scheduler.PlatformScheduler$PlatformSchedulerService { *; }
 -keep class androidx.media3.exoplayer.scheduler.PlatformScheduler { *; }
+
+-keep class org.schabi.newpipe.extractor.** { *; }
+-keep class org.mozilla.javascript.** { *; }
+-dontwarn org.mozilla.javascript.**
+-dontwarn javax.script.**
+-dontwarn org.schabi.newpipe.extractor.**
+-dontwarn java.beans.**

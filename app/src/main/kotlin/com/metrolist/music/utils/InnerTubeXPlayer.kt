@@ -90,7 +90,7 @@ object InnerTubeXPlayer {
             throw error
         } catch (error: StreamResolveException) {
             val cause = error.cause
-            Result.failure(
+            newPipeBackup(videoId) ?: Result.failure(
                 if (error.reason == StreamResolveException.Reason.NETWORK && cause != null) {
                     cause
                 } else {
@@ -98,8 +98,15 @@ object InnerTubeXPlayer {
                 },
             )
         } catch (error: Exception) {
-            Result.failure(error)
+            newPipeBackup(videoId) ?: Result.failure(error)
         }
+
+    /** Backup stream finder (NewPipe Extractor). Only when the user turned it on in Settings > Playback. */
+    private suspend fun newPipeBackup(videoId: String): Result<PlaybackData>? {
+        if (!com.metrolist.music.wavy.S.b("newpipe_backup", false)) return null
+        val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.metrolist.music.wavy.NewPipeFallback.find(videoId) } ?: return null
+        return Result.success(PlaybackData(null, null, null, f.format, f.url, f.expiresInSeconds, "NewPipe", emptyMap(), false, 0L, false))
+    }
 
     internal fun markStreamClientFailed(
         videoId: String,
