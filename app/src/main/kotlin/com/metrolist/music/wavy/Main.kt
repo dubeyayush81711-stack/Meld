@@ -111,12 +111,12 @@ fun WavyApp(pc: PlayerConnection?) {
                 "logo" -> HpLogoReveal { stage = "login" }
                 "login", "signin" -> LoginScreen { needs ->
                     if (taste.langs.isEmpty()) taste.langs.addAll(hpDefaultLangs(S.s("country", "")))
-                    greetNext = if (needs) "picker" else "main"; stage = "greet" }
+                    if (!hpEnh()) { stage = if (needs) "ob1" else "main" } else { greetNext = if (needs) "picker" else "main"; stage = "greet" } }
                 "greet" -> HpGreeting { stage = greetNext }
                 "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
                 "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
                 "ob3" -> LanguagesScreen(taste) { stage = "picker" }
-                "picker" -> ArtistPicker(taste) { stage = "prep" }
+                "picker" -> ArtistPicker(taste) { stage = if (hpEnh()) "prep" else "main" }
                 "prep" -> HpPreparing { stage = "main" }
                 else -> Box(Modifier.fillMaxSize()) { Shell(pc) { try { pc?.player?.let { it.pause(); it.stop(); it.clearMediaItems() } } catch (_: Exception) {}; Api.signOut(); stage = "welcome" }; UpdateGate() }
             }
@@ -285,8 +285,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         val lensLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
         Box(Modifier.fillMaxSize().then(if (GlassBlur.active && CanBlur) Modifier.hazeSource(haze).then(if (LensBudget.allowed) Modifier.drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier) else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
-            if (tab == 2 && musicReel) musicSeen = true
-            if (tab == 2 && !musicReel) MusicLanding(pc, onSearch = { tab = 1 }, onOpen = { musicReel = true })
+            if (tab == 2 && (musicReel || !hpEnh())) musicSeen = true
+            if (tab == 2 && !musicReel && hpEnh()) MusicLanding(pc, onSearch = { tab = 1 }, onOpen = { musicReel = true })
             if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }) {
                 MusicFeed(pc, onSearch = { tab = 1 }, active = tab == 2)
                 if (tab != 2) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
@@ -556,12 +556,12 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
     var heroArt by remember { mutableStateOf<String?>(null) }
     var drawer by remember { mutableStateOf(false) }
     val artTint by rememberArtTint(heroArt)
-    Box(Modifier.fillMaxSize().background(if (aurora) W.Bg else Color.Black)) {
+    Box(Modifier.fillMaxSize().background(if (aurora) W.Bg else if (hpEnh()) Color.Black else Color(0xFF121212))) {
         if (aurora) Backdrop(Modifier.fillMaxWidth().height(1400.dp).offset { IntOffset(0, -shift) }, tint = Color(0xFF2B0B3A)) {}
-        else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF0E0E0E), 0.3f to Color.Black, 1f to Color.Black)))
+        else if (hpEnh()) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF0E0E0E), 0.3f to Color.Black, 1f to Color.Black))) else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF242424), 0.28f to Color(0xFF161616), 0.7f to Color(0xFF121212), 1f to Color(0xFF0D0D0D))))
         WallpaperLayer()
         HpDrawer(drawer, name, { drawer = false }, onProfile, { RecentNav.open?.invoke(); Unit }, onParty, onSettings, onUpdates)
-        if (!aurora && cat == "All") Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to artTint.copy(alpha = artTint.alpha * 0.42f), 0.55f to artTint.copy(alpha = artTint.alpha * 0.14f), 1f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.20f), radius = size.width * 1.15f)) })
+        if (!aurora && cat == "All" && hpEnh()) Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to artTint.copy(alpha = artTint.alpha * 0.42f), 0.55f to artTint.copy(alpha = artTint.alpha * 0.14f), 1f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.20f), radius = size.width * 1.15f)) })
         val f = feed
         // read outside the LazyListScope lambda: it is not a @Composable context
         val widePairHome = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }
@@ -571,6 +571,31 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         }, modifier = Modifier.fillMaxSize().statusBarsPadding()) {
         LazyColumn(state = st, contentPadding = PaddingValues(bottom = 210.dp), modifier = Modifier.fillMaxSize().edgeFade(), flingBehavior = hpFling()) {
             col {
+                if (!hpEnh()) {
+                Row(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    var hr by remember { mutableIntStateOf(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) }
+                    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60000); hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) } }
+                    Column(Modifier.weight(1f)) {
+                        Text(if (hr in 5..11) "Good morning" else if (hr in 12..16) "Good afternoon" else if (hr in 17..20) "Good evening" else "Good night", style = ts(13, color = Color(0x99FFFFFF)))
+                        Text("Home", style = ts(34, FontWeight.Bold))
+                    }
+                    listOf(Triple(R.drawable.history, { RecentNav.open?.invoke(); Unit }, 0), Triple(R.drawable.group_outlined, onParty, 1), Triple(R.drawable.settings, onSettings, 2)).forEach { (ic, f, _) ->
+                        Box(Modifier.padding(start = 6.dp).size(40.dp).glass(CircleShape).clickable(onClick = f), contentAlignment = Alignment.Center) {
+                            Icon(painterResource(ic), null, Modifier.size(20.dp), tint = Color.White) }
+                    }
+                    Box(Modifier.padding(start = 6.dp).size(40.dp).clip(CircleShape).background(W.Grad).clickable(onClick = onProfile), contentAlignment = Alignment.Center) {
+                        val hav = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
+                        if (hav != null) androidx.compose.foundation.Image(hav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold)) }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    listOf("All", "Music", "Chill", "Mood", "Podcasts").forEach { c ->
+                        Box(Modifier.height(34.dp).then(if (c == cat) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50))).clickable { cat = c }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                            Text(c, style = ts(13, if (c == cat) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+                } else {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(42.dp).clip(CircleShape).background(W.Grad).pressScale().clickable { if (S.b("look_enhanced", true)) drawer = true else onProfile() }, contentAlignment = Alignment.Center) {
                         val hav = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
@@ -583,6 +608,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                             }
                         }
                     }
+                }
                 }
                 Spacer(Modifier.height(10.dp))
             }

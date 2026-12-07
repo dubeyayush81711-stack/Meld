@@ -26,6 +26,7 @@ import org.json.JSONObject
 
 @Composable
 fun ProfileScreen(onBack: () -> Unit, onSignOut: () -> Unit, onSettings: () -> Unit) {
+    if (!hpEnh()) { LegacyProfileScreen(onBack, onSignOut, onSettings); return }
     val scope = rememberCoroutineScope()
     var stats by remember { mutableStateOf<JSONObject?>(null) }
     var editing by remember { mutableStateOf(false) }

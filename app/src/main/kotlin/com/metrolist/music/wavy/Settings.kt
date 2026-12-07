@@ -133,7 +133,7 @@ fun SSlider(title: String, v: Float, onChange: (Float) -> Unit) {
 fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> Unit) {
     SPage("Settings", onBack) {
         Spacer(Modifier.height(10.dp))
-        run {
+        if (hpEnh()) run {
             val ctxH = LocalContext.current
             val nm = remember { S.s("guest_name", "").ifBlank { Api.email.substringBefore("@") } }
             val ct = remember { hpCountryLabel(S.s("country", "")) }
@@ -145,7 +145,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
                 Column(Modifier.padding(start = 14.dp)) { Text(nm, style = ts(18, FontWeight.Bold), maxLines = 1); Text(if (ct.isNotBlank()) ct else "Your Wavy account", style = ts(13, color = Color(0xFFB9B2C4))) }
             }
         }
-        run {
+        if (hpEnh()) run {
             val ds = boolPref("datasaver_on", false); val pv = boolPref("private_listening", false)
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(Triple("Data saver", ds, "Half-size artwork"), Triple("Private session", pv, "No history saved")).forEach { (t, st, d) ->
@@ -156,7 +156,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
             }
         }
         UpdateSettingsRows()
-        run {
+        if (hpEnh()) run {
             var ctry by remember { mutableStateOf(S.s("country", "")) }
             var csheet by remember { mutableStateOf(false) }
             SNav("Country and region", "Used for your starting languages and charts.", if (ctry.isBlank()) "Not set" else hpCountryLabel(ctry)) { csheet = true }

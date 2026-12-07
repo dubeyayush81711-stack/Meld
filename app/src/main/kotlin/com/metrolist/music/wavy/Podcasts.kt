@@ -126,16 +126,22 @@ fun PodcastsTab(pc: PlayerConnection?) {
         }
     }
     val tintC by rememberArtTint(open?.art)
-    Column(Modifier.fillMaxWidth().drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tintC.copy(alpha = tintC.alpha * 0.1f), androidx.compose.ui.graphics.Color.Transparent), endY = size.height.coerceAtMost(1400f))) }.padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxWidth().drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tintC.copy(alpha = if (hpEnh()) tintC.alpha * 0.1f else 0f), androidx.compose.ui.graphics.Color.Transparent), endY = size.height.coerceAtMost(1400f))) }.padding(horizontal = 16.dp)) {
         val o = open
         if (o != null) {
-            HpShowHeader(o, "pod", { open = null }) { val e0 = eps; if (!e0.isNullOrEmpty()) sc.launch { val fixed = e0.toMutableList(); fixed[0] = finalEp(e0[0]); playEpisodes(pc, o, fixed, 0) } }
+            if (!hpEnh()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Cover(o.art, 96.dp, 12)
+                    Column(Modifier.padding(start = 14.dp)) { Text(o.name, style = ts(20, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(o.author, style = ts(14, color = W.Dim), maxLines = 1) }
+                }
+                Text("Back to podcasts", Modifier.padding(vertical = 12.dp).glass(RoundedCornerShape(50), 0.8f).clickable { open = null }.padding(16.dp, 8.dp), style = ts(14, FontWeight.Medium))
+            } else HpShowHeader(o, "pod", { open = null }) { val e0 = eps; if (!e0.isNullOrEmpty()) sc.launch { val fixed = e0.toMutableList(); fixed[0] = finalEp(e0[0]); playEpisodes(pc, o, fixed, 0) } }
             val e = eps
             if (e == null) Text("Loading episodes...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
             else if (e.isEmpty()) Text("This feed has no playable episodes.", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
             else {
                 var tab by remember(o.feed) { mutableStateOf("All") }
-                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (hpEnh()) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("All", "Video", "In progress", "Saved").forEach { t ->
                         Text(t, Modifier.clip(RoundedCornerShape(50)).background(if (tab == t) W.Pink else Color.White.copy(alpha = 0.1f)).clickable { tab = t }.padding(14.dp, 7.dp), style = ts(13, FontWeight.SemiBold))
                     }
@@ -150,7 +156,7 @@ fun PodcastsTab(pc: PlayerConnection?) {
                             Text(ep.title, style = ts(16, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(listOf(ep.date, if (ep.dur > 0) "${ep.dur / 60} min" else "", if (posS > 5 && S.s("pedone_$k", "") != "1") "resume at ${posS / 60}:${"%02d".format(posS % 60)}" else "").filter { it.isNotBlank() }.joinToString(" \u00B7 "), style = ts(13, color = W.Dim))
                         }
-                        Text(if (saved) "Saved" else "Save", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f)).clickable { S.put("pesave_$k", if (saved) "" else "1"); tick++ }.padding(12.dp, 7.dp), style = ts(13, FontWeight.Medium))
+                        if (hpEnh()) Text(if (saved) "Saved" else "Save", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f)).clickable { S.put("pesave_$k", if (saved) "" else "1"); tick++ }.padding(12.dp, 7.dp), style = ts(13, FontWeight.Medium))
                         Text("Play", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(W.Pink).padding(14.dp, 7.dp), style = ts(13, FontWeight.SemiBold))
                     }
                 } }
@@ -158,14 +164,14 @@ fun PodcastsTab(pc: PlayerConnection?) {
         } else {
             Row(Modifier.fillMaxWidth().height(48.dp).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    if (term.isEmpty()) Text("What do you want to listen to?", style = ts(16, color = Color(0xAAFFFFFF)))
+                    if (term.isEmpty()) Text(if (hpEnh()) "What do you want to listen to?" else "Search podcasts", style = ts(16, color = Color(0xAAFFFFFF)))
                     BasicTextField(term, { term = it }, singleLine = true, textStyle = ts(16), cursorBrush = SolidColor(W.Pink), modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { val t = term.trim(); if (t.isNotEmpty()) { label = "Results for \"$t\""; shows = null; sc.launch { shows = searchPods(t) } } }))
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            if (term.isBlank()) {
+            Spacer(Modifier.height(if (hpEnh()) 12.dp else 14.dp))
+            if (term.isBlank() && hpEnh()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (listOf("All") + chipQ.keys).forEach { c ->
                         Text(c, Modifier.then(if (c == chip) Modifier.clip(RoundedCornerShape(50)).background(Color.White) else Modifier.glass(RoundedCornerShape(50), 0.8f)).pressScale().clickable { chip = c }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium, if (c == chip) Color.Black else Color.White), maxLines = 1, softWrap = false)
@@ -196,13 +202,13 @@ fun PodcastsTab(pc: PlayerConnection?) {
             } else {
                 if (sections.isEmpty()) Text("Loading podcasts...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
                 sections.forEachIndexed { si, (n0, l) ->
-                    val n = if (si == 0) "Top podcasts" else n0
+                    val n = if (si == 0 && hpEnh()) "Top podcasts" else n0
                     Text(n, Modifier.padding(top = 10.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         l.forEach { p -> Column(Modifier.width(120.dp).clickable { open = p }) { Cover(p.art, 120.dp, 12); Text(p.name, Modifier.padding(top = 6.dp), style = ts(13, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis) } }
                     }
                 }
-                if (fyp.isNotEmpty() && fypPod != null) {
+                if (hpEnh() && fyp.isNotEmpty() && fypPod != null) {
                     val fp = fypPod!!
                     Text("Episodes for you", Modifier.padding(top = 14.dp, bottom = 6.dp), style = ts(20, FontWeight.SemiBold))
                     fyp.forEachIndexed { i, ep -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).glass(RoundedCornerShape(16.dp), 0.7f).pressScale().clickable { sc.launch { val fx = fyp.toMutableList(); fx[i] = finalEp(fyp[i]); playEpisodes(pc, fp, fx, i) } }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
