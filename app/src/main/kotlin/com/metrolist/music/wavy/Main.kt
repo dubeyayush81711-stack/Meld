@@ -606,9 +606,9 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                         if (hav != null) androidx.compose.foundation.Image(hav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                         else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold)) }
                     var catSheet by remember { mutableStateOf(false) }
-                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 10.dp, end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent { drawContent(); drawRect(Brush.horizontalGradient(0.88f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn) }.horizontalScroll(rememberScrollState()).padding(start = 8.dp, end = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         listOf("All", "Music", "Audiobooks", "Podcasts", "Chill", "Mood").forEach { c ->
-                            Box(Modifier.height(38.dp).clip(RoundedCornerShape(50)).then(if (c == cat) Modifier.background(Brush.linearGradient(listOf(Color(0xFFFF6AA8), Color(0xFFE0186F), Color(0xFF8D1A86)))).border(1.dp, Color(0x99FFFFFF), RoundedCornerShape(50)) else Modifier.glass(RoundedCornerShape(50))).pressScale().clickable { cat = c }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.height(38.dp).clip(RoundedCornerShape(50)).then(if (c == cat) Modifier.background(Brush.linearGradient(listOf(Color(0xFFFF6AA8), Color(0xFFE0186F), Color(0xFF8D1A86)))).border(1.dp, Color(0x99FFFFFF), RoundedCornerShape(50)) else Modifier.glass(RoundedCornerShape(50))).pressScale().clickable { cat = c }.padding(horizontal = 13.dp), contentAlignment = Alignment.Center) {
                                 Text(c, style = ts(14, if (c == cat) FontWeight.SemiBold else FontWeight.Medium, Color.White), maxLines = 1, softWrap = false)
                             }
                         }
