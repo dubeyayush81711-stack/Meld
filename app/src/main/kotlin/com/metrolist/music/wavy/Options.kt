@@ -127,6 +127,17 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
                     if (android.os.Build.VERSION.SDK_INT < 29 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) permSave.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     else doSavePhone()
                 }
+                var converting by remember { mutableStateOf(false) }
+                OptRow(R.drawable.download, if (converting) "Converting..." else "Convert to M4A (AAC)", "Makes an .m4a copy in Music/Wavy that plays on any device") {
+                    if (converting) { Toast.makeText(ctx, "Still converting", Toast.LENGTH_SHORT).show(); return@OptRow }
+                    if (pc == null) { Toast.makeText(ctx, "Start the song once, then try again", Toast.LENGTH_SHORT).show(); return@OptRow }
+                    converting = true; Toast.makeText(ctx, "Converting...", Toast.LENGTH_SHORT).show()
+                    scopeSave.launch {
+                        try { val u = convertSongToM4a(ctx, pc, t); Toast.makeText(ctx, if (u != null) "Saved in Internal storage > Music > Wavy" else "Could not convert this song", Toast.LENGTH_LONG).show() }
+                        catch (e: Exception) { Toast.makeText(ctx, "Could not convert: " + (e.message ?: "error"), Toast.LENGTH_LONG).show() }
+                        converting = false
+                    }
+                }
                 OptDivider()
                 var three by remember { mutableStateOf(false) }
                 OptRow(R.drawable.graphic_eq, if (three) "3D music (on)" else "3D music", "Surround effect, best with headphones") {

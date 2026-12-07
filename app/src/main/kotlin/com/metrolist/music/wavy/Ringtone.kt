@@ -56,7 +56,7 @@ import java.io.File
 import java.nio.ByteBuffer
 
 /** Copies the song's audio (through the same engine source the player uses, so the cache is reused) into a temp file. */
-private suspend fun fetchAudio(ctx: Context, pc: PlayerConnection, id: String, onPct: (Int) -> Unit): File = withContext(Dispatchers.IO) {
+suspend fun fetchAudio(ctx: Context, pc: PlayerConnection, id: String, onPct: (Int) -> Unit): File = withContext(Dispatchers.IO) {
     val f = File(ctx.cacheDir, "cut_$id.bin")
     if (f.exists() && f.length() > 50_000) return@withContext f
     val factory = pc.service.wavyDsf ?: error("Player is not ready yet")
