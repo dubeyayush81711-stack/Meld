@@ -88,7 +88,7 @@ if [ -f .github/demo/quick ]; then
   adb shell am send-trim-memory $P RUNNING_CRITICAL; sleep 3; adb shell input keyevent 3; sleep 2; adb shell am kill $P; sleep 2; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; snap mx_after_kill
   adb shell svc wifi disable; adb shell svc data disable; sleep 4; tap $((SW*12/100)) $((SH - SW*200/1000)); sleep 3; tap $((SW*5/8)) $((SH - SW*200/1000)); sleep 5; snap mx_offline_music; tap $((SW*3/8)) $((SH - SW*200/1000)); sleep 4; snap mx_offline_search; tap $((SW*7/8)) $((SH - SW*200/1000)); sleep 4; snap mx_offline_library
   adb shell svc wifi enable; adb shell svc data enable; sleep 25; snap mx_online_again; tap $((SW*5/8)) $((SH - SW*200/1000)); sleep 8; snap mx_online_music; tap $((SW*7/8)) $((SH - SW*200/1000)); sleep 8; snap mx_online_library
-  tapq '^Artists$'; sleep 2; tap $((SW*91/100)) $((SH*10/100)); sleep 5; snap picker_open; tapq 'Search artists'; sleep 1; adb shell input text 'taylor'; sleep 8; snap picker_search; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; snap picker_back
+  tapq '^Artists$'; sleep 2; tap $((SW*91/100)) $((SH*10/100)); sleep 5; snap picker_open; tap $((SW/2)) $((SH*29/100)); sleep 2; adb shell input text 'taylor%sswift'; sleep 8; snap picker_search; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; snap picker_back
   # brutal pass: fast rotation loop, rapid taps and swipes, then count crashes and ANRs
   adb logcat -c
   for i in 1 2 3 4 5 6; do adb shell settings put system user_rotation $((i%2)); sleep 1; done; adb shell settings put system user_rotation 0; sleep 2
