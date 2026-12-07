@@ -26,7 +26,7 @@ import com.metrolist.music.R
 
 /** Side drawer that slides in from the left edge when the profile photo is tapped: profile, Recents, Updates, Party, Settings. */
 @Composable
-fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> Unit, onRecents: () -> Unit, onParty: () -> Unit, onSettings: () -> Unit, onUpdates: () -> Unit = onSettings, onSearch: () -> Unit = {}) {
+fun HpDrawer(open: Boolean, bd: com.kyant.backdrop.backdrops.LayerBackdrop?, name: String, onClose: () -> Unit, onProfile: () -> Unit, onRecents: () -> Unit, onParty: () -> Unit, onSettings: () -> Unit, onUpdates: () -> Unit = onSettings, onSearch: () -> Unit = {}) {
     androidx.activity.compose.BackHandler(enabled = open) { onClose() }
     Box(Modifier.fillMaxSize().zIndex(20f)) {
         AnimatedVisibility(open, enter = fadeIn(hpTween(260)), exit = fadeOut(hpTween(220))) {
@@ -37,7 +37,7 @@ fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> 
         val dragState = androidx.compose.foundation.gestures.rememberDraggableState { d -> drag = (drag + d).coerceAtMost(0f) }
         AnimatedVisibility(open, Modifier.align(Alignment.CenterStart), enter = slideInHorizontally(hpTween(300)) { -it } + fadeIn(hpTween(200)), exit = slideOutHorizontally(hpTween(260)) { -it } + fadeOut(hpTween(200))) {
             val wPx = with(androidx.compose.ui.platform.LocalDensity.current) { 285.dp.toPx() }
-            Column(Modifier.fillMaxHeight().width(285.dp).graphicsLayer { translationX = drag }.draggable(dragState, androidx.compose.foundation.gestures.Orientation.Horizontal, onDragStopped = { v -> if (drag < -wPx * 0.3f || v < -900f) onClose() else drag = 0f }).background(Brush.verticalGradient(listOf(Color(0xFF0A0A0A), Color.Black, Color.Black))).border(0.5.dp, Color(0x26FFFFFF)).statusBarsPadding().navigationBarsPadding().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}.padding(vertical = 18.dp)) {
+            Column(Modifier.fillMaxHeight().width(285.dp).graphicsLayer { translationX = drag }.draggable(dragState, androidx.compose.foundation.gestures.Orientation.Horizontal, onDragStopped = { v -> if (drag < -wPx * 0.3f || v < -900f) onClose() else drag = 0f }).then(if (bd != null) Modifier.backdropGlass(bd, androidx.compose.ui.graphics.RectangleShape).background(Color(0xCC000000)) else Modifier.background(Brush.verticalGradient(listOf(Color(0xFF0A0A0A), Color.Black, Color.Black)))).border(0.5.dp, Color(0x26FFFFFF)).statusBarsPadding().navigationBarsPadding().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}.padding(vertical = 18.dp)) {
                 Row(Modifier.fillMaxWidth().clickable { onClose(); onProfile() }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(46.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
                         val av = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)

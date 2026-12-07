@@ -186,7 +186,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - qA; val sc = if (hpEnh()) 1f - 0.04f * qA else 1f; scaleX = sc; scaleY = sc }.then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).then(if ((showOpts || showAdv || fullLy != null) && !Reduce.on && !GlassBlur.full) Modifier.blur(20.dp) else Modifier).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().verticalScroll(scroll).padding(horizontal = 14.dp)) {
             Box(Modifier.fillMaxWidth().height(36.dp).pointerInput(Unit) { detectTapGestures { showQueue = false } }.pointerInput(Unit) { var dy = 0f; detectVerticalDragGestures(onDragStart = { dy = 0f }, onVerticalDrag = { c, d -> c.consume(); dy += d }, onDragEnd = { if (dy > 40f) showQueue = false }, onDragCancel = { }) }, contentAlignment = Alignment.TopCenter) { Box(Modifier.padding(top = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF))) }
             Row(Modifier.fillMaxWidth().padding(vertical = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.wi_down), null, Modifier.size(44.dp).lensMagnify(CircleShape, 1.24f).glass(CircleShape).clickable(onClick = onClose).padding(7.dp), tint = Color.White)
+                Icon(painterResource(R.drawable.wi_down), null, Modifier.size(44.dp).then(if (hpEnh()) Modifier.backdropGlass(pBackdrop) else Modifier.lensMagnify(CircleShape, 1.24f).glass(CircleShape)).clickable(onClick = onClose).padding(7.dp), tint = Color.White)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Playing from", style = ts(11, color = Color(0xCCFFFFFF)), maxLines = 1)
                     Text(qTitle ?: "Wavy", style = ts(14, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -214,7 +214,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     Text((m?.artists?.joinToString { it.name } ?: "") + (dislikeN?.let { "  \u00B7  ${YtExtras.compact(it)} dislikes" } ?: ""), style = ts(16, color = Color(0xFFD6CCD3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 // like and add-to-playlist live inside this menu now (Ayush Dec 4: "sab 3dot me dal dena")
-                Icon(painterResource(R.drawable.wi_dots), "Song options", Modifier.padding(start = 12.dp).size(44.dp).lensMagnify(CircleShape, 1.2f).glass(CircleShape).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
+                Icon(painterResource(R.drawable.wi_dots), "Song options", Modifier.padding(start = 12.dp).size(44.dp).then(if (hpEnh()) Modifier.backdropGlass(pBackdrop) else Modifier.lensMagnify(CircleShape, 1.2f).glass(CircleShape)).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
             }
             }
             // seek bar: elapsed on the left, REMAINING on the right like the reference player Ayush sent (Dec 4)
