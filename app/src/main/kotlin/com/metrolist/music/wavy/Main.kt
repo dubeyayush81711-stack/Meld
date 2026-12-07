@@ -107,7 +107,7 @@ fun WavyApp(pc: PlayerConnection?) {
                 else (fadeIn(tween(210, easing = HpEase)) + slideInVertically(tween(260, easing = HpEase)) { it / 40 }) togetherWith fadeOut(tween(140, easing = HpEase)) }, label = "stage") { s ->
             when (s) {
                 "splash" -> SplashScreen()
-                "welcome" -> if (S.b("look_enhanced", true)) HpWelcome { stage = "logo" } else WelcomeUi { stage = "login" }
+                "welcome" -> if (hpEnh()) HpWelcome { stage = "logo" } else WelcomeUi { stage = "login" }
                 "logo" -> HpLogoReveal { stage = "login" }
                 "login", "signin" -> LoginScreen { needs ->
                     if (taste.langs.isEmpty()) taste.langs.addAll(hpDefaultLangs(S.s("country", "")))
@@ -597,7 +597,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                 }
                 } else {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(W.Grad).pressScale().clickable { if (S.b("look_enhanced", true)) drawer = true else onProfile() }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(W.Grad).pressScale().clickable { if (hpEnh()) drawer = true else onProfile() }, contentAlignment = Alignment.Center) {
                         val hav = rememberAvatar(androidx.compose.ui.platform.LocalContext.current)
                         if (hav != null) androidx.compose.foundation.Image(hav.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                         else Text(name.take(1).uppercase().ifEmpty { "W" }, style = ts(20, FontWeight.Bold)) }
@@ -620,8 +620,8 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                     chill.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, chill, i, "Chill") } }
                 }
             } else {
-                if (cat == "All" && f != null && S.b("look_enhanced", true)) item { HpHero(f, pc, onArt = { heroArt = it }) }
-                if (cat == "All" && f != null && S.b("look_enhanced", true)) item { HpStartListening(f, pc) }
+                if (cat == "All" && f != null && hpEnh()) item { HpHero(f, pc, onArt = { heroArt = it }) }
+                if (cat == "All" && f != null && hpEnh()) item { HpStartListening(f, pc) }
                 if (cat == "All" && f != null) item { QuickTiles(f.favouritesId, tiles, onPlaylist, onParty, f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() }?.let { m -> { playTracks(pc, m.tracks, 0, m.title) } }) }
                 if (cat == "All") item { PartyLive(onParty) }
                 if (cat == "All") item { FriendsNow(pc) }

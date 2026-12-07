@@ -95,7 +95,7 @@ fun DisplaySettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
             Text("Look", Modifier.padding(start = 20.dp, top = 20.dp, bottom = 8.dp), style = ts(20, FontWeight.Bold))
             Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(RoundedCornerShape(50), 0.8f).padding(4.dp)) {
                 listOf(false to "Normal", true to "Enhanced").forEach { (v, label) ->
-                    Text(label, Modifier.weight(1f).clip(RoundedCornerShape(50)).then(if (enh == v) Modifier.background(W.Pink) else Modifier).clickable { enh = v; S.put("look_enhanced", v) }.padding(vertical = 11.dp), style = ts(15, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(label, Modifier.weight(1f).clip(RoundedCornerShape(50)).then(if (enh == v) Modifier.background(W.Pink) else Modifier).clickable { enh = v; S.put("look_enhanced", v); Look.enh = v }.padding(vertical = 11.dp), style = ts(15, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
             Text(if (enh) "Enhanced: the new look with the Home hero, 3D shelves, glass and the animated welcome." else "Normal: the calmer look from before. No Home hero, no animated welcome, a plain profile page instead of the side drawer, flat audiobook shelves. Takes full effect the next time you open the app.", Modifier.padding(20.dp, 8.dp), style = ts(13, color = Color(0xFFB9B2C4)))

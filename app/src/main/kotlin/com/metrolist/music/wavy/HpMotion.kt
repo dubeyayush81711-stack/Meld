@@ -142,7 +142,8 @@ class HpFling(private val spec: androidx.compose.animation.core.DecayAnimationSp
 }
 
 @androidx.compose.runtime.Composable
-fun hpFling(): androidx.compose.foundation.gestures.FlingBehavior = androidx.compose.runtime.remember { HpFling(androidx.compose.animation.core.exponentialDecay(frictionMultiplier = if (S.b("look_enhanced", true)) 0.62f else 1f)) }
+fun hpFling(): androidx.compose.foundation.gestures.FlingBehavior = androidx.compose.runtime.remember { HpFling(androidx.compose.animation.core.exponentialDecay(frictionMultiplier = if (hpEnh()) 0.62f else 1f)) }
 
 /** Look setting: Enhanced (default) is the redesign, Normal keeps the earlier look. */
-fun hpEnh(): Boolean = S.b("look_enhanced", true)
+object Look { var enh by androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+fun hpEnh(): Boolean { val v = Look.enh; if (v != null) return v; val r = S.b("look_enhanced", true); Look.enh = r; return r }
