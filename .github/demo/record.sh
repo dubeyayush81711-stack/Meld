@@ -76,11 +76,11 @@ if [ -f .github/demo/quick ]; then
   # podcast show tabs (t-537)
   tap $((SW*12/100)) $((SH - SW*200/1000)); sleep 4
   tapq '^Podcasts$'; sleep 9; snap pod_tab
-  tap $((SW*15/100)) $((SH*48/100)); sleep 8; snap pod_show
+  tap $((SW*21/100)) $((SH*66/100)); sleep 8; snap pod_show
   tapq '^Video$'; sleep 2; snap pod_video
   tapq '^Save$'; sleep 1; tapq '^Saved$'; sleep 2; snap pod_saved
   tapq '^In progress$'; sleep 2; snap pod_inprog
-  adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+  tapq '^Back$'; sleep 2; snap pod_back
   # brutal pass: fast rotation loop, rapid taps and swipes, then count crashes and ANRs
   adb logcat -c
   for i in 1 2 3 4 5 6; do adb shell settings put system user_rotation $((i%2)); sleep 1; done; adb shell settings put system user_rotation 0; sleep 2
