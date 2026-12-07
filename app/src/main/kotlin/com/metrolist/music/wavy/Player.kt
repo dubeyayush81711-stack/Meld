@@ -318,11 +318,11 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     }
                     Icon(painterResource(R.drawable.wi_dots), "Player options", Modifier.size(40.dp).glass(CircleShape).clickable { showOpts = true }.padding(9.dp), tint = Color.White)
                 }
+                var autoQ by com.metrolist.music.utils.rememberPreference(com.metrolist.music.constants.AutoLoadMoreKey, true)
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Playing Next", Modifier.weight(1f), style = ts(22, FontWeight.Bold))
                     var shufQ by remember { mutableStateOf(p.shuffleModeEnabled) }
                     var repQ by remember { mutableIntStateOf(p.repeatMode) }
-                    var autoQ by com.metrolist.music.utils.rememberPreference(com.metrolist.music.constants.AutoLoadMoreKey, true)
                     Icon(painterResource(R.drawable.shuffle), "Shuffle", Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).then(if (shufQ) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { p.shuffleModeEnabled = !shufQ; shufQ = !shufQ }.padding(8.dp), tint = Color.White)
                     Icon(painterResource(if (repQ == 1) R.drawable.repeat_one else R.drawable.repeat), "Repeat", Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).then(if (repQ != 0) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { p.repeatMode = when (repQ) { 0 -> 2; 2 -> 1; else -> 0 }; repQ = p.repeatMode }.padding(8.dp), tint = Color.White)
                     // Endless queue switch moved to its own labelled row below
