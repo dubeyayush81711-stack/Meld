@@ -117,3 +117,12 @@ fun ReplayMixShelf(pc: PlayerConnection?) {
         Spacer(Modifier.height(26.dp))
     }
 }
+
+/** "Because you liked X": seeded by a song you hearted and played recently (not the last one played), so likes steer suggestions, not only play counts. */
+@Composable
+fun LikedSeedShelf(pc: PlayerConnection?) {
+    if (!S.b("recs_personal", true)) return
+    val lastId = Recent.list.firstOrNull()?.id
+    val seed = remember(lastId) { Recent.list.firstOrNull { it.id != lastId && it.id.isNotBlank() && S.b("liked_" + it.id) } } ?: return
+    SeedShelf(seed, "Because you liked " + seed.title.take(24), "Because you liked " + seed.title, pc)
+}

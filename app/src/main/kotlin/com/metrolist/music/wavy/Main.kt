@@ -638,6 +638,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                 if (cat == "All") item { RelatedShelf(pc) }
                 if (cat == "All") item { BecauseShelf(pc) }
                 if (cat == "All") item { ReplayMixShelf(pc) }
+                if (cat == "All") item { LikedSeedShelf(pc) }
                 if (f == null) item {
                     Box(Modifier.fillMaxWidth().padding(60.dp), contentAlignment = Alignment.Center) {
                         if (err != null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
