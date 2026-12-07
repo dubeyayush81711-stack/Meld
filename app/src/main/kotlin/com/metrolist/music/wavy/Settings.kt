@@ -179,8 +179,13 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
         SSection("Integrations")
         SNav("Accounts", "Sign-in and playlist import accounts") { go("set:accounts") }
+        SNav("Scrobbling", "Record what you play in your own history account") { go("set:scrobble") }
         SSection("Storage")
         SNav("Storage and offline", "Data saver, cache, smart downloads") { go("set:data") }
+        SSection("Music alarm")
+        SNav("Music alarm", "Wake up to a playlist") { go("set:alarm") }
+        SSection("Backup")
+        SNav("Backup and restore", "Save or restore the library data on this phone") { go("set:backup") }
         SSection("More")
         SNav("Advanced options", "Sleep timer, Focus timer, game mode, privacy and more") { go("set:adv") }
         SSection("About")

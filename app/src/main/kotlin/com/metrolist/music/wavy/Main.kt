@@ -143,6 +143,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     var musicSeen by remember { mutableStateOf(false) }
     var musicReel by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<String?>(null) }
+    run { val c = androidx.compose.ui.platform.LocalContext.current; val bvm: com.metrolist.music.viewmodels.BackupRestoreViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(); LaunchedEffect(Unit) { kotlinx.coroutines.delay(25000); AutoBackup.maybeRun(c, bvm) } }
     var savedPlaylist by remember { mutableStateOf<SavedPlaylist?>(null) }
     var savedFromYt by remember { mutableStateOf(false) }
     var spList by remember { mutableStateOf<SpList?>(null) }
@@ -346,6 +347,9 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:history" -> ListeningHistorySettings({ page = "set:hub" }) { page = it }
                     p == "set:lyrics" -> LyricsSettings { page = "set:hub" }
                     p == "set:licenses" -> LicensesPage { page = "set:about" }
+                    p == "set:alarm" -> AlarmPage { page = "set:hub" }
+                    p == "set:backup" -> BackupSettings { page = "set:hub" }
+                    p == "set:scrobble" -> ScrobbleSettings { page = "set:hub" }
                     p == "set:about" -> AboutSettings({ page = "set:hub" }) { page = it }
                 }
             }
