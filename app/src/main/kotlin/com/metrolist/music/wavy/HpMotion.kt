@@ -142,4 +142,4 @@ class HpFling(private val spec: androidx.compose.animation.core.DecayAnimationSp
 }
 
 @androidx.compose.runtime.Composable
-fun hpFling(): androidx.compose.foundation.gestures.FlingBehavior = androidx.compose.runtime.remember { HpFling(androidx.compose.animation.core.exponentialDecay(frictionMultiplier = 0.62f)) }
+fun hpFling(): androidx.compose.foundation.gestures.FlingBehavior = androidx.compose.runtime.remember { HpFling(androidx.compose.animation.core.exponentialDecay(frictionMultiplier = if (S.b("look_enhanced", true)) 0.62f else 1f)) }
