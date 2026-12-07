@@ -354,6 +354,10 @@ fun UltronSettings(onBack: () -> Unit, openChat: () -> Unit) {
 fun NotifSettings(onBack: () -> Unit) {
     SPage("Notifications", onBack) {
         Text("Choose which push notifications you'd like to get.", Modifier.padding(20.dp), style = ts(15, color = Color(0xFFB9B2C4)))
+        val nrPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+        val nrOn = boolPref("new_release_notif", false)
+        LaunchedEffect(nrOn.value) { if (nrOn.value && android.os.Build.VERSION.SDK_INT >= 33) nrPerm.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+        SToggle("New releases from artists you follow", "A notification when a followed artist puts out something new. Checked when you open Wavy, up to twice a day. Off by default.", nrOn)
     }
 }
 

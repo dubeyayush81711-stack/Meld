@@ -91,7 +91,7 @@ fun WavyApp(pc: PlayerConnection?) {
     var seNotice by remember { mutableStateOf(false) }
     LaunchedEffect(stage) { if (stage == "main" && !S.b("se_notice_v1")) seNotice = true }
     val smartCtx = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(stage) { if (stage == "main") { kotlinx.coroutines.delay(15000); try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SmartDl.run(smartCtx) } } catch (_: Exception) {} } }
+    LaunchedEffect(stage) { if (stage == "main") { kotlinx.coroutines.delay(15000); try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SmartDl.run(smartCtx); NewReleases.run(smartCtx) } } catch (_: Exception) {} } }
     if (seNotice) androidx.compose.material3.AlertDialog(onDismissRequest = { }, containerColor = Color(0xFF16121A),
         title = { Text("Help us fix problems", style = ts(20, FontWeight.Bold)) },
         text = { Text("Wavy sends crash and error reports (app version, screen, error text and phone model, no personal data) so bugs get fixed fast. You can turn this off any time in Settings > About and support.", style = ts(14, color = Color(0xFFCFC8D9))) },
