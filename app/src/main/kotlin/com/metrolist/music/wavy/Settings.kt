@@ -383,7 +383,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         if (lic) androidx.compose.ui.window.Dialog(onDismissRequest = { lic = false }) {
             Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(20.dp)) {
                 Text("Open-source licenses", style = ts(18, FontWeight.SemiBold))
-                Text("Wavy is free software under the GNU General Public License v3.0. It is built on the open-source Metrolist music player (GPL-3.0) and other open-source libraries (Apache-2.0 and MIT) such as Jetpack Compose, Media3, OkHttp and Coil. The full license text is in the LICENSE file of the source code.", Modifier.padding(top = 10.dp), style = ts(14, color = Color(0xFFD6CCD3)))
+                Text("Wavy is free software under the GNU General Public License v3.0. It is built on the open-source Metrolist music player (GPL-3.0) and other open-source libraries (Apache-2.0 and MIT) such as Jetpack Compose, Media3, OkHttp and Coil. Headphone equalizer data comes from the AutoEq project (MIT License, Jaakko Pasanen) with measurements by oratory1990, crinacle, Rtings and others. SponsorBlock, Return YouTube Dislike and DeArrow are free community services. The full license text is in the LICENSE file of the source code.", Modifier.padding(top = 10.dp), style = ts(14, color = Color(0xFFD6CCD3)))
                 Text("Source code and license", Modifier.padding(top = 14.dp), style = ts(15, FontWeight.Medium, W.Dim))
             }
         }
@@ -707,11 +707,14 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit, go: (String) -> Unit = {
 
 @Composable
 fun SoundProfiles(onBack: () -> Unit) {
+    var eqFind by remember { mutableStateOf(false) }
+    if (eqFind) { EqDeviceSearch { eqFind = false }; return }
     val (kind, dev) = remember { WavyFx.currentDevice() }
     var edit by remember { mutableStateOf<String?>(null) }
     val profiles = listOf("earbuds" to ("Earphones / Earbuds" to "Clear vocals, safe volume limit, spatial feel"), "wired" to ("Wired / AUX" to "Flat studio sound, no delay"), "phone" to ("Phone speaker" to "Loudness + voice boost"))
     SPage("Sound profiles", onBack) {
         Text("When earbuds, headphones or speakers connect, Wavy detects them and adjusts the sound automatically.", Modifier.padding(20.dp), style = ts(14, color = Color(0xFFB9B2C4)))
+        SNav("Find your headphones", "Search any earphone or headphone and tune the equalizer for it") { eqFind = true }
         SSection("Now connected")
         Row(Modifier.padding(20.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text(dev, style = ts(17, FontWeight.Medium)); Text("${profiles.first { it.first == kind }.second.first} profile ON", style = ts(13, color = Color(0xFFB9B2C4))) }

@@ -32,6 +32,7 @@ import javax.inject.Inject
 class WavyActivity : ComponentActivity() {
     @Inject lateinit var database: MusicDatabase
     @Inject lateinit var downloadUtil: com.metrolist.music.playback.DownloadUtil
+    @Inject lateinit var eqRepo: com.metrolist.music.eq.data.EQProfileRepository
 
     private var connection: PlayerConnection? = null
     private var pc by mutableStateOf<PlayerConnection?>(null)
@@ -57,7 +58,7 @@ class WavyActivity : ComponentActivity() {
         // landscape phones with a camera cutout: draw into the cutout strip instead of leaving a black bar (the app already pads its content by the cutout inset)
         if (android.os.Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         Api.init(this); S.init(this); ErrorLog.init(this); handleLink(intent)
-        WDl.util = downloadUtil; WDl.db = database
+        WDl.util = downloadUtil; WDl.db = database; WEq.repo = eqRepo
         setContent { val d = androidx.compose.ui.platform.LocalDensity.current; androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1f))) { androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme(primary = Color(0xFFFF2D87), surface = Color(0xFF131313), background = Color(0xFF0B0B0D), surfaceVariant = Color(0xFF1C1C1C), surfaceContainer = Color(0xFF181818), surfaceContainerHigh = Color(0xFF1C1C1C), surfaceContainerHighest = Color(0xFF222222), surfaceContainerLow = Color(0xFF131313), surfaceContainerLowest = Color(0xFF0B0B0D), onSurface = Color.White, onSurfaceVariant = Color(0xFFB9B2C4), onBackground = Color.White, outline = Color(0x33FFFFFF), outlineVariant = Color(0x22FFFFFF)), shapes = androidx.compose.material3.Shapes(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), small = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp), extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp))) { WavyApp(pc) } } }
     }
 
