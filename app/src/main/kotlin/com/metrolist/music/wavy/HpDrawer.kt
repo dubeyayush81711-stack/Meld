@@ -26,7 +26,7 @@ import com.metrolist.music.R
 
 /** Side drawer that slides in from the left edge when the profile photo is tapped: profile, Recents, Updates, Party, Settings. */
 @Composable
-fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> Unit, onRecents: () -> Unit, onParty: () -> Unit, onSettings: () -> Unit, onUpdates: () -> Unit = onSettings) {
+fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> Unit, onRecents: () -> Unit, onParty: () -> Unit, onSettings: () -> Unit, onUpdates: () -> Unit = onSettings, onSearch: () -> Unit = {}) {
     androidx.activity.compose.BackHandler(enabled = open) { onClose() }
     Box(Modifier.fillMaxSize().zIndex(20f)) {
         AnimatedVisibility(open, enter = fadeIn(hpTween(260)), exit = fadeOut(hpTween(220))) {
@@ -47,7 +47,7 @@ fun HpDrawer(open: Boolean, name: String, onClose: () -> Unit, onProfile: () -> 
                     Column(Modifier.padding(start = 12.dp)) { Text(name.ifBlank { "Wavy" }, style = ts(18, FontWeight.Bold), maxLines = 1); Text("View profile", style = ts(12, color = W.Dim)) }
                 }
                 Spacer(Modifier.height(14.dp))
-                listOf(Triple("Recents", R.drawable.history, onRecents), Triple("See updates", R.drawable.update, onUpdates), Triple("Settings and privacy", R.drawable.settings, onSettings), Triple("Listen Together", R.drawable.group_outlined, onParty)).forEachIndexed { i, (t, ic, f) ->
+                listOf(Triple("Search", R.drawable.search, onSearch), Triple("Recently played", R.drawable.history, onRecents), Triple("Listen together", R.drawable.group_outlined, onParty), Triple("See updates", R.drawable.update, onUpdates), Triple("Settings and privacy", R.drawable.settings, onSettings)).forEachIndexed { i, (t, ic, f) ->
                     HpPageIn(Modifier.fillMaxWidth(), delayMs = 60 + i * 45) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x0AFFFFFF)).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(16.dp)).pressScale().clickable { onClose(); f() }.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(painterResource(ic), null, Modifier.size(22.dp), tint = Color.White)
