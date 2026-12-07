@@ -399,8 +399,10 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
 fun MostPlayedSettings(pc: PlayerConnection?, onBack: () -> Unit) {
     var rows by remember { mutableStateOf<List<Track>>(emptyList()) }
     LaunchedEffect(Unit) { rows = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PlayCount.top(25) } }
-    SPage("Most played", onBack) {
+    SPage("Most played and Replay Mix", onBack) {
         if (rows.isEmpty()) SNote("Nothing here yet. Songs you play build this list, counted on this phone only.")
+        else Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50)).background(if (hpEnh()) androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFF6AA8), Color(0xFFE0186F), Color(0xFF8D1A86))) else androidx.compose.ui.graphics.Brush.linearGradient(listOf(W.Pink, W.Pink)))
+            .clickable { if (pc != null) { val mix = rows.shuffled(); playTracks(pc, mix, 0, "Replay Mix") } }, contentAlignment = Alignment.Center) { Text("Play Replay Mix (shuffled)", style = ts(16, FontWeight.SemiBold)) }
         rows.forEachIndexed { i, t ->
             Row(Modifier.fillMaxWidth().clickable { if (pc != null) playTracks(pc, rows, i, "Most played") }.padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Cover(t.cover, 48.dp, 10)
