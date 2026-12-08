@@ -245,7 +245,7 @@ object WavyFx {
     fun refresh() {
         val c = ctx ?: return
         val p = pc ?: return
-        try { p.player.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f)) } catch (e: Exception) { }
+        try { val sp = S.f("speed", 1f).coerceIn(0.5f, 2f); val pitch = Math.pow(2.0, ((S.f("pitch_st", 0.5f) - 0.5f) * 12f).toDouble()).toFloat(); p.player.setPlaybackParameters(androidx.media3.common.PlaybackParameters(sp, pitch)) } catch (e: Exception) { }
         try { p.player.setHandleAudioBecomingNoisy(S.b("pause_unplug", true)) } catch (e: Exception) { }
         val (kind, _) = currentDevice()
         val auto = S.b("auto_switch", true)
@@ -338,6 +338,13 @@ object WavyFx {
     private val eqProcs = java.util.concurrent.CopyOnWriteArrayList<com.metrolist.music.eq.audio.CustomEqualizerAudioProcessor>()
     fun registerEqProcessor(p: com.metrolist.music.eq.audio.CustomEqualizerAudioProcessor) { eqProcs.addIfAbsent(p); refresh() }
     fun unregisterEqProcessor(p: com.metrolist.music.eq.audio.CustomEqualizerAudioProcessor) { eqProcs.remove(p) }
+
+    // DJ filter-sweep knob (Settings > DJ), driven live
+    private val djProcs = java.util.concurrent.CopyOnWriteArrayList<DjFilterAudioProcessor>()
+    fun registerDjProcessor(p: DjFilterAudioProcessor) { djProcs.addIfAbsent(p); p.cutoffHz = djCutoff }
+    fun unregisterDjProcessor(p: DjFilterAudioProcessor) { djProcs.remove(p) }
+    @Volatile private var djCutoff = 0f
+    fun setDjCutoff(hz: Float) { djCutoff = hz; djProcs.forEach { it.cutoffHz = hz } }
 
     /** one shared computation of the per-band gain (0..1, 0.5 flat) incl. the treble knob / voice / enhance adjustments */
     private fun eqBandGains01(n: Int): FloatArray {

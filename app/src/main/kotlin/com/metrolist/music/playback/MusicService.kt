@@ -1522,6 +1522,7 @@ class MusicService :
         playerEqualizerProcessors[player] = eqProcessor
         equalizerService.addAudioProcessor(eqProcessor)
         com.metrolist.music.wavy.WavyFx.registerEqProcessor(eqProcessor)
+        com.metrolist.music.wavy.WavyFx.registerDjProcessor(djProcessor)
 
         if (prefs != null) {
             val offload = prefs[AudioOffload] ?: false
@@ -6214,7 +6215,7 @@ class MusicService :
     private fun releaseExoPlayer(player: ExoPlayer) {
         playerNormalizationProcessors.remove(player)
         playerSilenceProcessors.remove(player)
-        playerDjProcessors.remove(player)
+        playerDjProcessors.remove(player)?.let { com.metrolist.music.wavy.WavyFx.unregisterDjProcessor(it) }
         playerEqualizerProcessors.remove(player)?.let { equalizerService.removeAudioProcessor(it); com.metrolist.music.wavy.WavyFx.unregisterEqProcessor(it) }
         player.release()
     }
