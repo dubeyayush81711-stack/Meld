@@ -235,21 +235,6 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 }
                 Spacer(Modifier.height(14.dp))
             }
-            if (q.isEmpty() && !page && hpEnh()) col {
-                Text("Browse all", Modifier.padding(bottom = 10.dp), style = ts(20, FontWeight.Bold))
-                val cats = listOf("Music" to "top hits", "Party" to "party songs", "Romantic" to "romantic songs", "Chill" to "chill songs", "Devotional" to "devotional songs", "Workout" to "workout songs")
-                val tones = listOf(Color(0xFFFF2D78), Color(0xFF1FA67A), Color(0xFF5B4BE0), Color(0xFF2C7BF0), Color(0xFFE08A24), Color(0xFFE0245E))
-                @Composable fun tile(i: Int, mod: Modifier) { val (n, qs) = cats[i]
-                    Box(mod.hpRise(i).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(tones[i].copy(alpha = 0.6f), Color(0x11FFFFFF)))).border(0.7.dp, Color(0x33FFFFFF), RoundedCornerShape(18.dp)).hpSheen(4200 + 300 * i, 0.1f).pressScale().clickable { go(qs) }.padding(14.dp)) { Text(n, style = ts(17, FontWeight.Bold)) } }
-                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    tile(0, Modifier.weight(1f).height(190.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { tile(1, Modifier.fillMaxWidth().height(60.dp)); tile(2, Modifier.fillMaxWidth().height(60.dp)); tile(3, Modifier.fillMaxWidth().height(60.dp)) }
-                }
-                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    tile(4, Modifier.weight(1f).height(70.dp)); tile(5, Modifier.weight(1f).height(70.dp))
-                }
-                Spacer(Modifier.height(8.dp))
-            }
             // search page with an empty box: fill the space with real shortcuts (mood searches) and the real trending list
             if (q.isEmpty()) col {
                 Text("Try searching", Modifier.padding(top = 8.dp, bottom = 10.dp), style = ts(20, FontWeight.SemiBold))
@@ -303,18 +288,20 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                         }
                     }
                 }
-                    col {
-                    Text("Browse all", Modifier.padding(bottom = 12.dp), style = ts(20, FontWeight.SemiBold))
-                    listOf("Pop" to 0xFFE8115B, "Hip-hop" to 0xFF232327, "Romance" to 0xFFE91E63, "Party" to 0xFFF59B23, "Workout" to 0xFF1E3264, "Chill" to 0xFF477D95,
-                        "Sad songs" to 0xFF27313B, "Devotional" to 0xFFBA5D07, "Focus" to 0xFF148A08, "Retro" to 0xFF7D4B32, "Rock" to 0xFFBC5900, "Dance" to 0xFF0D73EC).chunked(gridCols(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp)).forEach { pair ->
-                        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            pair.forEach { (name, c) ->
-                                Box(Modifier.weight(1f).height(84.dp).rowEnter().clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(c), Color(c).copy(alpha = 0.55f)))).clickable { page = true; go(name + " songs") }.padding(14.dp)) {
-                                    Text(name, style = ts(17, FontWeight.Bold), modifier = Modifier.align(Alignment.TopStart))
-                                }
-                            }
-                        }
-                    }
+                col {
+                Text("Browse all", Modifier.padding(bottom = 10.dp), style = ts(20, FontWeight.Bold))
+                val cats = listOf("Music" to "top hits", "Party" to "party songs", "Romantic" to "romantic songs", "Chill" to "chill songs", "Devotional" to "devotional songs", "Workout" to "workout songs")
+                val tones = listOf(Color(0xFFFF2D78), Color(0xFF1FA67A), Color(0xFF5B4BE0), Color(0xFF2C7BF0), Color(0xFFE08A24), Color(0xFFE0245E))
+                @Composable fun tile(i: Int, mod: Modifier) { val (n, qs) = cats[i]
+                    Box(mod.hpRise(i).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(tones[i].copy(alpha = 0.6f), Color(0x11FFFFFF)))).border(0.7.dp, Color(0x33FFFFFF), RoundedCornerShape(18.dp)).hpSheen(4200 + 300 * i, 0.1f).pressScale().clickable { go(qs) }.padding(14.dp)) { Text(n, style = ts(17, FontWeight.Bold)) } }
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    tile(0, Modifier.weight(1f).height(190.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { tile(1, Modifier.fillMaxWidth().height(60.dp)); tile(2, Modifier.fillMaxWidth().height(60.dp)); tile(3, Modifier.fillMaxWidth().height(60.dp)) }
+                }
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    tile(4, Modifier.weight(1f).height(70.dp)); tile(5, Modifier.weight(1f).height(70.dp))
+                }
+                Spacer(Modifier.height(8.dp))
                 }
             } else if (submitted == null) {
                 val ql = q.trim().lowercase()
