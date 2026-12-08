@@ -577,7 +577,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
     Box(Modifier.fillMaxSize().background(if (aurora) W.Bg else if (hpEnh()) Color.Black else Color(0xFF121212))) {
         Box(Modifier.fillMaxSize().then(if (hpEnh()) Modifier.layerBackdrop(homeBd) else Modifier)) {
         if (aurora) Backdrop(Modifier.fillMaxWidth().height(1400.dp).offset { IntOffset(0, -shift) }, tint = Color(0xFF2B0B3A)) {}
-        else if (hpEnh()) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF0E0E0E), 0.3f to Color.Black, 1f to Color.Black))) else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF242424), 0.28f to Color(0xFF161616), 0.7f to Color(0xFF121212), 1f to Color(0xFF0D0D0D))))
+        else if (hpEnh()) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black, 1f to Color.Black))) else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF242424), 0.28f to Color(0xFF161616), 0.7f to Color(0xFF121212), 1f to Color(0xFF0D0D0D))))
         WallpaperLayer()
         if (false && !aurora && cat == "All" && hpEnh()) Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to artTint.copy(alpha = artTint.alpha * 0.42f), 0.55f to artTint.copy(alpha = artTint.alpha * 0.14f), 1f to Color.Transparent, center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.20f), radius = size.width * 1.15f)) })
         }
