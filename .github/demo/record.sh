@@ -44,11 +44,18 @@ for try in 1 2 3; do
   else break; fi
 done
 python3 .github/demo/ui.py find 'Continue with Google' >/dev/null 2>&1 && { echo 'FAIL: demo sign-in did not happen'; exit 1; }
+snap s4b_greet
 # if a Chrome first-run consent ever appears (Custom Tab), accept it and back out so later taps land in the app
 c=$(python3 .github/demo/ui.py find 'Accept & continue' 2>/dev/null) && { tap $c; sleep 3; adb shell input keyevent 4; sleep 2; }
 snap s4_after_login
 for k in 1 2 3 4 5 6 7 8 9 10 11 12; do
   sleep 3; snap ob$k
+  if python3 .github/demo/ui.py find 'of 3 selected' >/dev/null 2>&1; then
+    W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); AXW=${W%x*}; AXH=${W#*x}
+    adb shell input tap $((AXW*19/100)) $((AXH*37/100)); sleep 1
+    adb shell input tap $((AXW*50/100)) $((AXH*37/100)); sleep 1
+    adb shell input tap $((AXW*81/100)) $((AXH*37/100)); sleep 1
+  fi
   tapq '^(Hindi|Punjabi|English)$'; tapq '^(Hindi|Punjabi|English)$' >/dev/null
   tapq '^(Get started|Let.s go|Start listening|Done|Finish|Continue|Next|Skip|Allow|OK|Create)' || break
 done
