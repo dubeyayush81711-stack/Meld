@@ -169,9 +169,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             onDragCancel = { pullScope.launch { pullY.animateTo(0f) } }
         ) { _, d -> pullScope.launch { pullY.snapTo((pullY.value + d).coerceAtLeast(0f)) } } }) {
         // everything under the sheets is one blur source, so the 3-dot sheets frost the real player
-        Box(Modifier.fillMaxSize().hazeSource(sheetHaze).layerBackdrop(pBackdrop)) {
+        Box(Modifier.fillMaxSize().hazeSource(sheetHaze)) {
         // Record only the backdrop, never the controls that replay it. This avoids recursive layers.
-        Box(Modifier.fillMaxSize().then(if (lensOn) Modifier.drawWithContent {
+        Box(Modifier.fillMaxSize().layerBackdrop(pBackdrop).then(if (lensOn) Modifier.drawWithContent {
             playerBackdrop.record { this@drawWithContent.drawContent() }; drawLayer(playerBackdrop)
         } else Modifier).background(bgBrush).then(if (bgMode == "black") Modifier else Modifier.background(Brush.radialGradient(listOf(bg2.copy(alpha = 0.55f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(900f, 1500f), radius = 1100f)).background(Brush.radialGradient(listOf(bg.copy(alpha = 0.5f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(100f, 300f), radius = 900f)).grain())) {
             // Display toggle (Ayush 5:43): the cover itself as the background, dimmed so text stays readable
@@ -526,4 +526,19 @@ fun Modifier.backdropGlass(bd: com.kyant.backdrop.backdrops.LayerBackdrop, shape
         shape = { shape },
         effects = { vibrancy(); blur(6.dp.toPx()); if (android.os.Build.VERSION.SDK_INT >= 33) lens(14.dp.toPx(), 22.dp.toPx()) },
         onDrawSurface = { drawRect(Color.White.copy(alpha = 0.14f)) }
-    ) else this.glass(shape, 1.2f)
+    ) else this.lensMagnify(shape, 1.18f).glass(shape, 1.2f).edgeRefract(shape)
+
+
+/** Phones below Android 12 have no blur or lens shader. This adds the visible part of the liquid-glass look that works anywhere: a bright inner rim that is strongest at the top-left and bottom-right (light bending around the edge) and a soft second ring just inside it. Plain strokes, so it costs almost nothing per frame. */
+fun Modifier.edgeRefract(shape: androidx.compose.ui.graphics.Shape): Modifier = this.drawWithContent {
+    drawContent()
+    val o = shape.createOutline(size, layoutDirection, this)
+    val w = size.width; val h = size.height
+    val rim = androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.30f)),
+        start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(w, h))
+    androidx.compose.ui.graphics.drawscope.clipPath(androidx.compose.ui.graphics.Path().apply { addOutline(o) }) {
+        drawOutline(o, rim, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+        drawOutline(o, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.White.copy(alpha = 0.10f)), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(w, h)), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7.dp.toPx()))
+    }
+}

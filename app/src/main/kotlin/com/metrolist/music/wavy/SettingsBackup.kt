@@ -101,8 +101,28 @@ fun ScrobbleSettings(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
     var dlg by remember { mutableStateOf(false) }
+    var ownKey by rememberPreference(com.metrolist.music.constants.LastFMOwnApiKey, "")
+    var ownSecret by rememberPreference(com.metrolist.music.constants.LastFMOwnSecretKey, "")
+    var keyOk by remember { mutableStateOf(LastFM.isInitialized()) }
+    var kIn by remember { mutableStateOf("") }
+    var sIn by remember { mutableStateOf("") }
     SPage("Scrobbling", onBack) {
-        if (session.isBlank()) {
+        if (!keyOk) {
+            SNote("Last.fm needs a free developer key that belongs to you. Make one at last.fm/api/account/create (any app name), then paste the API key and the shared secret here. They stay on this phone only.")
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp), 0.8f).padding(14.dp)) {
+                if (kIn.isEmpty()) Text("API key", style = ts(15, color = Color(0x88FFFFFF)))
+                androidx.compose.foundation.text.BasicTextField(kIn, { kIn = it.trim() }, singleLine = true, textStyle = ts(15, FontWeight.Medium), cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink))
+            }
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp), 0.8f).padding(14.dp)) {
+                if (sIn.isEmpty()) Text("Shared secret", style = ts(15, color = Color(0x88FFFFFF)))
+                androidx.compose.foundation.text.BasicTextField(sIn, { sIn = it.trim() }, singleLine = true, textStyle = ts(15, FontWeight.Medium), cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink), visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+            }
+            SNav("Save key", "Then you can log in with your own account.") {
+                if (kIn.length >= 20 && sIn.length >= 20) { ownKey = kIn; ownSecret = sIn; LastFM.initialize(kIn, sIn); keyOk = true }
+                else err = "Both values are 32 characters long. Check you copied them fully."
+            }
+            err?.let { SNote(it) }
+        } else if (session.isBlank()) {
             SNote("Log in to your Last.fm account to record what you play. Off until you log in.")
             SNav("Log in", "Use your own account. Wavy never sees it on a server.") { err = null; dlg = true }
         } else {
@@ -129,7 +149,7 @@ fun ScrobbleSettings(onBack: () -> Unit) {
                 Text("Cancel", Modifier.clip(RoundedCornerShape(50)).clickable { if (!busy) dlg = false }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(15, FontWeight.Medium, W.Dim))
                 Text(if (busy) "Logging in" else "Log in", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable(enabled = !busy) {
                     if (uName.isBlank() || uPass.isBlank()) { err = "Enter your username and password."; return@clickable }
-                    if (BuildConfig.LASTFM_API_KEY.isBlank() || BuildConfig.LASTFM_SECRET.isBlank()) { err = "Scrobbling is not switched on in this build yet."; return@clickable }
+                    if (!LastFM.isInitialized()) { err = "Add your Last.fm developer key first."; return@clickable }
                     busy = true; err = null
                     scope.launch(Dispatchers.IO) {
                         LastFM.getMobileSession(uName.trim(), uPass).onSuccess { a ->

@@ -193,8 +193,8 @@ class App :
 
         // Initialize LastFM with API keys from BuildConfig (GitHub Secrets)
         LastFM.initialize(
-            apiKey = BuildConfig.LASTFM_API_KEY.takeIf { it.isNotEmpty() } ?: "",
-            secret = BuildConfig.LASTFM_SECRET.takeIf { it.isNotEmpty() } ?: "",
+            apiKey = BuildConfig.LASTFM_API_KEY.takeIf { it.isNotEmpty() } ?: (settings[LastFMOwnApiKey] ?: ""),
+            secret = BuildConfig.LASTFM_SECRET.takeIf { it.isNotEmpty() } ?: (settings[LastFMOwnSecretKey] ?: ""),
         )
 
         // Wire up Spotify API logging to Timber
