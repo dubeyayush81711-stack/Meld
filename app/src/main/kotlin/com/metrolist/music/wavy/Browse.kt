@@ -502,7 +502,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     // Portrait keeps the classic list (Ayush: vertical pehle jaisa); landscape defaults to the grid; a manual toggle persists.
     var plList by remember { mutableStateOf(S.b("pl_list", !(cfgL.screenWidthDp > cfgL.screenHeightDp && cfgL.screenWidthDp >= 600))) }
     val q = query.trim().lowercase()
-    Box(Modifier.fillMaxSize().background(if (hpEnh()) Color.Black else W.Bg)) {
+    Box(Modifier.fillMaxSize().background(if (true) Color.Black else W.Bg)) {
         WallpaperLayer("library")
         LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = if (cfgL.screenWidthDp >= 840 && cfgL.screenWidthDp > cfgL.screenHeightDp) 1080.dp else 800.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = 210.dp), flingBehavior = hpFling()) {
             col { Row(Modifier.padding(16.dp, 12.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -513,13 +513,13 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     Icon(painterResource(R.drawable.wi_close), null, Modifier.padding(start = 12.dp).size(28.dp).clickable { query = ""; searching = false }, tint = Color.White)
                 } else {
                     Text("Your Library", Modifier.padding(start = 14.dp).weight(1f), style = ts(24, FontWeight.Bold))
-                    if (hpEnh()) Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { BrandPill(true, SpAuth.connected) { onSpSignIn() }; BrandPill(false, YtAuth.connected) { onYtSignIn() } }
+                    if (true) Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { BrandPill(true, SpAuth.connected) { onSpSignIn() }; BrandPill(false, YtAuth.connected) { onYtSignIn() } }
                     Icon(painterResource(R.drawable.wi_search), null, Modifier.size(30.dp).clickable { searching = true }, tint = Color.White)
-                    Icon(painterResource(R.drawable.wi_add), if (chip == "Artists" || chip == "Following") "Add artists" else "New playlist", Modifier.padding(start = 22.dp).size(32.dp).clickable { if (chip == "Artists" || chip == "Following") onAddArtists() else if (hpEnh()) createSheet = true else newDlg = true }, tint = Color.White)
+                    Icon(painterResource(R.drawable.wi_add), if (chip == "Artists" || chip == "Following") "Add artists" else "New playlist", Modifier.padding(start = 22.dp).size(32.dp).clickable { if (chip == "Artists" || chip == "Following") onAddArtists() else if (true) createSheet = true else newDlg = true }, tint = Color.White)
                 }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Playlists", "Artists", "Following", "Downloads", "Ringtones", "Stats").forEach { c -> Text(c, Modifier.clip(RoundedCornerShape(50)).then(if (c == chip) Modifier.background(W.Pink) else if (hpEnh()) Modifier.glass(RoundedCornerShape(50)) else Modifier.background(Color(0xFF2A2A2A))).liquidPress().clickable { chip = c }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(14, FontWeight.Medium), maxLines = 1, softWrap = false) }
+                listOf("Playlists", "Artists", "Following", "Downloads", "Ringtones", "Stats").forEach { c -> Text(c, Modifier.clip(RoundedCornerShape(50)).then(if (c == chip) Modifier.background(W.Pink) else if (true) Modifier.glass(RoundedCornerShape(50)) else Modifier.background(Color(0xFF2A2A2A))).liquidPress().clickable { chip = c }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(14, FontWeight.Medium), maxLines = 1, softWrap = false) }
             }
             if (chip != "Downloads" && chip != "Ringtones" && chip != "Following" && chip != "Stats") Row(Modifier.fillMaxWidth().padding(16.dp, 14.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).clickable { az = !az }, verticalAlignment = Alignment.CenterVertically) {
@@ -594,7 +594,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
             } else if (chip == "Playlists") {
                 val plShown = (if (az) lists.sortedBy { it.second.lowercase() } else lists).filter { q.isEmpty() || it.second.lowercase().contains(q) }
                 if (plList) plShown.forEach { (id, name, cover) -> col {
-                    Row(Modifier.fillMaxWidth().then(if (hpEnh()) Modifier.padding(horizontal = 12.dp, vertical = 4.dp).hpRise(0).glass(RoundedCornerShape(18.dp), 0.8f).pressScale() else Modifier).combinedClickable(onClick = { onPlaylist(id, name) }, onLongClick = { menuFor = Triple(id, name, cover) }).then(if (hpEnh()) Modifier.padding(horizontal = 10.dp, vertical = 8.dp) else Modifier.padding(horizontal = 16.dp, vertical = 7.dp)), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().then(if (true) Modifier.padding(horizontal = 12.dp, vertical = 4.dp).hpRise(0).glass(RoundedCornerShape(18.dp), 0.8f).pressScale() else Modifier).combinedClickable(onClick = { onPlaylist(id, name) }, onLongClick = { menuFor = Triple(id, name, cover) }).then(if (true) Modifier.padding(horizontal = 10.dp, vertical = 8.dp) else Modifier.padding(horizontal = 16.dp, vertical = 7.dp)), verticalAlignment = Alignment.CenterVertically) {
                         if (cover != null) Cover(cover, 64.dp, 12) else Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(W.Grad), contentAlignment = Alignment.Center) {
                             Icon(painterResource(R.drawable.wi_heart_filled), null, Modifier.size(30.dp), tint = Color.White) }
                         Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(name, style = ts(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis); Text("${playlistCounts[id] ?: 0} songs", style = ts(14, color = W.Dim)) }
@@ -637,11 +637,11 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         YtAuth.restore()
                         if (YtAuth.connected) ytLists = try { val l = YtAuth.loadPlaylists(); ytFailed = false; l } catch (e: Exception) { ytFailed = true; YtAuth.cachedPlaylists() }
                     }
-                    if (q.isEmpty() && (YtAuth.connected || !hpEnh())) Row(Modifier.fillMaxWidth().padding(16.dp, 20.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (q.isEmpty() && (YtAuth.connected || false)) Row(Modifier.fillMaxWidth().padding(16.dp, 20.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("YouTube", Modifier.weight(1f), style = ts(22, FontWeight.Bold))
                         if (YtAuth.connected) Text("Disconnect", Modifier.clickable { YtAuth.signOut() }.padding(8.dp), style = ts(13, color = W.Dim))
                     }
-                    if (!YtAuth.connected) { if (q.isEmpty() && !hpEnh()) Row(Modifier.fillMaxWidth().padding(16.dp, 0.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { onYtSignIn() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!YtAuth.connected) { if (q.isEmpty() && false) Row(Modifier.fillMaxWidth().padding(16.dp, 0.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { onYtSignIn() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.wi_add), null, Modifier.size(26.dp), tint = W.Pink)
                         Column(Modifier.padding(start = 14.dp)) {
                             Text("Sign in with Google", style = ts(16, FontWeight.SemiBold))
@@ -667,11 +667,11 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         SpAuth.restore()
                         if (SpAuth.connected) spLists = try { val l = SpAuth.loadPlaylists(); spFailed = false; l } catch (e: Exception) { spFailed = true; SpAuth.cachedPlaylists() }
                     }
-                    if (q.isEmpty() && (SpAuth.connected || !hpEnh())) Row(Modifier.fillMaxWidth().padding(16.dp, 20.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (q.isEmpty() && (SpAuth.connected || false)) Row(Modifier.fillMaxWidth().padding(16.dp, 20.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Linked playlists", Modifier.weight(1f), style = ts(22, FontWeight.Bold))
                         if (SpAuth.connected) Text("Disconnect", Modifier.clickable { SpAuth.signOut(); spLists = emptyList() }.padding(8.dp), style = ts(13, color = W.Dim))
                     }
-                    if (!SpAuth.connected) { if (q.isEmpty() && !hpEnh()) Row(Modifier.fillMaxWidth().padding(16.dp, 0.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { onSpSignIn() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!SpAuth.connected) { if (q.isEmpty() && false) Row(Modifier.fillMaxWidth().padding(16.dp, 0.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable { onSpSignIn() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.wi_add), null, Modifier.size(26.dp), tint = W.Pink)
                         Column(Modifier.padding(start = 14.dp)) {
                             Text("Sign in with Spotify", style = ts(16, FontWeight.SemiBold))
@@ -697,7 +697,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         rl.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, rl, i, "Recently played") } }
                     }
                 }
-                if (playlistError) col { if (hpEnh()) LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(6000); reloadN++ } }; Text("Could not load playlists. Retrying... tap to retry now.", Modifier.padding(20.dp).clickable { reloadN++ }, style = ts(14, color = W.Pink)) }
+                if (playlistError) col { if (true) LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(6000); reloadN++ } }; Text("Could not load playlists. Retrying... tap to retry now.", Modifier.padding(20.dp).clickable { reloadN++ }, style = ts(14, color = W.Pink)) }
                 if (lists.isEmpty() && savedLists.isEmpty() && !playlistError) col { Text("Songs you like (the heart) land in Favourites. Playlists you add show here.", Modifier.padding(24.dp), style = ts(15, color = W.Dim)) }
             } else col {
                 val shown = (if (az) artists.sortedBy { it.name.lowercase() } else artists).filter { q.isEmpty() || it.name.lowercase().contains(q) }
