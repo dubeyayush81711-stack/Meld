@@ -38,14 +38,15 @@ import kotlinx.coroutines.delay
    texture, a big white orb rising from the bottom, floating glass bubbles, dark text, swipe-up to continue.
    Wavy's own pink stays as tiny accents only; nothing dark or heavy here. */
 
-private val ObBgTop = Color(0xFFFEF5F0)
-private val ObBgBot = Color(0xFFF9E4DD)
+// Wavy's own colour, in a light professional form: the background is white with a few percent of the brand accent, never peach and never dark
+private val ObBgTop = Color(0xFFFFF7FA)
+private val ObBgBot = Color(0xFFFDE7F0)
 private val ObInk = Color(0xFF2E2830)
-private val ObGrey = Color(0xFF9C8F98)
+private val ObGrey = Color(0xFF9A8A92)
 
 private fun DrawScope.dotTexture() {
     val step = 20.dp.toPx(); val r = 1.15.dp.toPx()
-    val col = Color(0xFF7A5C68)
+    val col = Color(0xFF8A3050)
     var y = step / 2f
     while (y < size.height) {
         var x = step / 2f
@@ -69,7 +70,7 @@ private fun WhiteOrb(modifier: Modifier, bob: Float) {
         val r = size.minDimension / 2f
         // soft shadow on the surface above the orb
         drawCircle(Brush.radialGradient(0f to Color(0x33000000), 1f to Color.Transparent, center = Offset(size.width / 2f, size.height * 0.02f), radius = size.width * 0.42f), size.width * 0.42f, Offset(size.width / 2f, size.height * 0.02f))
-        drawCircle(Brush.radialGradient(0f to Color.White, 0.72f to Color(0xFFFDF8F5), 1f to Color(0xFFF1E3DE), center = Offset(size.width * 0.38f, size.height * 0.30f), radius = r * 1.15f), r, Offset(size.width / 2f, size.height / 2f))
+        drawCircle(Brush.radialGradient(0f to Color.White, 0.72f to Color(0xFFFDF6F9), 1f to Color(0xFFF6E4EC), center = Offset(size.width * 0.38f, size.height * 0.30f), radius = r * 1.15f), r, Offset(size.width / 2f, size.height / 2f))
     }
 }
 
@@ -91,7 +92,8 @@ private fun Bubble(sizeDp: Float, tint: Color, phase: Float) {
 /** Cluster of floating bubbles across the top, like the reference. */
 @Composable
 private fun BubbleField() {
-    val pink = Color(0xFFFF5A9B); val violet = Color(0xFFB388FF); val blue = Color(0xFF7AC7FF); val peach = Color(0xFFFFB38A)
+    // bubble tints stay in Wavy's own family: brand pink, deep raspberry, logo violet, soft rose
+    val pink = Color(0xFFFF5A9B); val violet = Color(0xFFAA78FF); val blue = Color(0xFFC2185B); val peach = Color(0xFFFF9CC0)
     BoxWithConstraints(Modifier.fillMaxWidth().height(300.dp)) {
         val w = maxWidth.value
         fun xp(f: Float) = (w * f).dp
