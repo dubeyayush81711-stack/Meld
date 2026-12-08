@@ -22,12 +22,12 @@ dismiss_anr(){ c=$(python3 .github/demo/ui.py find '^Wait$' 2>/dev/null) && { ta
 sleep 12; dismiss_anr; dismiss_anr; snap s0_launch
 # Welcome screen in landscape. Must show the swipe-up label.
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; dismiss_anr; snap welcome_land
-python3 .github/demo/ui.py find 'Swipe up to enter' >/dev/null || { echo 'FAIL: welcome landscape has no Swipe up to enter'; exit 1; }
+python3 .github/demo/ui.py find 'Get Started' >/dev/null || { echo 'FAIL: welcome landscape has no Get Started'; exit 1; }
 adb shell settings put system user_rotation 0; sleep 3; snap welcome_back
 # ---- login clip
 rec_start 01_login
 snap s0_welcome_light; sleep 1
-swipe_up; for i in 1 2 3 4 5 6 7 8 9 10; do adb exec-out screencap -p > dumps/logo_$i.png; done; sleep 2; snap s1_after_start
+tapq '^Get Started$'; for i in 1 2 3 4 5 6 7 8 9 10; do adb exec-out screencap -p > dumps/logo_$i.png; done; sleep 2; snap s1_after_start
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap login_land
 adb shell settings put system user_rotation 0; sleep 3
 sleep 3; snap hp_signin
@@ -120,7 +120,7 @@ if [ -f .github/demo/quick ]; then
   adb shell monkey -p $P --pct-syskeys 0 --pct-nav 0 --pct-appswitch 0 --throttle 60 -s 11 600 > dumps/monkey.txt 2>&1
   { echo "fatal: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"; echo "anr: $(adb logcat -d | grep -c 'ANR in')"; adb logcat -d | grep -A6 'FATAL EXCEPTION' | head -30; } > dumps/stress.txt
   snap after_stress
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 4; for i in 1 2 3; do adb shell input swipe $((SW/2)) $((SH*75/100)) $((SW/2)) $((SH*25/100)) 300; sleep 1; done; snap n_settings_bottom; tapq '^Sign out$'; sleep 8; snap n_welcome; swipe_up; sleep 8; snap n_login
+  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 4; for i in 1 2 3; do adb shell input swipe $((SW/2)) $((SH*75/100)) $((SW/2)) $((SH*25/100)) 300; sleep 1; done; snap n_settings_bottom; tapq '^Sign out$'; sleep 8; snap n_welcome; tapq '^Get Started$'; sleep 8; snap n_login
   exit 0
 fi
 rec_stop 01_login

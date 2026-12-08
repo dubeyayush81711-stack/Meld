@@ -16,7 +16,7 @@ adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12
 snap tab_mode_choice; tapt 'Continue with Enhanced'; sleep 5
 snap tab_e0_welcome
-adb shell input swipe 540 1700 540 600 700; for i in 1 2 3 4 5 6 7 8; do adb exec-out screencap -p > dumps/tab_logo_$i.png; done; sleep 2; snap tab_e1_after_getstarted
+tapq '^Get Started$'; for i in 1 2 3 4 5 6 7 8; do adb exec-out screencap -p > dumps/tab_logo_$i.png; done; sleep 2; snap tab_e1_after_getstarted
 sleep 2; snap tab_e1b_signin
 snap tab_e2_login_form
 # sign-in is Google-only in the UI now; the demo uses the app's hidden sign-in door (works only when signed out)
