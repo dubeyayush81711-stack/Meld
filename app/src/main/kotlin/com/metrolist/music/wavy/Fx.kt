@@ -303,6 +303,16 @@ object WavyFx {
             // a measured headphone profile (Find your headphones) wins over the manual sliders
             val autoEqActive = ctx?.getSharedPreferences("nanosonic_eq_profiles", Context.MODE_PRIVATE)?.getString("active_profile_id", null) != null
             if (eqProcs.isNotEmpty() && !autoEqActive) {
+                // DJ low/mid/high knobs win over the manual sliders while any of them is off centre
+                val djDb = doubleArrayOf((S.f("dj_eq_low", 0.5f) - 0.5f) * 24.0, (S.f("dj_eq_mid", 0.5f) - 0.5f) * 24.0, (S.f("dj_eq_high", 0.5f) - 0.5f) * 24.0)
+                if (djDb.any { kotlin.math.abs(it) > 0.3 }) {
+                    val peak = djDb.max()
+                    val prof = com.metrolist.music.eq.data.ParametricEQ(if (peak > 0) -peak else 0.0, listOf(
+                        com.metrolist.music.eq.data.ParametricEQBand(200.0, djDb[0], 0.9, com.metrolist.music.eq.data.FilterType.LSC),
+                        com.metrolist.music.eq.data.ParametricEQBand(1000.0, djDb[1], 0.8, com.metrolist.music.eq.data.FilterType.PK),
+                        com.metrolist.music.eq.data.ParametricEQBand(5000.0, djDb[2], 0.9, com.metrolist.music.eq.data.FilterType.HSC)))
+                    eqProcs.forEach { it.applyProfile(prof) }
+                } else run {
                 val freqs = eqFreqs(); val n = freqs.size
                 if (n > 0) {
                     val gains = eqBandGains01(n)
@@ -313,6 +323,7 @@ object WavyFx {
                         val prof = com.metrolist.music.eq.data.ParametricEQ(if (peak > 0) -peak else 0.0, (0 until n).take(20).map { com.metrolist.music.eq.data.ParametricEQBand(freqs[it], db[it], 1.0, com.metrolist.music.eq.data.FilterType.PK, true) })
                         eqProcs.forEach { it.applyProfile(prof) }
                     } else eqProcs.forEach { it.disable() }
+                }
                 }
             }
         } catch (e: Exception) { }

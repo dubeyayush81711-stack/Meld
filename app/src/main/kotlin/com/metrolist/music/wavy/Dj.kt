@@ -38,6 +38,23 @@ fun DjSettings(pc: PlayerConnection?, onBack: () -> Unit, go: (String) -> Unit =
             SNote("Sweep up while a song plays: the sound thins out like a DJ filter. Back to zero brings the full sound in.")
         }
         SDivider()
+        SSection("Low, mid, high")
+        run {
+            // DJ-style 3-band EQ through Wavy's in-player engine; centre is flat, and while any knob is off centre it takes over the equaliser
+            fun lv(k: String) = S.f(k, 0.5f)
+            var lo by remember { mutableStateOf(lv("dj_eq_low")) }
+            var mid by remember { mutableStateOf(lv("dj_eq_mid")) }
+            var hi by remember { mutableStateOf(lv("dj_eq_high")) }
+            fun db(v: Float) = ((v - 0.5f) * 24f)
+            SSlider("Low: " + (if (db(lo) >= 0) "+" else "") + "%.0f".format(db(lo)) + " dB", lo) { v -> lo = v; S.put("dj_eq_low", v); WavyFx.refresh() }
+            SSlider("Mid: " + (if (db(mid) >= 0) "+" else "") + "%.0f".format(db(mid)) + " dB", mid) { v -> mid = v; S.put("dj_eq_mid", v); WavyFx.refresh() }
+            SSlider("High: " + (if (db(hi) >= 0) "+" else "") + "%.0f".format(db(hi)) + " dB", hi) { v -> hi = v; S.put("dj_eq_high", v); WavyFx.refresh() }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
+                Text("Reset", Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50), 0.8f).pressScale().clickable { lo = 0.5f; mid = 0.5f; hi = 0.5f; S.put("dj_eq_low", 0.5f); S.put("dj_eq_mid", 0.5f); S.put("dj_eq_high", 0.5f); WavyFx.refresh() }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium))
+            }
+            SNote("Kill the bass mid-song, push the highs for a build-up. Centre is flat; when every knob is centred your normal equaliser is back.")
+        }
+        SDivider()
         SSection("Speed and pitch")
         run {
             var tempo by remember { mutableStateOf(S.f("speed", 1f)) }
