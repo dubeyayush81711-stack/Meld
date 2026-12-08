@@ -417,6 +417,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(20.dp), 0.8f)) {
         SNav("Alternate website", "bangersongs.vercel.app") { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://bangersongs.vercel.app"))) } catch (_: Exception) {} }
         SNav("Licenses", "Open-source parts Wavy is built on") { go("set:licenses") }
+        SNav("Listen together", "Play the same songs in sync with friends in a Party room.") { go("party") }
         SNav("Talk with agent", "Ask how Wavy works or report a bug.") { go("support") }
         SNav("Wavy Wrapped", "Your year in music. Private, opt-in, deletable.") { go("wrapped") }
         SNav("Report a problem", "Send a description with photos or a video.") { go("report") }
