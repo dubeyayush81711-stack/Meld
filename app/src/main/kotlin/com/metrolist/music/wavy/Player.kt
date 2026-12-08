@@ -235,7 +235,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             val cSide = if (land) 56.dp else 64.dp
             val cMain = if (land) 76.dp else 88.dp
             val cGap = if (land) 24.dp else 28.dp
-            Row(Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).padding(vertical = if (land) 2.dp else 6.dp).then(if (hpEnh()) Modifier.glass(RoundedCornerShape(50), 0.9f) else Modifier).padding(horizontal = if (land) 20.dp else 26.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Row(Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).padding(vertical = if (land) 2.dp else 6.dp).padding(horizontal = if (land) 20.dp else 26.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 Icon(painterResource(R.drawable.ap_rew), "Previous song", Modifier.size(cSide).clip(CircleShape).clickable { pc.seekToPrevious() }.padding(6.dp), tint = Color.White)
                 Spacer(Modifier.width(cGap))
                 Box(Modifier.size(cMain).then(if (hpEnh()) Modifier.backdropGlass(pBackdrop) else Modifier).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
