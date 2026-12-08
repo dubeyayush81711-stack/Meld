@@ -22,7 +22,7 @@ fun Track.toMeta() = MediaMetadata(
 fun playTracks(pc: PlayerConnection?, list: List<Track>, index: Int, title: String?) {
     if (pc == null || list.isEmpty()) return
     val i = index.coerceIn(0, list.size - 1)
-    if (PartyState.active && PartyState.pid != null && title != "Party") { PartyBridge.route(list[i]); return }
+    if (PartyState.active && PartyState.pid != null && title != "Party" && !PartyState.local) { PartyState.pick = PartyPick(list, i, title); return }
     // the room decides what comes next; a radio tail here would let the phone wander off to songs the room never chose
     if (title == "Party") { pc.playQueue(ListQueue(title, list.map { it.toMeta().toMediaItem() }, i)); return }
     pc.playQueue(RadioTailQueue(title, list.map { it.toMeta().toMediaItem() }, i, list[i].id, LangGuard.seedLanguage(list[i])))

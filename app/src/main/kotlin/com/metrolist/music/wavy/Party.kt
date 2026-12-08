@@ -214,7 +214,7 @@ fun partyErr(e: Exception): String { val m = (e.message ?: "").lowercase(); retu
 fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
     // The room is its own playback space: the user's own queue is stopped on entry, and everything stops when the room is left or ends.
-    val leaveRoom = { try { pc?.player?.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f)) } catch (_: Exception) { }; PartyState.active = false; PartyState.pid = null; PartyState.full = false; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { }; onLeft() }
+    val leaveRoom = { PartyState.local = false; PartyState.pick = null; try { pc?.player?.setPlaybackSpeed(S.f("speed", 1f).coerceIn(0.5f, 2f)) } catch (_: Exception) { }; PartyState.active = false; PartyState.pid = null; PartyState.full = false; try { pc?.player?.let { it.pause(); it.clearMediaItems() } } catch (_: Exception) { }; onLeft() }
     var calOpen by remember(pid) { mutableStateOf(false) }
     LaunchedEffect(pid) { if (pid == null) return@LaunchedEffect; PartyClock.run(false); while (true) { delay(60000); val keep = PartyClock.state; try { PartyClock.run() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }; if (PartyClock.state == "failed" && keep == "done") PartyClock.state = "done" } }
     if (calOpen && pid != null) CalibrationCard(scope) { calOpen = false }
@@ -333,7 +333,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         found = if (live.isNotEmpty()) live else try { ((Api.rpc("search_all", JSONObject().put("p_q", qq).put("p_limit", 20)) as? JSONObject)?.optJSONArray("tracks")).tracks() } catch (e: Exception) { emptyList() }; searching = false }
     val s = st
     // keep this phone in step with the room
-    LaunchedEffect(s?.optJSONObject("playback")?.optInt("version"), s?.optJSONObject("playback")?.optString("queue_id"), s?.optJSONObject("playback")?.optJSONObject("track")?.optString("id")) {
+    LaunchedEffect(s?.optJSONObject("playback")?.optInt("version"), s?.optJSONObject("playback")?.optString("queue_id"), s?.optJSONObject("playback")?.optJSONObject("track")?.optString("id"), PartyState.local, PartyState.rejoin) {
+        if (PartyState.local) return@LaunchedEffect
         val pb = s?.optJSONObject("playback") ?: return@LaunchedEffect; val tr = pb.optJSONObject("track")?.toTrack() ?: return@LaunchedEffect
         if (pc == null) return@LaunchedEffect
         val running = pb.optBoolean("is_playing")
@@ -381,6 +382,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val pb = live.optJSONObject("playback") ?: return@drift
         val tr = pb.optJSONObject("track")?.toTrack() ?: return@drift
         val p = pc?.player ?: return@drift
+        if (PartyState.local) return@drift
         if (syncEngine.scheduled(android.os.SystemClock.elapsedRealtime())) return@drift
         val own = S.f("speed", 1f).coerceIn(0.5f, 2f)
         // alone in the room there is nobody to stay in step with: never touch the speed
@@ -1180,7 +1182,8 @@ object PartyRoomSync {
     fun prefetchCount(): Int = when (profile()) { "saver" -> 1; else -> S.f("party_prefetch", 2f).toInt().coerceIn(1, 3) }
 }
 
-object PartyState { var pid: String? = null; var canControl = false; var appCtx: android.content.Context? = null; var foreground = true; var active by mutableStateOf(false); var full by mutableStateOf(false)
+class PartyPick(val list: List<Track>, val index: Int, val title: String?)
+object PartyState { var local by mutableStateOf(false); var rejoin by mutableIntStateOf(0); var pick by mutableStateOf<PartyPick?>(null); var pid: String? = null; var canControl = false; var appCtx: android.content.Context? = null; var foreground = true; var active by mutableStateOf(false); var full by mutableStateOf(false)
     var title by mutableStateOf(""); var artist by mutableStateOf(""); var thumb by mutableStateOf<String?>(null); var playing by mutableStateOf(false); var members by mutableIntStateOf(0) }
 
 
@@ -1402,3 +1405,24 @@ fun CalibrationCard(scope: kotlinx.coroutines.CoroutineScope, onClose: () -> Uni
 
 /** First time a member was seen lagging behind a playback version; People shows "Loading..." only after it has lasted a while. */
 object PartyLoadSeen { val map = java.util.concurrent.ConcurrentHashMap<String, Long>() }
+
+
+/** In a party, playing a song from another page asks first: the room or just this phone. */
+@Composable
+fun PartyChooser(pc: PlayerConnection?) {
+    val pk = PartyState.pick
+    if (pk != null) androidx.compose.ui.window.Dialog(onDismissRequest = { PartyState.pick = null }) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF111114)).padding(20.dp)) {
+            Text(pk.list[pk.index].title, style = ts(16, FontWeight.SemiBold), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text("You are in a party", Modifier.padding(top = 2.dp, bottom = 14.dp), style = ts(13, color = Color(0xFFCFC8D9)))
+            Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(W.Pink).clickable { PartyState.pick = null; PartyBridge.route(pk.list[pk.index]) }, contentAlignment = Alignment.Center) { Text("Play in party", style = ts(15, FontWeight.SemiBold)) }
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { PartyState.pick = null; PartyState.local = true; playTracks(pc, pk.list, pk.index, pk.title) }, contentAlignment = Alignment.Center) { Text("Play on your device", style = ts(15, FontWeight.SemiBold)) }
+        }
+    }
+    if (PartyState.active && PartyState.local) Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp), contentAlignment = Alignment.TopCenter) {
+        Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xEE1A1A1E)).clickable { PartyState.local = false; PartyState.rejoin++ }.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Playing on your device  ·  ", style = ts(12, color = Color(0xFFCFC8D9))); Text("Back to party", style = ts(12, FontWeight.SemiBold, W.Pink))
+        }
+    }
+}
