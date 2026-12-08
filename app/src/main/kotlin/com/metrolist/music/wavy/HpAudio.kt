@@ -32,6 +32,9 @@ import org.json.JSONObject
 
 private val abHttp = OkHttpClient()
 
+/** Language of each LibriVox book (the feed has it; the search API cannot filter by it, so Wavy filters itself). */
+private val bookLang = java.util.concurrent.ConcurrentHashMap<String, String>()
+
 /** Free public-domain audiobooks from the LibriVox catalogue (real recordings, real chapter files). */
 private val bookCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<Pod>>>()
 
@@ -58,7 +61,9 @@ suspend fun librivoxNet(path: String): List<Pod> = withContext(Dispatchers.IO) {
             val rss = b.optString("url_rss"); if (!rss.startsWith("http")) return@mapNotNull null
             val au = b.optJSONArray("authors")?.optJSONObject(0)
             val name = if (au != null) (au.optString("first_name") + " " + au.optString("last_name")).trim() else ""
-            Pod(b.optString("title"), name, b.optString("coverart_jpg").ifBlank { null }?.replaceFirst("http://", "https://"), rss.replaceFirst("http://", "https://"))
+            val feed = rss.replaceFirst("http://", "https://")
+            bookLang[feed] = b.optString("language")
+            Pod(b.optString("title"), name, b.optString("coverart_jpg").ifBlank { null }?.replaceFirst("http://", "https://"), feed)
         }
     } catch (e: Exception) { emptyList() }
 }
@@ -141,6 +146,23 @@ fun AudiobooksTab(pc: PlayerConnection?, onEdit: () -> Unit = {}) {
                 }
             }
         } else {
+            var libMode by remember { mutableStateOf(false) }
+            var langMenu by remember { mutableStateOf(false) }
+            var langTick by remember { mutableIntStateOf(0) }
+            val lang = remember(langTick) { S.s("ab_lang", "") }
+            // header: Your Library on the left, language filter on the right (the search pill sits below, like the reference)
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Your Library", Modifier.clip(RoundedCornerShape(50)).then(if (libMode) Modifier.background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).pressScale().clickable { libMode = !libMode }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(13, FontWeight.SemiBold))
+                Spacer(Modifier.weight(1f))
+                Box {
+                    Text(if (lang.isBlank()) "All languages" else lang, Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50), 0.8f).pressScale().clickable { langMenu = !langMenu }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium))
+                    if (langMenu) Column(Modifier.align(Alignment.TopEnd).padding(top = 40.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1B1B1F)).padding(vertical = 4.dp)) {
+                        listOf("" to "All languages", "English" to "English", "Hindi" to "Hindi", "German" to "German", "French" to "French", "Spanish" to "Spanish").forEach { (code, label) ->
+                            Text(label, Modifier.fillMaxWidth().clickable { S.put("ab_lang", code); langTick++; langMenu = false }.padding(horizontal = 16.dp, vertical = 9.dp), style = ts(14, if (lang == code) FontWeight.SemiBold else FontWeight.Normal, if (lang == code) W.Pink else Color.White))
+                        }
+                    }
+                }
+            }
             Row(Modifier.fillMaxWidth().height(48.dp).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
                     if (term.isEmpty()) Text("Search audiobooks", style = ts(16, color = Color(0xAAFFFFFF)))
@@ -150,10 +172,17 @@ fun AudiobooksTab(pc: PlayerConnection?, onEdit: () -> Unit = {}) {
                 }
             }
             Spacer(Modifier.height(14.dp))
-            if (term.isNotBlank() && (results != null || true) && results != null) {
-                val r = results!!
+            if (libMode) {
+                // followed books, saved on this device when you tap Follow on a book
+                val mine = S.keysWithPrefix("followmeta_book_").mapNotNull { k -> S.s(k).takeIf { it.isNotBlank() } }.mapNotNull { j -> try { val o = org.json.JSONObject(j); Pod(o.optString("name"), o.optString("author"), o.optString("art").ifBlank { null }, o.optString("feed")) } catch (e: Exception) { null } }
+                Spacer(Modifier.height(6.dp))
+                if (mine.isEmpty()) Text("Books you follow live here. Open any book and tap Follow.", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
+                mine.forEach { p -> Row(Modifier.fillMaxWidth().pressScale().clickable { open = p }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(p.art, 64.dp, 10); Column(Modifier.padding(start = 14.dp)) { Text(p.name, style = ts(16, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(p.author, style = ts(13, color = W.Dim), maxLines = 1) } } }
+            } else if (term.isNotBlank() && (results != null || true) && results != null) {
+                val r = results!!.filter { lang.isBlank() || (bookLang[it.feed] ?: "") .startsWith(lang, true) || it.feed !in bookLang }
                 Text("Results", style = ts(20, FontWeight.SemiBold)); Spacer(Modifier.height(8.dp))
-                if (r.isEmpty()) Text("No audiobooks found. Search matches the start of the title.", style = ts(14, color = W.Dim))
+                if (r.isEmpty()) Text(if (lang.isBlank()) "No audiobooks found. Search matches the start of the title." else "Nothing in $lang here yet - try All languages.", style = ts(14, color = W.Dim))
                 r.forEach { p -> Row(Modifier.fillMaxWidth().pressScale().clickable { open = p }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(p.art, 64.dp, 10); Column(Modifier.padding(start = 14.dp)) { Text(p.name, style = ts(16, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(p.author, style = ts(13, color = W.Dim), maxLines = 1) } } }
             } else {
@@ -163,7 +192,8 @@ fun AudiobooksTab(pc: PlayerConnection?, onEdit: () -> Unit = {}) {
                     if (feat.size >= 2) CoverFlowHero(feat, "Audiobooks", "Featured Shelf", "Tap any book to open \u00B7 slide to browse", landscape = false) { p -> open = p }
                     Spacer(Modifier.height(4.dp))
                 }
-                shelves.forEachIndexed { si, (n, l) ->
+                shelves.forEachIndexed { si, (n, l0) ->
+                    val l = l0.filter { lang.isBlank() || it.feed !in bookLang || (bookLang[it.feed] ?: "").startsWith(lang, true) }
                     if (si == 1 && PageFlags.on("ab", "cats")) {
                         Text("Browse categories", Modifier.padding(top = 14.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))
                         val tints = listOf(Color(0xFF7B5CFF), Color(0xFF1FB57A), Color(0xFFE5484D), Color(0xFF2F7DE1), Color(0xFFE08A1E), Color(0xFFD6409F), Color(0xFF2E9CA6), Color(0xFF8A6E4B))
@@ -177,7 +207,7 @@ fun AudiobooksTab(pc: PlayerConnection?, onEdit: () -> Unit = {}) {
                             }
                         }
                     }
-                    if (PageFlags.on("ab", "shelves")) {
+                    if (PageFlags.on("ab", "shelves") && l.isNotEmpty()) {
                     Text(n, Modifier.padding(top = 10.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         l.forEach { p -> Column(Modifier.width(130.dp).pressScale().clickable { open = p }) { Cover(p.art, 130.dp, 12); Text(p.name, Modifier.padding(top = 6.dp), style = ts(13, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(p.author, style = ts(11, color = W.Dim), maxLines = 1) } }
