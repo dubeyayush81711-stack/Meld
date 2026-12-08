@@ -93,9 +93,34 @@ object Ai {
     } catch (e: Exception) { false }
 }
 
+/* Ultron can act inside the app: the model answers with hidden [[act:...]] tags and this phone runs them.
+   play:<search> plays music; pause/resume/next/prev control the player; volume:<0-100>; open:<page> opens a screen;
+   toggle:<key>:<on|off> flips a safe display setting. Anything else in the tags is ignored. */
+private val ACT_RE = Regex("\\[\\[act:([^:\\]]+):?([^\\]]*)\\]\\]")
+private val AI_ROUTES = setOf("set:hub", "set:content", "set:display", "set:playback", "set:dj", "set:data", "set:backup", "set:accounts", "set:about", "set:sound", "set:eq", "party", "recent", "wrapped", "updates")
+private val AI_TOGGLES = setOf("reel_video", "datasaver_on", "recs_personal", "ultron_speak", "fx_bass_boost", "fx_voice", "fx_enhance", "fx_surround", "fx_spatial", "smart_dl", "pocket", "pause_unplug", "auto_resume", "stop_after_song", "share_now", "gym_mode")
+
+suspend fun aiExec(pc: com.metrolist.music.playback.PlayerConnection?, tag: String, arg: String, onRoute: (String) -> Unit): String? = when (tag.lowercase()) {
+    "play" -> {
+        if (arg.isBlank()) null
+        else {
+            val r = (Api.rpc("search_all", JSONObject().put("p_q", arg).put("p_limit", 10)) as? JSONObject)?.optJSONArray("tracks").tracks()
+            if (r.isNullOrEmpty()) "I could not find that one - say the song and singer." else { playTracks(pc, r, 0, arg); null }
+        }
+    }
+    "pause" -> { pc?.player?.pause(); null }
+    "resume" -> { pc?.player?.play(); null }
+    "next" -> { pc?.player?.seekToNext(); null }
+    "prev" -> { pc?.player?.seekToPrevious(); null }
+    "volume" -> { arg.trim().toIntOrNull()?.let { pc?.service?.playerVolume?.value = it.coerceIn(0, 100) / 100f }; null }
+    "open" -> { if (arg in AI_ROUTES) onRoute(arg); null }
+    "toggle" -> { val k = arg.substringBeforeLast(":"); val v = arg.substringAfterLast(":"); if (k in AI_TOGGLES && (v == "on" || v == "off")) S.put(k, v == "on"); null }
+    else -> null
+}
+
 /** Chat screen used by both the Wavy agent and the support helper. History is saved per user on the server (own rows only). */
 @Composable
-fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit) {
+fun AiChatScreen(task: String, title: String, hello: String, pc: com.metrolist.music.playback.PlayerConnection? = null, onRoute: (String) -> Unit = {}, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var msgs by remember { mutableStateOf(listOf("assistant" to hello)) }
@@ -139,7 +164,11 @@ fun AiChatScreen(task: String, title: String, hello: String, onBack: () -> Unit)
             var r = once()
             if (r == null) { delay(1500); r = once() }
             ensureActive()
-            val txt = r?.text ?: "Abhi thoda busy hoon, ek minute baad Retry dabana."
+            val raw = r?.text ?: "Abhi thoda busy hoon, ek minute baad Retry dabana."
+            // run any app actions Ultron asked for, then show the text without the hidden tags
+            val acts = if (r == null) emptyList() else ACT_RE.findAll(raw).toList()
+            val txt = ACT_RE.replace(raw, "").replace(Regex("\\s+\\n"), "\n").trim().ifBlank { raw }
+            for (a in acts) { try { aiExec(pc, a.groupValues[1], a.groupValues[2], onRoute)?.let { msgs = msgs + ("assistant" to it) } } catch (e: Exception) { } }
             if (r != null) { save("assistant", txt); if (r.react.isNotBlank() && userIdx >= 0) reacts[userIdx] = r.react.take(8); if (speak) say(txt) }
             // clear busy BEFORE the reply joins the list: one frame with both the bubble and "Thinking..." overlapped on slow phones
             busy = false
