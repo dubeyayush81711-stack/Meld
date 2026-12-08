@@ -395,7 +395,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
                     // Keep real cover art behind the surface until the first video frame, including failures.
                     AsyncImage(hiRes(t.cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x66000000), 1f to Color(0xCC000000))))
-                    if (page == pager.settledPage && active) StreamVideo(t.id, pc, Modifier.fillMaxSize()) { diag = it }
+                    if (page == pager.settledPage && active && !wideTwo) StreamVideo(t.id, pc, Modifier.fillMaxSize()) { diag = it }
                     if (glowPref.value && page == pager.settledPage && active && playing) ReelGlow(bg, 0.55f)
                     run {
                         val synced = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
@@ -468,8 +468,12 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                     val dur2 = ((if (meta?.id == t.id) pc?.player?.duration?.takeIf { it > 0 } else null) ?: (t.dur * 1000L)).coerceAtLeast(1)
                     fun mm(ms: Long): String { val x = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(x / 60, x % 60) }
                     Row(Modifier.align(Alignment.Center).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(start = 32.dp, end = 40.dp, top = 56.dp, bottom = 56.dp), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(artSide).shadow(24.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(22.dp)).background(Color(0xFF181818))) {
+                        val vidHere = videoOn && page == pager.settledPage && active
+                        val boxW = if (vidHere) minOf(artSide * 1.6f, (lcfg.screenWidthDp * 0.56f).dp) else artSide
+                        Box(Modifier.width(boxW).height(artSide).shadow(24.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(22.dp)).background(Color(0xFF181818))) {
                             AsyncImage(hiRes(art2), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            // tablet landscape: the music video plays inside the art frame, not behind it where the frame hid it
+                            if (vidHere) StreamVideo(t.id, pc, Modifier.fillMaxSize()) { diag = it }
                         }
                         Spacer(Modifier.width(56.dp))
                         Column(Modifier.weight(1f).height(artSide), verticalArrangement = Arrangement.Center) {
