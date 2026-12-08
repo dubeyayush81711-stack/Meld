@@ -55,7 +55,18 @@ fun EqDeviceSearch(onBack: () -> Unit) {
     LaunchedEffect(q, indexState) {
         if (indexState != "ready" || q.trim().length < 2) { results = emptyList(); return@LaunchedEffect }
         delay(250)
-        results = withContext(Dispatchers.IO) { search.searchModels(q.trim(), 40).keys.toList() }
+        results = withContext(Dispatchers.IO) {
+            val full = search.searchModels(q.trim(), 40).keys.toList()
+            if (full.isNotEmpty()) full else {
+                // fuzzy: every word must appear (any order), then any word of 3+ letters, ignoring spaces and dashes
+                val toks = q.lowercase().split(Regex("[^a-z0-9]+")).filter { it.length >= 2 }
+                val all = LinkedHashMap<String, Int>()
+                toks.forEach { t -> search.searchModels(t, 400).keys.forEach { n -> val l = n.lowercase().replace(Regex("[^a-z0-9]+"), ""); all[n] = (all[n] ?: 0) + (if (l.contains(t)) 1 else 0) } }
+                val need = toks.size
+                val strict = all.filter { it.value >= need }.keys.toList()
+                if (strict.isNotEmpty()) strict.take(40) else all.entries.sortedByDescending { it.value }.map { it.key }.take(25)
+            }
+        }
     }
     fun applyProfile(p: SavedEQProfile, msg: String) {
         val r = repo ?: run { note = "The sound engine is not ready. Close and reopen Wavy."; return }
@@ -73,6 +84,21 @@ fun EqDeviceSearch(onBack: () -> Unit) {
             Row(Modifier.padding(20.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text("Equalizer on: ${a.name}", style = ts(15, FontWeight.SemiBold)); Text(if (a.source == "Wavy") "General preset, not measured for your exact model" else "Measured by ${a.source}${if (a.rig != "unknown") " on ${a.rig}" else ""}", style = ts(12, color = Color(0xFFB9B2C4))) }
                 Text("Turn off", Modifier.clickable { scope.launch { repo?.setActiveProfile(null); note = "Equalizer turned off." } }, style = ts(14, FontWeight.Medium, W.Pink))
+            }
+        }
+        val ql = q.lowercase()
+        val kind = when {
+            Regex("airdopes|buds|tws|neo|earbud|in-?ear|iem|pods|nord|ear ?\\(|bullets|wireless z|neckband").containsMatchIn(ql) -> 0
+            Regex("rockerz|over-?ear|headphone|studio|wh-|qc|\\bxm|\\bmomentum|\\bpro\\b|\\bhd ?[0-9]|\\bdt ?[0-9]").containsMatchIn(ql) -> 1
+            Regex("speaker|stone|soundbar|\\bflip|\\bgo\\b|party|home theat").containsMatchIn(ql) -> 2
+            Regex("\\bcar\\b").containsMatchIn(ql) -> 3
+            else -> -1
+        }
+        if (q.trim().length >= 2 && indexState == "ready") {
+            val best = if (kind >= 0) genericPresets[kind] else genericPresets[0]
+            Row(Modifier.fillMaxWidth().clickable { applyProfile(best, "Applied ${best.name} for \"${q.trim()}\". Tuned by type, not measured for your exact model.") }.padding(20.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Text("Closest tune for \"${q.trim()}\": ${best.name}", style = ts(16, FontWeight.SemiBold)); Text(if (results.isEmpty()) "No lab measurement of this model is public. This is tuned by the type of device." else "Or pick a measured model below.", style = ts(13, color = W.Dim)) }
+                Text(if (active?.id == best.id) "On" else "Apply", style = ts(14, FontWeight.Medium, W.Pink))
             }
         }
         note?.let { Text(it, Modifier.padding(20.dp, 8.dp), style = ts(14, FontWeight.Medium, W.Pink)) }

@@ -78,6 +78,12 @@ if [ -f .github/demo/quick ]; then
   tsc 'About and support'; sleep 3; snap t_about
   tsc 'Wavy Wrapped'; sleep 3; snap t_wrapped; adb shell input keyevent 4; sleep 2; snap t_afterwrapped
   tsc "Report a problem"; sleep 3; snap t_report_try; snap t_report; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+  # video check (t-588): turn on Song videos, open the Music tab, wait for a frame, snap the on-screen video status
+  tap $((SW*9/100)) $((SH*10/100)); sleep 2; tapq 'Settings and privacy'; sleep 3
+  tsc 'Content and display'; sleep 3; snap vid_settings; tapq '^Song videos$'; sleep 2; snap vid_toggled
+  adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+  adb logcat -c; tapq '^Music$'; sleep 6; for n in 1 2 3 4; do sleep 8; snap vid_music_$n; done
+  adb logcat -d | grep -i -E 'exoplayer|MediaCodec|video err|media3' | tail -40 > dumps/video_log.txt
   # podcast show tabs (t-537)
   tap $((SW*12/100)) $((SH - SW*200/1000)); sleep 4
   tapq '^Podcasts$'; sleep 9; snap pod_tab
