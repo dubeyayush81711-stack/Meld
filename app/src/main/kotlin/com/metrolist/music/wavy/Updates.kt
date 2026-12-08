@@ -41,7 +41,7 @@ fun UpdatesPage(onBack: () -> Unit) {
     SPage("See updates", onBack) {
         Column(Modifier.padding(20.dp, 14.dp)) {
             Text("This phone", style = ts(13, color = W.Dim))
-            Text("Wavy test $WAVY_SHIP  ·  $WAVY_BUILD", Modifier.padding(top = 4.dp), style = ts(20, FontWeight.Bold))
+            Text("Wavy  ·  version $WAVY_VERSION", Modifier.padding(top = 4.dp), style = ts(20, FontWeight.Bold))
         }
         Text("Past updates", Modifier.padding(20.dp, 6.dp, 20.dp, 8.dp), style = ts(13, color = W.Dim))
         val l = rows

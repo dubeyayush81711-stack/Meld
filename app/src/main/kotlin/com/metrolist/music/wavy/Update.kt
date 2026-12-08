@@ -130,7 +130,7 @@ fun UpdatePage(u: UpdateInfo, onLater: () -> Unit) {
     Box(Modifier.fillMaxSize().background(W.Bg).clickable(enabled = true, indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { }) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 22.dp)) {
             Text("Update available", Modifier.padding(top = 36.dp), style = ts(32, FontWeight.Bold))
-            Text("Wavy test ${u.build}  ·  you have $WAVY_BUILD", Modifier.padding(top = 8.dp), style = ts(15, color = W.Dim))
+            Text("A new version is out  ·  you have $WAVY_VERSION", Modifier.padding(top = 8.dp), style = ts(15, color = W.Dim))
             if (u.size > 0) Text("Update size: " + Updater.mb(u.size), Modifier.padding(top = 4.dp), style = ts(14, color = W.Dim))
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).padding(vertical = 20.dp).glass(RoundedCornerShape(26.dp), 0.8f).verticalScroll(rememberScrollState()).padding(20.dp)) {
                 val notes = u.notes.trim().takeIf { it.isNotBlank() && !it.equals("null", true) } ?: "Fixes and improvements.".replace(Regex("(?m)^#+\\s*"), "").replace("**", "")
@@ -172,7 +172,7 @@ fun UpdateGate() {
 fun UpdateSettingsRows() {
     val scope = rememberCoroutineScope(); var show by remember { mutableStateOf(false) }
     val u = Updater.info
-    if (u != null) SNav("Update available", "Wavy test ${u.build} is out. You have $WAVY_BUILD.") { show = true }
+    if (u != null) SNav("Update available", "A new version is out. You have $WAVY_VERSION.") { show = true }
     SNav("Check for updates", if (Updater.checking) "Checking..." else if (Updater.failed) "Could not check. Tap to try again." else if (Updater.checkedOnce && u == null) "You are on the newest build." else "See if a newer Wavy build is out.") { scope.launch { Updater.check() } }
     if (show && u != null) androidx.compose.ui.window.Dialog(onDismissRequest = { show = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { UpdatePage(u) { show = false } }
 }
