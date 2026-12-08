@@ -167,7 +167,7 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
             Text("Your music. Your vibe.", Modifier.rise(enterT(200)).padding(top = 2.dp), style = ts(14, color = Color(0x99FFFFFF)))
             }
             Column(Modifier.rise(enterT(300)).padding(top = if (land) 16.dp else 34.dp).then(if (land) Modifier.clip(RoundedCornerShape(28.dp)).glass(RoundedCornerShape(28.dp), 1.0f).padding(horizontal = 26.dp, vertical = 14.dp) else Modifier)) {
-                if (hpEnh()) HpCountryPill(Modifier.fillMaxWidth().padding(bottom = if (land) 8.dp else 14.dp))
+                LaunchedEffect(Unit) { if (S.s("country", "").isBlank()) S.put("country", java.util.Locale.getDefault().country.ifBlank { "IN" }) }
                 GlassField(em, { em = it; bad1 = false }, "Email", bad1, false, KeyboardType.Email, ImeAction.Next, compact = land) { }
                 Spacer(Modifier.height(if (land) 8.dp else 14.dp))
                 GlassField(pw, { pw = it; bad2 = false }, "Password", bad2, true, KeyboardType.Password, ImeAction.Done, compact = land) { if (!busy && validate()) onLogin(em.trim(), pw, rem) }
@@ -193,10 +193,10 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
                 Text("or continue with", Modifier.padding(horizontal = 14.dp), style = ts(13, color = Color(0xEBFFFFFF)))
                 Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent))))
             }
-            Canvas(Modifier.rise(enterT(620)).padding(top = if (land) 10.dp else 20.dp).size(if (land) 44.dp else 56.dp).pressSwell().clip(CircleShape).glass(CircleShape, 0.9f).clickable(enabled = !busy) { onGoogle() }) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Canvas(Modifier.rise(enterT(620)).padding(top = if (land) 10.dp else 20.dp).size(if (land) 44.dp else 56.dp).pressSwell().clip(CircleShape).glass(CircleShape, 0.9f).clickable(enabled = !busy) { onGoogle() }) {
                 val s = size.minDimension * 0.46f / 48f
                 translate((size.width - 48f * s) / 2f, (size.height - 48f * s) / 2f) { scale(s, Offset.Zero) { googleG.forEach { (p, col) -> drawPath(p, col) } } }
-            }
+            } }
             Row(Modifier.rise(enterT(700)).padding(top = if (land) 12.dp else 26.dp, bottom = if (land) 8.dp else 34.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("New to Wavy? ", style = ts(13, color = Color.White))
                 Text("SIGN UP", Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = !busy) {

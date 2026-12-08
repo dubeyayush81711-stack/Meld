@@ -135,7 +135,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         if (hpEnh()) run {
             val ctxH = LocalContext.current
             val nm = remember { S.s("guest_name", "").ifBlank { Api.email.substringBefore("@") } }
-            val ct = remember { hpCountryLabel(S.s("country", "")) }
+            val ct = ""
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glass(RoundedCornerShape(22.dp), 0.9f).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(52.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
                     val av = rememberAvatar(ctxH)
