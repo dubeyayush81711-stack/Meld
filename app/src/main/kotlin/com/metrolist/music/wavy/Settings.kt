@@ -156,39 +156,33 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
             }
         }
         UpdateSettingsRows()
-        if (hpEnh()) run {
-            var ctry by remember { mutableStateOf(S.s("country", "")) }
-            var csheet by remember { mutableStateOf(false) }
-            SNav("Country and region", "Used for your starting languages and charts.", if (ctry.isBlank()) "Not set" else hpCountryLabel(ctry)) { csheet = true }
-            HpCountrySheet(csheet, { csheet = false }) { c -> S.put("country", c.code); ctry = c.code; csheet = false }
-        }
-        SSection("Interface")
+        Spacer(Modifier.height(6.dp))
         SNav("Display", "Theme, font and look of Wavy") { go("set:display") }
-        SSection("Content")
+        Spacer(Modifier.height(6.dp))
         SNav("Content and display", "Videos, languages, explicit content, proxy") { go("set:content") }
-        SSection("Audio")
+        Spacer(Modifier.height(6.dp))
         SNav("Pro audio", "Equalizer, reverb, echo, 3D and 8D, beat effects") { go("set:pro") }
         SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
-        SSection("Player")
+        Spacer(Modifier.height(6.dp))
         SNav("Playback", "Quality, crossfade, endless queue, SponsorBlock") { go("set:playback") }
-        SSection("Listening history")
+        Spacer(Modifier.height(6.dp))
         SNav("Listening history", "Private listening, clear history, downloads from likes") { go("set:history") }
-        SSection("Lyrics")
+        Spacer(Modifier.height(6.dp))
         SNav("Lyrics", "Timing offset and sources") { go("set:lyrics") }
-        SSection("AI")
+        Spacer(Modifier.height(6.dp))
         SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
-        SSection("Integrations")
+        Spacer(Modifier.height(6.dp))
         SNav("Accounts", "Sign-in and playlist import accounts") { go("set:accounts") }
         SNav("Scrobbling", "Record what you play in your own history account") { go("set:scrobble") }
-        SSection("Storage")
+        Spacer(Modifier.height(6.dp))
         SNav("Storage and offline", "Data saver, cache, smart downloads") { go("set:data") }
-        SSection("Wake up")
+        Spacer(Modifier.height(6.dp))
         SNav("Music alarm", "Wake up to a playlist") { go("set:alarm") }
-        SSection("Backup")
+        Spacer(Modifier.height(6.dp))
         SNav("Backup and restore", "Save or restore the library data on this phone") { go("set:backup") }
-        SSection("More")
+        Spacer(Modifier.height(6.dp))
         SNav("Advanced options", "Sleep timer, Focus timer, game mode, privacy and more") { go("set:adv") }
-        SSection("About")
+        Spacer(Modifier.height(6.dp))
         SNav("About and support", "Credits, licenses and support") { go("set:about") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
     }
