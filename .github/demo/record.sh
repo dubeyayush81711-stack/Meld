@@ -322,7 +322,7 @@ else echo 'FAIL: song options missing'; exit 1; fi
     tap $(( W / 2 )) $my; sleep 4; snap land_p1_player_portrait
     python3 .github/demo/ui.py find 'Playing from' >/dev/null && break
     sleep 3; python3 .github/demo/ui.py find 'Playing from' >/dev/null && break
-    [ "$try" = 3 ] && { snap failed_player_open; adb logcat -d | grep -E 'FATAL EXCEPTION|AndroidRuntime|ActivityManager: Process com.wavy|am_crash|Force finishing|ANR in|Backdrop|backdrop' | tail -80 > dumps/player_fail_log.txt; adb logcat -d -t 400 > dumps/player_fail_tail.txt; echo 'FAIL: full player did not open'; exit 1; }
+    [ "$try" = 3 ] && { snap failed_player_open; adb logcat -d | grep -E 'FATAL EXCEPTION|AndroidRuntime|ActivityManager: Process com.wavy|am_crash|Force finishing|ANR in|Backdrop|backdrop' | tail -80 > dumps/player_fail_log.txt; adb logcat -d -b crash > dumps/player_fail_crashbuf.txt 2>&1; adb logcat -d | grep -n -E 'wavy|metrolist|com.wavy|DEBUG|libc|tombstone|Fatal|died|Exception' | grep -v -E 'StreamResolve|innertubex|MediaTimeout|InterruptionState|PeopleSpace' | tail -150 > dumps/player_fail_wide.txt; adb logcat -d > dumps/player_fail_full.txt; echo 'FAIL: full player did not open'; exit 1; }
     adb shell input keyevent 4; sleep 2  # maybe the keyboard or a sheet is covering the mini player
   done
   # Playing Next (queue in the player): one frame mid-fade and the settled view, then back. The two views must never overlap.
