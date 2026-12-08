@@ -64,25 +64,25 @@ fun HpOnbBg(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifie
     val dp by t.animateFloat(0f, 1f, alt(10000), label = "dp")
     androidx.compose.foundation.Canvas(modifier.fillMaxSize()) {
         val w = size.width; val h = size.height
-        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color(0xFFC2CFE6), 0.24f to Color(0xFFD9E1EF), 0.42f to Color(0xFFB4C0D4), 0.54f to Color(0xFF7D8CAB), 0.60f to Color(0xFF5F6F8D), 0.66f to Color(0xFF4A5873), 0.82f to Color(0xFF343E56), 1f to Color(0xFF232838)))
+        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color(0xFFF27AA8), 0.24f to Color(0xFFFF9BC0), 0.42f to Color(0xFFE86A9C), 0.54f to Color(0xFFB03A72), 0.60f to Color(0xFF8D1A66), 0.66f to Color(0xFF5E1245), 0.82f to Color(0xFF3A0B2B), 1f to Color(0xFF120510)))
         // glow 1: ellipse 62% x 32% at 45% 32%, drifts (-14%,-8%) scale .9 -> (14%,10%) scale 1.3
         run {
             val sc = 0.9f + 0.4f * g1; val cx = w * (0.45f - 0.14f + 0.28f * g1); val cy = h * (0.32f - 0.08f + 0.18f * g1)
             val rx = w * 0.62f * sc; val ry = h * 0.32f * sc
             withTransform({ translate(cx, cy); scale(1f, ry / rx, androidx.compose.ui.geometry.Offset.Zero) }) {
-                drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(0f to Color(0xFFF5F8FC), 0.78f to Color.Transparent, center = androidx.compose.ui.geometry.Offset.Zero, radius = rx), rx, androidx.compose.ui.geometry.Offset.Zero)
+                drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(0f to Color(0xFFFFD0E2), 0.78f to Color.Transparent, center = androidx.compose.ui.geometry.Offset.Zero, radius = rx), rx, androidx.compose.ui.geometry.Offset.Zero)
             }
         }
         run {
             val sc = 1.2f - 0.3f * g2; val cx = w * (0.72f + 0.12f - 0.24f * g2); val cy = h * (0.24f + 0.08f - 0.16f * g2)
             val rx = w * 0.54f * sc; val ry = h * 0.30f * sc
             withTransform({ translate(cx, cy); scale(1f, ry / rx, androidx.compose.ui.geometry.Offset.Zero) }) {
-                drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(0f to Color(0xBFD7E2F4), 0.78f to Color.Transparent, center = androidx.compose.ui.geometry.Offset.Zero, radius = rx), rx, androidx.compose.ui.geometry.Offset.Zero)
+                drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(0f to Color(0xBFFFB0CF), 0.78f to Color.Transparent, center = androidx.compose.ui.geometry.Offset.Zero, radius = rx), rx, androidx.compose.ui.geometry.Offset.Zero)
             }
         }
         val ty = h * (-0.10f + 0.22f * dp)
         withTransform({ translate(0f, ty) }) {
-            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.26f to Color(0x85566482), 0.58f to Color(0xD9343E56), 1f to Color(0xFF1E2332)), topLeft = androidx.compose.ui.geometry.Offset(0f, 0f), size = size)
+            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.26f to Color(0x857A2A55), 0.58f to Color(0xD93A0B2B), 1f to Color(0xFF0E0409)), topLeft = androidx.compose.ui.geometry.Offset(0f, 0f), size = size)
         }
     }
 }

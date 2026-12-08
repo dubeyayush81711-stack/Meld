@@ -150,7 +150,7 @@ fun HpNameScreen(taste: Taste, onDone: () -> Unit, onHaveAccount: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         HpOnbBg()
         androidx.compose.animation.AnimatedVisibility(welcomed, Modifier.fillMaxSize().zIndex(5f), enter = androidx.compose.animation.fadeIn(hpTween(500)), exit = androidx.compose.animation.fadeOut(hpTween(200))) {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDDE5F6), Color(0xFF58648A), Color(0xFF1E2438)))), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF27AA8), Color(0xFF8D1A66), Color(0xFF0E0409)))), contentAlignment = Alignment.Center) {
                 HpMist()
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Welcome,", style = ts(22, FontWeight.Medium, Color(0xE6FFFFFF)))
@@ -251,9 +251,9 @@ fun HpPreparing(onDone: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(18.dp))
-            Text("Preparing your", style = ts(24, FontWeight.Bold)); Text("Wavy Home", style = ts(24, FontWeight.Bold))
+            Text("Your Wavy", style = ts(24, FontWeight.Bold)); Text("is ready", style = ts(24, FontWeight.Bold))
             Spacer(Modifier.height(16.dp))
-            val steps = listOf("Finding your favorite artists...", "Tuning your mix...", "Getting songs ready...")
+            val steps = listOf("Finding your favorite artists...", "Tuning your mix...", "Almost there...")
             Text(steps[(prog.value * 2.99f).toInt().coerceIn(0, 2)], style = ts(13, color = Color(0xCCFFFFFF)))
             Spacer(Modifier.height(14.dp))
             Box(Modifier.width(150.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x40FFFFFF))) { Box(Modifier.fillMaxWidth(prog.value).fillMaxHeight().background(Color.White)) }
@@ -378,7 +378,7 @@ fun HpGreeting(onDone: () -> Unit) {
         delay(350); a2.animateTo(1f, hpTween(650))
         delay(1100); done()
     }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFDDE5F6), Color(0xFF58648A), Color(0xFF1E2438)))), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF27AA8), Color(0xFF8D1A66), Color(0xFF0E0409)))), contentAlignment = Alignment.Center) {
         HpMist()
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Welcome,", Modifier.graphicsLayer { alpha = a1.value; translationY = (1f - a1.value) * 14f }, style = ts(22, FontWeight.Medium, Color(0xE6FFFFFF)))

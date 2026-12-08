@@ -112,16 +112,16 @@ fun WavyApp(pc: PlayerConnection?) {
             when (s) {
                 "splash" -> SplashScreen()
                 "mode" -> ModeChoiceScreen { stage = afterMode }
-                "welcome" -> if (hpEnh()) HpWelcome { stage = "logo" } else WelcomeUi { stage = "login" }
+                "welcome" -> WelcomeUi { stage = "login" }
                 "logo" -> HpLogoReveal { stage = "login" }
                 "login", "signin" -> LoginScreen { needs ->
                     if (taste.langs.isEmpty()) taste.langs.addAll(hpDefaultLangs(S.s("country", "")))
-                    if (!hpEnh()) { stage = if (needs) "ob1" else "main" } else { greetNext = if (needs) "picker" else "main"; stage = "greet" } }
+                    greetNext = if (needs) "picker" else "main"; stage = "greet" }
                 "greet" -> HpGreeting { stage = greetNext }
                 "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
                 "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
                 "ob3" -> LanguagesScreen(taste) { stage = "picker" }
-                "picker" -> ArtistPicker(taste) { stage = if (hpEnh()) "prep" else "main" }
+                "picker" -> ArtistPicker(taste) { stage = "prep" }
                 "prep" -> HpPreparing { stage = "main" }
                 else -> Box(Modifier.fillMaxSize()) { Shell(pc) { try { pc?.player?.let { it.pause(); it.stop(); it.clearMediaItems() } } catch (_: Exception) {}; Api.signOut(); stage = "welcome" }; UpdateGate() }
             }
