@@ -236,12 +236,12 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
     val names = remember { mutableStateMapOf<String, String>() }
     val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        HpOnbBg()
+        HpOnbBgLight()
         Column(Modifier.fillMaxHeight().widthIn(max = 1000.dp).fillMaxWidth().statusBarsPadding().navigationBarsPadding()) {
             HpPageIn {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Choose Your Favorite Artists", Modifier.padding(start = 24.dp, top = 36.dp, end = 24.dp), style = ts(30, FontWeight.Bold).copy(lineHeight = 36.sp, shadow = androidx.compose.ui.graphics.Shadow(Color(0x55000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)), textAlign = TextAlign.Center)
-                    Text("Pick the artists you love. We'll personalize your music experience around them.", Modifier.padding(start = 28.dp, top = 8.dp, end = 28.dp), style = ts(14, color = Color(0xD9FFFFFF)), textAlign = TextAlign.Center)
+                    Text("Choose Your Favorite Artists", Modifier.padding(start = 24.dp, top = 36.dp, end = 24.dp), style = ts(30, FontWeight.Bold, Color(0xFF2E2830)).copy(lineHeight = 36.sp), textAlign = TextAlign.Center)
+                    Text("Pick the artists you love. We'll personalize your music experience around them.", Modifier.padding(start = 28.dp, top = 8.dp, end = 28.dp), style = ts(14, color = Color(0xFF7A6E76)), textAlign = TextAlign.Center)
                 }
             }
             Row(Modifier.padding(22.dp, 20.dp, 22.dp, 12.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50)).background(Color(0x47FFFFFF)).border(1.dp, Color(0x80FFFFFF), RoundedCornerShape(50)).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -256,7 +256,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
                 LazyRow(contentPadding = PaddingValues(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
                     lazyItems(picked.toList(), key = { it }) { id ->
                         Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(50)).clickable { picked.remove(id) }.padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(names[id] ?: "", style = ts(13, FontWeight.Medium)); Icon(painterResource(R.drawable.wi_close), null, Modifier.padding(start = 6.dp).size(14.dp), tint = Color(0xCCFFFFFF))
+                            Text(names[id] ?: "", style = ts(13, FontWeight.Medium, Color(0xFF2E2830))); Icon(painterResource(R.drawable.wi_close), null, Modifier.padding(start = 6.dp).size(14.dp), tint = Color(0xFF7A6E76))
                         }
                     }
                 }
@@ -276,18 +276,18 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            Text(a.name, style = ts(13, FontWeight.SemiBold), textAlign = TextAlign.Center, maxLines = 2)
+                            Text(a.name, style = ts(13, FontWeight.SemiBold, Color(0xFF2E2830)), textAlign = TextAlign.Center, maxLines = 2)
                         }
                     }
                     if (!langMode && q.isEmpty() && artists.size >= limit) item {
                         Box(Modifier.size(92.dp).clip(CircleShape).background(Color(0x33FFFFFF)).border(1.5.dp, Color(0x80FFFFFF), CircleShape).clickable { limit += 30 }, contentAlignment = Alignment.Center) {
-                            Text("More", style = ts(15, FontWeight.SemiBold), textAlign = TextAlign.Center) }
+                            Text("More", style = ts(15, FontWeight.SemiBold, Color(0xFF2E2830)), textAlign = TextAlign.Center) }
                     }
                 }
-                if (err != null) Text(err!!, Modifier.align(Alignment.TopCenter).padding(horizontal = 22.dp), style = ts(13, color = Color(0xFFFFD0DA)))
+                if (err != null) Text(err!!, Modifier.align(Alignment.TopCenter).padding(horizontal = 22.dp), style = ts(13, color = Color(0xFFC2185B)))
                 val ready = picked.size >= 3
-                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE61E2438)))).padding(horizontal = 22.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (picked.size >= 3) "${picked.size} selected" else "${picked.size} of 3 selected", style = ts(14, FontWeight.SemiBold))
+                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFFFBE9F0)))).padding(horizontal = 22.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (picked.size >= 3) "${picked.size} selected" else "${picked.size} of 3 selected", style = ts(14, FontWeight.SemiBold, Color(0xFF2E2830)))
                     Spacer(Modifier.weight(1f))
                     HpGlassButton(if (busy) "Please wait" else "Continue", ready && !busy, {
                         busy = true; err = null

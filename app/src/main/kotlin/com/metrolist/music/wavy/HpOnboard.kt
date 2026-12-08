@@ -239,24 +239,24 @@ fun HpPreparing(onDone: () -> Unit) {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "prep")
     val spin by t.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(4000, easing = androidx.compose.animation.core.LinearEasing)), label = "spin")
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        HpOnbBg()
+        HpOnbBgLight()
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(90.dp).graphicsLayer { rotationZ = spin * (360f / 360f) }, contentAlignment = Alignment.Center) {
                 val delays = listOf(0, 400, 800, 1200, 1600)
                 for (i in 0 until 5) {
                     val ph by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2000, easing = HpEaseInOut), androidx.compose.animation.core.RepeatMode.Reverse, androidx.compose.animation.core.StartOffset(delays[i])), label = "d$i")
                     Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = i * 72f }, contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.size(14.dp).graphicsLayer { val k = 1f - 0.7f * ph; scaleX = k; scaleY = k; translationY = 32.dp.toPx() * ph; alpha = 1f - 0.8f * ph }.clip(CircleShape).background(Color.White))
+                        Box(Modifier.size(14.dp).graphicsLayer { val k = 1f - 0.7f * ph; scaleX = k; scaleY = k; translationY = 32.dp.toPx() * ph; alpha = 1f - 0.8f * ph }.clip(CircleShape).background(Color(0xFFC2185B)))
                     }
                 }
             }
             Spacer(Modifier.height(18.dp))
-            Text("Your Wavy", style = ts(24, FontWeight.Bold)); Text("is ready", style = ts(24, FontWeight.Bold))
+            Text("Your Wavy", style = ts(24, FontWeight.Bold, Color(0xFF2E2830))); Text("is ready", style = ts(24, FontWeight.Bold, Color(0xFF2E2830)))
             Spacer(Modifier.height(16.dp))
             val steps = listOf("Finding your favorite artists...", "Tuning your mix...", "Almost there...")
-            Text(steps[(prog.value * 2.99f).toInt().coerceIn(0, 2)], style = ts(13, color = Color(0xCCFFFFFF)))
+            Text(steps[(prog.value * 2.99f).toInt().coerceIn(0, 2)], style = ts(13, color = Color(0xFF7A6E76)))
             Spacer(Modifier.height(14.dp))
-            Box(Modifier.width(150.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x40FFFFFF))) { Box(Modifier.fillMaxWidth(prog.value).fillMaxHeight().background(Color.White)) }
+            Box(Modifier.width(150.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x338A3050))) { Box(Modifier.fillMaxWidth(prog.value).fillMaxHeight().background(Color(0xFFC2185B))) }
         }
     }
 }
@@ -378,16 +378,16 @@ fun HpGreeting(onDone: () -> Unit) {
         delay(350); a2.animateTo(1f, hpTween(650))
         delay(1100); done()
     }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFD3E3), Color(0xFFD9457F), Color(0xFF3A0B2B)))), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(ObBgTop, ObBgBot))), contentAlignment = Alignment.Center) {
         HpMist()
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             var sd = 17L
             fun rnd(): Float { sd = (sd * 1103515245L + 12345L) and 0x7fffffffL; return (sd % 10000L) / 10000f }
-            repeat(46) { drawCircle(Color.White.copy(alpha = 0.10f + 0.22f * rnd()), (0.8f + 1.6f * rnd()) * density, androidx.compose.ui.geometry.Offset(rnd() * size.width, rnd() * size.height)) }
+            repeat(46) { drawCircle(Color(0xFFC2185B).copy(alpha = 0.06f + 0.14f * rnd()), (0.8f + 1.6f * rnd()) * density, androidx.compose.ui.geometry.Offset(rnd() * size.width, rnd() * size.height)) }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Welcome,", Modifier.graphicsLayer { alpha = a1.value; translationY = (1f - a1.value) * 14f }, style = ts(22, FontWeight.Medium, Color(0xE6FFFFFF)))
-            Text(name.uppercase(), Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = a2.value; translationY = (1f - a2.value) * 18f }, style = ts(34, FontWeight.ExtraBold).copy(letterSpacing = 3.sp), maxLines = 1, textAlign = TextAlign.Center)
+            Text("Welcome,", Modifier.graphicsLayer { alpha = a1.value; translationY = (1f - a1.value) * 14f }, style = ts(22, FontWeight.Medium, Color(0xFF7A6E76)))
+            Text(name.uppercase(), Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = a2.value; translationY = (1f - a2.value) * 18f }, style = ts(34, FontWeight.ExtraBold, Color(0xFF2E2830)).copy(letterSpacing = 3.sp), maxLines = 1, textAlign = TextAlign.Center)
         }
     }
 }

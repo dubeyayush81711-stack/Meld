@@ -39,10 +39,10 @@ import kotlinx.coroutines.delay
    Wavy's own pink stays as tiny accents only; nothing dark or heavy here. */
 
 // Wavy's own colour, in a light professional form: the background is white with a few percent of the brand accent, never peach and never dark
-private val ObBgTop = Color(0xFFFFF7FA)
-private val ObBgBot = Color(0xFFFDE7F0)
-private val ObInk = Color(0xFF2E2830)
-private val ObGrey = Color(0xFF9A8A92)
+val ObBgTop = Color(0xFFFFF7FA)
+val ObBgBot = Color(0xFFFDE7F0)
+val ObInk = Color(0xFF2E2830)
+val ObGrey = Color(0xFF9A8A92)
 
 private fun DrawScope.dotTexture() {
     val step = 20.dp.toPx(); val r = 1.15.dp.toPx()
@@ -108,6 +108,17 @@ private fun BubbleField() {
         Box(Modifier.offset(xp(0.24f), 190.dp)) { Bubble(34f, violet, 0.95f) }
         Box(Modifier.offset(xp(0.62f), 200.dp)) { Bubble(38f, pink, 0.5f) }
         Box(Modifier.offset(xp(0.86f), 210.dp)) { Bubble(30f, peach, 0.35f) }
+    }
+}
+
+/** Light version of the onboarding backdrop for the artist picker: Wavy-tinted blush, dots, two soft glows. */
+@Composable
+fun HpOnbBgLight() {
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        drawRect(Brush.verticalGradient(listOf(ObBgTop, ObBgBot)))
+        dotTexture()
+        drawCircle(Brush.radialGradient(0f to Color(0x40FF2D78), 1f to Color.Transparent, center = Offset(size.width * 0.22f, size.height * 0.16f), radius = size.width * 0.55f), size.width * 0.55f, Offset(size.width * 0.22f, size.height * 0.16f))
+        drawCircle(Brush.radialGradient(0f to Color(0x33AA78FF), 1f to Color.Transparent, center = Offset(size.width * 0.85f, size.height * 0.34f), radius = size.width * 0.5f), size.width * 0.5f, Offset(size.width * 0.85f, size.height * 0.34f))
     }
 }
 
