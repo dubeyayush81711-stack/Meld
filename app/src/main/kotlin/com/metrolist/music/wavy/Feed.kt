@@ -460,7 +460,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 }
                 if (reloading) androidx.compose.material3.LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().height(2.dp), color = W.Pink, trackColor = Color.Transparent)
                 if (wideTwo) {
-                    val artSide = (lcfg.screenHeightDp - 56 - 56 - 28).coerceIn(210, 520).dp
+                    val artSide = (lcfg.screenHeightDp - 56 - 56 - 28).coerceIn(210, 600).dp
                     val synced2 = if (lyricsPref.value) lyrics.filter { it.t >= 0 } else emptyList()
                     val ci2 = synced2.indexOfLast { it.t <= pos - LyricOff.ms }
                     var art2 by remember(t.id) { mutableStateOf(t.cover) }
@@ -471,7 +471,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                         Box(Modifier.size(artSide).shadow(24.dp, RoundedCornerShape(22.dp), clip = false, ambientColor = Color.Black, spotColor = Color.Black).clip(RoundedCornerShape(22.dp)).background(Color(0xFF181818))) {
                             AsyncImage(hiRes(art2), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         }
-                        Spacer(Modifier.width(40.dp))
+                        Spacer(Modifier.width(56.dp))
                         Column(Modifier.weight(1f).height(artSide), verticalArrangement = Arrangement.Center) {
                         if (synced2.isNotEmpty() && ci2 >= 0) {
                             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -484,18 +484,18 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                         }
                             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(t.title, style = ts(22, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(t.title, style = ts(30, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(t.artist, Modifier.weight(1f, fill = false), style = ts(14, color = Color(0xDDFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(t.artist, Modifier.weight(1f, fill = false), style = ts(18, color = Color(0xDDFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Spacer(Modifier.width(8.dp)); FollowButton(t.artistId, t.artist)
                                     }
                                 }
-                                @Composable fun Act2(icon: Int, tint: Color = Color.White, on: () -> Unit) = Box(Modifier.padding(start = 8.dp).size(42.dp).clip(CircleShape).background(Color(0x22FFFFFF)).liquidPress().clickable { on() }, contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(22.dp), tint = tint) }
+                                @Composable fun Act2(icon: Int, tint: Color = Color.White, on: () -> Unit) = Box(Modifier.padding(start = 10.dp).size(54.dp).clip(CircleShape).background(Color(0x22FFFFFF)).liquidPress().clickable { on() }, contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(28.dp), tint = tint) }
                                 Act2(if (liked) R.drawable.wi_heart_filled else R.drawable.wi_heart, if (liked) W.Pink else Color.White) { toggleLike() }
                                 Act2(R.drawable.wi_share) { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${t.title} - ${t.artist}\nhttps://music.youtube.com/watch?v=${t.id}"), "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                             }
                             Spacer(Modifier.height(14.dp))
-                            Column(Modifier.widthIn(max = 360.dp).fillMaxWidth()) {
+                            Column(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                             WavySeek((pos.toFloat() / dur2).coerceIn(0f, 1f), playing && meta?.id == t.id, androidx.compose.ui.graphics.lerp(bg, Color.White, 0.82f), onSeekTo = { f -> pc?.seekTo((f * dur2).toLong()) }, modifier = Modifier.fillMaxWidth())
                             Row(Modifier.fillMaxWidth()) { Text(mm(if (dur2 > 1) pos.coerceAtMost(dur2) else pos), style = ts(12, color = Color(0xCCFFFFFF))); Spacer(Modifier.weight(1f)); Text(mm(dur2), style = ts(12, color = Color(0xCCFFFFFF))) }
                             }
