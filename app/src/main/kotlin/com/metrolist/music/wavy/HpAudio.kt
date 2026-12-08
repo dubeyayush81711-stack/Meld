@@ -180,7 +180,7 @@ fun AudiobooksTab(pc: PlayerConnection?, onEdit: () -> Unit = {}) {
                 mine.forEach { p -> Row(Modifier.fillMaxWidth().pressScale().clickable { open = p }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(p.art, 64.dp, 10); Column(Modifier.padding(start = 14.dp)) { Text(p.name, style = ts(16, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(p.author, style = ts(13, color = W.Dim), maxLines = 1) } } }
             } else if (term.isNotBlank() && (results != null || true) && results != null) {
-                val r = results!!.filter { lang.isBlank() || (bookLang[it.feed] ?: "") .startsWith(lang, true) || it.feed !in bookLang }
+                val r = results!!.filter { lang.isBlank() || (bookLang[it.feed] ?: "") .startsWith(lang, true) || !bookLang.containsKey(it.feed) }
                 Text("Results", style = ts(20, FontWeight.SemiBold)); Spacer(Modifier.height(8.dp))
                 if (r.isEmpty()) Text(if (lang.isBlank()) "No audiobooks found. Search matches the start of the title." else "Nothing in $lang here yet - try All languages.", style = ts(14, color = W.Dim))
                 r.forEach { p -> Row(Modifier.fillMaxWidth().pressScale().clickable { open = p }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -193,7 +193,7 @@ fun AudiobooksTab(pc: PlayerConnection?, onEdit: () -> Unit = {}) {
                     Spacer(Modifier.height(4.dp))
                 }
                 shelves.forEachIndexed { si, (n, l0) ->
-                    val l = l0.filter { lang.isBlank() || it.feed !in bookLang || (bookLang[it.feed] ?: "").startsWith(lang, true) }
+                    val l = l0.filter { lang.isBlank() || !bookLang.containsKey(it.feed) || (bookLang[it.feed] ?: "").startsWith(lang, true) }
                     if (si == 1 && PageFlags.on("ab", "cats")) {
                         Text("Browse categories", Modifier.padding(top = 14.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))
                         val tints = listOf(Color(0xFF7B5CFF), Color(0xFF1FB57A), Color(0xFFE5484D), Color(0xFF2F7DE1), Color(0xFFE08A1E), Color(0xFFD6409F), Color(0xFF2E9CA6), Color(0xFF8A6E4B))
