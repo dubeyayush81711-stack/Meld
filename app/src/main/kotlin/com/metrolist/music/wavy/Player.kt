@@ -345,24 +345,32 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     Switch2(autoQ)
                 }
                 var dragIdx by remember { mutableIntStateOf(-1) }
-                var dragDy by remember { mutableFloatStateOf(0f) }
+                val dragDy = remember { androidx.compose.animation.core.Animatable(0f) }
+                val qScope = rememberCoroutineScope()
                 val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 60.dp.toPx() }
+                val dragTarget = if (dragIdx >= 0) (dragIdx + Math.round(dragDy.value / rowPx)).coerceIn(0, items.size - 1) else -1
                 Box(Modifier.weight(1f)) {
                     LazyColumn(Modifier.fillMaxSize(), flingBehavior = hpFling()) {
                         itemsIndexed(items, key = { i, it -> it.mediaId + "#" + i }) { i, it ->
                             if (i < idx) return@itemsIndexed
                             val now = i == idx
-                            Row(Modifier.fillMaxWidth().height(60.dp).zIndex(if (dragIdx == i) 1f else 0f).graphicsLayer { translationY = if (dragIdx == i) dragDy else 0f; alpha = if (dragIdx == i) 0.85f else 1f }.then(if (now || dragIdx == i) Modifier.background(Color(0x22FFFFFF)) else Modifier).pointerInput(i, items.size, lockQ) { if (!lockQ) detectDragGesturesAfterLongPress(onDragStart = { hapQ.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); dragIdx = i; dragDy = 0f }, onDrag = { c, d -> c.consume(); dragDy += d.y }, onDragEnd = { val to = (i + Math.round(dragDy / rowPx)).coerceIn(0, items.size - 1); if (to != i) { p.moveMediaItem(i, to); qN++ }; dragIdx = -1; dragDy = 0f }, onDragCancel = { dragIdx = -1; dragDy = 0f }) }.clickable { p.seekTo(i, 0); p.play() }.padding(end = 4.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // rows slide out of the way while you drag, and the dropped row springs into its exact slot
+                            val shiftY by androidx.compose.animation.core.animateDpAsState(if (dragIdx >= 0 && i != dragIdx) when {
+                                dragTarget > dragIdx && i in (dragIdx + 1)..dragTarget -> (-60).dp
+                                dragTarget in 0..(dragIdx - 1) && i in dragTarget until dragIdx -> 60.dp
+                                else -> 0.dp
+                            } else 0.dp, androidx.compose.animation.core.spring(0.85f, 380f), label = "qshift")
+                            Row(Modifier.fillMaxWidth().height(60.dp).zIndex(if (dragIdx == i) 1f else 0f).graphicsLayer { translationY = if (dragIdx == i) dragDy.value else shiftY.toPx(); alpha = if (dragIdx == i) 0.85f else 1f }.then(if (now || dragIdx == i) Modifier.background(Color(0x22FFFFFF)) else Modifier).pointerInput(i, items.size, lockQ) { if (!lockQ) detectDragGesturesAfterLongPress(onDragStart = { hapQ.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); dragIdx = i; qScope.launch { dragDy.snapTo(0f) } }, onDrag = { c, d -> c.consume(); qScope.launch { dragDy.snapTo(dragDy.value + d.y) } }, onDragEnd = { val to = (i + Math.round(dragDy.value / rowPx)).coerceIn(0, items.size - 1); qScope.launch { dragDy.animateTo((to - i) * rowPx, androidx.compose.animation.core.spring(0.8f, 420f)); if (to != i) { p.moveMediaItem(i, to); qN++ }; dragIdx = -1; dragDy.snapTo(0f) } }, onDragCancel = { qScope.launch { dragDy.animateTo(0f, androidx.compose.animation.core.spring(0.8f, 420f)); dragIdx = -1 } }) }.clickable { p.seekTo(i, 0); p.play() }.padding(end = 4.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Cover(it.mediaMetadata.artworkUri?.toString(), 46.dp, 8)
                                 Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
                                     Text(it.mediaMetadata.title?.toString() ?: "", style = ts(15, FontWeight.SemiBold, if (now) W.Pink else Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(it.mediaMetadata.artist?.toString() ?: "", style = ts(12, color = W.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 if (lockQ) Icon(painterResource(R.drawable.lock), null, Modifier.padding(horizontal = 12.dp).size(18.dp), tint = W.Dim) else Text("\u2261", Modifier.pointerInput(i, items.size) { detectDragGestures(
-                                    onDragStart = { dragIdx = i; dragDy = 0f },
-                                    onDrag = { c, d -> c.consume(); dragDy += d.y },
-                                    onDragEnd = { val to = (i + Math.round(dragDy / rowPx)).coerceIn(0, items.size - 1); if (to != i) { p.moveMediaItem(i, to); qN++ }; dragIdx = -1; dragDy = 0f },
-                                    onDragCancel = { dragIdx = -1; dragDy = 0f }) }.padding(horizontal = 12.dp, vertical = 8.dp), style = ts(22, color = W.Dim))
+                                    onDragStart = { dragIdx = i; qScope.launch { dragDy.snapTo(0f) } },
+                                    onDrag = { c, d -> c.consume(); qScope.launch { dragDy.snapTo(dragDy.value + d.y) } },
+                                    onDragEnd = { val to = (i + Math.round(dragDy.value / rowPx)).coerceIn(0, items.size - 1); qScope.launch { dragDy.animateTo((to - i) * rowPx, androidx.compose.animation.core.spring(0.8f, 420f)); if (to != i) { p.moveMediaItem(i, to); qN++ }; dragIdx = -1; dragDy.snapTo(0f) } },
+                                    onDragCancel = { qScope.launch { dragDy.animateTo(0f, androidx.compose.animation.core.spring(0.8f, 420f)); dragIdx = -1 } }) }.padding(horizontal = 12.dp, vertical = 8.dp), style = ts(22, color = W.Dim))
                             }
                         }
                     }
@@ -419,8 +427,10 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
     var locked by remember { mutableStateOf(S.b("queue_locked")) }
     val hapS = androidx.compose.ui.platform.LocalHapticFeedback.current
     var dragIdx by remember { mutableIntStateOf(-1) }
-    var dragDy by remember { mutableFloatStateOf(0f) }
+    val dragDy = remember { androidx.compose.animation.core.Animatable(0f) }
+    val qScopeS = rememberCoroutineScope()
     val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.toPx() }
+    val dragTargetS = if (dragIdx >= 0) (dragIdx + Math.round(dragDy.value / rowPx)).coerceIn(0, items.size - 1) else -1
     val sd = rememberSheetDrag(onClose)
     Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = sd.dismiss)) {
         Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.78f).glassPanel(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).clickable(enabled = false) {}.padding(top = 16.dp)) {
@@ -438,17 +448,22 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
                 itemsIndexed(items, key = { i, it -> it.mediaId + "#" + i }) { i, it ->
                     if (i < idx && !showHist) return@itemsIndexed
                     val now = i == idx
-                    Row(Modifier.fillMaxWidth().height(64.dp).zIndex(if (dragIdx == i) 1f else 0f).graphicsLayer { translationY = if (dragIdx == i) dragDy else 0f; alpha = if (dragIdx == i) 0.85f else if (i < idx) 0.55f else 1f }.then(if (now || dragIdx == i) Modifier.background(Color(0x22FFFFFF)) else Modifier).pointerInput(i, items.size, locked) { if (!locked) detectDragGesturesAfterLongPress(onDragStart = { hapS.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); dragIdx = i; dragDy = 0f }, onDrag = { c, d -> c.consume(); dragDy += d.y }, onDragEnd = { val to = (i + Math.round(dragDy / rowPx)).coerceIn(0, items.size - 1); if (to != i) { p.moveMediaItem(i, to); items = (0 until p.mediaItemCount).map { k -> p.getMediaItemAt(k) } }; dragIdx = -1; dragDy = 0f }, onDragCancel = { dragIdx = -1; dragDy = 0f }) }.clickable { p.seekTo(i, 0); p.play() }.padding(start = 22.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val shiftY by androidx.compose.animation.core.animateDpAsState(if (dragIdx >= 0 && i != dragIdx) when {
+                        dragTargetS > dragIdx && i in (dragIdx + 1)..dragTargetS -> (-64).dp
+                        dragTargetS in 0..(dragIdx - 1) && i in dragTargetS until dragIdx -> 64.dp
+                        else -> 0.dp
+                    } else 0.dp, androidx.compose.animation.core.spring(0.85f, 380f), label = "qshiftS")
+                    Row(Modifier.fillMaxWidth().height(64.dp).zIndex(if (dragIdx == i) 1f else 0f).graphicsLayer { translationY = if (dragIdx == i) dragDy.value else shiftY.toPx(); alpha = if (dragIdx == i) 0.85f else if (i < idx) 0.55f else 1f }.then(if (now || dragIdx == i) Modifier.background(Color(0x22FFFFFF)) else Modifier).pointerInput(i, items.size, locked) { if (!locked) detectDragGesturesAfterLongPress(onDragStart = { hapS.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); dragIdx = i; qScopeS.launch { dragDy.snapTo(0f) } }, onDrag = { c, d -> c.consume(); qScopeS.launch { dragDy.snapTo(dragDy.value + d.y) } }, onDragEnd = { val to = (i + Math.round(dragDy.value / rowPx)).coerceIn(0, items.size - 1); qScopeS.launch { dragDy.animateTo((to - i) * rowPx, androidx.compose.animation.core.spring(0.8f, 420f)); if (to != i) { p.moveMediaItem(i, to); items = (0 until p.mediaItemCount).map { k -> p.getMediaItemAt(k) } }; dragIdx = -1; dragDy.snapTo(0f) } }, onDragCancel = { qScopeS.launch { dragDy.animateTo(0f, androidx.compose.animation.core.spring(0.8f, 420f)); dragIdx = -1 } }) }.clickable { p.seekTo(i, 0); p.play() }.padding(start = 22.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Cover(it.mediaMetadata.artworkUri?.toString(), 48.dp, 8)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                             Text(it.mediaMetadata.title?.toString() ?: "", style = ts(15, FontWeight.SemiBold, if (now) W.Pink else Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(it.mediaMetadata.artist?.toString() ?: "", style = ts(12, color = W.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (locked) Icon(painterResource(R.drawable.lock), null, Modifier.padding(horizontal = 12.dp).size(18.dp), tint = W.Dim) else Text("\u2261", Modifier.pointerInput(i, items.size) { detectDragGestures(
-                            onDragStart = { dragIdx = i; dragDy = 0f },
-                            onDrag = { c, d -> c.consume(); dragDy += d.y },
-                            onDragEnd = { val to = (i + Math.round(dragDy / rowPx)).coerceIn(0, items.size - 1); if (to != i) { p.moveMediaItem(i, to); items = (0 until p.mediaItemCount).map { k -> p.getMediaItemAt(k) } }; dragIdx = -1; dragDy = 0f },
-                            onDragCancel = { dragIdx = -1; dragDy = 0f }) }.padding(horizontal = 12.dp, vertical = 10.dp), style = ts(24, color = W.Dim))
+                            onDragStart = { dragIdx = i; qScopeS.launch { dragDy.snapTo(0f) } },
+                            onDrag = { c, d -> c.consume(); qScopeS.launch { dragDy.snapTo(dragDy.value + d.y) } },
+                            onDragEnd = { val to = (i + Math.round(dragDy.value / rowPx)).coerceIn(0, items.size - 1); qScopeS.launch { dragDy.animateTo((to - i) * rowPx, androidx.compose.animation.core.spring(0.8f, 420f)); if (to != i) { p.moveMediaItem(i, to); items = (0 until p.mediaItemCount).map { k -> p.getMediaItemAt(k) } }; dragIdx = -1; dragDy.snapTo(0f) } },
+                            onDragCancel = { qScopeS.launch { dragDy.animateTo(0f, androidx.compose.animation.core.spring(0.8f, 420f)); dragIdx = -1 } }) }.padding(horizontal = 12.dp, vertical = 10.dp), style = ts(24, color = W.Dim))
                         if (!now && !locked) Text("\u2715", Modifier.clickable { p.removeMediaItem(i); items = (0 until p.mediaItemCount).map { k -> p.getMediaItemAt(k) } }.padding(10.dp), style = ts(14, color = W.Dim))
                     }
                 }

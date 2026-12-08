@@ -254,7 +254,19 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     LaunchedEffect(Unit) { RecentNav.open = { page = "recent" }; JamNav.open = { page = "party" } }
     LaunchedEffect(Unit) { ArtistNav.open = { id, n -> page = "artist:" + (id ?: "") + ":" + n } }
     BackHandler(full) { full = false }
-    BackHandler(!full && page != null) { page = when { page == "set:hub" -> null; page == "report" || page == "wrapped" || page == "support" || page == "set:licenses" -> "set:about"; page!!.startsWith("set:") -> "set:hub"; else -> null } }
+    // one step back at a time, exactly the way you came (Settings sub-pages return to the page that opened them, not always the hub)
+    val pageHist = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    LaunchedEffect(page) { val c = page; if (c == null) pageHist.clear() else if (pageHist.lastOrNull() != c) pageHist.add(c) }
+    BackHandler(!full && page != null) {
+        pageHist.removeLastOrNull()
+        val prev = pageHist.lastOrNull()
+        if (prev != null) pageHist.removeLastOrNull()
+        page = when {
+            prev != null -> prev
+            page == "report" || page == "wrapped" || page == "support" || page == "set:licenses" -> "set:about"
+            else -> null
+        }
+    }
     BackHandler(!full && page == null && tab != 0) { tab = 0 }
     val haze = dev.chrisbanes.haze.rememberHazeState()
     // landscape: keep every section in a centred column so nothing stretches, clips behind a camera cut-out or crowds the bars
@@ -310,7 +322,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         }
         AnimatedVisibility(page != null, enter = slideInHorizontally(if (settingsPage) tween(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.22f, 1f, 0.36f, 1f)) else androidx.compose.animation.core.spring(0.82f, 380f)) { if (settingsPage) it else it / 3 } + fadeIn(tween(220)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(0.9f, 400f), initialScale = 0.96f), exit = slideOutHorizontally(tween(250)) { if (settingsPage) it else it / 3 } + fadeOut(tween(200))) {
             val p = remember { page ?: "" }.let { page ?: it }
-            Box(Modifier.fillMaxSize().background(W.Bg)) {
+            // consume stray touches on empty areas so taps never fall through to Home underneath (Ayush: settings black areas touch-through)
+            Box(Modifier.fillMaxSize().background(W.Bg).pointerInput(Unit) { androidx.compose.foundation.gestures.awaitEachGesture { androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false).consume() } }) {
                 when {
                     p.startsWith("artist:") -> { val parts = p.split(":", limit = 3); key(p) { ArtistScreen(parts[1].ifBlank { null }, parts[2], pc) { page = null } } }
                     p.startsWith("lang:") -> { val parts = p.split(":"); LangListScreen(parts[2], parts[1], pc) { page = null } }
@@ -334,7 +347,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:languages" -> MusicLanguageSettings { page = "set:content" }
                     p == "set:display" -> DisplaySettings({ page = "set:hub" }) { page = it }
                     p == "set:behavior" -> BehaviorSettings { page = "set:display" }
-                    p == "set:playback" -> PlaybackSettings { page = "set:hub" }
+                    p == "set:playback" -> PlaybackSettings({ page = "set:hub" }) { page = it }
                     p == "set:data" -> DataSettings { page = "set:hub" }
                     p == "set:sound" -> SoundProfiles { page = "set:hub" }
                     p == "set:pro" -> ProSettings({ page = "set:hub" }, { askMic() }) { page = it }
@@ -346,11 +359,11 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:ultron" -> UltronSettings({ page = "set:hub" }) { page = "agent" }
                     p == "set:accounts" -> AccountsSettings({ page = "set:hub" }, onSignOut = onSignOut) { page = it }
                     p == "set:history" -> ListeningHistorySettings({ page = "set:hub" }) { page = it }
-                    p == "set:lyrics" -> LyricsSettings { page = "set:hub" }
+                    p == "set:lyrics" -> LyricsSettings { page = "set:playback" }
                     p == "set:licenses" -> LicensesPage { page = "set:about" }
-                    p == "set:alarm" -> AlarmPage { page = "set:hub" }
+                    p == "set:alarm" -> AlarmPage { page = "set:playback" }
                     p == "set:backup" -> BackupSettings { page = "set:hub" }
-                    p == "set:scrobble" -> ScrobbleSettings { page = "set:hub" }
+                    p == "set:scrobble" -> ScrobbleSettings { page = "set:accounts" }
                     p == "set:about" -> AboutSettings({ page = "set:hub" }) { page = it }
                 }
             }

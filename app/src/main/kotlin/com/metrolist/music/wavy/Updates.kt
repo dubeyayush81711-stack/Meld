@@ -22,6 +22,8 @@ private class UpdRow(val build: String, val date: String, val notes: String)
 fun UpdatesPage(onBack: () -> Unit) {
     var rows by remember { mutableStateOf<List<UpdRow>?>(null) }; var failed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        // Ayush (Dec 9): past update history cleared in the app; the list stays empty until he asks for new entries.
+        rows = emptyList(); return@LaunchedEffect
         try {
             rows = withContext(Dispatchers.IO) {
                 val c = URL("https://api.github.com/repos/dubeyayush81711-stack/Meld/releases?per_page=30").openConnection() as HttpURLConnection

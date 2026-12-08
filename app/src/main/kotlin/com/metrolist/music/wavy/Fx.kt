@@ -103,6 +103,7 @@ fun floatPref(key: String, def: Float = 0f): MutableState<Float> {
 }
 
 /** Audio effects, beat effects and smart controls. Everything is best effort: a device without an effect simply skips it. */
+@kotlin.OptIn(androidx.media3.common.util.UnstableApi::class)
 object WavyFx {
     private var ctx: Context? = null
     private var pc: PlayerConnection? = null
@@ -288,27 +289,69 @@ object WavyFx {
         try {
             eq?.let { e ->
                 val n = e.numberOfBands.toInt(); val r = e.bandLevelRange; val lo = r[0]; val hi = r[1]
-                val treble = if (S.b("fx_knobs")) S.f("treble", 0.5f) else 0.5f
+                val gains = eqBandGains01(n)
                 var nonFlat = false
                 for (i in 0 until n) {
-                    var g = S.f("eq_$i", 0.5f)                       // 0..1, 0.5 flat
-                    if (S.b("fx_knobs") && i >= n / 2) g += (treble - 0.5f)
-                    if (S.b("fx_voice") && i in (n / 3)..(2 * n / 3)) g += 0.15f
-                    if (S.b("fx_enhance") && i > n / 2) g += 0.12f   // Enhance sound: presence and detail up, rumble down
-                    if (S.b("fx_enhance") && i <= n / 5) g -= 0.05f
-                    if (kotlin.math.abs(g - 0.5f) > 0.005f) nonFlat = true
-                    e.setBandLevel(i.toShort(), (lo + (hi - lo) * g.coerceIn(0f, 1f)).toInt().toShort())
+                    if (kotlin.math.abs(gains[i] - 0.5f) > 0.005f) nonFlat = true
+                    e.setBandLevel(i.toShort(), (lo + (hi - lo) * gains[i]).toInt().toShort())
                 }
                 e.enabled = nonFlat && S.b("fx_eq_on", true)
+            }
+        } catch (e: Exception) { }
+        // the same curve through Wavy's in-player engine, so the equaliser is audible on every device
+        try {
+            // a measured headphone profile (Find your headphones) wins over the manual sliders
+            val autoEqActive = ctx?.getSharedPreferences("nanosonic_eq_profiles", Context.MODE_PRIVATE)?.getString("active_profile_id", null) != null
+            if (eqProcs.isNotEmpty() && !autoEqActive) {
+                val freqs = eqFreqs(); val n = freqs.size
+                if (n > 0) {
+                    val gains = eqBandGains01(n)
+                    val db = DoubleArray(n) { ((gains[it] - 0.5f) * 30.0) }
+                    val on = db.any { kotlin.math.abs(it) > 0.2 } && S.b("fx_eq_on", true)
+                    if (on) {
+                        val peak = db.max()
+                        val prof = com.metrolist.music.eq.data.ParametricEQ(if (peak > 0) -peak else 0.0, (0 until n).take(20).map { com.metrolist.music.eq.data.ParametricEQBand(freqs[it], db[it], 1.0, com.metrolist.music.eq.data.FilterType.PK, true) })
+                        eqProcs.forEach { it.applyProfile(prof) }
+                    } else eqProcs.forEach { it.disable() }
+                }
             }
         } catch (e: Exception) { }
         setupVis(); setupSensors(c)
         try { if (!S.b("fx_flash") && torchOn) torch(false) } catch (e: Exception) { }
     }
 
+    /** The phone's own EQ engine when it has one, else Wavy's in-app engine's 10 bands (the sliders always have something to drive). */
     fun eqBands(): List<Pair<Int, String>> {
-        val e = eq ?: return emptyList()
-        return (0 until e.numberOfBands.toInt()).map { i -> val hz = e.getCenterFreq(i.toShort()) / 1000; i to (if (hz >= 1000) "${hz / 1000}k" else "$hz") }
+        val e = eq
+        if (e != null) return (0 until e.numberOfBands.toInt()).map { i -> val hz = e.getCenterFreq(i.toShort()) / 1000; i to (if (hz >= 1000) "${hz / 1000}k" else "$hz") }
+        return STANDARD_BANDS_HZ.mapIndexed { i, hz -> i to (if (hz >= 1000) "${hz / 1000}k" else "$hz") }
+    }
+    /** actual centre frequency (Hz) per slider band, from the device engine or the standard set */
+    private fun eqFreqs(): DoubleArray {
+        val e = eq
+        if (e != null) return DoubleArray(e.numberOfBands.toInt()) { e.getCenterFreq(it.toShort()) / 1000.0 }
+        return STANDARD_BANDS_HZ.map { it.toDouble() }.toDoubleArray()
+    }
+    private val STANDARD_BANDS_HZ = listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
+
+    // Wavy's own EQ in the audio path itself (biquad filters inside the player): the device EQ is missing or ignored on many phones, this one always sounds.
+    private val eqProcs = java.util.concurrent.CopyOnWriteArrayList<com.metrolist.music.eq.audio.CustomEqualizerAudioProcessor>()
+    fun registerEqProcessor(p: com.metrolist.music.eq.audio.CustomEqualizerAudioProcessor) { eqProcs.addIfAbsent(p); refresh() }
+    fun unregisterEqProcessor(p: com.metrolist.music.eq.audio.CustomEqualizerAudioProcessor) { eqProcs.remove(p) }
+
+    /** one shared computation of the per-band gain (0..1, 0.5 flat) incl. the treble knob / voice / enhance adjustments */
+    private fun eqBandGains01(n: Int): FloatArray {
+        val treble = if (S.b("fx_knobs")) S.f("treble", 0.5f) else 0.5f
+        val out = FloatArray(n)
+        for (i in 0 until n) {
+            var g = S.f("eq_$i", 0.5f)
+            if (S.b("fx_knobs") && i >= n / 2) g += (treble - 0.5f)
+            if (S.b("fx_voice") && i in (n / 3)..(2 * n / 3)) g += 0.15f
+            if (S.b("fx_enhance") && i > n / 2) g += 0.12f
+            if (S.b("fx_enhance") && i <= n / 5) g -= 0.05f
+            out[i] = g.coerceIn(0f, 1f)
+        }
+        return out
     }
 
     // ---- beat effects and visualizer ----

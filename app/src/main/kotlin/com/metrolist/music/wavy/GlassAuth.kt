@@ -133,18 +133,10 @@ private fun GlassField(value: String, onChange: (String) -> Unit, hint: String, 
 
 @Composable
 fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, Boolean) -> Unit, onSignup: (String, String, Boolean) -> Unit, onGoogle: () -> Unit, onForgot: (String) -> Unit) {
-    var em by remember { mutableStateOf("") }; var pw by remember { mutableStateOf("") }
-    var rem by remember { mutableStateOf(true) }
-    var bad1 by remember { mutableStateOf(false) }; var bad2 by remember { mutableStateOf(false) }
+    // Ayush (Dec 9): email + password sign-in is gone everywhere; Google is the only way in. The old callbacks stay so callers still compile.
     var tmsg by remember { mutableStateOf<String?>(null) }; var tnonce by remember { mutableStateOf(0) }
     fun showToast(m: String) { tmsg = m; tnonce++ }
     LaunchedEffect(toast) { toast?.let { showToast(it.second) } }
-    val emailOk = Regex("^\\S+@\\S+\\.\\S+$")
-    fun validate(): Boolean {
-        if (!emailOk.matches(em.trim())) { bad1 = true; showToast("Enter a valid email address"); return false }
-        if (pw.length < 6) { bad2 = true; showToast("Password must be at least 6 characters"); return false }
-        return true
-    }
     // toast pill slides down from the top, holds, slides back
     val ty = remember { Animatable(-90f) }
     LaunchedEffect(tnonce) {
@@ -168,44 +160,19 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, onLogin: (String, String, 
             }
             Column(Modifier.rise(enterT(300)).padding(top = if (land) 16.dp else 34.dp).then(if (land) Modifier.clip(RoundedCornerShape(28.dp)).glass(RoundedCornerShape(28.dp), 1.0f).padding(horizontal = 26.dp, vertical = 14.dp) else Modifier)) {
                 LaunchedEffect(Unit) { if (S.s("country", "").isBlank()) S.put("country", java.util.Locale.getDefault().country.ifBlank { "IN" }) }
-                GlassField(em, { em = it; bad1 = false }, "Email", bad1, false, KeyboardType.Email, ImeAction.Next, compact = land) { }
-                Spacer(Modifier.height(if (land) 8.dp else 14.dp))
-                GlassField(pw, { pw = it; bad2 = false }, "Password", bad2, true, KeyboardType.Password, ImeAction.Done, compact = land) { if (!busy && validate()) onLogin(em.trim(), pw, rem) }
-            Row(Modifier.rise(enterT(380)).fillMaxWidth().padding(top = if (land) 8.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { rem = !rem }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).then(if (rem) Modifier.background(Brush.verticalGradient(listOf(Color(0xFFFF4F97), Color(0xFFFF2D78)))) else Modifier.glass(RoundedCornerShape(7.dp), 0.7f)), contentAlignment = Alignment.Center) {
-                        if (rem) Icon(painterResource(R.drawable.wi_check), null, Modifier.size(14.dp), tint = Color.White)
-                    }
-                    Text("Remember me", Modifier.padding(start = 10.dp), style = ts(13, FontWeight.Medium, Color(0xE0FFFFFF)))
-                }
-                Spacer(Modifier.weight(1f))
-                Text("Forgot password?", Modifier.clip(RoundedCornerShape(8.dp)).clickable { onForgot(em.trim()) }.padding(vertical = 6.dp), style = ts(13, FontWeight.Medium, Color(0xE0FFFFFF)))
-            }
             Box(Modifier.rise(enterT(460)).padding(top = if (land) 12.dp else 22.dp).fillMaxWidth().height(if (land) 46.dp else 58.dp).pressScale().clip(RoundedCornerShape(50))
-                .background(Brush.verticalGradient(listOf(Color(0xFFFF4F97), Color(0xFFFF2470))))
-                .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.06f))), RoundedCornerShape(50))
-                .clickable(enabled = !busy) { if (validate()) onLogin(em.trim(), pw, rem) }, contentAlignment = Alignment.Center) {
-                if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.5.dp)
-                else Text("Sign in", style = ts(16, FontWeight.SemiBold))
+                .background(Color.White)
+                .clickable(enabled = !busy) { onGoogle() }, contentAlignment = Alignment.Center) {
+                if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = Color.Black, strokeWidth = 2.5.dp)
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    Canvas(Modifier.size(22.dp)) {
+                        val s = size.minDimension / 48f
+                        translate((size.width - 48f * s) / 2f, (size.height - 48f * s) / 2f) { scale(s, Offset.Zero) { googleG.forEach { (p, col) -> drawPath(p, col) } } }
+                    }
+                    Text("Continue with Google", Modifier.padding(start = 10.dp), style = ts(15, FontWeight.SemiBold, Color(0xFF1F1F1F)))
+                }
             }
-            Row(Modifier.rise(enterT(540)).padding(top = if (land) 14.dp else 26.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.35f)))))
-                Text("or continue with", Modifier.padding(horizontal = 14.dp), style = ts(13, color = Color(0xEBFFFFFF)))
-                Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent))))
-            }
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Canvas(Modifier.rise(enterT(620)).padding(top = if (land) 10.dp else 20.dp).size(if (land) 44.dp else 56.dp).pressSwell().clip(CircleShape).glass(CircleShape, 0.9f).clickable(enabled = !busy) { onGoogle() }) {
-                val s = size.minDimension * 0.46f / 48f
-                translate((size.width - 48f * s) / 2f, (size.height - 48f * s) / 2f) { scale(s, Offset.Zero) { googleG.forEach { (p, col) -> drawPath(p, col) } } }
-            } }
-            Row(Modifier.rise(enterT(700)).padding(top = if (land) 12.dp else 26.dp, bottom = if (land) 8.dp else 34.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("New to Wavy? ", style = ts(13, color = Color.White))
-                Text("SIGN UP", Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = !busy) {
-                    val e = em.trim()
-                    if (!emailOk.matches(e)) { bad1 = true; showToast("Enter email and password first") }
-                    else if (pw.length < 8) { bad2 = true; showToast("Password must be at least 8 characters") }
-                    else onSignup(e, pw, rem)
-                }.padding(horizontal = 4.dp, vertical = 2.dp), style = ts(13, FontWeight.SemiBold, W.Pink))
-            }
+            Text("One tap, no password to remember.", Modifier.rise(enterT(540)).padding(top = if (land) 10.dp else 16.dp, bottom = if (land) 8.dp else 34.dp), style = ts(12, color = Color(0x99FFFFFF)))
             }
         }
         Box(Modifier.fillMaxWidth().statusBarsPadding().offset { IntOffset(0, (16.dp.toPx() + ty.value.dp.toPx()).roundToInt()) }, contentAlignment = Alignment.TopCenter) {

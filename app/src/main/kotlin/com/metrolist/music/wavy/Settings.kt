@@ -37,12 +37,12 @@ import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 
 @Composable
-fun SPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun SPage(title: String, onBack: () -> Unit, scroll: ScrollState? = null, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().background(Color.Black)) { BackBar(title, onBack) }
             // widthIn must come before fillMaxWidth, or the min-width constraint cancels the cap (settings rows were full-width on tablets)
-            Column(Modifier.weight(1f).widthIn(max = 700.dp).fillMaxWidth().align(Alignment.CenterHorizontally).verticalScroll(rememberScrollState()).padding(bottom = 120.dp), content = content)   // clears the docked mini player; the bottom bar no longer floats over settings
+            Column(Modifier.weight(1f).widthIn(max = 700.dp).fillMaxWidth().align(Alignment.CenterHorizontally).verticalScroll(scroll ?: rememberScrollState()).padding(bottom = 120.dp), content = content)   // clears the docked mini player; the bottom bar no longer floats over settings
         }
     }
 }
@@ -130,7 +130,8 @@ fun SSlider(title: String, v: Float, onChange: (Float) -> Unit) {
 
 @Composable
 fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> Unit) {
-    SPage("Settings", onBack) {
+    // the hub keeps its scroll spot when you come back from a sub-page
+    SPage("Settings", onBack, scroll = androidx.compose.runtime.saveable.rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }) {
         Spacer(Modifier.height(10.dp))
         if (hpEnh()) run {
             val ctxH = LocalContext.current
@@ -167,16 +168,11 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         Spacer(Modifier.height(6.dp))
         SNav("Listening history", "Private listening, clear history, downloads from likes") { go("set:history") }
         Spacer(Modifier.height(6.dp))
-        SNav("Lyrics", "Timing offset and sources") { go("set:lyrics") }
-        Spacer(Modifier.height(6.dp))
         SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
         Spacer(Modifier.height(6.dp))
         SNav("Accounts", "Sign-in and playlist import accounts") { go("set:accounts") }
-        SNav("Scrobbling", "Record what you play in your own history account") { go("set:scrobble") }
         Spacer(Modifier.height(6.dp))
         SNav("Storage and offline", "Data saver, cache, smart downloads") { go("set:data") }
-        Spacer(Modifier.height(6.dp))
-        SNav("Music alarm", "Wake up to a playlist") { go("set:alarm") }
         Spacer(Modifier.height(6.dp))
         SNav("Backup and restore", "Save or restore the library data on this phone") { go("set:backup") }
         Spacer(Modifier.height(6.dp))
@@ -245,7 +241,7 @@ fun QualityPick(title: String, desc: String, key: androidx.datastore.preferences
 }
 
 @Composable
-fun PlaybackSettings(onBack: () -> Unit) {
+fun PlaybackSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
     var auto by rememberPreference(AutoLoadMoreKey, true)
     var gap by rememberPreference(CrossfadeGaplessKey, true)
     SPage("Playback", onBack) {
@@ -320,6 +316,10 @@ fun PlaybackSettings(onBack: () -> Unit) {
         SToggle("Pause for calls and other apps", "Wavy pauses when a call or another app needs the sound. Turn off to keep playing over them.", dsBool(AudioFocusEnabledKey, true))
         SToggle("Skip silence instantly", "When skip silence is on, jump past quiet parts at once instead of fading.", dsBool(SkipSilenceInstantKey, false))
         SToggle("SponsorBlock notice", "Shows a small message when a part is skipped.", dsBool(SponsorBlockShowToastKey, false))
+        SDivider()
+        SNav("Lyrics", "Timing offset and sources") { go("set:lyrics") }
+        Spacer(Modifier.height(6.dp))
+        SNav("Music alarm", "Wake up to a playlist") { go("set:alarm") }
     }
 }
 
@@ -623,6 +623,8 @@ fun AccountsSettings(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String
         } else {
             BrandAccountRow(true) { go("sp_signin") }
         }
+        Spacer(Modifier.height(6.dp))
+        SNav("Scrobbling", "Record what you play in your own history account") { go("set:scrobble") }
         Spacer(Modifier.height(24.dp))
     }
 }

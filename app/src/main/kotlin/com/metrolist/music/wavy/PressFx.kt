@@ -20,13 +20,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.changedToUp
 
+/** Watches until the tracked finger lifts WITHOUT consuming the up: waitForUpOrCancellation consumes it, which silently cancels clickable/combinedClickable on the same element on low-end devices (the mini player tap was one). */
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.awaitUpNoConsume(downId: androidx.compose.ui.input.pointer.PointerId) {
+    while (true) {
+        val ch = awaitPointerEvent().changes.firstOrNull { it.id == downId } ?: return
+        if (ch.changedToUp()) return
+    }
+}
+
 /** Cheap press feedback: the card shrinks a little under the finger and springs back. Watches touches without consuming them, so taps and scrolls still work. */
 fun Modifier.pressScale(): Modifier = composed {
     if (PerfProfile.softGfx) return@composed this@composed
     var down by remember { mutableStateOf(false) }
     val s = animateFloatAsState(if (down) 0.96f else 1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "press")
     val g = animateFloatAsState(if (down) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "glow")
-    this.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); down = true; waitForUpOrCancellation(); down = false } }
+    this.pointerInput(Unit) { awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); down = true; awaitUpNoConsume(d.id); down = false } }
         .graphicsLayer { scaleX = s.value; scaleY = s.value }
         .drawBehind { if (g.value > 0.01f) drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f * g.value), androidx.compose.ui.graphics.Color.Transparent), radius = size.maxDimension * 0.7f)) }
 }
@@ -37,7 +45,7 @@ fun Modifier.pressSwell(): Modifier = composed {
     var down by remember { mutableStateOf(false) }
     val s = animateFloatAsState(if (down) 1.07f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "swell")
     val g = animateFloatAsState(if (down) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "glow")
-    this.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); down = true; waitForUpOrCancellation(); down = false } }
+    this.pointerInput(Unit) { awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); down = true; awaitUpNoConsume(d.id); down = false } }
         .graphicsLayer { scaleX = s.value; scaleY = s.value }
         .drawBehind { if (g.value > 0.01f) drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f * g.value), androidx.compose.ui.graphics.Color.Transparent), radius = size.maxDimension * 0.7f)) }
 }
@@ -65,7 +73,7 @@ fun Modifier.liquidPress(): Modifier = composed {
     if (Reduce.on || PerfProfile.softGfx || !LensBudget.allowed) {
         var downL by remember { mutableStateOf(false) }
         val sl = animateFloatAsState(if (downL) 0.98f else 1f, androidx.compose.animation.core.tween(90), label = "lp")
-        this@composed.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); downL = true; waitForUpOrCancellation(); downL = false } }
+        this@composed.pointerInput(Unit) { awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); downL = true; awaitUpNoConsume(d.id); downL = false } }
             .graphicsLayer { scaleX = sl.value; scaleY = sl.value }
     } else {
         var down by remember { mutableStateOf(false) }
