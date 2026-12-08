@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -309,8 +310,10 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             val p = pc.player
             val idx by pc.currentMediaItemIndex.collectAsState()
             var qN by remember { mutableIntStateOf(0) }
+            var lockQ by remember { mutableStateOf(S.b("queue_locked")) }
+            val hapQ = androidx.compose.ui.platform.LocalHapticFeedback.current
             val items = remember(idx, qN) { (0 until p.mediaItemCount).map { p.getMediaItemAt(it) } }
-            Column(Modifier.fillMaxSize().graphicsLayer { alpha = qA; val enhQ = hpEnh(); translationY = if (enhQ) (1f - qA) * 36.dp.toPx() else 0f; val sc = if (enhQ) 0.97f + 0.03f * qA else 1f; scaleX = sc; scaleY = sc }.pointerInput(Unit) { detectTapGestures { showQueue = false } }.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).padding(horizontal = 22.dp)) {
+            Column(Modifier.fillMaxSize().graphicsLayer { alpha = qA; val enhQ = hpEnh(); translationY = if (enhQ) (1f - qA) * 36.dp.toPx() else 0f; val sc = if (enhQ) 0.97f + 0.03f * qA else 1f; scaleX = sc; scaleY = sc }.pointerInput(Unit) { detectTapGestures { showQueue = false } }.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).then(androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 600 && it.screenWidthDp <= it.screenHeightDp) Modifier.padding(horizontal = ((it.screenWidthDp - 600) / 2).dp) else Modifier }).padding(horizontal = 22.dp)) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF)))
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(hiRes(m?.thumbnailUrl), 42.dp, 10)
@@ -327,6 +330,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     var repQ by remember { mutableIntStateOf(p.repeatMode) }
                     Icon(painterResource(R.drawable.shuffle), "Shuffle", Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).then(if (shufQ) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { p.shuffleModeEnabled = !shufQ; shufQ = !shufQ }.padding(8.dp), tint = Color.White)
                     Icon(painterResource(if (repQ == 1) R.drawable.repeat_one else R.drawable.repeat), "Repeat", Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).then(if (repQ != 0) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { p.repeatMode = when (repQ) { 0 -> 2; 2 -> 1; else -> 0 }; repQ = p.repeatMode }.padding(8.dp), tint = Color.White)
+                    Icon(painterResource(if (lockQ) R.drawable.lock else R.drawable.lock_open), if (lockQ) "Queue locked" else "Queue unlocked", Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).then(if (lockQ) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { lockQ = !lockQ; S.put("queue_locked", lockQ) }.padding(8.dp), tint = Color.White)
                     // Endless queue switch moved to its own labelled row below
                 }
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clickable { autoQ = !autoQ }, verticalAlignment = Alignment.CenterVertically) {
@@ -341,13 +345,13 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                         itemsIndexed(items, key = { i, it -> it.mediaId + "#" + i }) { i, it ->
                             if (i < idx) return@itemsIndexed
                             val now = i == idx
-                            Row(Modifier.fillMaxWidth().height(60.dp).graphicsLayer { translationY = if (dragIdx == i) dragDy else 0f; alpha = if (dragIdx == i) 0.85f else 1f }.then(if (now || dragIdx == i) Modifier.background(Color(0x22FFFFFF)) else Modifier).clickable { p.seekTo(i, 0); p.play() }.padding(end = 4.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().height(60.dp).zIndex(if (dragIdx == i) 1f else 0f).graphicsLayer { translationY = if (dragIdx == i) dragDy else 0f; alpha = if (dragIdx == i) 0.85f else 1f }.then(if (now || dragIdx == i) Modifier.background(Color(0x22FFFFFF)) else Modifier).pointerInput(i, items.size, lockQ) { if (!lockQ) androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress(onDragStart = { hapQ.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); dragIdx = i; dragDy = 0f }, onDrag = { c, d -> c.consume(); dragDy += d.y }, onDragEnd = { val to = (i + Math.round(dragDy / rowPx)).coerceIn(0, items.size - 1); if (to != i) { p.moveMediaItem(i, to); qN++ }; dragIdx = -1; dragDy = 0f }, onDragCancel = { dragIdx = -1; dragDy = 0f }) }.clickable { p.seekTo(i, 0); p.play() }.padding(end = 4.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Cover(it.mediaMetadata.artworkUri?.toString(), 46.dp, 8)
                                 Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
                                     Text(it.mediaMetadata.title?.toString() ?: "", style = ts(15, FontWeight.SemiBold, if (now) W.Pink else Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(it.mediaMetadata.artist?.toString() ?: "", style = ts(12, color = W.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                Text("\u2261", Modifier.pointerInput(i, items.size) { detectDragGestures(
+                                if (lockQ) Icon(painterResource(R.drawable.lock), null, Modifier.padding(horizontal = 12.dp).size(18.dp), tint = W.Dim) else Text("\u2261", Modifier.pointerInput(i, items.size) { detectDragGestures(
                                     onDragStart = { dragIdx = i; dragDy = 0f },
                                     onDrag = { c, d -> c.consume(); dragDy += d.y },
                                     onDragEnd = { val to = (i + Math.round(dragDy / rowPx)).coerceIn(0, items.size - 1); if (to != i) { p.moveMediaItem(i, to); qN++ }; dragIdx = -1; dragDy = 0f },
@@ -406,6 +410,7 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
     fun durOf(m: androidx.media3.common.MediaItem): Int = (m.localConfiguration?.tag as? com.metrolist.music.models.MediaMetadata)?.duration?.takeIf { it > 0 } ?: 0
     val total = items.sumOf { durOf(it) }
     var locked by remember { mutableStateOf(S.b("queue_locked")) }
+    val hapS = androidx.compose.ui.platform.LocalHapticFeedback.current
     var dragIdx by remember { mutableIntStateOf(-1) }
     var dragDy by remember { mutableFloatStateOf(0f) }
     val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.toPx() }
@@ -418,7 +423,7 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
                 var repQ by remember { mutableIntStateOf(p.repeatMode) }
                 Icon(painterResource(R.drawable.shuffle), null, Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).background(if (shufQ) W.Pink else Color(0x22FFFFFF)).clickable { p.shuffleModeEnabled = !shufQ; shufQ = !shufQ }.padding(8.dp), tint = Color.White)
                 Icon(painterResource(if (repQ == 1) R.drawable.repeat_one else R.drawable.repeat), null, Modifier.padding(end = 8.dp).size(36.dp).clip(CircleShape).background(if (repQ != 0) W.Pink else Color(0x22FFFFFF)).clickable { p.repeatMode = when (repQ) { 0 -> 2; 2 -> 1; else -> 0 }; repQ = p.repeatMode }.padding(8.dp), tint = Color.White)
-                Text(if (locked) "Locked. Tap to unlock" else "Lock order", Modifier.then(if (locked) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f)).clickable { locked = !locked; S.put("queue_locked", locked) }.padding(14.dp, 7.dp), style = ts(12, FontWeight.Medium))
+                Icon(painterResource(if (locked) R.drawable.lock else R.drawable.lock_open), if (locked) "Queue locked" else "Queue unlocked", Modifier.size(36.dp).clip(CircleShape).then(if (locked) Modifier.background(W.Pink, CircleShape) else Modifier.glass(CircleShape)).clickable { locked = !locked; S.put("queue_locked", locked) }.padding(8.dp), tint = Color.White)
             }
             Text("${items.size} songs" + if (total > 0) " \u00B7 ${if (total >= 3600) "${total / 3600} hr " else ""}${(total % 3600) / 60} min" else "", Modifier.padding(start = 22.dp, bottom = 10.dp), style = ts(13, color = W.Dim))
             val showHist = S.b("queue_show_history", true)
@@ -426,13 +431,13 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
                 itemsIndexed(items, key = { i, it -> it.mediaId + "#" + i }) { i, it ->
                     if (i < idx && !showHist) return@itemsIndexed
                     val now = i == idx
-                    Row(Modifier.fillMaxWidth().height(64.dp).graphicsLayer { translationY = if (dragIdx == i) dragDy else 0f; alpha = if (dragIdx == i) 0.85f else if (i < idx) 0.55f else 1f }.then(if (now || dragIdx == i) Modifier.background(Color(0x22FFFFFF)) else Modifier).clickable { p.seekTo(i, 0); p.play() }.padding(start = 22.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(64.dp).zIndex(if (dragIdx == i) 1f else 0f).graphicsLayer { translationY = if (dragIdx == i) dragDy else 0f; alpha = if (dragIdx == i) 0.85f else if (i < idx) 0.55f else 1f }.then(if (now || dragIdx == i) Modifier.background(Color(0x22FFFFFF)) else Modifier).pointerInput(i, items.size, locked) { if (!locked) androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress(onDragStart = { hapS.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); dragIdx = i; dragDy = 0f }, onDrag = { c, d -> c.consume(); dragDy += d.y }, onDragEnd = { val to = (i + Math.round(dragDy / rowPx)).coerceIn(0, items.size - 1); if (to != i) { p.moveMediaItem(i, to); items = (0 until p.mediaItemCount).map { k -> p.getMediaItemAt(k) } }; dragIdx = -1; dragDy = 0f }, onDragCancel = { dragIdx = -1; dragDy = 0f }) }.clickable { p.seekTo(i, 0); p.play() }.padding(start = 22.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Cover(it.mediaMetadata.artworkUri?.toString(), 48.dp, 8)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                             Text(it.mediaMetadata.title?.toString() ?: "", style = ts(15, FontWeight.SemiBold, if (now) W.Pink else Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(it.mediaMetadata.artist?.toString() ?: "", style = ts(12, color = W.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        if (!locked) Text("\u2261", Modifier.pointerInput(i, items.size) { detectDragGestures(
+                        if (locked) Icon(painterResource(R.drawable.lock), null, Modifier.padding(horizontal = 12.dp).size(18.dp), tint = W.Dim) else Text("\u2261", Modifier.pointerInput(i, items.size) { detectDragGestures(
                             onDragStart = { dragIdx = i; dragDy = 0f },
                             onDrag = { c, d -> c.consume(); dragDy += d.y },
                             onDragEnd = { val to = (i + Math.round(dragDy / rowPx)).coerceIn(0, items.size - 1); if (to != i) { p.moveMediaItem(i, to); items = (0 until p.mediaItemCount).map { k -> p.getMediaItemAt(k) } }; dragIdx = -1; dragDy = 0f },
