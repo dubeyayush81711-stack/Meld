@@ -84,7 +84,7 @@ fun WavyApp(pc: PlayerConnection?) {
         } catch (e: Exception) { if (Api.signedIn) "main" else "welcome" }
         val left = 650L - (android.os.SystemClock.elapsedRealtime() - t0)
         if (left > 0) delay(left)
-        if (!S.b("look_chosen_v1", false)) { afterMode = dest; stage = "mode" } else stage = dest
+        stage = dest
     }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
     LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore(); SpAuth.restore() } catch (_: Exception) { } }
@@ -111,7 +111,6 @@ fun WavyApp(pc: PlayerConnection?) {
                 else (fadeIn(tween(210, easing = HpEase)) + slideInVertically(tween(260, easing = HpEase)) { it / 40 }) togetherWith fadeOut(tween(140, easing = HpEase)) }, label = "stage") { s ->
             when (s) {
                 "splash" -> SplashScreen()
-                "mode" -> ModeChoiceScreen { stage = afterMode }
                 "welcome" -> WelcomeUi { stage = "login" }
                 "logo" -> HpLogoReveal { stage = "login" }
                 "login", "signin" -> LoginScreen { needs ->

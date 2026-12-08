@@ -146,4 +146,4 @@ fun hpFling(): androidx.compose.foundation.gestures.FlingBehavior = androidx.com
 
 /** Look setting: Enhanced (default) is the redesign, Normal keeps the earlier look. */
 object Look { var enh by androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
-fun hpEnh(): Boolean { val v = Look.enh; if (v != null) return v; val r = S.b("look_enhanced", true); Look.enh = r; return r }
+fun hpEnh(): Boolean = true

@@ -90,17 +90,7 @@ fun DisplaySettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
     var confirm by remember { mutableStateOf(false) }
     val sel = Theming.cur().id; val font = Theming.fontKey()
     SPage("Display", onBack) {
-        SNote("Only changes how Wavy looks. The default is the look you already have. Songs and audio are never touched.")
-        run {
-            var enh by remember { mutableStateOf(S.b("look_enhanced", true)) }
-            Text("Look", Modifier.padding(start = 20.dp, top = 20.dp, bottom = 8.dp), style = ts(20, FontWeight.Bold))
-            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(RoundedCornerShape(50), 0.8f).padding(4.dp)) {
-                listOf(false to "Normal", true to "Enhanced").forEach { (v, label) ->
-                    Text(label, Modifier.weight(1f).clip(RoundedCornerShape(50)).then(if (enh == v) Modifier.background(W.Pink) else Modifier).clickable { enh = v; S.put("look_enhanced", v); Look.enh = v }.padding(vertical = 11.dp), style = ts(15, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                }
-            }
-            Text(if (enh) "Enhanced: the new look with the Home hero, 3D shelves, glass and the animated welcome." else "Normal: the look from before the redesign. Original welcome, Home, Music tab, Search, Library, login, podcasts and profile page. Changes right away.", Modifier.padding(20.dp, 8.dp), style = ts(13, color = Color(0xFFB9B2C4)))
-        }
+        SNote("Only changes how Wavy looks. Songs and audio are never touched.")
         SToggle("Full glass blur", when {
             !CanBlur -> "Real blur needs Android 12 or newer. This phone shows frosted glass instead."
             GlassBlur.full && !LensBudget.allowed -> "Blur is on. The extra lens effect was paused this session because frames were slow."
