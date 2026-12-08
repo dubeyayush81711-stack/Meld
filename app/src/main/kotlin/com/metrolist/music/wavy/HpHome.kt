@@ -35,7 +35,7 @@ private val heroRankCache = java.util.concurrent.ConcurrentHashMap<String, List<
 /** Home hero: a 3D stack of cards (spec measured on the reference: step .54 of card width, depth as scale, 14 deg turn, 6 deg lean, side cards dimmed), springs for fling and settle. Art and data are Wavy's own. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, override: List<Track>? = null, badge: String = "FOR YOU", onPick: ((Int) -> Unit)? = null) {
+fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, override: List<Track>? = null, badge: String = "FOR YOU", stacked: Boolean = true, onPick: ((List<Track>, Int) -> Unit)? = null) {
     val sec = f?.let { hpSection(it) }
     val src: List<Track> = override ?: sec?.tracks ?: return
     val ttl = if (override != null) "Music" else sec?.title ?: ""
@@ -54,9 +54,11 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
     if (items.isEmpty()) return
     val n = items.size
     val pos = remember { androidx.compose.animation.core.Animatable(0f) }
-    var reveal by remember { mutableStateOf(false) }   // at rest only the middle card shows; the tilted side cards appear once the user swipes
-    val rv by androidx.compose.animation.core.animateFloatAsState(if (reveal) 1f else 0f, androidx.compose.animation.core.tween(380), label = "heroReveal")
+    // flat single card when the page is scrolled away; the side cards fan out by themselves at the top
+    val rv by androidx.compose.animation.core.animateFloatAsState(if (stacked) 1f else 0f, androidx.compose.animation.core.tween(420, easing = HpEase), label = "heroReveal")
     val sc = rememberCoroutineScope()
+    val curMeta by (pc?.mediaMetadata ?: kotlinx.coroutines.flow.MutableStateFlow(null)).collectAsState()
+    val isPlaying by (pc?.isPlaying ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val rawS = remember { derivedStateOf { Math.round(pos.value) } }; val raw = rawS.value; val cur = Math.floorMod(raw, n)
     val baseS = remember { derivedStateOf { Math.floor(pos.value.toDouble()).toInt() } }
@@ -68,12 +70,12 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
         val cardW = if (wide) 330.dp else maxWidth * 0.80f
         val cardH = cardW * 1.10f
         val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { cardW.toPx() * 0.54f }
-        fun settle(target: Int, v: Float = 0f) { reveal = true; sc.launch {
+        fun settle(target: Int, v: Float = 0f) { sc.launch {
             val spec = if (kotlin.math.abs(v) > 1800f) androidx.compose.animation.core.spring<Float>(0.76f, 460f) else if (kotlin.math.abs(v) < 300f) androidx.compose.animation.core.spring(0.82f, 205f) else androidx.compose.animation.core.spring(0.84f, 320f)
             pos.animateTo(target.toFloat(), spec) } }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().height(cardH + 20.dp)
-                .draggable(androidx.compose.foundation.gestures.rememberDraggableState { dx -> reveal = true; sc.launch { pos.snapTo(pos.value - dx / stepPx) } }, androidx.compose.foundation.gestures.Orientation.Horizontal,
+                .draggable(androidx.compose.foundation.gestures.rememberDraggableState { dx -> sc.launch { pos.snapTo(pos.value - dx / stepPx) } }, androidx.compose.foundation.gestures.Orientation.Horizontal,
                     onDragStopped = { v -> val tgt = Math.round(pos.value - v / stepPx * 0.18f); settle(tgt, v) }), contentAlignment = Alignment.TopCenter) {
                 (baseS.value.let { b -> (b - 2..b + 3) }).forEach { k ->
                     val i = Math.floorMod(k, n); val t = items[i]
@@ -82,19 +84,24 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
                         Box(Modifier.size(cardW, cardH).zIndex(50f - kotlin.math.abs(k - raw) * 10f)
                             .graphicsLayer {
                                 val nn = k - pos.value; val an = kotlin.math.abs(nn)
-                                translationX = nn * stepPx
+                                translationX = nn * stepPx * (0.35f + 0.65f * rv)
                                 val sk = (1f - 0.15f * an).coerceAtLeast(0.3f); scaleX = sk; scaleY = sk
                                 if (!Reduce.on) { rotationY = -14f * nn * rv; rotationZ = 6f * nn * rv; cameraDistance = 15f * density }
                                 alpha = (if (an >= 2.5f) (3f - an) * 2f else 1f) * (if (an < 0.5f) 1f else rv)
                                 shadowElevation = if (an < 0.5f) 28f else 10f; shape = RoundedCornerShape(40.dp); clip = true
                             }
                             .border(if (active) 1.5.dp else 1.dp, Color.White.copy(alpha = if (active) 0.10f else 0.04f), RoundedCornerShape(40.dp))
-                            .pressScale().clickable { if (k == Math.round(pos.value)) (onPick?.invoke(i) ?: playTracks(pc, src, i, ttl)) else settle(k) }) {
+                            .pressScale().clickable { if (k == Math.round(pos.value)) (onPick?.invoke(items, i) ?: playTracks(pc, items, i, ttl)) else settle(k) }) {
                             Cover(t.cover, 500.dp, 0, Modifier.fillMaxSize())
                             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.25f to Color.Transparent, 0.55f to Color(0x66000000), 1f to Color(0xEB000000))))
                             Box(Modifier.fillMaxSize().graphicsLayer { alpha = (0.45f * kotlin.math.abs(k - pos.value)).coerceAtMost(0.45f) }.background(Color.Black))
                             Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - kotlin.math.abs(k - pos.value) * 2f).coerceIn(0f, 1f) }) {
                                 Text(badge, Modifier.padding(16.dp).glass(RoundedCornerShape(50)).padding(horizontal = 11.dp, vertical = 4.dp), style = ts(10, FontWeight.Bold).copy(letterSpacing = 1.sp))
+                                if (curMeta?.id == t.id) Row(Modifier.align(Alignment.TopEnd).padding(16.dp).glass(RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (isPlaying) com.metrolist.music.ui.component.PlayingIndicator(color = Color.White, bars = 3, barWidth = 3.dp, cornerRadius = 2.dp, modifier = Modifier.height(12.dp))
+                                    else Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White))
+                                    Text(if (isPlaying) "Playing" else "Paused", Modifier.padding(start = 7.dp), style = ts(10, FontWeight.Bold).copy(letterSpacing = 1.sp))
+                                }
                                 Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 20.dp, end = 84.dp)) {
                                     Text(t.title, style = ts(22, FontWeight.Bold).copy(letterSpacing = (-0.4).sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Text(t.artist, style = ts(13, FontWeight.Medium, Color(0xCCFFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -188,7 +195,7 @@ fun MusicLanding(pc: PlayerConnection?, onSearch: () -> Unit, onOpen: () -> Unit
             Box(Modifier.size(40.dp).clip(CircleShape).glass(CircleShape).pressScale().clickable { onSearch() }, contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.search), null, Modifier.size(20.dp), tint = Color.White) }
         }
         Box(Modifier.fillMaxSize().padding(bottom = 90.dp), contentAlignment = Alignment.Center) {
-            if (songs.size >= 2) HpHero(null, pc, override = songs, badge = "PICKED", onPick = { i -> playTracks(pc, songs, i, "Music"); scope.launch { kotlinx.coroutines.delay(600); onOpen() } })
+            if (songs.size >= 2) HpHero(null, pc, override = songs, badge = "PICKED", onPick = { list, i -> playTracks(pc, list, i, "Music"); scope.launch { kotlinx.coroutines.delay(600); onOpen() } })
             else Text(if (failed) "Can't reach the music service. Retrying..." else "Finding songs for you...", style = ts(14, color = Color(0xB3FFFFFF)))
         }
     }

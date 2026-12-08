@@ -99,9 +99,6 @@ fun DisplaySettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         }, GlassBlur.state)
         SSection("Player")
         SToggle("Full cover background", "On: the song's cover fills the Music tab and player background, dimmed so text stays readable. Off: a smooth background made from the cover's colours.", boolPref("player_cover_bg", false))
-        SSection("Home")
-        SToggle("Hero carousel", "Big swiping cards at the top of Home. Turning it on hides the Liked Songs, Daily Mix and Listen Together tiles.", remember { object : MutableState<Boolean> { override var value: Boolean get() = HomeFlags.hero.value; set(v) { HomeFlags.hero.value = v; S.put("home_hero_on", v) }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } } })
-        SToggle("Let's listen grid", "A grid of songs picked from your taste, shown near the top of Home.", remember { object : MutableState<Boolean> { override var value: Boolean get() = HomeFlags.grid.value; set(v) { HomeFlags.grid.value = v; S.put("home_grid_on", v) }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } } })
         SSection("Theme")
         Theming.themes.forEach { t ->
             val desc = when (t.id) {
@@ -221,8 +218,3 @@ fun LeonidaBg(place: String) {
 }
 
 
-/** Home extras, both off by default so Home looks as it always did. Read by the Home list, written by the Display page. */
-object HomeFlags {
-    val hero by lazy { mutableStateOf(S.b("home_hero_on", false)) }
-    val grid by lazy { mutableStateOf(S.b("home_grid_on", false)) }
-}

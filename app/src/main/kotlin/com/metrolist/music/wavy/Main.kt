@@ -572,6 +572,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
     val aurora = S.s("home_look", "midnight") == "aurora"
     var heroArt by remember { mutableStateOf<String?>(null) }
     var drawer by remember { mutableStateOf(false) }
+    var editPage by remember { mutableStateOf<String?>(null) }
     val homeBd = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val artTint by rememberArtTint(heroArt)
     Box(Modifier.fillMaxSize().background(if (aurora) W.Bg else if (hpEnh()) Color.Black else Color(0xFF121212))) {
@@ -632,7 +633,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                 }
                 Spacer(Modifier.height(10.dp))
             }
-            if (cat == "Mood") item { MoodAgentTab(pc) } else if (cat == "Podcasts") item { PodcastsTab(pc) } else if (cat == "Audiobooks") item { AudiobooksTab(pc) } else if (cat == "Chill") item {
+            if (cat == "Mood") item { MoodAgentTab(pc) } else if (cat == "Podcasts") item { PodcastsTab(pc, onEdit = { editPage = "pod" }) } else if (cat == "Audiobooks") item { AudiobooksTab(pc, onEdit = { editPage = "ab" }) } else if (cat == "Chill") item {
                 Column {
                     Text("Chill", Modifier.padding(start = 20.dp, bottom = 12.dp), style = ts(24, FontWeight.SemiBold))
                     if (chill.isEmpty() && !chillFail) Text("Loading...", Modifier.padding(24.dp), style = ts(14, color = W.Dim))
@@ -640,20 +641,20 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                     chill.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, chill, i, "Chill") } }
                 }
             } else {
-                val homeHeroOn = HomeFlags.hero.value; val homeGridOn = HomeFlags.grid.value
-                if (cat == "All" && f != null && homeHeroOn) item { HpHero(f, pc, onArt = { heroArt = it }) }
+                val homeHeroOn = PageFlags.onKey("home_hero_on", false).value; val homeGridOn = PageFlags.onKey("home_grid_on", false).value
+                if (cat == "All" && f != null && homeHeroOn) item { HpHero(f, pc, onArt = { heroArt = it }, stacked = st.firstVisibleItemIndex == 0 && st.firstVisibleItemScrollOffset < 240) }
                 if (cat == "All" && f != null && homeGridOn) item { HpStartListening(f, pc) }
-                if (cat == "All" && f != null && !homeHeroOn) item { QuickTiles(f.favouritesId, tiles, onPlaylist, onParty, f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() }?.let { m -> { playTracks(pc, m.tracks, 0, m.title) } }) }
-                if (cat == "All") item { PartyLive(onParty) }
-                if (cat == "All") item { FriendsNow(pc) }
-                if (cat == "All") { item { RecentList(pc) } }
+                if (cat == "All" && f != null && !homeHeroOn && PageFlags.on("home", "tiles")) item { QuickTiles(f.favouritesId, tiles, onPlaylist, onParty, f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() }?.let { m -> { playTracks(pc, m.tracks, 0, m.title) } }) }
+                if (cat == "All" && PageFlags.on("home", "party")) item { PartyLive(onParty) }
+                if (cat == "All" && PageFlags.on("home", "friends")) item { FriendsNow(pc) }
+                if (cat == "All" && PageFlags.on("home", "recent")) { item { RecentList(pc) } }
                 if (f != null && !homeHeroOn) item { Hero(f, pc) }
-                if (f != null && cat == "All") item { ForYouShelf(pc) }
-                if (cat == "All") item { BestOfShelf(pc) }
-                if (cat == "All") item { RelatedShelf(pc) }
-                if (cat == "All") item { BecauseShelf(pc) }
-                if (cat == "All") item { ReplayMixShelf(pc) }
-                if (cat == "All") item { LikedSeedShelf(pc) }
+                if (f != null && cat == "All" && PageFlags.on("home", "foryou")) item { ForYouShelf(pc) }
+                if (cat == "All" && PageFlags.on("home", "smart")) item { BestOfShelf(pc) }
+                if (cat == "All" && PageFlags.on("home", "smart")) item { RelatedShelf(pc) }
+                if (cat == "All" && PageFlags.on("home", "smart")) item { BecauseShelf(pc) }
+                if (cat == "All" && PageFlags.on("home", "smart")) item { ReplayMixShelf(pc) }
+                if (cat == "All" && PageFlags.on("home", "smart")) item { LikedSeedShelf(pc) }
                 if (f == null) item {
                     Box(Modifier.fillMaxWidth().padding(60.dp), contentAlignment = Alignment.Center) {
                         if (err != null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -661,9 +662,30 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                             Text("Try again", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { reload++ }.padding(20.dp, 10.dp), style = ts(14, FontWeight.SemiBold))
                         } else HomeShimmer()
                     }
-                } else feedItems(f, pc, widePairHome)
+                } else if (PageFlags.on("home", "feedsec")) feedItems(f, pc, widePairHome, onEdit = { editPage = "home" }) else col { EditPageButton("Edit Home") { editPage = "home" } }
             }
         }
+        }
+        when (editPage) {
+            "home" -> EditPageSheet("home", "Edit Home", listOf(
+                EditRow("hero", "Hero cards", "Big swiping cards at the top of Home", false, "home_hero_on"),
+                EditRow("grid", "Let's listen grid", "Songs picked from your taste, near the top", false, "home_grid_on"),
+                EditRow("tiles", "Quick picks", "Liked Songs, Daily Mix and Listen Together tiles"),
+                EditRow("recent", "Recently played", "Pick up where you left off"),
+                EditRow("foryou", "For you", "Made from what you replay"),
+                EditRow("smart", "Smart shelves", "Best of, related and replay mixes"),
+                EditRow("party", "Listen Together card", ""),
+                EditRow("friends", "Friends listening", ""),
+                EditRow("feedsec", "More sections", "Charts, moods and shelves below"))) { editPage = null }
+            "pod" -> EditPageSheet("pod", "Edit Podcasts", listOf(
+                EditRow("hero", "Featured podcasts hero", "Big 3D swiping shows at the top", false),
+                EditRow("top", "Top podcasts", ""),
+                EditRow("cats", "Category shelves", ""),
+                EditRow("fyp", "Episodes for you", ""))) { editPage = null }
+            "ab" -> EditPageSheet("ab", "Edit Audiobooks", listOf(
+                EditRow("hero", "Featured shelf hero", "Big 3D swiping books at the top", false),
+                EditRow("cats", "Browse categories", ""),
+                EditRow("shelves", "Bookshelves", ""))) { editPage = null }
         }
     }
 }
@@ -719,7 +741,7 @@ fun Hero(f: Feed, pc: PlayerConnection?) {
     Spacer(Modifier.height(26.dp))
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(f: Feed, pc: PlayerConnection?, widePair: Boolean = false) {
+private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(f: Feed, pc: PlayerConnection?, widePair: Boolean = false, onEdit: () -> Unit = {}) {
     val first = f.sections.firstOrNull { it.type == "made_for_you" } ?: f.sections.firstOrNull { it.type == "trending" }
     // one song shows once on Home: later sections drop songs already shown above (kept as is if fewer than 4 would remain)
     val shown = HashSet<String>(); first?.tracks?.forEach { shown.add(normKey(it)) }
@@ -835,7 +857,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(f: Feed, pc
         }
         Spacer(Modifier.height(28.dp))
     }
-    col { HomeEditor(f.sections.filter { it.type != "artist_mix" && it !== first }.map { it.id to it.title }) }
+    col { EditPageButton("Edit Home", onEdit) }
 }
 
 @Composable

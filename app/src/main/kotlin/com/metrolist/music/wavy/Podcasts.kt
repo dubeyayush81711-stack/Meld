@@ -133,8 +133,28 @@ fun playEpisodes(pc: PlayerConnection?, pod: Pod, eps0: List<Ep>, index: Int) {
     pc.playQueue(com.metrolist.music.playback.queues.ListQueue(title = pod.name, items = items, startIndex = index.coerceIn(0, items.size - 1)))
 }
 
+/** Episode lists on the phone too, so a show's episodes open at once (refreshed in the background after 30 minutes). */
+object DiskEps {
+    fun get(feed: String): Pair<Long, List<Ep>>? = try {
+        val o = JSONObject(S.s("de_" + Integer.toHexString(feed.hashCode()), "").ifEmpty { return null }); val a = o.getJSONArray("l")
+        o.getLong("t") to (0 until a.length()).map { a.getJSONObject(it) }.map { Ep(it.optString("t"), it.optString("u"), it.optInt("d"), it.optString("p"), it.optBoolean("v")) }
+    } catch (e: Exception) { null }
+    fun put(feed: String, l: List<Ep>) { try { S.put("de_" + Integer.toHexString(feed.hashCode()), JSONObject().put("t", System.currentTimeMillis()).put("l", org.json.JSONArray().also { a -> l.take(60).forEach { a.put(JSONObject().put("t", it.title).put("u", it.url).put("d", it.dur).put("p", it.date).put("v", it.video)) } }).toString()) } catch (e: Exception) { } }
+}
+
+@OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+suspend fun loadEpisodesFast(feed: String): List<Ep> {
+    DiskEps.get(feed)?.let { d ->
+        if (System.currentTimeMillis() - d.first >= 30 * 60_000L) kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) { val r = loadEpisodes(feed); if (r.isNotEmpty()) DiskEps.put(feed, r) }
+        return d.second
+    }
+    val r = loadEpisodes(feed)
+    if (r.isNotEmpty()) DiskEps.put(feed, r)
+    return r
+}
+
 @Composable
-fun PodcastsTab(pc: PlayerConnection?) {
+fun PodcastsTab(pc: PlayerConnection?, onEdit: () -> Unit = {}) {
     var term by remember { mutableStateOf("") }
     var shows by remember { mutableStateOf<List<Pod>?>(null) }
     var label by remember { mutableStateOf("Popular searches") }
@@ -147,8 +167,8 @@ fun PodcastsTab(pc: PlayerConnection?) {
     var fyp by remember { mutableStateOf<List<Ep>>(emptyList()) }
     var fypPod by remember { mutableStateOf<Pod?>(null) }
     LaunchedEffect(chip) { val qs0 = if (chip == "All") defaults else listOf(chipQ[chip] ?: chip); if (qs0.none { podSearchCache.containsKey(it) }) sections = emptyList(); val qs = if (chip == "All") defaults else listOf(chipQ[chip] ?: chip); sections = kotlinx.coroutines.coroutineScope { val cs = this; qs.map { q -> cs.async { q to searchPods(q).take(8) } }.awaitAll() }.filter { it.second.isNotEmpty() } }
-    LaunchedEffect(sections) { val p = sections.firstOrNull()?.second?.firstOrNull(); fypPod = p; fyp = if (p != null) loadEpisodes(p.feed).take(5) else emptyList() }
-    LaunchedEffect(open) { eps = null; open?.let { eps = loadEpisodes(it.feed) } }
+    LaunchedEffect(sections) { val p = sections.firstOrNull()?.second?.firstOrNull(); fypPod = p; fyp = if (p != null) loadEpisodesFast(p.feed).take(5) else emptyList() }
+    LaunchedEffect(open) { eps = null; open?.let { eps = loadEpisodesFast(it.feed) } }
     androidx.activity.compose.BackHandler(enabled = open != null) { open = null }
     val sc = rememberCoroutineScope()
     LaunchedEffect(pc) {
@@ -213,21 +233,12 @@ fun PodcastsTab(pc: PlayerConnection?) {
                         Text(c, Modifier.then(if (c == chip) Modifier.clip(RoundedCornerShape(50)).background(Color.White) else Modifier.glass(RoundedCornerShape(50), 0.8f)).pressScale().clickable { chip = c }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium, if (c == chip) Color.Black else Color.White), maxLines = 1, softWrap = false)
                     }
                 }
-                if (false) Text("Every frame, brought into focus.", Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 14.dp), style = ts(30, FontWeight.Medium).copy(lineHeight = 34.sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                val flow = if (false) sections.firstOrNull()?.second?.take(6).orEmpty() else emptyList()
-                if (flow.isNotEmpty()) {
-                    val ps = androidx.compose.foundation.pager.rememberPagerState { flow.size }
-                    val dragging by ps.interactionSource.collectIsDraggedAsState()
-                    LaunchedEffect(dragging, flow.size) { if (!dragging && !Reduce.on) while (true) { kotlinx.coroutines.delay(3800); ps.animateScrollToPage((ps.currentPage + 1) % flow.size, animationSpec = hpTween(900)) } }
-                    androidx.compose.foundation.pager.HorizontalPager(ps, Modifier.fillMaxWidth().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent { drawContent(); drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Transparent, 0.10f to Color.Black, 0.90f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn) }, contentPadding = PaddingValues(horizontal = 64.dp), pageSpacing = (-26).dp) { i ->
-                        val off = ((ps.currentPage - i) + ps.currentPageOffsetFraction).coerceIn(-2f, 2f)
-                        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).graphicsLayer { if (!Reduce.on) { val a = kotlin.math.abs(off); scaleX = 1f - 0.12f * a; scaleY = 1f - 0.12f * a; rotationY = -off * 30f; cameraDistance = 12f * density; alpha = 1f - 0.35f * a } }.clip(RoundedCornerShape(16.dp)).pressScale().clickable { open = flow[i] }) {
-                            Cover(flow[i].art, 400.dp, 0, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.0f; scaleY = 1.0f })
-                        }
-                    }
-                    Text(flow[ps.currentPage].name, Modifier.fillMaxWidth().padding(top = 10.dp), style = ts(15, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
                 Spacer(Modifier.height(8.dp))
+                if (PageFlags.on("pod", "hero", false)) {
+                    val flow = sections.flatMap { it.second }.distinctBy { it.feed }.take(10)
+                    if (flow.size >= 2) CoverFlowHero(flow, "Podcasts", "Featured", "Swipe to browse \u00B7 tap a show to explore", landscape = true) { open = it }
+                    Spacer(Modifier.height(6.dp))
+                }
             }
             val sr = shows
             if (term.isNotBlank() && label.startsWith("Results")) {
@@ -239,12 +250,14 @@ fun PodcastsTab(pc: PlayerConnection?) {
                 if (sections.isEmpty()) Text("Loading podcasts...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
                 sections.forEachIndexed { si, (n0, l) ->
                     val n = if (si == 0 && hpEnh()) "Top podcasts" else n0
+                    if ((si == 0 && PageFlags.on("pod", "top")) || (si > 0 && PageFlags.on("pod", "cats"))) {
                     Text(n, Modifier.padding(top = 10.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         l.forEach { p -> Column(Modifier.width(120.dp).clickable { open = p }) { Cover(p.art, 120.dp, 12); Text(p.name, Modifier.padding(top = 6.dp), style = ts(13, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis) } }
                     }
+                    }
                 }
-                if (hpEnh() && fyp.isNotEmpty() && fypPod != null) {
+                if (hpEnh() && PageFlags.on("pod", "fyp") && fyp.isNotEmpty() && fypPod != null) {
                     val fp = fypPod!!
                     Text("Episodes for you", Modifier.padding(top = 14.dp, bottom = 6.dp), style = ts(20, FontWeight.SemiBold))
                     fyp.forEachIndexed { i, ep -> Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).glass(RoundedCornerShape(16.dp), 0.7f).pressScale().clickable { sc.launch { val fx = fyp.toMutableList(); fx[i] = finalEp(fyp[i]); playEpisodes(pc, fp, fx, i) } }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -252,6 +265,7 @@ fun PodcastsTab(pc: PlayerConnection?) {
                         Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(ep.title, style = ts(14, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(fp.name, style = ts(12, color = W.Dim), maxLines = 1) }
                     } }
                 }
+                if (hpEnh()) EditPageButton("Edit Podcasts", onEdit)
             }
         }
     }

@@ -110,7 +110,7 @@ fun HpBookShelf(books: List<Pod>, onOpen: (Pod) -> Unit) {
 private val abCats = listOf("Fiction and Literature" to "%5Eliterary", "Self-Help" to "%5Eself", "Mystery and Crime" to "%5Emyster", "Sci-Fi and Fantasy" to "%5Escience", "Adventure" to "%5Eadventure", "Romance" to "%5Eromance", "Classics" to "%5Eclassic", "Poetry" to "%5Epoetry")
 
 @Composable
-fun AudiobooksTab(pc: PlayerConnection?) {
+fun AudiobooksTab(pc: PlayerConnection?, onEdit: () -> Unit = {}) {
     var term by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Pod>?>(null) }
     var open by remember { mutableStateOf<Pod?>(null) }
@@ -120,7 +120,7 @@ fun AudiobooksTab(pc: PlayerConnection?) {
     LaunchedEffect(Unit) {
         shelves = listOf("Great first audiobooks" to "/genre/%5Eliterary", "Mystery and crime" to "/genre/%5Emyster", "Adventure" to "/genre/%5Eadventure", "Classics" to "?").let { l -> kotlinx.coroutines.coroutineScope { val cs = this; l.map { (n, p) -> cs.async { n to librivox(p).take(12) } }.awaitAll() } }.filter { it.second.isNotEmpty() }
     }
-    LaunchedEffect(open) { eps = null; open?.let { eps = loadEpisodes(it.feed) } }
+    LaunchedEffect(open) { eps = null; open?.let { eps = loadEpisodesFast(it.feed) } }
     androidx.activity.compose.BackHandler(enabled = open != null) { open = null }
     HpPageIn(Modifier.fillMaxWidth()) {
     val tintC by rememberArtTint(open?.art)
@@ -158,9 +158,13 @@ fun AudiobooksTab(pc: PlayerConnection?) {
                     Cover(p.art, 64.dp, 10); Column(Modifier.padding(start = 14.dp)) { Text(p.name, style = ts(16, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(p.author, style = ts(13, color = W.Dim), maxLines = 1) } } }
             } else {
                 if (shelves.isEmpty()) Text("Loading audiobooks...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
-                if (false) shelves.firstOrNull()?.let { HpBookShelf(it.second.take(10)) { p -> open = p } }
+                if (PageFlags.on("ab", "hero", false)) {
+                    val feat = shelves.flatMap { it.second }.distinctBy { it.feed }.take(12)
+                    if (feat.size >= 2) CoverFlowHero(feat, "Audiobooks", "Featured Shelf", "Tap any book to open \u00B7 slide to browse", landscape = false) { p -> open = p }
+                    Spacer(Modifier.height(4.dp))
+                }
                 shelves.forEachIndexed { si, (n, l) ->
-                    if (si == 1) {
+                    if (si == 1 && PageFlags.on("ab", "cats")) {
                         Text("Browse categories", Modifier.padding(top = 14.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))
                         val tints = listOf(Color(0xFF7B5CFF), Color(0xFF1FB57A), Color(0xFFE5484D), Color(0xFF2F7DE1), Color(0xFFE08A1E), Color(0xFFD6409F), Color(0xFF2E9CA6), Color(0xFF8A6E4B))
                         abCats.chunked(2).forEachIndexed { r, row ->
@@ -173,11 +177,14 @@ fun AudiobooksTab(pc: PlayerConnection?) {
                             }
                         }
                     }
+                    if (PageFlags.on("ab", "shelves")) {
                     Text(n, Modifier.padding(top = 10.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         l.forEach { p -> Column(Modifier.width(130.dp).pressScale().clickable { open = p }) { Cover(p.art, 130.dp, 12); Text(p.name, Modifier.padding(top = 6.dp), style = ts(13, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(p.author, style = ts(11, color = W.Dim), maxLines = 1) } }
                     }
+                    }
                 }
+                EditPageButton("Edit Audiobooks", onEdit)
             }
         }
     }
