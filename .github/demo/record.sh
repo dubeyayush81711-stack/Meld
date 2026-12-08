@@ -38,6 +38,14 @@ snap s2_login_light
 # sign-in is Google-only in the UI now; the demo uses the app's hidden sign-in door (works only when signed out)
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
 sleep 16
+for try in 1 2 3; do
+  if python3 .github/demo/ui.py find 'Continue with Google' >/dev/null 2>&1; then
+    adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"; sleep 14
+  else break; fi
+done
+python3 .github/demo/ui.py find 'Continue with Google' >/dev/null 2>&1 && { echo 'FAIL: demo sign-in did not happen'; exit 1; }
+# if a Chrome first-run consent ever appears (Custom Tab), accept it and back out so later taps land in the app
+c=$(python3 .github/demo/ui.py find 'Accept & continue' 2>/dev/null) && { tap $c; sleep 3; adb shell input keyevent 4; sleep 2; }
 snap s4_after_login
 for k in 1 2 3 4 5 6 7 8 9 10 11 12; do
   sleep 3; snap ob$k

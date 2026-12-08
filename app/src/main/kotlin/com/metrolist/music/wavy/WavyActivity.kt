@@ -70,7 +70,7 @@ class WavyActivity : ComponentActivity() {
             // CI demo sign-in: only when nobody is signed in, with the demo account's own credentials passed in the intent
             if (route == "demo_login" && !Api.signedIn) {
                 val em = i.getStringExtra("demo_email").orEmpty(); val pw = i.getStringExtra("demo_pass").orEmpty()
-                if (em.isNotBlank() && pw.isNotBlank()) DemoLogin.pending.set(em to pw)
+                if (em.isNotBlank() && pw.isNotBlank()) { DemoLogin.pending.set(em to pw); DemoLogin.tick.intValue++ }
             }
             i.removeExtra("wavy_widget_route")
         }

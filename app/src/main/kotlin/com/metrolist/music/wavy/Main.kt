@@ -90,6 +90,13 @@ fun WavyApp(pc: PlayerConnection?) {
         if (left > 0) delay(left)
         stage = dest
     }
+    // warm sign-in door: the demo intent can arrive while the app already sits on login; the splash effect above only runs once
+    LaunchedEffect(DemoLogin.tick.intValue) {
+        if (DemoLogin.tick.intValue > 0) {
+            DemoLogin.pending.getAndSet(null)?.let { (em, pw) -> if (!Api.signedIn) try { Api.setRemember(true); Api.signIn(em, pw) } catch (e: Exception) { } }
+            if (Api.signedIn && stage != "main") stage = try { if (onboardingDone()) "main" else "picker" } catch (e: Exception) { "main" }
+        }
+    }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
     LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore(); SpAuth.restore() } catch (_: Exception) { } }
     // one-time notice: crash and error reports are on by default so problems get fixed; one tap turns them off
@@ -140,7 +147,7 @@ fun WavyApp(pc: PlayerConnection?) {
 }
 
 /** Carries the CI demo sign-in request from the activity intent to the first compose pass. */
-object DemoLogin { val pending = java.util.concurrent.atomic.AtomicReference<Pair<String, String>?>(null) }
+object DemoLogin { val pending = java.util.concurrent.atomic.AtomicReference<Pair<String, String>?>(null); val tick = androidx.compose.runtime.mutableIntStateOf(0) }
 
 private val tabs = listOf("Home" to R.drawable.wi_home, "Search" to R.drawable.wi_search, "Music" to R.drawable.wi_music, "Your Library" to R.drawable.wi_library)
 
