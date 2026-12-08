@@ -57,6 +57,7 @@ import android.webkit.WebView
 import androidx.compose.ui.viewinterop.AndroidView
 import coil3.imageLoader
 import coil3.request.ImageRequest
+import androidx.compose.ui.graphics.compositeOver
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.metrolist.music.R
@@ -381,7 +382,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             val twoPane = false   // Ayush: the tablet shows the same vertical player as the phone (art on top, details below), not side by side
             val wideTwo = lcfg.screenWidthDp >= 600 && lcfg.screenWidthDp * 100 > lcfg.screenHeightDp * 115   // Ayush 12:15: tablet landscape = art left (small), lyrics right, like/share + seekbar under the art
             val wideCol = lcfg.screenWidthDp >= 600
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, Color(0xFF14080F), W.Base)))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base))).background(Brush.radialGradient(listOf(bg.copy(alpha = 0.5f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(100f, 300f), radius = 900f)).background(Brush.radialGradient(listOf(bg.copy(alpha = 0.4f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(900f, 1500f), radius = 1100f))   // same soft colour wash as the big player
                 .pointerInput(t.id) { detectTapGestures(
                     onTap = { pc?.player?.let { p -> if (p.isPlaying) p.pause() else p.play() }; flash = 1; flashN++ },
                     onDoubleTap = { o ->

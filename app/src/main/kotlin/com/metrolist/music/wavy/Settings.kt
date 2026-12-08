@@ -192,7 +192,7 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
     var explicit by rememberPreference(HideExplicitKey, false)
     SPage("Content and display", onBack) {
         SSection("Videos and Canvas")
-        SToggle("Song videos", "Play the music video behind the song in the Music tab.", boolPref("reel_video", false))
+        SToggle("Song videos", "Play the music video behind the song in the Music tab and the big player. Off by default.", boolPref("reel_video", false))
         SNote("When off, Music tab plays audio only.")
         SDivider()
         SSection("Content preferences")

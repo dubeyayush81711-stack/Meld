@@ -183,6 +183,12 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 AsyncImage(hiRes(m?.thumbnailUrl), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.5f }, contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x33000000), 1f to Color(0xCC000000))))
             }
+            // Song videos setting: the music video plays behind the player (muted, synced to the audio), dimmed so the controls stay readable
+            val pVideo = boolPref("reel_video", false)
+            if (pVideo.value && m?.id != null && !Reduce.on) {
+                StreamVideo(m.id, pc, Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x80000000), 0.5f to Color(0x66000000), 1f to Color(0xCC000000))))
+            }
             // ambient light: the same moving colour glow the reel uses, calmer while paused
             if (bgMode == "ambient" && !Reduce.on) ReelGlow(bg, if (playing) 1f else 0.4f)
             WallpaperLayer("player") }
