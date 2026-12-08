@@ -36,7 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.metrolist.music.R
 
-const val WAVY_BUILD = "t-598"
+const val WAVY_BUILD = "t-599"
 
 /** Highest release this build was shipped as. Bump to the release number before cutting each release; the in-app updater compares against this, not the dev number. */
 const val WAVY_SHIP = 327
@@ -94,13 +94,13 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 
     .drawBehind {
         val w = size.width; val h = size.height
         // a hairline of light just under the top edge, like light bending into a curved rim instead of a flat white finish
-        drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = gb(0.20f) * strength), Color.Transparent), startX = w * 0.18f, endX = w * 0.82f), Offset(w * 0.18f, 2.dp.toPx()), Offset(w * 0.82f, 2.dp.toPx()), strokeWidth = 1.5.dp.toPx())
+        drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = gb(0.11f) * strength), Color.Transparent), startX = w * 0.18f, endX = w * 0.82f), Offset(w * 0.18f, 2.dp.toPx()), Offset(w * 0.82f, 2.dp.toPx()), strokeWidth = 1.5.dp.toPx())
         // soft shade where the edge curves away at the bottom, so the rim reads as a lens, not paint
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f * strength)), startY = h * 0.72f, endY = h))
         // a soft specular spot that slides with the phone's tilt, like light moving over curved glass
         if (Tilt.active) drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.11f * strength), Color.Transparent), center = Offset(w * (0.5f + 0.4f * Tilt.x), h * (0.25f + 0.2f * Tilt.y)), radius = maxOf(w, h) * 0.55f))
     }
-    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.16f))), shape)
+    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.11f), Color.White.copy(alpha = 0.02f), Color.White.copy(alpha = 0.06f))), shape)
     .liquidPress()
 
 /** Grid columns that grow with the screen width: 2 on phones, more on wide and tablet screens. */
@@ -178,7 +178,7 @@ fun Modifier.glassClassic(shape: androidx.compose.ui.graphics.Shape, strength: F
         drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.42f * strength), Color.Transparent), startX = w * 0.1f, endX = w * 0.9f), Offset(w * 0.1f, 1.5.dp.toPx()), Offset(w * 0.9f, 1.5.dp.toPx()), strokeWidth = 1.dp.toPx())
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.07f * strength)), startY = h * 0.6f, endY = h))
     }
-    .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.60f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.34f))), shape)
+    .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.03f), Color.White.copy(alpha = 0.10f))), shape)
 
 /** For dialogs and pop-ups: a dialog sits in its own window with nothing blurred behind it, so a see-through glass lets the screen show through the text. Same rim as glass, solid fill. */
 fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = this.composed {
@@ -202,7 +202,7 @@ fun Modifier.glassSolid(shape: androidx.compose.ui.graphics.Shape): Modifier = t
         .background(Color(0xF2121212))
         .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), endY = 420f))
         .drawBehind { if (Tilt.active) drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.09f), Color.Transparent), center = Offset(size.width * (0.5f + 0.4f * Tilt.x), size.height * (0.12f + 0.1f * Tilt.y)), radius = size.width * 0.7f)) }
-        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.06f))), shape)
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.02f))), shape)
         .liquidPress()
 }
 
@@ -241,7 +241,7 @@ fun Modifier.glassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier = t
         .background(if (frosted) Color(0xB3121212) else if (blur) Color(0xF2121212) else GlassSheet.copy(alpha = 0.88f))
         .then(if (frosted) Modifier.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent), endY = 600f)) else Modifier.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), endY = 420f)))
         .drawBehind { if (Tilt.active) drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.09f), Color.Transparent), center = Offset(size.width * (0.5f + 0.4f * Tilt.x), size.height * (0.12f + 0.1f * Tilt.y)), radius = size.width * 0.7f)) }
-        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.06f))), shape)
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.02f))), shape)
 }
 
 /** True while a main list or pager is being scrolled, so the bottom bar can drift apart and float like the reference. */

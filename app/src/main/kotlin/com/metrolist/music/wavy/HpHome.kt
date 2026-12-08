@@ -88,7 +88,7 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
                                 alpha = (if (an >= 2.5f) (3f - an) * 2f else 1f) * (if (an < 0.5f) 1f else rv)
                                 shadowElevation = if (an < 0.5f) 28f else 10f; shape = RoundedCornerShape(40.dp); clip = true
                             }
-                            .border(if (active) 1.5.dp else 1.dp, Color.White.copy(alpha = if (active) 0.24f else 0.08f), RoundedCornerShape(40.dp))
+                            .border(if (active) 1.5.dp else 1.dp, Color.White.copy(alpha = if (active) 0.10f else 0.04f), RoundedCornerShape(40.dp))
                             .pressScale().clickable { if (k == Math.round(pos.value)) (onPick?.invoke(i) ?: playTracks(pc, src, i, ttl)) else settle(k) }) {
                             Cover(t.cover, 500.dp, 0, Modifier.fillMaxSize())
                             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.25f to Color.Transparent, 0.55f to Color(0x66000000), 1f to Color(0xEB000000))))
@@ -108,7 +108,7 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Row(Modifier.clip(RoundedCornerShape(50)).background(Brush.linearGradient(listOf(Color(0x24FFFFFF), Color(0x0DFFFFFF), Color(0x1CFFFFFF)))).border(1.dp, Color(0x38FFFFFF), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clip(RoundedCornerShape(50)).background(Brush.linearGradient(listOf(Color(0x24FFFFFF), Color(0x0DFFFFFF), Color(0x1CFFFFFF)))).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0x1AFFFFFF)).pressScale().clickable { settle(raw - 1) }, contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.expand_more), null, Modifier.size(22.dp).graphicsLayer { rotationZ = 90f }, tint = Color.White) }
                 Spacer(Modifier.width(16.dp))
