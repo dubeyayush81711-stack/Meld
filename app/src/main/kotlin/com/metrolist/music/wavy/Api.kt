@@ -198,6 +198,11 @@ object Api {
 
     suspend fun get(path: String): Any? = parse(exec(Request.Builder().url("$URL/rest/v1/$path").get(), true))
 
+    /** Raw bytes of a plain public URL (song covers etc), or null. */
+    suspend fun urlBytes(url: String): ByteArray? = withContext(Dispatchers.IO) {
+        try { http.newCall(Request.Builder().url(url).get().build()).execute().use { r -> if (r.isSuccessful) r.body?.bytes() else null } } catch (e: Exception) { null }
+    }
+
     suspend fun post(path: String, body: Any, upsert: Boolean = false) {
         val b = Request.Builder().url("$URL/rest/v1/$path").post(body.toString().toRequestBody(JSON))
             .header("Prefer", if (upsert) "resolution=merge-duplicates,return=minimal" else "return=minimal")

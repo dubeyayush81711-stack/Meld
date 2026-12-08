@@ -564,11 +564,19 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     // the one who can control moves the room to the next song when this one ends
     LaunchedEffect(can, qid) { while (can && qid != 0L) { delay(1500); if (pc?.player?.playbackState == androidx.media3.common.Player.STATE_ENDED) { try { call("party_next", "p_party" to pid, "p_ended_queue" to qid) } catch (e: Exception) { PartyLog.add("ended next failed: ${e.message}") }; break } } }
     var themeTick by remember { mutableIntStateOf(0) }
+    // this phone's own background choice for the room: a soft gradient (default), the playing song's cover, the room's photo, or a flat solid colour
+    val bgMode = S.s("party_bgmode_$pid", "gradient")
     val bgPath = s.optString("bg_path").takeIf { it.isNotBlank() && it != "null" }
     var bgBmp by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    LaunchedEffect(bgPath) {
-        bgBmp = if (bgPath == null) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Api.storageGet("party-bg", bgPath)?.let { b -> try { android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() } catch (e: Exception) { null } } }
+    LaunchedEffect(bgPath, bgMode) {
+        bgBmp = if (bgPath == null || bgMode != "photo") null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Api.storageGet("party-bg", bgPath)?.let { b -> try { android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() } catch (e: Exception) { null } } }
     }
+    var coverBmp by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(cur?.cover, bgMode) {
+        coverBmp = if (bgMode != "cover" || cur?.cover == null) null else Api.urlBytes(cur!!.cover!!)?.let { b -> try { android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() } catch (e: Exception) { null } }
+    }
+    val effBg = if (bgMode == "cover") coverBmp else bgBmp
+    val effBlur = if (bgMode == "cover") 60 else s.optInt("bg_blur")
     val pickBg = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
             try {
@@ -586,7 +594,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         }
     }
     var confirmEnd by remember { mutableStateOf(false) }
-    PartyBackdrop(tint = remember(themeTick) { partyTheme(pid) }, bg = bgBmp, blur = s.optInt("bg_blur")) {
+    PartyBackdrop(tint = remember(themeTick, bgMode) { partyTheme(pid) }, bg = effBg, blur = effBlur, solid = bgMode == "solid") {
         val imeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
         val hideTop = imeOpen && tab == 1
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
@@ -623,6 +631,15 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                     Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(34.dp).clickable { scope.launch { try { if (can) call("party_next", "p_party" to pid, "p_ended_queue" to qid) else call("party_skip_vote", "p_party" to pid); tick++ } catch (e: Exception) { PartyLog.add("next/skip failed: ${e.message}") } } }, tint = Color.White)
                 }
             }
+            // thin progress line under the card: each phone reads its own synced player, so everyone sees the room's position
+            if (cur != null && pc != null) {
+                var linePos by remember(cur.id) { mutableStateOf(0L) }
+                LaunchedEffect(cur.id) { while (true) { linePos = pc.player.currentPosition.coerceAtLeast(0L); kotlinx.coroutines.delay(500) } }
+                val frac = if (cur.dur > 0) (linePos / (cur.dur * 1000f)).coerceIn(0f, 1f) else 0f
+                Box(Modifier.padding(horizontal = 20.dp, vertical = 2.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(frac).clip(RoundedCornerShape(50)).background(W.Pink))
+                }
+            }
             if (cur != null && pc != null) {
                 // time-synced lyrics in the same style as the big player. Every phone loads and follows them on its own synced player, so host and guests see the same line.
                 var plyr by remember(cur.id) { mutableStateOf<List<LyricLine>>(emptyList()) }
@@ -653,7 +670,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
             }
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val inSyncPad = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }) 0.dp else 4.dp
+            Row(Modifier.padding(horizontal = 16.dp, vertical = inSyncPad).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // honest state: while THIS phone has not finished loading the room's song, say "Loading song..." instead of a stale "Catching up"
                 val stillLoading = cur != null && !(pc?.player?.currentMediaItem?.mediaId == cur.id && pc.player.playbackState == androidx.media3.common.Player.STATE_READY)
                 val link = PartySyncMath.linkState(PartyClock.state, PartyRealtime.connected, driftMs, stillLoading)
@@ -1142,6 +1160,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             PRow(b.optString("name"), "", { Text("Unblock", color = W.Pink) }) { scope.launch { try { call("party_unblock", "p_party" to pid, "p_user" to b.optString("user_id")); tick++ } catch (e: Exception) { } } } }
                     }
                     PGroup("Look") {
+                        PRow("Background on this phone", "Only changes what you see", { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("gradient" to "Gradient", "cover" to "Cover", "photo" to "Room photo", "solid" to "Solid").forEach { (m, l) -> Text(l, Modifier.clip(RoundedCornerShape(50)).background(if (bgMode == m) W.Pink else Color(0x26FFFFFF)).clickable { S.put("party_bgmode_$pid", m); tick++ }.padding(horizontal = 10.dp, vertical = 5.dp), style = ts(12, FontWeight.Medium)) } } }) { }
                         PRow("Room background", if (bgPath != null) "Custom photo" else "Default", { Text("Choose photo", color = W.Pink) }) { pickBg.launch("image/*") }
                         if (bgPath != null) {
                             PRow("Remove background", "", { Text("Remove", color = W.Pink) }) { scope.launch { try { call("party_reset_background", "p_party" to pid); tick++ } catch (e: Exception) { } } }
@@ -1167,11 +1186,12 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
 
 /** Party screens sit on pure black. The room colour is only a faint glow at the top. */
 @Composable
-fun PartyBackdrop(tint: Color, bg: androidx.compose.ui.graphics.ImageBitmap? = null, blur: Int = 0, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+fun PartyBackdrop(tint: Color, bg: androidx.compose.ui.graphics.ImageBitmap? = null, blur: Int = 0, solid: Boolean = false, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     // the default "Wavy" room theme is plain black; the colour washes only appear when a room picks another theme
-    val plain = tint == PARTY_THEMES.first().second
+    val plain = tint == PARTY_THEMES.first().second && !solid
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(W.Bg).drawBehind {
-        if (!plain) {
+        if (solid) drawRect(tint.copy(alpha = if (tint == PARTY_THEMES.first().second) 0f else 0.22f))
+        else if (!plain) {
             drawRect(Brush.verticalGradient(listOf(tint.copy(alpha = 0.16f), Color.Transparent), 0f, size.height * 0.4f))
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, W.Pink.copy(alpha = 0.16f)), size.height * 0.62f, size.height))
         }
