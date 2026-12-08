@@ -387,9 +387,10 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
                     onTap = { pc?.player?.let { p -> if (p.isPlaying) p.pause() else p.play() }; flash = 1; flashN++ },
                     onDoubleTap = { o ->
                         val p = pc?.player
-                        if (o.x < size.width * 0.33f) { p?.seekTo((p.currentPosition - 10000).coerceAtLeast(0)); flash = 2; flashN++ }
-                        else if (o.x > size.width * 0.67f) { p?.seekTo(p.currentPosition + 10000); flash = 3; flashN++ }
-                        else { if (!liked) toggleLike(); burst++ }
+                        val dt = S.s("beh_dtap", "like")   // Settings > Gestures: what a double tap does in the Music tab
+                        if (dt == "seek" && o.x < size.width * 0.33f) { p?.seekTo((p.currentPosition - 10000).coerceAtLeast(0)); flash = 2; flashN++ }
+                        else if (dt == "seek" && o.x > size.width * 0.67f) { p?.seekTo(p.currentPosition + 10000); flash = 3; flashN++ }
+                        else if (dt != "off") { if (!liked) toggleLike(); burst++ }
                     }) }) {
                 if (glowPref.value && page == pager.settledPage && active && playing) ReelGlow(bg)
                 if (videoOn) {

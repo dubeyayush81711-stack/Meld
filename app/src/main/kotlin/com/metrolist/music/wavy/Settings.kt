@@ -637,6 +637,7 @@ fun BehaviorSettings(onBack: () -> Unit) {
         SSection("Swipes")
         SPick("Swipe right on a song", "What a right swipe does in song lists.", listOf("queue" to "Add to queue", "next" to "Play next", "like" to "Like", "off" to "Nothing"), "beh_swipe_right", "queue")
         SPick("Swipe left on a song", "What a left swipe does in song lists.", listOf("off" to "Nothing", "queue" to "Add to queue", "next" to "Play next", "like" to "Like"), "beh_swipe_left", "off")
+        SPick("Double tap in the Music tab", "Like is the default. Seek jumps 10 seconds back or forward from the left or right side.", listOf("like" to "Like the song", "seek" to "Seek 10 seconds (sides), like (middle)", "off" to "Nothing"), "beh_dtap", "like")
         SPick("Swipe on the mini player", "Swipe left or right on the bar at the bottom.", listOf("off" to "Nothing", "track" to "Change track"), "beh_mini_swipe", "off")
         Spacer(Modifier.height(24.dp))
     }
