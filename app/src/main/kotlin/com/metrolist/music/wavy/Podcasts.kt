@@ -26,6 +26,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -120,7 +122,7 @@ fun PodcastsTab(pc: PlayerConnection?) {
     val chipQ = remember { mapOf("Stories and Horror" to "horror stories", "Deep Conversations" to "interviews conversations", "True Crime" to "true crime", "Science and Mindset" to "science mindset", "Business and Tech" to "business technology") }
     var fyp by remember { mutableStateOf<List<Ep>>(emptyList()) }
     var fypPod by remember { mutableStateOf<Pod?>(null) }
-    LaunchedEffect(chip) { val qs0 = if (chip == "All") defaults else listOf(chipQ[chip] ?: chip); if (qs0.none { podSearchCache.containsKey(it) }) sections = emptyList(); val qs = if (chip == "All") defaults else listOf(chipQ[chip] ?: chip); sections = kotlinx.coroutines.coroutineScope { qs.map { q -> kotlinx.coroutines.async { q to searchPods(q).take(8) } }.let { kotlinx.coroutines.awaitAll(*it.toTypedArray()) } }.filter { it.second.isNotEmpty() } }
+    LaunchedEffect(chip) { val qs0 = if (chip == "All") defaults else listOf(chipQ[chip] ?: chip); if (qs0.none { podSearchCache.containsKey(it) }) sections = emptyList(); val qs = if (chip == "All") defaults else listOf(chipQ[chip] ?: chip); sections = kotlinx.coroutines.coroutineScope { val cs = this; qs.map { q -> cs.async { q to searchPods(q).take(8) } }.awaitAll() }.filter { it.second.isNotEmpty() } }
     LaunchedEffect(sections) { val p = sections.firstOrNull()?.second?.firstOrNull(); fypPod = p; fyp = if (p != null) loadEpisodes(p.feed).take(5) else emptyList() }
     LaunchedEffect(open) { eps = null; open?.let { eps = loadEpisodes(it.feed) } }
     androidx.activity.compose.BackHandler(enabled = open != null) { open = null }

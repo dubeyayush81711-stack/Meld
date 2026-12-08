@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.music.playback.PlayerConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -110,7 +112,7 @@ fun AudiobooksTab(pc: PlayerConnection?) {
     var shelves by remember { mutableStateOf<List<Pair<String, List<Pod>>>>(emptyList()) }
     val sc = rememberCoroutineScope()
     LaunchedEffect(Unit) {
-        shelves = listOf("Great first audiobooks" to "/genre/%5Eliterary", "Mystery and crime" to "/genre/%5Emyster", "Adventure" to "/genre/%5Eadventure", "Classics" to "?").let { l -> kotlinx.coroutines.coroutineScope { kotlinx.coroutines.awaitAll(*l.map { (n, p) -> kotlinx.coroutines.async { n to librivox(p).take(12) } }.toTypedArray()) } }.filter { it.second.isNotEmpty() }
+        shelves = listOf("Great first audiobooks" to "/genre/%5Eliterary", "Mystery and crime" to "/genre/%5Emyster", "Adventure" to "/genre/%5Eadventure", "Classics" to "?").let { l -> kotlinx.coroutines.coroutineScope { val cs = this; l.map { (n, p) -> cs.async { n to librivox(p).take(12) } }.awaitAll() } }.filter { it.second.isNotEmpty() }
     }
     LaunchedEffect(open) { eps = null; open?.let { eps = loadEpisodes(it.feed) } }
     androidx.activity.compose.BackHandler(enabled = open != null) { open = null }
