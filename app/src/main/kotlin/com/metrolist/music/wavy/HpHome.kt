@@ -30,6 +30,8 @@ import kotlinx.coroutines.launch
 private fun hpSection(f: Feed): Section? =
     f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() } ?: f.sections.firstOrNull { it.type == "trending" && it.tracks.isNotEmpty() }
 
+private val heroRankCache = java.util.concurrent.ConcurrentHashMap<String, List<Track>>()
+
 /** Home hero: a 3D stack of cards (spec measured on the reference: step .54 of card width, depth as scale, 14 deg turn, 6 deg lean, side cards dimmed), springs for fling and settle. Art and data are Wavy's own. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -37,10 +39,23 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
     val sec = f?.let { hpSection(it) }
     val src: List<Track> = override ?: sec?.tracks ?: return
     val ttl = if (override != null) "Music" else sec?.title ?: ""
-    val items = src
+    val pool = remember(src) { src.distinctBy { it.id } }
+    // the AI orders the cards: best known, most famous and the best fit for this listener and the hour. If it is slow or unavailable the feed order stays.
+    val items by produceState(pool, pool) {
+        value = pool
+        if (pool.size < 3) return@produceState
+        val key = pool.take(40).joinToString(",") { it.id } + "|" + java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) / 6
+        heroRankCache[key]?.let { value = it; return@produceState }
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val q = "Rank for a home hero carousel: the best, most famous and most popular songs first, fitting the listener's taste and the time of day (hour $hour). No repeats. Favourite artists: " + try { TasteProfile.topArtists(6).joinToString(", ") } catch (e: Exception) { "" }
+        val r = try { kotlinx.coroutines.withTimeoutOrNull(9000L) { Ai.reorder(q, LangGuard.selected().toList(), pool) } } catch (e: Exception) { null }
+        if (r != null && r.isNotEmpty()) { heroRankCache[key] = r; value = r }
+    }
     if (items.isEmpty()) return
     val n = items.size
     val pos = remember { androidx.compose.animation.core.Animatable(0f) }
+    var reveal by remember { mutableStateOf(false) }   // at rest only the middle card shows; the tilted side cards appear once the user swipes
+    val rv by androidx.compose.animation.core.animateFloatAsState(if (reveal) 1f else 0f, androidx.compose.animation.core.tween(380), label = "heroReveal")
     val sc = rememberCoroutineScope()
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val raw = Math.round(pos.value); val cur = Math.floorMod(raw, n)
@@ -49,12 +64,12 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
         val cardW = if (wide) 330.dp else maxWidth * 0.80f
         val cardH = cardW * 1.10f
         val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { cardW.toPx() * 0.54f }
-        fun settle(target: Int, v: Float = 0f) { sc.launch {
+        fun settle(target: Int, v: Float = 0f) { reveal = true; sc.launch {
             val spec = if (kotlin.math.abs(v) > 1800f) androidx.compose.animation.core.spring<Float>(0.76f, 460f) else if (kotlin.math.abs(v) < 300f) androidx.compose.animation.core.spring(0.82f, 205f) else androidx.compose.animation.core.spring(0.84f, 320f)
             pos.animateTo(target.toFloat(), spec) } }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().height(cardH + 20.dp)
-                .draggable(androidx.compose.foundation.gestures.rememberDraggableState { dx -> sc.launch { pos.snapTo(pos.value - dx / stepPx) } }, androidx.compose.foundation.gestures.Orientation.Horizontal,
+                .draggable(androidx.compose.foundation.gestures.rememberDraggableState { dx -> reveal = true; sc.launch { pos.snapTo(pos.value - dx / stepPx) } }, androidx.compose.foundation.gestures.Orientation.Horizontal,
                     onDragStopped = { v -> val tgt = Math.round(pos.value - v / stepPx * 0.18f); settle(tgt, v) }), contentAlignment = Alignment.TopCenter) {
                 (Math.floor(pos.value.toDouble()).toInt().let { b -> (b - 2..b + 3) }).sortedByDescending { kotlin.math.abs(it - pos.value) }.forEach { k ->
                     val i = Math.floorMod(k, n); val t = items[i]
@@ -65,8 +80,8 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
                             .graphicsLayer {
                                 translationX = nn * stepPx
                                 val k = (1f - 0.15f * an).coerceAtLeast(0.3f); scaleX = k; scaleY = k
-                                if (!Reduce.on) { rotationY = -14f * nn; rotationZ = 6f * nn; cameraDistance = 15f * density }
-                                alpha = if (an >= 2.5f) (3f - an) * 2f else 1f
+                                if (!Reduce.on) { rotationY = -14f * nn * rv; rotationZ = 6f * nn * rv; cameraDistance = 15f * density }
+                                alpha = (if (an >= 2.5f) (3f - an) * 2f else 1f) * (if (an < 0.5f) 1f else rv)
                                 shadowElevation = if (active) 28f else 10f; shape = RoundedCornerShape(40.dp); clip = true
                             }
                             .border(if (active) 1.5.dp else 1.dp, Color.White.copy(alpha = if (active) 0.24f else 0.08f), RoundedCornerShape(40.dp))
