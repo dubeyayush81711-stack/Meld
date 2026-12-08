@@ -116,7 +116,7 @@ fun WavyApp(pc: PlayerConnection?) {
                 else (fadeIn(tween(210, easing = HpEase)) + slideInVertically(tween(260, easing = HpEase)) { it / 40 }) togetherWith fadeOut(tween(140, easing = HpEase)) }, label = "stage") { s ->
             when (s) {
                 "splash" -> SplashScreen()
-                "welcome" -> WelcomeUi { stage = "login" }
+                "welcome" -> WelcomeLight { stage = "login" }
                 "logo" -> HpLogoReveal { stage = "login" }
                 "login", "signin" -> LoginScreen { needs ->
                     if (taste.langs.isEmpty()) taste.langs.addAll(hpDefaultLangs(S.s("country", "")))
