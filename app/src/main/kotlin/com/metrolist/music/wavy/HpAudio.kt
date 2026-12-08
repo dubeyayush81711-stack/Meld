@@ -140,7 +140,7 @@ fun AudiobooksTab(pc: PlayerConnection?) {
                     Cover(p.art, 64.dp, 10); Column(Modifier.padding(start = 14.dp)) { Text(p.name, style = ts(16, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis); Text(p.author, style = ts(13, color = W.Dim), maxLines = 1) } } }
             } else {
                 if (shelves.isEmpty()) Text("Loading audiobooks...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
-                if (hpEnh()) shelves.firstOrNull()?.let { HpBookShelf(it.second.take(10)) { p -> open = p } }
+                if (hpEnh() && HomeFlags.hero.value) shelves.firstOrNull()?.let { HpBookShelf(it.second.take(10)) { p -> open = p } }
                 shelves.forEachIndexed { si, (n, l) ->
                     if (si == 1) {
                         Text("Browse categories", Modifier.padding(top = 14.dp, bottom = 8.dp), style = ts(20, FontWeight.SemiBold))

@@ -177,8 +177,8 @@ fun PodcastsTab(pc: PlayerConnection?) {
                         Text(c, Modifier.then(if (c == chip) Modifier.clip(RoundedCornerShape(50)).background(Color.White) else Modifier.glass(RoundedCornerShape(50), 0.8f)).pressScale().clickable { chip = c }.padding(horizontal = 16.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium, if (c == chip) Color.Black else Color.White), maxLines = 1, softWrap = false)
                     }
                 }
-                Text("Every frame, brought into focus.", Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 14.dp), style = ts(30, FontWeight.Medium).copy(lineHeight = 34.sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                val flow = sections.firstOrNull()?.second?.take(6).orEmpty()
+                if (HomeFlags.hero.value) Text("Every frame, brought into focus.", Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 14.dp), style = ts(30, FontWeight.Medium).copy(lineHeight = 34.sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                val flow = if (HomeFlags.hero.value) sections.firstOrNull()?.second?.take(6).orEmpty() else emptyList()
                 if (flow.isNotEmpty()) {
                     val ps = androidx.compose.foundation.pager.rememberPagerState { flow.size }
                     val dragging by ps.interactionSource.collectIsDraggedAsState()
