@@ -90,7 +90,7 @@ fun WavyApp(pc: PlayerConnection?) {
     LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore(); SpAuth.restore() } catch (_: Exception) { } }
     // one-time notice: crash and error reports are on by default so problems get fixed; one tap turns them off
     var seNotice by remember { mutableStateOf(false) }
-    LaunchedEffect(stage) { if (stage == "main" && !S.b("se_notice_v1")) seNotice = true }
+    LaunchedEffect(stage) { if (stage == "main" && !S.b("se_notice_v1")) S.put("se_notice_v1", true) }   // Ayush: never ask about crash reports, they stay ON by default (Settings > About has the switch)
     val smartCtx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(stage) { if (stage == "main") { kotlinx.coroutines.delay(15000); try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SmartDl.run(smartCtx); NewReleases.run(smartCtx) } } catch (_: Exception) {} } }
     if (seNotice) androidx.compose.material3.AlertDialog(onDismissRequest = { }, containerColor = Color(0xFF16121A),

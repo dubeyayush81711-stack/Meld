@@ -150,7 +150,7 @@ fun HpNameScreen(taste: Taste, onDone: () -> Unit, onHaveAccount: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         HpOnbBg()
         androidx.compose.animation.AnimatedVisibility(welcomed, Modifier.fillMaxSize().zIndex(5f), enter = androidx.compose.animation.fadeIn(hpTween(500)), exit = androidx.compose.animation.fadeOut(hpTween(200))) {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF27AA8), Color(0xFF8D1A66), Color(0xFF0E0409)))), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFD3E3), Color(0xFFD9457F), Color(0xFF3A0B2B)))), contentAlignment = Alignment.Center) {
                 HpMist()
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Welcome,", style = ts(22, FontWeight.Medium, Color(0xE6FFFFFF)))
@@ -378,8 +378,13 @@ fun HpGreeting(onDone: () -> Unit) {
         delay(350); a2.animateTo(1f, hpTween(650))
         delay(1100); done()
     }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF27AA8), Color(0xFF8D1A66), Color(0xFF0E0409)))), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFD3E3), Color(0xFFD9457F), Color(0xFF3A0B2B)))), contentAlignment = Alignment.Center) {
         HpMist()
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            var sd = 17L
+            fun rnd(): Float { sd = (sd * 1103515245L + 12345L) and 0x7fffffffL; return (sd % 10000L) / 10000f }
+            repeat(46) { drawCircle(Color.White.copy(alpha = 0.10f + 0.22f * rnd()), (0.8f + 1.6f * rnd()) * density, androidx.compose.ui.geometry.Offset(rnd() * size.width, rnd() * size.height)) }
+        }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Welcome,", Modifier.graphicsLayer { alpha = a1.value; translationY = (1f - a1.value) * 14f }, style = ts(22, FontWeight.Medium, Color(0xE6FFFFFF)))
             Text(name.uppercase(), Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = a2.value; translationY = (1f - a2.value) * 18f }, style = ts(34, FontWeight.ExtraBold).copy(letterSpacing = 3.sp), maxLines = 1, textAlign = TextAlign.Center)

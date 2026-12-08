@@ -231,7 +231,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
         head + feed.filter { it.id != first?.id && (it.id == curId || (normKey(it) !in hk && normKey(it) != curKey)) }.distinctBy { if (it.id == curId) "cur:" + it.id else normKey(it) }
     }
     if (tracks.isEmpty()) {
-        Backdrop { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (err == null || err!!.endsWith("...")) androidx.compose.material3.CircularProgressIndicator(Modifier.size(34.dp), color = W.Pink, strokeWidth = 3.dp)
                 Spacer(Modifier.height(14.dp))
