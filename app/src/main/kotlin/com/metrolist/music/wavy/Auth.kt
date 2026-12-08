@@ -287,7 +287,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
                 }
                 if (err != null) Text(err!!, Modifier.align(Alignment.TopCenter).padding(horizontal = 22.dp), style = ts(13, color = Color(0xFFC2185B)))
                 val ready = picked.size >= 3
-                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color(0xFFFBE9F0), 1f to Color(0xFFFBE9F0)))).padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color(0xFFFBE9F0), 1f to Color(0xFFFBE9F0))).padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (picked.size >= 3) "${picked.size} selected" else "${picked.size} of 3 selected", style = ts(14, FontWeight.SemiBold, Color(0xFF2E2830)))
                     Spacer(Modifier.weight(1f))
                     HpGlassButton(if (busy) "Please wait" else "Continue", ready && !busy, {
