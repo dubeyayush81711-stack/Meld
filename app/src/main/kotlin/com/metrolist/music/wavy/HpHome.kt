@@ -58,7 +58,11 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
     val rv by androidx.compose.animation.core.animateFloatAsState(if (reveal) 1f else 0f, androidx.compose.animation.core.tween(380), label = "heroReveal")
     val sc = rememberCoroutineScope()
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
-    val raw = Math.round(pos.value); val cur = Math.floorMod(raw, n)
+    val rawS = remember { derivedStateOf { Math.round(pos.value) } }; val raw = rawS.value; val cur = Math.floorMod(raw, n)
+    val baseS = remember { derivedStateOf { Math.floor(pos.value.toDouble()).toInt() } }
+    // warm the images of the cards about to appear so a swipe never waits on a download
+    val ctxH = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(raw, n) { for (d in -3..4) { val u = items[Math.floorMod(raw + d, n)].cover ?: continue; try { coil3.SingletonImageLoader.get(ctxH).enqueue(coil3.request.ImageRequest.Builder(ctxH).data(u).build()) } catch (e: Exception) { } } }
     LaunchedEffect(cur) { onArt(items.getOrNull(cur)?.cover) }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         val cardW = if (wide) 330.dp else maxWidth * 0.80f
@@ -71,26 +75,25 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
             Box(Modifier.fillMaxWidth().height(cardH + 20.dp)
                 .draggable(androidx.compose.foundation.gestures.rememberDraggableState { dx -> reveal = true; sc.launch { pos.snapTo(pos.value - dx / stepPx) } }, androidx.compose.foundation.gestures.Orientation.Horizontal,
                     onDragStopped = { v -> val tgt = Math.round(pos.value - v / stepPx * 0.18f); settle(tgt, v) }), contentAlignment = Alignment.TopCenter) {
-                (Math.floor(pos.value.toDouble()).toInt().let { b -> (b - 2..b + 3) }).sortedByDescending { kotlin.math.abs(it - pos.value) }.forEach { k ->
+                (baseS.value.let { b -> (b - 2..b + 3) }).forEach { k ->
                     val i = Math.floorMod(k, n); val t = items[i]
-                    val nn = k - pos.value; val an = kotlin.math.abs(nn)
-                    if (an < 3f) key(k) {
-                        val active = an < 0.5f
-                        Box(Modifier.size(cardW, cardH).zIndex(50f - an * 10f)
+                    key(k) {
+                        val active = k == raw
+                        Box(Modifier.size(cardW, cardH).zIndex(50f - kotlin.math.abs(k - raw) * 10f)
                             .graphicsLayer {
+                                val nn = k - pos.value; val an = kotlin.math.abs(nn)
                                 translationX = nn * stepPx
-                                val k = (1f - 0.15f * an).coerceAtLeast(0.3f); scaleX = k; scaleY = k
+                                val sk = (1f - 0.15f * an).coerceAtLeast(0.3f); scaleX = sk; scaleY = sk
                                 if (!Reduce.on) { rotationY = -14f * nn * rv; rotationZ = 6f * nn * rv; cameraDistance = 15f * density }
                                 alpha = (if (an >= 2.5f) (3f - an) * 2f else 1f) * (if (an < 0.5f) 1f else rv)
-                                shadowElevation = if (active) 28f else 10f; shape = RoundedCornerShape(40.dp); clip = true
+                                shadowElevation = if (an < 0.5f) 28f else 10f; shape = RoundedCornerShape(40.dp); clip = true
                             }
                             .border(if (active) 1.5.dp else 1.dp, Color.White.copy(alpha = if (active) 0.24f else 0.08f), RoundedCornerShape(40.dp))
-                            .pressScale().clickable { if (kotlin.math.abs(k - pos.value) < 0.5f) (onPick?.invoke(i) ?: playTracks(pc, src, i, ttl)) else settle(k) }) {
+                            .pressScale().clickable { if (k == Math.round(pos.value)) (onPick?.invoke(i) ?: playTracks(pc, src, i, ttl)) else settle(k) }) {
                             Cover(t.cover, 500.dp, 0, Modifier.fillMaxSize())
                             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.25f to Color.Transparent, 0.55f to Color(0x66000000), 1f to Color(0xEB000000))))
-                            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = (0.45f * an).coerceAtMost(0.45f))))
-                            val ta = (1f - an * 2f).coerceIn(0f, 1f)
-                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = ta }) {
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = (0.45f * kotlin.math.abs(k - pos.value)).coerceAtMost(0.45f) }.background(Color.Black))
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - kotlin.math.abs(k - pos.value) * 2f).coerceIn(0f, 1f) }) {
                                 Text(badge, Modifier.padding(16.dp).glass(RoundedCornerShape(50)).padding(horizontal = 11.dp, vertical = 4.dp), style = ts(10, FontWeight.Bold).copy(letterSpacing = 1.sp))
                                 Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 20.dp, end = 84.dp)) {
                                     Text(t.title, style = ts(22, FontWeight.Bold).copy(letterSpacing = (-0.4).sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
