@@ -292,8 +292,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         val navBd = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
         Box(Modifier.fillMaxSize().then(if (hpEnh() && GlassBlur.active && CanBlur) Modifier.layerBackdrop(navBd) else Modifier).then(if (GlassBlur.active && CanBlur) Modifier.hazeSource(haze).then(if (LensBudget.allowed) Modifier.drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier) else Modifier)) {
             // the Music feed stays alive once opened, so coming back resumes the same song and page
-            if (tab == 2 && (musicReel || !hpEnh())) musicSeen = true
-            if (tab == 2 && !musicReel && hpEnh()) MusicLanding(pc, onSearch = { tab = 1 }, onOpen = { musicReel = true })
+            if (tab == 2) musicSeen = true
             if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }) {
                 MusicFeed(pc, onSearch = { tab = 1 }, active = tab == 2)
                 if (tab != 2) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
