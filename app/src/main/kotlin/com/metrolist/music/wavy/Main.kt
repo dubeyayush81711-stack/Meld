@@ -79,6 +79,8 @@ fun WavyApp(pc: PlayerConnection?) {
     LaunchedEffect(Unit) {
         // Open fast: decide where to go while the logo shows, then leave after a short minimum (was a fixed 1.5 s wait).
         val t0 = android.os.SystemClock.elapsedRealtime()
+        // CI demo sign-in door (only ever set when nobody is signed in; see WavyActivity)
+        DemoLogin.pending.getAndSet(null)?.let { (em, pw) -> if (!Api.signedIn) try { Api.setRemember(true); Api.signIn(em, pw) } catch (e: Exception) { } }
         val dest = if (!Api.signedIn) "welcome" else try {
             kotlinx.coroutines.withTimeoutOrNull(4000L) { if (onboardingDone()) "main" else "picker" } ?: "main"
         } catch (e: Exception) { if (Api.signedIn) "main" else "welcome" }
@@ -134,6 +136,9 @@ fun WavyApp(pc: PlayerConnection?) {
     }
     }
 }
+
+/** Carries the CI demo sign-in request from the activity intent to the first compose pass. */
+object DemoLogin { val pending = java.util.concurrent.atomic.AtomicReference<Pair<String, String>?>(null) }
 
 private val tabs = listOf("Home" to R.drawable.wi_home, "Search" to R.drawable.wi_search, "Music" to R.drawable.wi_music, "Your Library" to R.drawable.wi_library)
 

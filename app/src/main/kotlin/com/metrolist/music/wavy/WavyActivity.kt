@@ -67,6 +67,11 @@ class WavyActivity : ComponentActivity() {
     private fun handleLink(i: Intent?) {
         i?.getStringExtra("wavy_widget_route")?.let { route ->
             if (route in setOf("search", "party", "recent", "settings") || route.startsWith("recent:") || route.startsWith("wplay:")) WidgetRoute.value.value = route
+            // CI demo sign-in: only when nobody is signed in, with the demo account's own credentials passed in the intent
+            if (route == "demo_login" && !Api.signedIn) {
+                val em = i.getStringExtra("demo_email").orEmpty(); val pw = i.getStringExtra("demo_pass").orEmpty()
+                if (em.isNotBlank() && pw.isNotBlank()) DemoLogin.pending.set(em to pw)
+            }
             i.removeExtra("wavy_widget_route")
         }
         val d = i?.data ?: return

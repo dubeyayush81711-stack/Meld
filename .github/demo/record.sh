@@ -33,15 +33,10 @@ sleep 3; snap hp_signin
 # Sign-in in landscape (Ayush 5:37: form clipped into a scrolling box, card off-center).
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap signin_land
 adb shell settings put system user_rotation 0; sleep 3; snap signin_back
-for k in 1 2 3; do
-  if c=$(python3 .github/demo/ui.py edit 0); then break; fi
-  tapt 'Continue with email|Sign in with email|Email|Log in|Sign in' ; sleep 3
-done
 snap s2_login
-c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 1; typeslow "$DEMO_EMAIL"; sleep 1; }
-c=$(python3 .github/demo/ui.py edit 1) && { tap $c; sleep 1; typeslow "$DEMO_PASS"; sleep 1; }
-snap s3_filled
-adb shell input keyevent 4; sleep 2; tapt '^Sign in$'; sleep 14
+# sign-in is Google-only in the UI now; the demo uses the app's hidden sign-in door (works only when signed out)
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
+sleep 16
 snap s4_after_login
 for k in 1 2 3 4 5 6 7 8 9 10 11 12; do
   sleep 3; snap ob$k
@@ -184,7 +179,7 @@ true
 adb shell input keyevent 4; sleep 3
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings
 sleep 3; assert_ui '^Settings$' settings_hub; snap settings_hub
-for page in 'Content and display' 'Display' 'Playback' 'Storage and offline' 'Backup and restore' 'Music alarm' 'Scrobbling' 'Sound profiles' 'Pro audio' 'Advanced options' 'Ultron' 'About and support'; do
+for page in 'Content and display' 'Display' 'Playback' 'Storage and offline' 'Backup and restore' 'DJ' 'Sound profiles' 'Pro audio' 'Advanced options' 'Ultron' 'Accounts' 'About and support'; do
   # Hub scroll position can survive returning from a page.
   for k in 1 2 3; do adb shell input swipe 540 600 540 1750 350; done
   found=0

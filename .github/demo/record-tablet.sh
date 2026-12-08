@@ -18,16 +18,10 @@ snap tab_mode_choice; tapt 'Continue with Enhanced'; sleep 5
 snap tab_e0_welcome
 tapt 'Get Started'; for i in 1 2 3 4 5 6 7 8; do adb exec-out screencap -p > dumps/tab_logo_$i.png; done; sleep 2; snap tab_e1_after_getstarted
 sleep 2; snap tab_e1b_signin
-for k in 1 2 3; do
-  if c=$(python3 .github/demo/ui.py edit 0); then break; fi
-  snap tab_e2_login$k
-  tapt 'Continue with email|Sign in with email|Email|Log in|Sign in'; sleep 3
-done
 snap tab_e2_login_form
-c=$(python3 .github/demo/ui.py edit 0) && { tap $c; sleep 1; typeslow "$DEMO_EMAIL"; sleep 1; }
-snap tab_e2_email_typed
-if c=$(python3 .github/demo/ui.py edit 1); then tap $c; else adb shell input keyevent 61; fi; sleep 1; typeslow "$DEMO_PASS"; sleep 1; snap tab_e2_pass_typed
-adb shell input keyevent 4; sleep 2; tapt '^Sign in$'; sleep 14
+# sign-in is Google-only in the UI now; the demo uses the app's hidden sign-in door (works only when signed out)
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
+sleep 16
 for k in $(seq 1 12); do
   sleep 3; snap tab_e3_setup$k
   tapq '^(Hindi|Punjabi|English)$'; tapq '^(Hindi|Punjabi|English)$' >/dev/null
