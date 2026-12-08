@@ -31,7 +31,17 @@ import org.json.JSONObject
 private val abHttp = OkHttpClient()
 
 /** Free public-domain audiobooks from the LibriVox catalogue (real recordings, real chapter files). */
-suspend fun librivox(path: String): List<Pod> = withContext(Dispatchers.IO) {
+private val bookCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<Pod>>>()
+
+/** Same lookup, remembered for 20 minutes so the Audiobooks tab opens at once the second time. */
+suspend fun librivox(path: String): List<Pod> {
+    bookCache[path]?.let { if (System.currentTimeMillis() - it.first < 20 * 60_000L) return it.second }
+    val r = librivoxNet(path)
+    if (r.isNotEmpty()) bookCache[path] = System.currentTimeMillis() to r
+    return r
+}
+
+suspend fun librivoxNet(path: String): List<Pod> = withContext(Dispatchers.IO) {
     try {
         val url = "https://librivox.org/api/feed/audiobooks$path" + (if (path.contains("?")) "&" else "?") + "format=json&coverart=1&limit=20"
         val body = abHttp.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.string() else null } ?: return@withContext emptyList()
@@ -100,7 +110,7 @@ fun AudiobooksTab(pc: PlayerConnection?) {
     var shelves by remember { mutableStateOf<List<Pair<String, List<Pod>>>>(emptyList()) }
     val sc = rememberCoroutineScope()
     LaunchedEffect(Unit) {
-        shelves = listOf("Great first audiobooks" to "/genre/%5Eliterary", "Mystery and crime" to "/genre/%5Emyster", "Adventure" to "/genre/%5Eadventure", "Classics" to "?").map { (n, p) -> n to librivox(p).take(12) }.filter { it.second.isNotEmpty() }
+        shelves = listOf("Great first audiobooks" to "/genre/%5Eliterary", "Mystery and crime" to "/genre/%5Emyster", "Adventure" to "/genre/%5Eadventure", "Classics" to "?").let { l -> kotlinx.coroutines.coroutineScope { kotlinx.coroutines.awaitAll(*l.map { (n, p) -> kotlinx.coroutines.async { n to librivox(p).take(12) } }.toTypedArray()) } }.filter { it.second.isNotEmpty() }
     }
     LaunchedEffect(open) { eps = null; open?.let { eps = loadEpisodes(it.feed) } }
     androidx.activity.compose.BackHandler(enabled = open != null) { open = null }

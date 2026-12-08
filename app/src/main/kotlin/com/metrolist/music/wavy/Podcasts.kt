@@ -39,7 +39,17 @@ private val podHttp = OkHttpClient.Builder().connectTimeout(15, java.util.concur
 private fun podGet(url: String): String? = try { podHttp.newCall(Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()).execute().use { if (it.isSuccessful) it.body?.string() else null } } catch (e: Exception) { null }
 
 /** Public podcast directory search (no key). Returns shows that have a real RSS feed. */
-suspend fun searchPods(term: String): List<Pod> = withContext(Dispatchers.IO) {
+private val podSearchCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<Pod>>>()
+
+/** Same search, remembered for 20 minutes so re-opening the tab shows at once; failures are not remembered. */
+suspend fun searchPods(term: String): List<Pod> {
+    podSearchCache[term]?.let { if (System.currentTimeMillis() - it.first < 20 * 60_000L) return it.second }
+    val r = searchPodsNet(term)
+    if (r.isNotEmpty()) podSearchCache[term] = System.currentTimeMillis() to r
+    return r
+}
+
+suspend fun searchPodsNet(term: String): List<Pod> = withContext(Dispatchers.IO) {
     val body = podGet("https://itunes.apple.com/search?media=podcast&entity=podcast&limit=20&term=" + java.net.URLEncoder.encode(term, "UTF-8")) ?: return@withContext emptyList()
     try {
         val a = JSONObject(body).optJSONArray("results") ?: return@withContext emptyList()
@@ -110,7 +120,7 @@ fun PodcastsTab(pc: PlayerConnection?) {
     val chipQ = remember { mapOf("Stories and Horror" to "horror stories", "Deep Conversations" to "interviews conversations", "True Crime" to "true crime", "Science and Mindset" to "science mindset", "Business and Tech" to "business technology") }
     var fyp by remember { mutableStateOf<List<Ep>>(emptyList()) }
     var fypPod by remember { mutableStateOf<Pod?>(null) }
-    LaunchedEffect(chip) { sections = emptyList(); sections = (if (chip == "All") defaults else listOf(chipQ[chip] ?: chip)).map { it to searchPods(it).take(8) }.filter { it.second.isNotEmpty() } }
+    LaunchedEffect(chip) { val qs0 = if (chip == "All") defaults else listOf(chipQ[chip] ?: chip); if (qs0.none { podSearchCache.containsKey(it) }) sections = emptyList(); val qs = if (chip == "All") defaults else listOf(chipQ[chip] ?: chip); sections = kotlinx.coroutines.coroutineScope { qs.map { q -> kotlinx.coroutines.async { q to searchPods(q).take(8) } }.let { kotlinx.coroutines.awaitAll(*it.toTypedArray()) } }.filter { it.second.isNotEmpty() } }
     LaunchedEffect(sections) { val p = sections.firstOrNull()?.second?.firstOrNull(); fypPod = p; fyp = if (p != null) loadEpisodes(p.feed).take(5) else emptyList() }
     LaunchedEffect(open) { eps = null; open?.let { eps = loadEpisodes(it.feed) } }
     androidx.activity.compose.BackHandler(enabled = open != null) { open = null }
