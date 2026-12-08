@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.drawOutline
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -540,8 +539,9 @@ fun Modifier.edgeRefract(shape: androidx.compose.ui.graphics.Shape): Modifier = 
     val rim = androidx.compose.ui.graphics.Brush.linearGradient(
         listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.30f)),
         start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(w, h))
-    clipPath(androidx.compose.ui.graphics.Path().apply { addOutline(o) }) {
-        drawOutline(o, rim, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
-        drawOutline(o, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.White.copy(alpha = 0.10f)), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(w, h)), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7.dp.toPx()))
+    val olPath = androidx.compose.ui.graphics.Path().apply { addOutline(o) }
+    clipPath(olPath) {
+        drawPath(olPath, rim, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+        drawPath(olPath, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.White.copy(alpha = 0.10f)), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(w, h)), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7.dp.toPx()))
     }
 }
