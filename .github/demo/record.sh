@@ -309,7 +309,9 @@ else echo 'FAIL: song options missing'; exit 1; fi
   # Back out of it before trying to open the full player.
   for i in 1 2 3; do python3 .github/demo/ui.py find 'Ringtone cutter' >/dev/null || break; adb shell input keyevent 4; sleep 2; done
   # Dismiss the soft keyboard if it is up (it covers the mini player); back only closes the keyboard when it is showing.
-  adb shell input keyevent 4; sleep 2
+  if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then adb shell input keyevent 4; sleep 2; fi
+  # If earlier back presses left the app, bring it back (no-op when it is already in front).
+  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity >/dev/null 2>&1; sleep 3
   W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1); H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); D=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
   c=$(python3 .github/demo/ui.py find '^Song options$'); y=$(echo $c | awk '{print $2}')
   [ -n "$y" ] && tap 150 $y; sleep 10; snap land_p0_portrait
