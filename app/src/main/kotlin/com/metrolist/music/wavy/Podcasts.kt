@@ -43,12 +43,36 @@ private fun podGet(url: String): String? = try { podHttp.newCall(Request.Builder
 /** Public podcast directory search (no key). Returns shows that have a real RSS feed. */
 private val podSearchCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<Pod>>>()
 
-/** Same search, remembered for 20 minutes so re-opening the tab shows at once; failures are not remembered. */
+/** Lists kept on the phone (not synced) so Podcasts and Audiobooks open at once even right after the app starts. */
+object DiskPods {
+    fun get(key: String): Pair<Long, List<Pod>>? = try {
+        val o = JSONObject(S.s("dc_$key", "").ifEmpty { return null }); val a = o.getJSONArray("l")
+        o.getLong("t") to (0 until a.length()).map { a.getJSONObject(it) }.map { Pod(it.optString("n"), it.optString("a"), it.optString("i").ifBlank { null }, it.optString("f")) }
+    } catch (e: Exception) { null }
+    fun put(key: String, l: List<Pod>) { try { S.put("dc_$key", JSONObject().put("t", System.currentTimeMillis()).put("l", org.json.JSONArray().also { a -> l.forEach { a.put(JSONObject().put("n", it.name).put("a", it.author).put("i", it.art ?: "").put("f", it.feed)) } }).toString()) } catch (e: Exception) { } }
+}
+
+/** Same search: memory first, then the copy saved on the phone (shown at once, refreshed in the background when older than 20 minutes), then the network. */
+@OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
 suspend fun searchPods(term: String): List<Pod> {
     podSearchCache[term]?.let { if (System.currentTimeMillis() - it.first < 20 * 60_000L) return it.second }
+    DiskPods.get("p_$term")?.let { d ->
+        podSearchCache[term] = d
+        if (System.currentTimeMillis() - d.first >= 20 * 60_000L) kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) { val r = searchPodsNet(term); if (r.isNotEmpty()) { podSearchCache[term] = System.currentTimeMillis() to r; DiskPods.put("p_$term", r) } }
+        return d.second
+    }
     val r = searchPodsNet(term)
-    if (r.isNotEmpty()) podSearchCache[term] = System.currentTimeMillis() to r
+    if (r.isNotEmpty()) { podSearchCache[term] = System.currentTimeMillis() to r; DiskPods.put("p_$term", r) }
     return r
+}
+
+/** Low-priority warm-up shortly after the app opens: the first shelves of Podcasts and Audiobooks are fetched in parallel and saved, so the tabs open full. */
+suspend fun prefetchAudio() = withContext(Dispatchers.IO) {
+    kotlinx.coroutines.coroutineScope {
+        val cs = this
+        listOf("Hindi", "Comedy", "News India", "Motivation", "Technology").map { q -> cs.async { try { searchPods(q) } catch (_: Exception) { } } } +
+        listOf("/genre/%5Eliterary", "/genre/%5Emyster", "/genre/%5Eadventure", "?").map { q -> cs.async { try { librivox(q) } catch (_: Exception) { } } }
+    }.awaitAll()
 }
 
 suspend fun searchPodsNet(term: String): List<Pod> = withContext(Dispatchers.IO) {

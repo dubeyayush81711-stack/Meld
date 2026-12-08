@@ -36,10 +36,16 @@ private val abHttp = OkHttpClient()
 private val bookCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<Pod>>>()
 
 /** Same lookup, remembered for 20 minutes so the Audiobooks tab opens at once the second time. */
+@OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
 suspend fun librivox(path: String): List<Pod> {
     bookCache[path]?.let { if (System.currentTimeMillis() - it.first < 20 * 60_000L) return it.second }
+    DiskPods.get("b_$path")?.let { d ->
+        bookCache[path] = d
+        if (System.currentTimeMillis() - d.first >= 20 * 60_000L) kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) { val r = librivoxNet(path); if (r.isNotEmpty()) { bookCache[path] = System.currentTimeMillis() to r; DiskPods.put("b_$path", r) } }
+        return d.second
+    }
     val r = librivoxNet(path)
-    if (r.isNotEmpty()) bookCache[path] = System.currentTimeMillis() to r
+    if (r.isNotEmpty()) { bookCache[path] = System.currentTimeMillis() to r; DiskPods.put("b_$path", r) }
     return r
 }
 
