@@ -51,10 +51,8 @@ snap s4_after_login
 for k in 1 2 3 4 5 6 7 8 9 10 11 12; do
   sleep 3; snap ob$k
   if python3 .github/demo/ui.py find 'of 3 selected' >/dev/null 2>&1; then
-    W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); AXW=${W%x*}; AXH=${W#*x}
-    adb shell input tap $((AXW*19/100)) $((AXH*37/100)); sleep 1
-    adb shell input tap $((AXW*50/100)) $((AXH*37/100)); sleep 1
-    adb shell input tap $((AXW*81/100)) $((AXH*37/100)); sleep 1
+    for nm in 'Taylor Swift' 'Sia' 'Lana Del Rey' 'Mariah Carey'; do c=$(python3 .github/demo/ui.py find "^$nm$" 2>/dev/null) && { adb shell input tap $c; sleep 1; }; done
+    snap picker_selected
   fi
   tapq '^(Hindi|Punjabi|English)$'; tapq '^(Hindi|Punjabi|English)$' >/dev/null
   tapq '^(Get started|Let.s go|Start listening|Done|Finish|Continue|Next|Skip|Allow|OK|Create)' || break
