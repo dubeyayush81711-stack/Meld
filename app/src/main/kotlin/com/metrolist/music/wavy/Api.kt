@@ -259,7 +259,22 @@ private fun gateMade(type: String, l: List<Track>): List<Track> {
     val pool = if (kept.size >= 5) kept else l
     // Order by what he really plays: on-device affinity (plays, likes, skips, recency) pulls his artists up,
     // the server's round-robin position keeps the mix varied. Songs he has no history with keep their server order.
-    return pool.withIndex().sortedByDescending { (i, t) -> minOf(TasteProfile.affinity(t.artist), 6.0) / 6.0 * 0.6 - i.toDouble() / pool.size * 0.4 }.map { it.value }
+    val ordered = pool.withIndex().sortedByDescending { (i, t) -> minOf(TasteProfile.affinity(t.artist), 6.0) / 6.0 * 0.6 - i.toDouble() / pool.size * 0.4 }.map { it.value }
+    return varied(ordered, 3)
+}
+
+/** Variety pass for generated mixes: drop exact repeats, keep at most [cap] songs per artist, and never put the same artist twice in a row when another choice exists. */
+fun varied(l: List<Track>, cap: Int): List<Track> {
+    val seenIds = HashSet<String>(); val perArtist = HashMap<String, Int>()
+    val kept = l.filter { t -> val k = TasteProfile.key(t.artist); seenIds.add(t.id) && (perArtist.merge(k, 1, Int::plus) ?: 1) <= cap }
+    if (kept.size < 5) return l
+    val rest = ArrayList(kept); val out = ArrayList<Track>(kept.size)
+    while (rest.isNotEmpty()) {
+        val last = out.lastOrNull()?.let { TasteProfile.key(it.artist) }
+        val i = rest.indexOfFirst { TasteProfile.key(it.artist) != last }.let { if (it < 0) 0 else it }
+        out.add(rest.removeAt(i))
+    }
+    return out
 }
 
 fun parseFeed(j: JSONObject): Feed {
