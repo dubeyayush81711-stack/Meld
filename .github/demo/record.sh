@@ -143,7 +143,7 @@ if [ -f .github/demo/quick ]; then
   adb shell monkey -p $P --pct-syskeys 0 --pct-nav 0 --pct-appswitch 0 --throttle 60 -s 11 600 > dumps/monkey.txt 2>&1
   { echo "fatal: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"; echo "anr: $(adb logcat -d | grep -c 'ANR in')"; adb logcat -d | grep -A6 'FATAL EXCEPTION' | head -30; } > dumps/stress.txt
   snap after_stress
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 4; for i in 1 2 3; do adb shell input swipe $((SW/2)) $((SH*75/100)) $((SW/2)) $((SH*25/100)) 300; sleep 1; done; snap n_settings_bottom; tapq '^Sign out$'; sleep 8; snap n_welcome; tapq '^Get Started$'; sleep 8; snap n_login
+  for i in 1 2 3 4; do adb shell input keyevent 4; sleep 1; done; adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 5; snap n_settings_top; for i in 1 2 3 4 5 6 7 8; do tapq '^Sign out$' && break; adb shell input swipe $((SW/2)) $((SH*75/100)) $((SW/2)) $((SH*25/100)) 300; sleep 1; done; snap n_settings_bottom; sleep 8; snap n_welcome; tapq '^Get Started$'; sleep 8; snap n_login
   # ---- auth flow check (Ayush Dec 9): email + password page, unknown email -> sign-up page, create account, then log in as an existing account
   AE="authdemo$(date +%s)@guest.wavy.app"; AP="Wv$(date +%s | rev)Xq"
   ftxt(){ c=$(python3 .github/demo/ui.py find "$1" 2>/dev/null) && { adb shell input tap $c; sleep 1; adb shell input text "$2"; sleep 1; adb shell input keyevent 111; return 0; }; echo "NOT FOUND field $1"; return 1; }

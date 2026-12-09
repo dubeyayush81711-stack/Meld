@@ -140,13 +140,13 @@ fun CoverFlowHero(
     val deep = androidx.compose.ui.graphics.lerp(base, Color.Black, 0.62f)
     BoxWithConstraints(
         Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 6.dp)
-            .height(if (landscape) (if (wide) 330.dp else 250.dp) else (if (wide) 480.dp else 410.dp))
+            .height(if (landscape) (if (wide) 440.dp else 320.dp) else (if (wide) 480.dp else 410.dp))
             // Ayush Dec 9: the hero sits on the app's own background, no red / cover-tint panel
     ) {
         val cw = maxWidth
         // Ayush Dec 9: only the cover ring and the title stay (no label, counter, watermark, arrows or hint)
-        val cardW = if (landscape) kotlin.math.min(cw.value * (if (wide) 0.56f else 0.66f), 560f).dp else if (wide) 230.dp else 190.dp
-        val cardH = if (landscape) cardW * 9f / 16f else cardW * 1.5f
+        val cardW = if (landscape) kotlin.math.min(cw.value * (if (wide) 0.36f else 0.56f), 360f).dp else if (wide) 230.dp else 190.dp
+        val cardH = if (landscape) cardW else cardW * 1.5f
         val pagerH = cardH + if (landscape) 30.dp else 44.dp
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(top = 14.dp)) {
             val drag by st.interactionSource.collectIsDraggedAsState()

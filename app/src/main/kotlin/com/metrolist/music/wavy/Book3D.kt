@@ -53,7 +53,7 @@ fun Book3D(url: String?, yawDeg: Float, pitchDeg: Float, modifier: Modifier = Mo
             return floatArrayOf(x1, y2, z2)
         }
         val fd = 3.4f  // eye distance
-        val unit = minOf(cw / 1.9f, ch / 1.95f)
+        val unit = minOf(cw / 1.45f, ch / 2.1f)
         fun proj(p: FloatArray): FloatArray { val k = fd / (fd - p[2]); return floatArrayOf(cw / 2f + p[0] * k * unit, ch / 2f + p[1] * k * unit) }
         val hx = bw / 2; val hy = bh / 2; val hz = bt / 2
         // corners: index bits x(0/1) y(0/1) z(0/1) -> -/+; z+ is the front
