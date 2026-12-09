@@ -761,7 +761,7 @@ fun Hero(f: Feed, pc: PlayerConnection?) {
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text("Playlist", Modifier.glass(RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp), style = ts(10, FontWeight.SemiBold, Color(0xFFFFD6E4)))
                 Text(s.title, Modifier.padding(top = 6.dp), style = ts(16, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(s.tracks.take(3).joinToString(", ") { it.artist }, style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(s.tracks.map { it.artist }.distinct().take(3).joinToString(", "), style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Box(Modifier.size(50.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(W.Pink, W.Pink2))), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wavy_play), null, Modifier.size(24.dp), tint = Color.White) }
         }

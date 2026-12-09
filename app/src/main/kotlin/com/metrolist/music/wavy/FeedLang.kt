@@ -139,7 +139,7 @@ suspend fun Feed.withLanguageCharts(): Feed {
         if (i % 2 == 0) chart.getOrNull(i / 2)?.let(mixed::add)
     }
     val daily = (made ?: Section("made_for_you", "made_for_you", "Made for you", "Your languages", null, emptyList(), emptyList(), emptyList()))
-        .copy(tracks = mixed.distinctBy { it.id }.take(40))
+        .copy(tracks = varied(mixed.distinctBy { it.id }, 3).take(40))
     val regional = Section("language_hits", "trending", "Hits in your languages", "From language charts", chart.firstOrNull()?.cover, chart, emptyList(), emptyList())
     return copy(sections = listOf(daily, regional) + sections.filter { it.type != "made_for_you" && it.type != "trending" })
 }
