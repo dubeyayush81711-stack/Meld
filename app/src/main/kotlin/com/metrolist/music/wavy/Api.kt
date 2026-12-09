@@ -110,11 +110,18 @@ object Api {
         saveSession(JSONObject(exec(req, false)))
     }
 
-    suspend fun signUp(email: String, pw: String) {
-        val req = Request.Builder().url("$URL/auth/v1/signup")
-            .post(JSONObject().put("email", email.trim()).put("password", pw).toString().toRequestBody(JSON))
+    suspend fun signUp(email: String, pw: String, name: String = "") {
+        val body = JSONObject().put("email", email.trim()).put("password", pw)
+        if (name.isNotBlank()) body.put("data", JSONObject().put("full_name", name.trim()))
+        val req = Request.Builder().url("$URL/auth/v1/signup").post(body.toString().toRequestBody(JSON))
         val j = JSONObject(exec(req, false))
         if (j.has("access_token")) saveSession(j) else signIn(email, pw)
+    }
+
+    /** True when an account with this email exists (server function, answers only yes or no). */
+    suspend fun emailExists(email: String): Boolean {
+        val req = Request.Builder().url("$URL/rest/v1/rpc/wavy_email_exists").post(JSONObject().put("p_email", email.trim()).toString().toRequestBody(JSON))
+        return exec(req, false).trim() == "true"
     }
 
     /** Google sign-in: Supabase redirects back with the session in the link. Stores it and loads the user. */

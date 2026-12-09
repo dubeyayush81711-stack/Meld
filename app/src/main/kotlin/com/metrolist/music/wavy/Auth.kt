@@ -117,13 +117,27 @@ fun LoginScreen(onDone: (needsPicker: Boolean) -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<Pair<Int, String>?>(null) }
     fun say(m: String) { toast = Pair((toast?.first ?: 0) + 1, m) }
-    fun auth(email: String, pw: String, rem: Boolean, signup: Boolean) {
-        Api.setRemember(rem); busy = true
+    var signupMode by remember { mutableStateOf(false) }; var prefill by remember { mutableStateOf("") }
+    fun login(email: String, pw: String) {
+        Api.setRemember(true); busy = true
         scope.launch {
             try {
-                if (signup) Api.signUp(email, pw) else Api.signIn(email, pw)
+                val exists = try { Api.emailExists(email) } catch (e: Exception) { true }
+                if (!exists) { busy = false; prefill = email; signupMode = true; say("No account for this email yet. Create one to get in."); return@launch }
+                Api.signIn(email, pw)
                 busy = false; done(!onboardingDone())
-            } catch (e: ApiError) { busy = false; say(humanErr(e).let { m -> if (signup && (m.contains("invalid", true) || m.contains("registered", true) || m.contains("exists", true))) "This email already has an account. Sign in with your password or tap Continue with Google." else m }) } catch (e: Exception) { busy = false; say("Something went wrong. Check your connection.") }
+            } catch (e: ApiError) { busy = false; say(if (e.code in 400..403) "Wrong password. Try again or tap Forgot password." else humanErr(e)) } catch (e: Exception) { busy = false; say("Something went wrong. Check your connection.") }
+        }
+    }
+    fun create(email: String, name: String, pw: String) {
+        Api.setRemember(true); busy = true
+        scope.launch {
+            try {
+                val exists = try { Api.emailExists(email) } catch (e: Exception) { false }
+                if (exists) { busy = false; prefill = email; signupMode = false; say("This email already has an account. Sign in instead."); return@launch }
+                Api.signUp(email, pw, name)
+                busy = false; done(!onboardingDone())
+            } catch (e: ApiError) { busy = false; say(humanErr(e)) } catch (e: Exception) { busy = false; say("Something went wrong. Check your connection.") }
         }
     }
     val gr by GoogleAuth.result
@@ -138,10 +152,11 @@ fun LoginScreen(onDone: (needsPicker: Boolean) -> Unit) {
             catch (e: ApiError) { busy = false; say(humanErr(e)) } catch (e: Exception) { busy = false; say("Sign-in failed. Check your connection.") }
         }
     }
-    LoginUi(busy, toast, { e, p, r -> auth(e, p, r, false) }, { e, p, r -> auth(e, p, r, true) },
+    LoginUi(busy, toast, signupMode, prefill, { e, p, _ -> login(e, p) }, { e, n, p -> create(e, n, p) },
         { try { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Api.googleUrl()))) } catch (e: Exception) { say("No browser found to open sign-in.") } },
         { e -> if (e.isBlank()) say("Enter your email first") else scope.launch {
-            try { Api.recover(e); say("If this email has an account, a reset link was sent.") } catch (x: ApiError) { say(humanErr(x)) } catch (x: Exception) { say("Something went wrong. Check your connection.") } } })
+            try { Api.recover(e); say("If this email has an account, a reset link was sent.") } catch (x: ApiError) { say(humanErr(x)) } catch (x: Exception) { say("Something went wrong. Check your connection.") } } },
+        { toSignup, e -> prefill = e; signupMode = toSignup })
 }
 
 /** Artists behind a language's top songs: the song rows carry artist names, which are matched to the artist catalog. */
