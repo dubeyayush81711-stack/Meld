@@ -50,7 +50,7 @@ c=$(python3 .github/demo/ui.py find 'Accept & continue' 2>/dev/null) && { tap $c
 snap s4_after_login
 for k in 1 2 3 4 5 6 7 8 9 10 11 12; do
   sleep 3; snap ob$k
-  if python3 .github/demo/ui.py find 'of 3 selected' >/dev/null 2>&1; then
+  if python3 .github/demo/ui.py find '^Taylor Swift$' >/dev/null 2>&1; then
     for nm in 'Taylor Swift' 'Sia' 'Lana Del Rey' 'Mariah Carey'; do c=$(python3 .github/demo/ui.py find "^$nm$" 2>/dev/null) && { adb shell input tap $c; sleep 1; }; done
     snap picker_selected
   fi
