@@ -16,6 +16,7 @@ adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST
 act=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $P | tail -1 | tr -d '\r'); mkdir -p dumps
 for i in 1 2 3 4 5; do adb shell am force-stop $P; sleep 3; adb shell am start -W -n "$act" 2>&1 | grep TotalTime | tr -d '\r' >> dumps/coldstart_runs.txt; done
 sort -t: -k2 -n dumps/coldstart_runs.txt | sed -n 3p | sed 's/^/median of 5 - /' > dumps/coldstart.txt
+adb shell settings put global wavy_ci_demo 1
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 # A slow emulator can throw a system ANR dialog ("Pixel Launcher isn't responding" etc.) over the app: take Wait.
 dismiss_anr(){ c=$(python3 .github/demo/ui.py find '^Wait$' 2>/dev/null) && { tap $c; sleep 2; return 0; }; return 1; }
@@ -35,6 +36,13 @@ sleep 3; snap hp_signin
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap signin_land
 adb shell settings put system user_rotation 0; sleep 3; snap signin_back
 snap s2_login_light
+{ echo "screen after fresh install, before sign-in:"; python3 .github/demo/ui.py find 'Continue with Google' >/dev/null 2>&1 && echo "Continue with Google: PRESENT" || echo "Continue with Google: missing"; python3 .github/demo/ui.py find 'Password|Email|Sign up|Forgot' >/dev/null 2>&1 && echo "email/password UI: PRESENT (BAD)" || echo "email/password UI: absent"; } > dumps/fresh_install_login.txt 2>&1
+# control: the hook must do nothing when the CI flag is off
+adb shell settings put global wavy_ci_demo 0
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"; sleep 12
+{ python3 .github/demo/ui.py find 'Continue with Google' >/dev/null 2>&1 && echo "flag off: still signed out (hook blocked) OK" || echo "flag off: signed in (BAD)"; } > dumps/hook_flag_off.txt 2>&1
+snap hook_flag_off
+adb shell settings put global wavy_ci_demo 1
 # sign-in is Google-only in the UI now; the demo uses the app's hidden sign-in door (works only when signed out)
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
 sleep 16

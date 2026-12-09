@@ -12,6 +12,7 @@ rot(){ adb shell settings put system accelerometer_rotation 0; adb shell setting
 dims(){ adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'; }
 nav(){ local lbl=Home; case $1 in 3) lbl=Search;; 5) lbl=Music;; 7) lbl="Your Library|Library";; esac; tapq "^${lbl}$" || tapt "^${lbl}$"; sleep 4; }
 adb install -r wavy.apk | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; for pm in POST_NOTIFICATIONS BLUETOOTH_CONNECT BLUETOOTH_SCAN NEARBY_WIFI_DEVICES RECORD_AUDIO; do adb shell pm grant $P android.permission.$pm 2>/dev/null; done; adb shell cmd statusbar collapse
+adb shell settings put global wavy_ci_demo 1
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12
 snap tab_mode_choice; tapt 'Continue with Enhanced'; sleep 5

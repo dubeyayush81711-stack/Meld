@@ -68,7 +68,7 @@ class WavyActivity : ComponentActivity() {
         i?.getStringExtra("wavy_widget_route")?.let { route ->
             if (route in setOf("search", "party", "recent", "settings") || route.startsWith("recent:") || route.startsWith("wplay:")) WidgetRoute.value.value = route
             // CI demo sign-in: only when nobody is signed in, with the demo account's own credentials passed in the intent
-            if (route == "demo_login" && !Api.signedIn) {
+            if (route == "demo_login" && !Api.signedIn && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {   // only honoured when the CI emulator set this system flag over adb; no app or user on a real phone can set it
                 val em = i.getStringExtra("demo_email").orEmpty(); val pw = i.getStringExtra("demo_pass").orEmpty()
                 if (em.isNotBlank() && pw.isNotBlank()) { DemoLogin.pending.set(em to pw); DemoLogin.tick.intValue++ }
             }
