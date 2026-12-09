@@ -172,7 +172,7 @@ fun CoverFlowHero(
                             val k = 0.72f + 0.28f * depth; scaleX = k; scaleY = k
                             alpha = (0.35f + 0.65f * depth).coerceIn(0f, 1f)
                         } else {
-                            val k = 1f - 0.13f * a; scaleX = k; scaleY = k
+                            val k = 1f - 0.21f * a; scaleX = k; scaleY = k
                             alpha = 1f - 0.22f * a
                             translationY = 10f * a * density
                         }
