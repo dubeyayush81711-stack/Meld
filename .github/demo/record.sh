@@ -73,12 +73,12 @@ if [ -f .github/demo/quick ]; then
   W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
   # --- verify2: Edit sheets + heroes on Home / Podcasts / Audiobooks (screens + toggles)
   fsc(){ for k in $(seq 1 30); do tapq "$1" && return 0; adb shell input swipe $((SW/2)) $((SH*70/100)) $((SW/2)) $((SH*14/100)) 260; sleep 0.6; adb shell input swipe $((SW/2)) $((SH*70/100)) $((SW/2)) $((SH*14/100)) 260; sleep 0.8; done; snap "nf_$(echo "$1" | tr -dc a-zA-Z)"; echo "NOT FOUND $1"; return 1; }
-  upn(){ for k in 1 2 3 4 5 6; do adb shell input swipe $((SW/2)) $((SH*25/100)) $((SW/2)) $((SH*85/100)) 300; sleep 1; done; }
+  upn(){ for k in $(seq 1 16); do adb shell input swipe $((SW/2)) $((SH*25/100)) $((SW/2)) $((SH*85/100)) 300; sleep 1; done; }
   snap v2_home_default
   fsc '^Edit Home$' && { sleep 2; snap v2_home_edit_sheet; tapq '^Hero cards$'; sleep 2; snap v2_home_edit_toggled; adb shell input keyevent 4; sleep 2; upn; sleep 2; snap v2_home_hero_on; }
-  tapq '^Podcasts$'; sleep 6; snap v2_pod_default
+  upn; tapq "^Podcasts$"; sleep 6; snap v2_pod_default
   fsc '^Edit Podcasts$' && { sleep 2; snap v2_pod_edit_sheet; tapq '^Featured podcasts hero$'; sleep 2; adb shell input keyevent 4; sleep 2; upn; sleep 3; snap v2_pod_hero_on; }
-  tapq '^Audiobooks$'; sleep 6; snap v2_ab_default
+  upn; tapq "^Audiobooks$"; sleep 6; snap v2_ab_default
   fsc '^Edit Audiobooks$' && { sleep 2; snap v2_ab_edit_sheet; tapq '^Featured shelf hero$'; sleep 2; adb shell input keyevent 4; sleep 2; upn; sleep 3; snap v2_ab_hero_on; }
   tapq '^All$'; sleep 2
   snap hp_home_guest
