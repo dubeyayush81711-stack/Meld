@@ -77,7 +77,7 @@ if [ -f .github/demo/quick ]; then
   snap v2_home_default
   fsc '^Edit Home$' && { sleep 2; snap v2_home_edit_sheet; tapq '^Hero cards$'; sleep 2; snap v2_home_edit_toggled; adb shell input keyevent 4; sleep 2; upn; sleep 2; snap v2_home_hero_on; }
   upn; tapq "^Podcasts$"; sleep 6; snap v2_pod_default
-  fsc '^Edit Podcasts$' && { sleep 2; snap v2_pod_edit_sheet; tapq '^Featured podcasts hero$'; sleep 2; adb shell input keyevent 4; sleep 2; upn; sleep 3; snap v2_pod_hero_on; }
+  fsc '^Edit Podcasts$' && { sleep 2; snap v2_pod_edit_sheet; tapq '^Featured podcasts hero$'; sleep 2; adb shell input keyevent 4; sleep 2; upn; sleep 3; snap v2_pod_hero_on; adb shell input swipe $((SW*80/100)) $((SH*40/100)) $((SW*20/100)) $((SH*40/100)) 900 & sleep 0.45; snap pod_hero_mid1; sleep 0.25; snap pod_hero_mid2; wait; sleep 1; snap pod_hero_after; }
   upn; tapq "^Audiobooks$"; sleep 6; snap v2_ab_default
   fsc '^Edit Audiobooks$' && { sleep 2; snap v2_ab_edit_sheet; tapq '^Featured shelf hero$'; sleep 2; adb shell input keyevent 4; sleep 2; upn; sleep 3; snap v2_ab_hero_on; }
   tapq '^All$'; sleep 2

@@ -137,15 +137,7 @@ fun CoverFlowHero(
     BoxWithConstraints(
         Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 6.dp)
             .height(if (landscape) (if (wide) 480.dp else 380.dp) else (if (wide) 540.dp else 430.dp))
-            .clip(RoundedCornerShape(24.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
-            .drawBehind {
-                val w = size.width; val h = size.height
-                drawRect(Brush.radialGradient(
-                    0f to base.copy(alpha = 0.68f), 0.56f to deep.copy(alpha = 0.94f), 1f to Color(0xFF0C0C10),
-                    center = androidx.compose.ui.geometry.Offset(w * 0.28f, h * 0.44f), radius = kotlin.math.max(w, h) * 1.1f))
-                drawRect(Brush.radialGradient(listOf(base.copy(alpha = 0.24f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(w * 0.30f, h * 0.48f), radius = w * 0.62f))
-            }
+            // Ayush Dec 9: the hero sits on the app's own background, no red / cover-tint panel
     ) {
         val cw = maxWidth
         // the giant faint word behind the cards
@@ -165,7 +157,7 @@ fun CoverFlowHero(
             LaunchedEffect(drag, items.size) {
                 if (!drag && !Reduce.on) while (true) { delay(4500); if (items.size > 1) st.animateScrollToPage((st.currentPage + 1) % items.size, animationSpec = hpTween(700)) }
             }
-            HorizontalPager(st, Modifier.fillMaxWidth().height(pagerH),
+            HorizontalPager(st, Modifier.fillMaxWidth().height(pagerH), beyondViewportPageCount = 2,
                 contentPadding = PaddingValues(horizontal = (cw - cardW) / 2),
                 pageSpacing = if (landscape) 14.dp else (-46).dp,
                 flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(state = st, pagerSnapDistance = androidx.compose.foundation.pager.PagerSnapDistance.atMost(4), snapAnimationSpec = androidx.compose.animation.core.spring(0.85f, 160f))) { i ->
@@ -174,10 +166,15 @@ fun CoverFlowHero(
                 Box(Modifier.size(cardW, pagerH).zIndex(10f - a).graphicsLayer {
                     if (!Reduce.on) {
                         if (landscape) {
-                            rotationY = (-off * 34f).coerceIn(-62f, 62f)
+                            // ring: the cards sit on a circle and the whole ring turns as it swipes (Ayush: "round round ghoom raha")
+                            val th = (off * 38f).coerceIn(-100f, 100f); val rad = Math.toRadians(th.toDouble())
+                            val ringR = cardW.value * 1.12f * density
+                            translationX = off * (cardW.value + 14f) * density - (ringR * Math.sin(rad)).toFloat()
+                            rotationY = (-th * 0.9f).coerceIn(-70f, 70f)
                             cameraDistance = 14f * density
-                            val k = 1f - 0.14f * a; scaleX = k; scaleY = k
-                            alpha = 1f - 0.30f * a
+                            val depth = (0.5f + 0.5f * Math.cos(rad).toFloat()).coerceIn(0.25f, 1f)
+                            val k = 0.72f + 0.28f * depth; scaleX = k; scaleY = k
+                            alpha = (0.35f + 0.65f * depth).coerceIn(0f, 1f)
                         } else {
                             rotationY = (off * 46f).coerceIn(-64f, 64f)
                             rotationX = (Math.tanh(off.toDouble()) * 6.0).toFloat()
