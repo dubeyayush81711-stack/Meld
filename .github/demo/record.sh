@@ -145,6 +145,7 @@ if [ -f .github/demo/quick ]; then
   snap after_stress
   for i in 1 2 3 4; do adb shell input keyevent 4; sleep 1; done; adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 5; snap n_settings_top; for i in 1 2 3 4 5 6 7 8; do tapq '^Sign out$' && break; adb shell input swipe $((SW/2)) $((SH*75/100)) $((SW/2)) $((SH*25/100)) 300; sleep 1; done; snap n_settings_bottom; sleep 8; snap n_welcome; tapq '^Get Started$'; sleep 8; snap n_login
   # ---- auth flow check (Ayush Dec 9): email + password page, unknown email -> sign-up page, create account, then log in as an existing account
+  adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1; adb shell settings put global airplane_mode_on 0; adb shell svc wifi enable; adb shell svc data enable; sleep 10; adb shell dumpsys connectivity | grep -c 'state: CONNECTED' > dumps/auth_net.txt
   AE="authdemo$(date +%s)@guest.wavy.app"; AP="Wv$(date +%s | rev)Xq"
   # Compose fields expose no text when empty: tap by screen ratio, then TAB to the next field
   lfill(){ adb shell input tap $((SW/2)) $((SH*461/1000)); sleep 1; adb shell input text "$AE"; sleep 1; adb shell input keyevent 61; sleep 1; adb shell input text "$AP"; sleep 1; adb shell input keyevent 66; sleep 1; }
