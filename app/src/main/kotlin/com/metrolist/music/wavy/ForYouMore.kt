@@ -38,16 +38,16 @@ private val bestCache = HashMap<String, List<Track>>()
 
 /** Real data: songs YouTube Music's own radio returns for a seed song, same language as the seed, hidden and skipped artists removed. */
 @Composable
-private fun SeedShelf(seed: Track, head: String, context: String, pc: PlayerConnection?) {
+private fun SeedShelf(seed: Track, head: String, context: String, pc: PlayerConnection?, fresh: Boolean = false) {
     val languageKey = LangGuard.selected().sorted().joinToString(",")
-    val cacheKey = seed.id + "|" + languageKey
+    val cacheKey = seed.id + "|" + languageKey + (if (fresh) "|new" else "")
     var list by remember(cacheKey) { mutableStateOf(relatedCache[cacheKey] ?: emptyList<Track>()) }
     LaunchedEffect(cacheKey) {
         if (list.isNotEmpty()) return@LaunchedEffect
         val got = withContext(Dispatchers.IO) {
             try {
                 val r = YouTube.next(WatchEndpoint(videoId = seed.id, playlistId = "RDAMVM" + seed.id)).getOrNull()
-                Hidden.filter(Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != seed.id && LangGuard.matches(it, LangGuard.lang(seed)) }))).filter { TasteProfile.affinity(it.artist) >= -2.5 }.sameVibe(seed.title, 15)
+                Hidden.filter(Played.filter(LangGuard.filter((r?.items ?: emptyList()).mapNotNull { it.asTrack() }.filter { it.id != seed.id && LangGuard.matches(it, LangGuard.lang(seed)) }))).filter { TasteProfile.affinity(it.artist) >= -2.5 && (!fresh || TasteProfile.affinity(it.artist) <= 0.5) }.sameVibe(seed.title, 15)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
         }
         if (got.isNotEmpty()) { relatedCache[cacheKey] = got; list = got }
@@ -125,4 +125,17 @@ fun LikedSeedShelf(pc: PlayerConnection?) {
     val lastId = Recent.list.firstOrNull()?.id
     val seed = remember(lastId) { Recent.list.firstOrNull { it.id != lastId && it.id.isNotBlank() && S.b("liked_" + it.id) } } ?: return
     SeedShelf(seed, "Because you liked " + seed.title.take(24), "Because you liked " + seed.title, pc)
+}
+
+/** "New to you": the same radio idea, but only songs by artists you do not play yet, seeded by a song of a different artist than the Because shelf. Real YouTube Music data, nothing invented. */
+@Composable
+fun DiscoverShelf(pc: PlayerConnection?) {
+    if (!S.b("recs_personal", true)) return
+    val lastId = Recent.list.firstOrNull()?.id
+    val seed = remember(lastId) {
+        val top = PlayCount.top(12).filter { it.id.isNotBlank() && it.id != lastId }
+        val used = top.firstOrNull()?.let { TasteProfile.key(it.artist) }
+        top.firstOrNull { TasteProfile.key(it.artist) != used } ?: top.getOrNull(1)
+    } ?: return
+    SeedShelf(seed, "New to you", "New to you", pc, fresh = true)
 }

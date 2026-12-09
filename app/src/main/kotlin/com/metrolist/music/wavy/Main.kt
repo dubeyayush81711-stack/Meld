@@ -680,7 +680,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                 if (f != null && cat == "All" && PageFlags.on("home", "foryou")) item { ForYouShelf(pc) }
                 if (cat == "All" && PageFlags.on("home", "smart")) item { BestOfShelf(pc) }
                 if (cat == "All" && PageFlags.on("home", "smart")) item { RelatedShelf(pc) }
-                if (cat == "All" && PageFlags.on("home", "smart")) item { BecauseShelf(pc) }
+                if (cat == "All" && PageFlags.on("home", "smart")) { item { BecauseShelf(pc) }; item { DiscoverShelf(pc) } }
                 if (cat == "All" && PageFlags.on("home", "smart")) item { ReplayMixShelf(pc) }
                 if (cat == "All" && PageFlags.on("home", "smart")) item { LikedSeedShelf(pc) }
                 if (f == null) item {
