@@ -139,14 +139,14 @@ fun CoverFlowHero(
     val deep = androidx.compose.ui.graphics.lerp(base, Color.Black, 0.62f)
     BoxWithConstraints(
         Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 6.dp)
-            .height(if (landscape) (if (wide) 330.dp else 250.dp) else (if (wide) 480.dp else 400.dp))
+            .height(if (landscape) (if (wide) 330.dp else 250.dp) else (if (wide) 480.dp else 410.dp))
             // Ayush Dec 9: the hero sits on the app's own background, no red / cover-tint panel
     ) {
         val cw = maxWidth
         // Ayush Dec 9: only the cover ring and the title stay (no label, counter, watermark, arrows or hint)
         val cardW = if (landscape) kotlin.math.min(cw.value * (if (wide) 0.56f else 0.66f), 560f).dp else if (wide) 230.dp else 190.dp
         val cardH = if (landscape) cardW * 9f / 16f else cardW * 1.5f
-        val pagerH = cardH + if (landscape) 30.dp else 36.dp
+        val pagerH = cardH + if (landscape) 30.dp else 44.dp
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(top = 14.dp)) {
             val drag by st.interactionSource.collectIsDraggedAsState()
             LaunchedEffect(drag, items.size) {
@@ -189,13 +189,16 @@ fun CoverFlowHero(
                         val sway by androidx.compose.animation.core.rememberInfiniteTransition(label = "sway").animateFloat(-3f, 3f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3600, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "swayV")
                         val signed = ((pi - st.currentPage) - st.currentPageOffsetFraction)   // right of centre = positive
                         val yaw = 16f + (signed * -30f).coerceIn(-70f, 70f) + lean + (if (a < 0.5f) sway else 0f)
-                        Book3D(items[i].art, yaw, 7f - (if (down) 4f else 0f), Modifier.size(cardW, cardH).graphicsLayer { val lift = if (down) 1.05f else 1f; scaleX = lift; scaleY = lift }.clickable(interactionSource = src, indication = null) { if (pi == st.currentPage) onOpen(items[i]) else sc.launch { st.animateScrollToPage(pi, animationSpec = hpTween(420)) } })
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Book3D(items[i].art, yaw, 7f - (if (down) 4f else 0f), Modifier.size(cardW, cardH).graphicsLayer { val lift = if (down) 1.05f else 1f; scaleX = lift; scaleY = lift }.clickable(interactionSource = src, indication = null) { if (pi == st.currentPage) onOpen(items[i]) else sc.launch { st.animateScrollToPage(pi, animationSpec = hpTween(420)) } })
+                            Text(items[i].name, Modifier.width(cardW).padding(top = 4.dp), style = ts(12, FontWeight.SemiBold, Color.White.copy(alpha = (1f - 0.45f * a).coerceIn(0.3f, 1f))), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
         }
         // centre card's title and author, under the shelf
-        Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (landscape) Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             key(cur) {
                 val inA = remember { androidx.compose.animation.core.Animatable(0f) }
                 LaunchedEffect(Unit) { inA.animateTo(1f, androidx.compose.animation.core.tween(420, easing = HpEase)) }
