@@ -127,8 +127,10 @@ fun CoverFlowHero(
     onOpen: (Pod) -> Unit,
 ) {
     if (items.size < 2) return
-    val st = rememberPagerState { items.size }
-    val cur = st.currentPage.coerceIn(0, items.size - 1)
+    val nI = items.size
+    // endless ring: a huge virtual page count starting in the middle, items repeat
+    val st = androidx.compose.runtime.key(nI) { rememberPagerState(initialPage = nI * 500) { nI * 1000 } }
+    val cur = st.currentPage % nI
     val sc = rememberCoroutineScope()
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val tint by rememberArtTint(items[cur].art)
@@ -136,32 +138,25 @@ fun CoverFlowHero(
     val deep = androidx.compose.ui.graphics.lerp(base, Color.Black, 0.62f)
     BoxWithConstraints(
         Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 6.dp)
-            .height(if (landscape) (if (wide) 480.dp else 380.dp) else (if (wide) 540.dp else 430.dp))
+            .height(if (landscape) (if (wide) 330.dp else 250.dp) else (if (wide) 480.dp else 400.dp))
             // Ayush Dec 9: the hero sits on the app's own background, no red / cover-tint panel
     ) {
         val cw = maxWidth
-        // the giant faint word behind the cards
-        Text(watermark, Modifier.align(Alignment.TopCenter).padding(top = if (wide) 40.dp else 46.dp).graphicsLayer { alpha = 0.12f },
-            style = ts((cw.value * 0.14f).toInt(), FontWeight.Black).copy(letterSpacing = (-2).sp), maxLines = 1, softWrap = false)
-        // top strip: small caps label + current name, counter on the right
-        Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label.uppercase(), style = ts(11, FontWeight.SemiBold, Color(0xB3FFFFFF)).copy(letterSpacing = 2.4.sp))
-            Text("  \u00B7  " + items[cur].name, Modifier.weight(1f), style = ts(11, color = Color(0x73FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("%02d / %02d".format(cur + 1, items.size), style = ts(11, FontWeight.Medium, Color(0x80FFFFFF)))
-        }
+        // Ayush Dec 9: only the cover ring and the title stay (no label, counter, watermark, arrows or hint)
         val cardW = if (landscape) kotlin.math.min(cw.value * (if (wide) 0.56f else 0.66f), 560f).dp else if (wide) 230.dp else 190.dp
         val cardH = if (landscape) cardW * 9f / 16f else cardW * 1.5f
         val pagerH = cardH + if (landscape) 30.dp else 36.dp
-        Box(Modifier.fillMaxWidth().align(Alignment.Center).padding(top = 30.dp)) {
+        Box(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(top = 14.dp)) {
             val drag by st.interactionSource.collectIsDraggedAsState()
             LaunchedEffect(drag, items.size) {
-                if (!drag && !Reduce.on) while (true) { delay(4500); if (items.size > 1) st.animateScrollToPage((st.currentPage + 1) % items.size, animationSpec = hpTween(700)) }
+                if (!drag && !Reduce.on) while (true) { delay(3200); if (items.size > 1) st.animateScrollToPage(st.currentPage + 1, animationSpec = hpTween(900)) }
             }
             HorizontalPager(st, Modifier.fillMaxWidth().height(pagerH), beyondViewportPageCount = 2,
                 contentPadding = PaddingValues(horizontal = (cw - cardW) / 2),
                 pageSpacing = if (landscape) 14.dp else (-46).dp,
-                flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(state = st, pagerSnapDistance = androidx.compose.foundation.pager.PagerSnapDistance.atMost(4), snapAnimationSpec = androidx.compose.animation.core.spring(0.85f, 160f))) { i ->
-                val off = ((st.currentPage - i) + st.currentPageOffsetFraction)
+                flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(state = st, pagerSnapDistance = androidx.compose.foundation.pager.PagerSnapDistance.atMost(4), snapAnimationSpec = androidx.compose.animation.core.spring(0.85f, 160f))) { pi ->
+                val i = pi % nI
+                val off = ((st.currentPage - pi) + st.currentPageOffsetFraction)
                 val a = kotlin.math.abs(off).coerceAtMost(2.2f)
                 Box(Modifier.size(cardW, pagerH).zIndex(10f - a).graphicsLayer {
                     if (!Reduce.on) {
@@ -185,7 +180,7 @@ fun CoverFlowHero(
                             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                         }
                     }
-                }.pressScale().clickable { if (i == cur) onOpen(items[i]) else sc.launch { st.animateScrollToPage(i, animationSpec = hpTween(420)) } }, contentAlignment = Alignment.TopCenter) {
+                }.pressScale().clickable { if (pi == st.currentPage) onOpen(items[i]) else sc.launch { st.animateScrollToPage(pi, animationSpec = hpTween(420)) } }, contentAlignment = Alignment.TopCenter) {
                     if (landscape) {
                         CurvedCover(items[i].art, cardW, cardH)
                         Box(Modifier.size(cardW, cardH).clip(RoundedCornerShape(14.dp)).graphicsLayer { alpha = (a * 0.45f).coerceAtMost(0.5f) }.background(Color.Black))
@@ -195,18 +190,13 @@ fun CoverFlowHero(
                             // page edges on the right side of the book
                             Row(Modifier.align(Alignment.CenterEnd).offset(x = 5.dp).height(cardH - 6.dp), horizontalArrangement = Arrangement.spacedBy(1.dp)) { repeat(3) { Box(Modifier.width(1.5.dp).fillMaxHeight().background(Color(0x66FFFFFF))) } }
                             Box(Modifier.size(cardW, cardH).clip(RoundedCornerShape(12.dp)).graphicsLayer { alpha = (a * 0.45f).coerceAtMost(0.5f) }.background(Color.Black))
-                            if (i == cur) Text("OPEN", Modifier.align(Alignment.BottomEnd).padding(10.dp).glass(RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp), style = ts(9, FontWeight.Bold).copy(letterSpacing = 1.6.sp))
                         }
                     }
                 }
             }
-            listOf(-1 to Alignment.CenterStart, 1 to Alignment.CenterEnd).forEach { (d, al) ->
-                Box(Modifier.align(al).padding(horizontal = 10.dp).size(44.dp).glass(CircleShape).pressScale().clickable { sc.launch { st.animateScrollToPage(((cur + d) % items.size + items.size) % items.size, animationSpec = hpTween(420)) } }, contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.expand_more), null, Modifier.size(22.dp).graphicsLayer { rotationZ = if (d < 0) 90f else -90f }, tint = Color.White) }
-            }
         }
         // centre card's title and author, under the shelf
-        Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             key(cur) {
                 val inA = remember { androidx.compose.animation.core.Animatable(0f) }
                 LaunchedEffect(Unit) { inA.animateTo(1f, androidx.compose.animation.core.tween(420, easing = HpEase)) }
@@ -216,6 +206,5 @@ fun CoverFlowHero(
                 }
             }
         }
-        Text(hint, Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 14.dp), style = ts(11, FontWeight.Medium, Color(0x80FFFFFF)), textAlign = TextAlign.Center)
     }
 }
