@@ -52,6 +52,26 @@ suspend fun librivox(path: String): List<Pod> {
     return r
 }
 
+
+private var topBooksCache: List<Pod>? = null
+/** Most listened audiobooks first: the Internet Archive's download counts for the free public-domain library, matched to the library's own listing. */
+suspend fun topBooks(): List<Pod> = withContext(Dispatchers.IO) {
+    topBooksCache?.let { if (it.isNotEmpty()) return@withContext it }
+    try {
+        val url = "https://archive.org/advancedsearch.php?q=collection%3Alibrivoxaudio+AND+mediatype%3Aaudio&fl%5B%5D=title&sort%5B%5D=downloads+desc&rows=24&output=json"
+        val body = abHttp.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.string() else null } ?: return@withContext emptyList()
+        val docs = JSONObject(body).optJSONObject("response")?.optJSONArray("docs") ?: return@withContext emptyList()
+        val titles = (0 until docs.length()).map { docs.getJSONObject(it).optString("title") }
+            .map { it.substringBefore(", by ").replace(Regex("\\s*\\(.*\\)\\s*$"), "").trim() }.filter { it.isNotBlank() }.distinct().take(14)
+        val found = kotlinx.coroutines.coroutineScope {
+            titles.map { t -> async { try { val r = librivox("/title/%5E" + java.net.URLEncoder.encode(t, "UTF-8")); r.firstOrNull { it.name.equals(t, true) } ?: r.firstOrNull() } catch (e: Exception) { null } } }.awaitAll()
+        }
+        val out = found.filterNotNull().distinctBy { it.feed }.take(12)
+        if (out.isNotEmpty()) topBooksCache = out
+        out
+    } catch (e: Exception) { emptyList() }
+}
+
 suspend fun librivoxNet(path: String): List<Pod> = withContext(Dispatchers.IO) {
     try {
         val url = "https://librivox.org/api/feed/audiobooks$path" + (if (path.contains("?")) "&" else "?") + "format=json&coverart=1&limit=20"
@@ -188,7 +208,8 @@ fun AudiobooksTab(pc: PlayerConnection?, onEdit: () -> Unit = {}) {
             } else {
                 if (shelves.isEmpty()) Text("Loading audiobooks...", Modifier.padding(8.dp), style = ts(14, color = W.Dim))
                 if (PageFlags.on("ab", "hero", false)) {
-                    val feat = shelves.flatMap { it.second }.distinctBy { it.feed }.take(12)
+                    val topB by produceState(emptyList<Pod>()) { value = topBooks() }
+                    val feat = (if (topB.size >= 4) topB else shelves.flatMap { it.second }.distinctBy { it.feed }).take(12)
                     if (feat.size >= 2) CoverFlowHero(feat, "Audiobooks", "Featured Shelf", "Tap any book to open \u00B7 slide to browse", landscape = false) { p -> open = p }
                     Spacer(Modifier.height(4.dp))
                 }

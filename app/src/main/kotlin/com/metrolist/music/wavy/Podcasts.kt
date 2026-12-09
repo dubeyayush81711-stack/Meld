@@ -75,6 +75,26 @@ suspend fun prefetchAudio() = withContext(Dispatchers.IO) {
     }.awaitAll()
 }
 
+
+private var topPodsCache: Pair<String, List<Pod>>? = null
+/** The real chart: Apple's public top-podcasts list for the user's country, in chart order (most listened first), with feed links from the lookup. */
+suspend fun topPods(cc: String): List<Pod> = withContext(Dispatchers.IO) {
+    topPodsCache?.let { if (it.first == cc && it.second.isNotEmpty()) return@withContext it.second }
+    try {
+        val code = cc.lowercase().ifBlank { "in" }
+        val chart = podGet("https://itunes.apple.com/$code/rss/toppodcasts/limit=15/json") ?: return@withContext emptyList()
+        val e = JSONObject(chart).optJSONObject("feed")?.optJSONArray("entry") ?: return@withContext emptyList()
+        val ids = (0 until e.length()).map { e.getJSONObject(it).optJSONObject("id")?.optJSONObject("attributes")?.optString("im:id").orEmpty() }.filter { it.isNotBlank() }
+        if (ids.isEmpty()) return@withContext emptyList()
+        val body = podGet("https://itunes.apple.com/lookup?entity=podcast&id=" + ids.joinToString(",")) ?: return@withContext emptyList()
+        val a = JSONObject(body).optJSONArray("results") ?: return@withContext emptyList()
+        val byId = (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optString("feedUrl").startsWith("http") }.associateBy { it.optLong("collectionId").toString() }
+        val out = ids.mapNotNull { id -> byId[id]?.let { Pod(it.optString("collectionName"), it.optString("artistName"), it.optString("artworkUrl600").ifBlank { null }, it.optString("feedUrl").replaceFirst("http://", "https://")) } }
+        if (out.isNotEmpty()) topPodsCache = cc to out
+        out
+    } catch (e: Exception) { emptyList() }
+}
+
 suspend fun searchPodsNet(term: String): List<Pod> = withContext(Dispatchers.IO) {
     val body = podGet("https://itunes.apple.com/search?media=podcast&entity=podcast&limit=20&term=" + java.net.URLEncoder.encode(term, "UTF-8")) ?: return@withContext emptyList()
     try {
@@ -235,7 +255,8 @@ fun PodcastsTab(pc: PlayerConnection?, onEdit: () -> Unit = {}) {
                 }
                 Spacer(Modifier.height(8.dp))
                 if (PageFlags.on("pod", "hero", false)) {
-                    val flow = sections.flatMap { it.second }.distinctBy { it.feed }.take(10)
+                    val chartTop by produceState(emptyList<Pod>()) { value = topPods(S.s("country", "IN")) }
+                    val flow = (if (chartTop.size >= 4) chartTop else sections.flatMap { it.second }.distinctBy { it.feed }).take(10)
                     if (flow.size >= 2) CoverFlowHero(flow, "Podcasts", "Featured", "Swipe to browse \u00B7 tap a show to explore", landscape = true) { open = it }
                     Spacer(Modifier.height(6.dp))
                 }
