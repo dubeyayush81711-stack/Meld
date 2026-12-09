@@ -164,14 +164,14 @@ fun CoverFlowHero(
                     if (!Reduce.on) {
                         if (landscape) {
                             // ring: the cards sit on a circle and the whole ring turns as it swipes (Ayush: "round round ghoom raha")
-                            val th = (off * 38f).coerceIn(-100f, 100f); val rad = Math.toRadians(th.toDouble())
-                            val ringR = cardW.value * 1.12f * density
+                            val th = (off * 50f).coerceIn(-100f, 100f); val rad = Math.toRadians(th.toDouble())
+                            val ringR = cardW.value * 0.95f * density
                             translationX = off * (cardW.value + 14f) * density - (ringR * Math.sin(rad)).toFloat()
-                            rotationY = (-th * 0.9f).coerceIn(-70f, 70f)
+                            rotationY = (-th * 0.8f).coerceIn(-65f, 65f)
                             cameraDistance = 14f * density
-                            val depth = (0.5f + 0.5f * Math.cos(rad).toFloat()).coerceIn(0.25f, 1f)
-                            val k = 0.72f + 0.28f * depth; scaleX = k; scaleY = k
-                            alpha = (0.35f + 0.65f * depth).coerceIn(0f, 1f)
+                            val depth = Math.cos(rad).toFloat().coerceIn(0.2f, 1f)
+                            val k = 0.45f + 0.55f * depth * depth; scaleX = k; scaleY = k
+                            alpha = (0.3f + 0.7f * depth).coerceIn(0f, 1f)
                         } else {
                             val k = 1f - 0.21f * a; scaleX = k; scaleY = k
                             alpha = 1f - 0.22f * a
