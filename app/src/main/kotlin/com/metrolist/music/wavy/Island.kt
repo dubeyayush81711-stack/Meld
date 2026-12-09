@@ -69,8 +69,8 @@ fun IslandPill(pc: PlayerConnection, onMusicTab: () -> Unit) {
                     Spacer(Modifier.weight(1f))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.wavy_prev), null, Modifier.size(40.dp).glass(CircleShape, 0.8f).clickable { pc.seekToPrevious() }.padding(6.dp), tint = Color.White)
-                        Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(44.dp).glass(CircleShape, 0.8f).clickable { pc.togglePlayPause() }.padding(6.dp), tint = Color.White)
-                        Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(40.dp).glass(CircleShape, 0.8f).clickable { pc.seekToNext() }.padding(6.dp), tint = Color.White)
+                        Icon(painterResource(if (playing) R.drawable.wavy_pause else R.drawable.wavy_play), null, Modifier.size(44.dp).clickable { pc.togglePlayPause() }.padding(6.dp), tint = Color.White)
+                        Icon(painterResource(R.drawable.wavy_next), null, Modifier.size(40.dp).clickable { pc.seekToNext() }.padding(6.dp), tint = Color.White)
                         Text("Open Music", Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { open = false; onMusicTab() }.padding(horizontal = 12.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium))
                     }
                 }
