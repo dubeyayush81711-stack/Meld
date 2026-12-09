@@ -146,20 +146,24 @@ if [ -f .github/demo/quick ]; then
   for i in 1 2 3 4; do adb shell input keyevent 4; sleep 1; done; adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 5; snap n_settings_top; for i in 1 2 3 4 5 6 7 8; do tapq '^Sign out$' && break; adb shell input swipe $((SW/2)) $((SH*75/100)) $((SW/2)) $((SH*25/100)) 300; sleep 1; done; snap n_settings_bottom; sleep 8; snap n_welcome; tapq '^Get Started$'; sleep 8; snap n_login
   # ---- auth flow check (Ayush Dec 9): email + password page, unknown email -> sign-up page, create account, then log in as an existing account
   AE="authdemo$(date +%s)@guest.wavy.app"; AP="Wv$(date +%s | rev)Xq"
-  ftxt(){ c=$(python3 .github/demo/ui.py find "$1" 2>/dev/null) && { adb shell input tap $c; sleep 1; adb shell input text "$2"; sleep 1; adb shell input keyevent 111; return 0; }; echo "NOT FOUND field $1"; return 1; }
-  { for t in '^Email$' '^Password$' '^Sign in$' '^Continue with Google$' '^SIGN UP$' '^Forgot password\?$'; do python3 .github/demo/ui.py find "$t" >/dev/null 2>&1 && echo "PRESENT $t" || echo "MISSING $t"; done; } > dumps/auth_login_check.txt
+  # Compose fields expose no text when empty: tap by screen ratio, then TAB to the next field
+  lfill(){ adb shell input tap $((SW/2)) $((SH*461/1000)); sleep 1; adb shell input text "$AE"; sleep 1; adb shell input keyevent 61; sleep 1; adb shell input text "$AP"; sleep 1; adb shell input keyevent 111; sleep 1; }
+  adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+  adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 14; tapq '^Get Started$'; sleep 9
+  { for t in '^Sign in$' '^Continue with Google$' '^SIGN UP$' '^Forgot password\?$'; do python3 .github/demo/ui.py find "$t" >/dev/null 2>&1 && echo "PRESENT $t" || echo "MISSING $t"; done; } > dumps/auth_login_check.txt
   snap auth_login
-  ftxt '^Email$' "$AE"; ftxt '^Password$' "$AP"; snap auth_login_filled
+  lfill; snap auth_login_filled
   tapq '^Sign in$'; sleep 8; snap auth_unknown_email
-  { python3 .github/demo/ui.py find '^Create account$' >/dev/null 2>&1 && echo "unknown email -> sign-up page opened: OK" || echo "unknown email -> sign-up page NOT opened: BAD"; python3 .github/demo/ui.py find '^New password$' >/dev/null 2>&1 && echo "New password field: PRESENT"; python3 .github/demo/ui.py find '^Name$' >/dev/null 2>&1 && echo "Name field: PRESENT"; } > dumps/auth_signup_check.txt
-  ftxt '^Name$' "Demo"; ftxt '^New password$' "$AP"; snap auth_signup_filled
+  { python3 .github/demo/ui.py find '^Create account$' >/dev/null 2>&1 && echo "unknown email -> sign-up page opened: OK" || echo "unknown email -> sign-up page NOT opened: BAD"; } > dumps/auth_signup_check.txt
+  c=$(python3 .github/demo/ui.py find '^authdemo' 2>/dev/null) && { adb shell input tap $c; sleep 1; adb shell input keyevent 61; sleep 1; adb shell input text "Demo"; sleep 1; adb shell input keyevent 61; sleep 1; adb shell input text "$AP"; sleep 1; adb shell input keyevent 111; echo "signup fields filled" >> dumps/auth_signup_check.txt; } || echo "NOT FOUND prefilled email" >> dumps/auth_signup_check.txt
+  snap auth_signup_filled
   tapq '^Create account$'; sleep 14; snap auth_created
   { python3 .github/demo/ui.py find '^Create account$' >/dev/null 2>&1 && echo "after create: still on sign-up (BAD)" || echo "after create: left the sign-up page (entered the app flow): OK"; } > dumps/auth_created_check.txt
   sleep 6; snap auth_created2
   # existing account: wipe local data (signs out), come back, log in with the same email + password
   adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
   adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 14; tapq '^Get Started$'; sleep 9; snap auth_login2
-  ftxt '^Email$' "$AE"; ftxt '^Password$' "$AP"
+  lfill
   tapq '^Sign in$'; sleep 14; snap auth_existing
   { python3 .github/demo/ui.py find '^Sign in$' >/dev/null 2>&1 && echo "existing account login: stayed on login (BAD)" || echo "existing account login: entered the app: OK"; } > dumps/auth_existing_check.txt
   ftxt_done=1
