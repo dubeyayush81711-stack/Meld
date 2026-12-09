@@ -64,7 +64,7 @@ for i in 1 2 3 4 5 6; do tapq '^Keep on$' && { sleep 2; break; }; sleep 3; done
 if [ -f .github/demo/quick ]; then
   W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
   # --- verify2: Edit sheets + heroes on Home / Podcasts / Audiobooks (screens + toggles)
-  fsc(){ for k in 1 2 3 4 5 6 7 8; do tapq "$1" && return 0; adb shell input swipe $((SW/2)) $((SH*78/100)) $((SW/2)) $((SH*25/100)) 350; sleep 1; done; echo "NOT FOUND $1"; return 1; }
+  fsc(){ for k in $(seq 1 30); do tapq "$1" && return 0; adb shell input swipe $((SW/2)) $((SH*80/100)) $((SW/2)) $((SH*12/100)) 220; sleep 0.6; adb shell input swipe $((SW/2)) $((SH*80/100)) $((SW/2)) $((SH*12/100)) 220; sleep 0.8; done; echo "NOT FOUND $1"; return 1; }
   upn(){ for k in 1 2 3 4 5 6; do adb shell input swipe $((SW/2)) $((SH*25/100)) $((SW/2)) $((SH*85/100)) 300; sleep 1; done; }
   snap v2_home_default
   fsc '^Edit Home$' && { sleep 2; snap v2_home_edit_sheet; tapq '^Hero cards$'; sleep 2; snap v2_home_edit_toggled; adb shell input keyevent 4; sleep 2; upn; sleep 2; snap v2_home_hero_on; }
@@ -95,7 +95,7 @@ if [ -f .github/demo/quick ]; then
   # video check (t-588): turn on Song videos, open the Music tab, wait for a frame, snap the on-screen video status
   tap $((SW*9/100)) $((SH*10/100)); sleep 2; tapq 'Settings and privacy'; sleep 3
   tsc 'Content and display'; sleep 3; snap vid_settings; tapq '^Song videos$'; sleep 2; snap vid_toggled
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity >/dev/null 2>&1; sleep 5; snap vid_back_in_app
+  adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 14; snap vid_back_in_app
   adb logcat -c; tapq '^Music$'; sleep 6; for n in 1 2 3 4; do sleep 8; snap vid_music_$n; done
   adb logcat -d | grep -i -E 'exoplayer|MediaCodec|video err|media3' | tail -40 > dumps/video_log.txt
   # podcast show tabs (t-537)
