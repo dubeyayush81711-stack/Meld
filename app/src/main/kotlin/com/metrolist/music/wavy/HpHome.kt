@@ -96,7 +96,6 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
                             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.25f to Color.Transparent, 0.55f to Color(0x66000000), 1f to Color(0xEB000000))))
                             Box(Modifier.fillMaxSize().graphicsLayer { alpha = (0.45f * kotlin.math.abs(k - pos.value)).coerceAtMost(0.45f) }.background(Color.Black))
                             Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - kotlin.math.abs(k - pos.value) * 2f).coerceIn(0f, 1f) }) {
-                                Text(badge, Modifier.padding(16.dp).glass(RoundedCornerShape(50)).padding(horizontal = 11.dp, vertical = 4.dp), style = ts(10, FontWeight.Bold).copy(letterSpacing = 1.sp))
                                 if (curMeta?.id == t.id) Row(Modifier.align(Alignment.TopEnd).padding(16.dp).glass(RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                                     if (isPlaying) com.metrolist.music.ui.component.PlayingIndicator(color = Color.White, bars = 3, barWidth = 3.dp, cornerRadius = 2.dp, modifier = Modifier.height(12.dp))
                                     else Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White))
@@ -113,14 +112,6 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
                         }
                     }
                 }
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(Modifier.clip(RoundedCornerShape(50)).background(Brush.linearGradient(listOf(Color(0x24FFFFFF), Color(0x0DFFFFFF), Color(0x1CFFFFFF)))).border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0x1AFFFFFF)).pressScale().clickable { settle(raw - 1) }, contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.expand_more), null, Modifier.size(22.dp).graphicsLayer { rotationZ = 90f }, tint = Color.White) }
-                Spacer(Modifier.width(16.dp))
-                Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0x1AFFFFFF)).pressScale().clickable { settle(raw + 1) }, contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.expand_more), null, Modifier.size(22.dp).graphicsLayer { rotationZ = -90f }, tint = Color.White) }
             }
             Spacer(Modifier.height(18.dp))
         }
