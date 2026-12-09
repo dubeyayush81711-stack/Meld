@@ -3,6 +3,7 @@ package com.metrolist.music.wavy
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -171,13 +172,9 @@ fun CoverFlowHero(
                             val k = 0.72f + 0.28f * depth; scaleX = k; scaleY = k
                             alpha = (0.35f + 0.65f * depth).coerceIn(0f, 1f)
                         } else {
-                            rotationY = (off * 46f).coerceIn(-64f, 64f)
-                            rotationX = (Math.tanh(off.toDouble()) * 6.0).toFloat()
-                            cameraDistance = 14f * density
-                            val k = 1f - 0.15f * a; scaleX = k; scaleY = k
-                            alpha = 1f - 0.26f * a
-                            translationY = 12f * a * density
-                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                            val k = 1f - 0.13f * a; scaleX = k; scaleY = k
+                            alpha = 1f - 0.22f * a
+                            translationY = 10f * a * density
                         }
                     }
                 }.pressScale().clickable { if (pi == st.currentPage) onOpen(items[i]) else sc.launch { st.animateScrollToPage(pi, animationSpec = hpTween(420)) } }, contentAlignment = Alignment.TopCenter) {
@@ -185,12 +182,14 @@ fun CoverFlowHero(
                         CurvedCover(items[i].art, cardW, cardH)
                         Box(Modifier.size(cardW, cardH).clip(RoundedCornerShape(14.dp)).graphicsLayer { alpha = (a * 0.45f).coerceAtMost(0.5f) }.background(Color.Black))
                     } else {
-                        Box {
-                            Cover(items[i].art, cardW, 12, Modifier.size(cardW, cardH).graphicsLayer { shadowElevation = if (a < 0.5f) 34f else 10f; shape = RoundedCornerShape(12.dp); clip = true })
-                            // page edges on the right side of the book
-                            Row(Modifier.align(Alignment.CenterEnd).offset(x = 5.dp).height(cardH - 6.dp), horizontalArrangement = Arrangement.spacedBy(1.dp)) { repeat(3) { Box(Modifier.width(1.5.dp).fillMaxHeight().background(Color(0x66FFFFFF))) } }
-                            Box(Modifier.size(cardW, cardH).clip(RoundedCornerShape(12.dp)).graphicsLayer { alpha = (a * 0.45f).coerceAtMost(0.5f) }.background(Color.Black))
-                        }
+                        // real 3D book (Book3D): turns with the ring, leans toward a finger while pressed, sways a little at rest
+                        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        val down by src.collectIsPressedAsState()
+                        val lean by androidx.compose.animation.core.animateFloatAsState(if (down) -10f else 0f, androidx.compose.animation.core.spring(0.7f, 260f), label = "lean")
+                        val sway by androidx.compose.animation.core.rememberInfiniteTransition(label = "sway").animateFloat(-3f, 3f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3600, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "swayV")
+                        val signed = ((pi - st.currentPage) - st.currentPageOffsetFraction)   // right of centre = positive
+                        val yaw = 16f + (signed * -30f).coerceIn(-70f, 70f) + lean + (if (a < 0.5f) sway else 0f)
+                        Book3D(items[i].art, yaw, 7f - (if (down) 4f else 0f), Modifier.size(cardW, cardH).graphicsLayer { val lift = if (down) 1.05f else 1f; scaleX = lift; scaleY = lift }.clickable(interactionSource = src, indication = null) { if (pi == st.currentPage) onOpen(items[i]) else sc.launch { st.animateScrollToPage(pi, animationSpec = hpTween(420)) } })
                     }
                 }
             }
