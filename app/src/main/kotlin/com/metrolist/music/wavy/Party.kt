@@ -770,14 +770,16 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                     var plPick by remember { mutableStateOf(false) }
                                     if (plPick) AddToPlaylistDialog(t.id) { plPick = false }
                                     val mine = admin || (Api.uid.isNotEmpty() && it2.optString("added_by") == Api.uid)
-                                    Box {
-                                        Icon(painterResource(R.drawable.wi_more), "More", Modifier.padding(start = 4.dp).size(30.dp).clip(CircleShape).clickable { rm = true }.padding(3.dp), tint = Color.White)
-                                        DropdownMenu(rm, { rm = false }) {
-                                            DropdownMenuItem(text = { Text("Add to playlist", style = ts(15)) }, onClick = { rm = false; plPick = true })
-                                            if (mine) DropdownMenuItem(text = { Text("Remove from queue", style = ts(15, color = Color(0xFFFF6B8A))) }, onClick = {
-                                                rm = false
+                                    // a bottom sheet, like the player's 3-dot: it opens half way, scrolls inside and never moves the room behind it
+                                    Icon(painterResource(R.drawable.wi_more), "More", Modifier.padding(start = 4.dp).size(30.dp).clip(CircleShape).clickable { rm = true }.padding(3.dp), tint = Color.White)
+                                    if (rm) ShowSheet(onGone = { rm = false }) { dismiss ->
+                                        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 10.dp)) {
+                                            Text(t.title, Modifier.padding(20.dp, 6.dp), style = ts(17, FontWeight.SemiBold), maxLines = 1)
+                                            PMenuItem(text = { Text("Add to playlist") }) { dismiss(); plPick = true }
+                                            if (mine) PMenuItem(text = { Text("Remove from queue", color = Color(0xFFFF6B8A)) }) {
+                                                dismiss()
                                                 scope.launch { try { call("party_remove_song", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } }
-                                            })
+                                            }
                                         }
                                     }
                                 }
