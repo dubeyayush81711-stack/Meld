@@ -43,6 +43,17 @@ if mode=='pill':   # widest clickable node in the bottom 30% of the screen (the 
             if d>H*0.9 and c-a>500 and 60<=d-b<=260 and (best is None or d>best[0]): best=(d,(a+c)//2-100,(b+d)//2)   # the mini player is the WIDE clickable closest to the screen bottom; feed rows sit higher
     if best: print(best[1],best[2]); sys.exit(0)
     sys.exit(1)
+if mode=='corner':   # top-right clickable icon (the player's 3-dot): small clickable node in the top 18% right side
+    W=max(int(re.findall(r'\d+',n.get('bounds'))[2]) for n in r.iter('node') if n.get('bounds') and len(re.findall(r'\d+',n.get('bounds')))==4)
+    H=max(int(re.findall(r'\d+',n.get('bounds'))[3]) for n in r.iter('node') if n.get('bounds') and len(re.findall(r'\d+',n.get('bounds')))==4)
+    best=None
+    for n,c in nodes(r):
+        m=re.findall(r'\d+',n.get('bounds'))
+        a,b,cc,d=map(int,m)
+        if n.get('clickable')=='true' and d<H*0.18 and a>W*0.62 and (cc-a)<260 and (d-b)<260:
+            if best is None or a>best[0]: best=(a,c)
+    if best: print(*best[1]); sys.exit(0)
+    sys.exit(1)
 if mode=='edit':   # nth EditText
     es=[c for n,c in nodes(r) if 'EditText' in n.get('class','')]
     i=int(pat)
