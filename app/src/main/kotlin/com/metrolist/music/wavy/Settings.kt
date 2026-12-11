@@ -161,10 +161,9 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         Spacer(Modifier.height(6.dp))
         SNav("Content and display", "Videos, languages, explicit content, proxy") { go("set:content") }
         Spacer(Modifier.height(6.dp))
-        SNav("Pro audio", "Equalizer, reverb, echo, 3D and 8D, crossfade, DJ tools, beat effects") { go("set:pro") }
         SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
         Spacer(Modifier.height(6.dp))
-        SNav("Playback", "Quality, crossfade, endless queue, SponsorBlock") { go("set:playback") }
+        SNav("Playback", "Quality, sound effects, equalizer, queue and SponsorBlock") { go("set:playback") }
         Spacer(Modifier.height(6.dp))
         SNav("Listening history", "Private listening, clear history, downloads from likes") { go("set:history") }
         Spacer(Modifier.height(6.dp))
@@ -179,7 +178,6 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Advanced options", "Sleep timer, privacy, smart controls and more") { go("set:adv") }
         Spacer(Modifier.height(6.dp))
         SNav("About and support", "Credits, licenses and support") { go("set:about") }
-        SNav("Report a problem", "Tell us what went wrong, or suggest something") { go("report") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
     }
 }
@@ -303,6 +301,62 @@ fun PlaybackSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         SToggle("No endless queue on repeat all", "When repeat all is on, Wavy loops your queue instead of adding new songs.", dsBool(DisableLoadMoreWhenRepeatAllKey, false))
         SToggle("Skip songs that fail to play", "If a song cannot play, Wavy moves to the next one by itself.", dsBool(AutoSkipNextOnErrorKey, false))
         SToggle("Stop after the current song when the sleep timer ends", "The sleep timer lets the song finish before it stops.", dsBool(SleepTimerStopAfterCurrentSongKey, false))
+        SDivider()
+        SSection("Sound")
+        // One switch that puts the whole chain out of the way: the stream reaches the speaker untouched.
+        SToggle("Original audio", "Play the song exactly as the stream gives it, with no effect, gain or normalisation. On by default; turn it off to use the effects below.", boolPref("fx_original", true))
+        SSection("EQ")
+        SNav("Equalizer", "Presets, bands and the fine curve.") { go("set:eq") }
+        var tr by floatPref("treble", 0.5f)
+        SSlider("Treble", tr) { tr = it }
+        var bs by floatPref("bassknob", 0.3f)
+        SSlider("Bass", bs) { bs = it }
+        SDivider()
+        SSection("Effects")
+        SToggle("Enhance sound", "Clearer vocals and finer detail in every song. Off by default: the song plays untouched until you turn it on.", boolPref("fx_enhance", false))
+        run {
+            val bb = boolPref("fx_bass_boost", false)
+            SToggle("Bass boost", "Punchier low end on any earphone or speaker.", bb)
+            if (bb.value) { var bl by floatPref("fx_bass_level", 0.6f); SSlider("Bass strength", bl) { bl = it } }
+        }
+        run {
+            val sr = boolPref("fx_surround", false)
+            SToggle("Surround sound", "Wider, room-filling sound on any output.", sr)
+            if (sr.value) { var sl by floatPref("fx_surround_level", 0.65f); SSlider("Surround strength", sl) { sl = it } }
+        }
+        run {
+            val hp = WavyFx.device.value.first.let { it == "earbuds" || it == "wired" }
+            val sp = boolPref("fx_spatial", false)
+            val e8 = boolPref("fx_8d", false)
+            SToggle("3D audio", if (hp) "Wider sound that feels like it comes from around you." else "Wider sound. Best with earphones, still works on the speaker.", sp)
+            if (sp.value) { var am by floatPref("fx_spatial_amt", 0.5f); SSlider("3D strength", am) { am = it } }
+            SToggle("8D audio", if (hp) "Sound slowly circles around your head." else "Sound circles around you. Needs earphones to feel right.", e8)
+            if (e8.value) { var sp8 by floatPref("fx_8d_speed", 0.3f); EightDDirection(); SSlider("Rotation speed", sp8) { sp8 = it }; var dp8 by floatPref("fx_8d_depth", 0.8f); SSlider("8D depth", dp8) { dp8 = it } }
+            if (sp.value && e8.value) Text("8D is on, so 3D is paused. Turn 8D off to hear 3D.", Modifier.padding(20.dp, 4.dp), style = ts(13, color = Color(0xFFB9B2C4)))
+        }
+        ReverbEchoRows()
+        SToggle("Night mode", "Evens out loud and quiet parts. For late night.", boolPref("fx_night", false))
+        SToggle("Voice boost", "Clearer, louder vocals.", boolPref("fx_voice", false))
+        SDivider()
+        SSection("Loudness")
+        SToggle("Steady volume", "Every song plays at a consistent loudness. Off by default so the song keeps its own dynamics.", dsBool(AudioNormalizationKey, false))
+        run {
+            val ld = boolPref("fx_loudness", false)
+            SToggle("Loudness", "Quiet songs sound fuller without cranking the volume.", ld)
+            if (ld.value) { var ll by floatPref("fx_loudness_level", 0.45f); SSlider("Loudness amount", ll) { ll = it } }
+        }
+        SDivider()
+        SSection("Beat effects")
+        SNote("Beat effects listen to the song's own sound. Android asks for the microphone permission for that, nothing is recorded.")
+        val flash = boolPref("fx_flash", false); val vib = boolPref("fx_vibrate", false); val strobe = boolPref("fx_strobe", false)
+        SToggle("Beat-sync flashlight", "Flashlight flashes on the beat.", flash)
+        SToggle("Beat-sync vibrate", "Phone vibrates on the beat.", vib)
+        SToggle("Color Strobe", "Screen colors change with the beat.", strobe)
+        SToggle("Live visualizer", "Waves and bars in the player.", boolPref("fx_visualizer", true))
+        if (flash.value || vib.value || strobe.value) askMic()
+        SDivider()
+        SSection("Smart modes")
+        SToggle("Gym mode", "Loud, bass heavy, screen stays on.", boolPref("gym_mode", false))
         SDivider()
         SSection("Audio focus and silence")
         SToggle("Pause for calls and other apps", "Wavy pauses when a call or another app needs the sound. Turn off to keep playing over them.", dsBool(AudioFocusEnabledKey, true))
@@ -610,77 +664,6 @@ fun BehaviorSettings(onBack: () -> Unit) {
         SPick("Double tap in the Music tab", "Like is the default. Seek jumps 10 seconds back or forward from the left or right side.", listOf("like" to "Like the song", "seek" to "Seek 10 seconds (sides), like (middle)", "off" to "Nothing"), "beh_dtap", "like")
         SPick("Swipe on the mini player", "Swipe left or right on the bar at the bottom.", listOf("off" to "Nothing", "track" to "Change track"), "beh_mini_swipe", "off")
         Spacer(Modifier.height(24.dp))
-    }
-}
-
-@Composable
-fun ProSettings(onBack: () -> Unit, askMic: () -> Unit, go: (String) -> Unit = {}) {
-    SPage("Pro audio", onBack) {
-        // One switch that puts the whole chain out of the way: the stream reaches the speaker untouched.
-        SToggle("Original audio", "Play the song exactly as the stream gives it, with no effect, gain or normalisation. On by default; turn it off to use the effects below.", boolPref("fx_original", true))
-        SSection("EQ")
-        SNav("Equalizer", "Presets, bands and the fine curve.") { go("set:eq") }
-        var tr by floatPref("treble", 0.5f)
-        SSlider("Treble", tr) { tr = it }
-        var bs by floatPref("bassknob", 0.3f)
-        SSlider("Bass", bs) { bs = it }
-        SDivider()
-        SSection("Effects")
-        SToggle("Enhance sound", "Clearer vocals and finer detail in every song. Off by default: the song plays untouched until you turn it on.", boolPref("fx_enhance", false))
-        run {
-            val bb = boolPref("fx_bass_boost", false)
-            SToggle("Bass boost", "Punchier low end on any earphone or speaker.", bb)
-            if (bb.value) { var bl by floatPref("fx_bass_level", 0.6f); SSlider("Bass strength", bl) { bl = it } }
-        }
-        run {
-            val sr = boolPref("fx_surround", false)
-            SToggle("Surround sound", "Wider, room-filling sound on any output.", sr)
-            if (sr.value) { var sl by floatPref("fx_surround_level", 0.65f); SSlider("Surround strength", sl) { sl = it } }
-        }
-        run {
-            val hp = WavyFx.device.value.first.let { it == "earbuds" || it == "wired" }
-            val sp = boolPref("fx_spatial", false)
-            val e8 = boolPref("fx_8d", false)
-            SToggle("3D audio", if (hp) "Wider sound that feels like it comes from around you." else "Wider sound. Best with earphones, still works on the speaker.", sp)
-            if (sp.value) { var am by floatPref("fx_spatial_amt", 0.5f); SSlider("3D strength", am) { am = it } }
-            SToggle("8D audio", if (hp) "Sound slowly circles around your head." else "Sound circles around you. Needs earphones to feel right.", e8)
-            if (e8.value) { var sp8 by floatPref("fx_8d_speed", 0.3f); EightDDirection(); SSlider("Rotation speed", sp8) { sp8 = it }; var dp8 by floatPref("fx_8d_depth", 0.8f); SSlider("8D depth", dp8) { dp8 = it } }
-            if (sp.value && e8.value) Text("8D is on, so 3D is paused. Turn 8D off to hear 3D.", Modifier.padding(20.dp, 4.dp), style = ts(13, color = Color(0xFFB9B2C4)))
-        }
-        ReverbEchoRows()
-        SToggle("Night mode", "Evens out loud and quiet parts. For late night.", boolPref("fx_night", false))
-        SToggle("Voice boost", "Clearer, louder vocals.", boolPref("fx_voice", false))
-        SDivider()
-        SSection("Loudness")
-        SToggle("Steady volume", "Every song plays at a consistent loudness. Off by default so the song keeps its own dynamics.", dsBool(AudioNormalizationKey, false))
-        run {
-            val ld = boolPref("fx_loudness", false)
-            SToggle("Loudness", "Quiet songs sound fuller without cranking the volume.", ld)
-            if (ld.value) { var ll by floatPref("fx_loudness_level", 0.45f); SSlider("Loudness amount", ll) { ll = it } }
-        }
-        SDivider()
-        SSection("DJ")
-        run {
-                    var xfDur by rememberPreference(CrossfadeDurationKey, 5f)
-            SToggle("Crossfade", "One song blends smoothly into the next, and next/previous get a short blend too.", object : MutableState<Boolean> {
-                override var value: Boolean get() = xf; set(v) { xf = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-            if (xf) SToggle("DJ-style blend", "While songs cross, the old one loses its bass and the new one brings it in, like a DJ swap. Off by default.", dsBool(CrossfadeDjKey, false))
-            if (xf) SSlider("Blend length", ((xfDur - 1f) / 11f).coerceIn(0f, 1f)) { xfDur = (1f + it * 11f).coerceIn(1f, 12f) }
-        }
-        SNav("DJ tools", "Filter sweep, tempo and pitch, loop a part") { go("set:dj") }
-        SNav("DJ Mix", "Cut songs at their hook and blend them, beat-matched where Wavy is sure") { DjMixNav.open?.invoke() }
-        SDivider()
-        SSection("Beat effects")
-        SNote("Beat effects listen to the song's own sound. Android asks for the microphone permission for that, nothing is recorded.")
-        val flash = boolPref("fx_flash", false); val vib = boolPref("fx_vibrate", false); val strobe = boolPref("fx_strobe", false)
-        SToggle("Beat-sync flashlight", "Flashlight flashes on the beat.", flash)
-        SToggle("Beat-sync vibrate", "Phone vibrates on the beat.", vib)
-        SToggle("Color Strobe", "Screen colors change with the beat.", strobe)
-        SToggle("Live visualizer", "Waves and bars in the player.", boolPref("fx_visualizer", true))
-        if (flash.value || vib.value || strobe.value) askMic()
-        SDivider()
-        SSection("Smart modes")
-        SToggle("Gym mode", "Loud, bass heavy, screen stays on.", boolPref("gym_mode", false))
     }
 }
 
