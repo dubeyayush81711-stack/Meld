@@ -41,8 +41,6 @@ adb root >/dev/null 2>&1; sleep 2
 adb shell ls -la /data/anr > dumps-low/anr_list.txt 2>/dev/null
 adb shell "cat /data/anr/traces.txt 2>/dev/null | tail -400" > dumps-low/anr_traces.txt 2>/dev/null
 adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.txt 2>/dev/null
-exit 0
-
 # ---- scroll probe: does each list actually move? (Ayush: "scroll hi nahi ho raha") ----
 # A swipe that moves the list changes the pixels; a swipe the app swallows leaves the screen identical.
 scrolltest(){
@@ -70,3 +68,4 @@ tapq '^Home$' >/dev/null 2>&1; sleep 6
 tapt '^Library$' >/dev/null 2>&1; sleep 7; scrolltest library
 tapt '^Settings$' >/dev/null 2>&1; sleep 6; scrolltest settings
 adb logcat -d | grep -a -E "Skipped [0-9]+ frames|Davey" | tail -30 > dumps-low/jank.txt 2>/dev/null
+exit 0
