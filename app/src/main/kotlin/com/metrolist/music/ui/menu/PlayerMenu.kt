@@ -6,6 +6,8 @@
 package com.metrolist.music.ui.menu
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
+import com.metrolist.music.utils.dataStore
 import android.content.Intent
 import android.media.audiofx.AudioEffect
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -140,6 +142,7 @@ fun PlayerMenu(
 
     val varispeedMode by rememberPreference(VarispeedKey, defaultValue = false)
     val qobuzEnabled by rememberPreference(com.metrolist.music.constants.EnableQobuzKey, defaultValue = false)
+    val crossfadeOn by rememberPreference(com.metrolist.music.constants.CrossfadeEnabledKey, defaultValue = false)
 
     val librarySong by database.song(mediaMetadata.id).collectAsStateWithLifecycle(initialValue = null)
     val coroutineScope = rememberCoroutineScope()
@@ -808,6 +811,47 @@ fun PlayerMenu(
                                 },
                                 onClick = {
                                     onShowDetailsDialog()
+                                    onDismiss()
+                                },
+                            ),
+                        )
+
+                        // things people switch while listening live here, not in Settings (Ayush, Dec 11)
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_night")) "Night mode: on" else "Night mode: off") },
+                                description = { Text("Evens out loud and quiet parts") },
+                                icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = {
+                                    val on = !com.metrolist.music.wavy.S.b("fx_night")
+                                    com.metrolist.music.wavy.S.put("fx_night", on)
+                                    Toast.makeText(context, if (on) "Night mode on" else "Night mode off", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                },
+                            ),
+                        )
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_bass_boost")) "Bass boost: on" else "Bass boost: off") },
+                                description = { Text("Punchier low end on any earphone or speaker") },
+                                icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = {
+                                    val on = !com.metrolist.music.wavy.S.b("fx_bass_boost")
+                                    com.metrolist.music.wavy.S.put("fx_bass_boost", on)
+                                    Toast.makeText(context, if (on) "Bass boost on" else "Bass boost off", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                },
+                            ),
+                        )
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(if (crossfadeOn) "Crossfade: on" else "Crossfade: off") },
+                                description = { Text("Blend the end of one song into the next") },
+                                icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = {
+                                    val on = !crossfadeOn
+                                    coroutineScope.launch { try { context.dataStore.edit { it[com.metrolist.music.constants.CrossfadeEnabledKey] = on } } catch (_: Exception) { } }
+                                    Toast.makeText(context, if (on) "Crossfade on" else "Crossfade off", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 },
                             ),

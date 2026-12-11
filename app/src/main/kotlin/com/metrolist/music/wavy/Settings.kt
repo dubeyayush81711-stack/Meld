@@ -315,11 +315,6 @@ fun PlaybackSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         SSection("Effects")
         SToggle("Enhance sound", "Clearer vocals and finer detail in every song. Off by default: the song plays untouched until you turn it on.", boolPref("fx_enhance", false))
         run {
-            val bb = boolPref("fx_bass_boost", false)
-            SToggle("Bass boost", "Punchier low end on any earphone or speaker.", bb)
-            if (bb.value) { var bl by floatPref("fx_bass_level", 0.6f); SSlider("Bass strength", bl) { bl = it } }
-        }
-        run {
             val sr = boolPref("fx_surround", false)
             SToggle("Surround sound", "Wider, room-filling sound on any output.", sr)
             if (sr.value) { var sl by floatPref("fx_surround_level", 0.65f); SSlider("Surround strength", sl) { sl = it } }
@@ -335,7 +330,6 @@ fun PlaybackSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
             if (sp.value && e8.value) Text("8D is on, so 3D is paused. Turn 8D off to hear 3D.", Modifier.padding(20.dp, 4.dp), style = ts(13, color = Color(0xFFB9B2C4)))
         }
         ReverbEchoRows()
-        SToggle("Night mode", "Evens out loud and quiet parts. For late night.", boolPref("fx_night", false))
         SToggle("Voice boost", "Clearer, louder vocals.", boolPref("fx_voice", false))
         SDivider()
         SSection("Loudness")
