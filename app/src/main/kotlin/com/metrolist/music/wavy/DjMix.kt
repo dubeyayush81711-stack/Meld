@@ -96,7 +96,14 @@ object DjMix {
                 data.streamHeaders.forEach { (k, v) -> header(k, v) }
                 header("Range", "bytes=0-2000000")
             }.build()
-            okhttp3.OkHttpClient().newCall(req).execute().use { r ->
+            // the same proxy the player uses, so a proxied setup streams here too
+            val client = okhttp3.OkHttpClient.Builder()
+                .proxy(com.metrolist.innertube.YouTube.proxy)
+                .proxyAuthenticator { _, response ->
+                    com.metrolist.innertube.YouTube.proxyAuth?.let { auth -> response.request.newBuilder().header("Proxy-Authorization", auth).build() } ?: response.request
+                }
+                .build()
+            client.newCall(req).execute().use { r ->
                 if (!r.isSuccessful && r.code != 206) return@withContext null
                 r.body?.byteStream()?.use { input -> out.outputStream().use { o -> input.copyTo(o, 64 * 1024) } }
             }
