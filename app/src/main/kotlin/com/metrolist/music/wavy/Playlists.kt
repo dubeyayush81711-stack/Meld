@@ -41,7 +41,13 @@ object PlaylistApi {
     /** Creates a playlist and returns its id. Throws ApiError with the server's reason. */
     suspend fun create(name: String): Long {
         if (!Api.signedIn) throw ApiError("Sign in to create a playlist", 401)
-        val rows = retry { Api.postRows("playlists", JSONObject().put("owner_id", Api.uid).put("name", name.trim())) }
+        // the server's own sentence is the useful one ("cannot insert a non-DEFAULT value into column id", a policy
+        // refusal, a name clash): it is shown as-is instead of a generic "could not"
+        val rows = try {
+            retry { Api.postRows("playlists", JSONObject().put("owner_id", Api.uid).put("name", name.trim())) }
+        } catch (e: ApiError) { throw e
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e
+        } catch (e: Exception) { throw ApiError(e.message ?: "Could not reach the server", 0) }
         val id = rows?.optJSONObject(0)?.optLong("id") ?: 0L
         if (id == 0L) throw ApiError("The playlist was not created. Try again.", 0)
         return id
