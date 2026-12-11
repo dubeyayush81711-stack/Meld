@@ -6,6 +6,7 @@ P=com.wavy.app
 snap(){ adb exec-out screencap -p > dumps-low/$1.png; }
 tapq(){ c=$(python3 .github/demo/ui.py find "$1") && { adb shell input tap $c; return 0; }; return 1; }
 tapt(){ for i in 1 2 3 4 5 6; do c=$(python3 .github/demo/ui.py find "$1") && { adb shell input tap $c; return 0; }; sleep 2; done; echo "NOT FOUND $1"; return 1; }
+gfxwin(){ local name="$1"; shift; adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1; "$@" >/dev/null 2>&1; sleep 4; { echo "== $name"; adb shell dumpsys gfxinfo $P | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile"; } >> dumps-low/gfx_windows.txt; }
 adb install -r wavy.apk | tail -1
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
 for pm in POST_NOTIFICATIONS RECORD_AUDIO BLUETOOTH_CONNECT NEARBY_WIFI_DEVICES; do adb shell pm grant $P android.permission.$pm 2>/dev/null; done
@@ -32,11 +33,11 @@ snap low_1_home
 for round in 1 2 3; do
   tapt '^Search$' >/dev/null 2>&1; sleep 6; snap low_2_search_$round
   tapq '^Home$' >/dev/null 2>&1; sleep 8; snap low_3_home_back_$round
-  T2=$(date +%s%3N)
-  adb shell input tap 640 900; sleep 6; snap low_4_section_$round
-  adb shell input keyevent 4; sleep 6; snap low_5_back_$round
-  T3=$(date +%s%3N)
-  echo "round_$round back_ms=$((T3-T2))" >> dumps-low/timings.txt
+  # frame stats per action, not wall clock around fixed sleeps: reset gfxinfo, do one action, read the window
+  gfxwin "open_section_$round" adb shell input tap 640 900
+  snap low_4_section_$round
+  gfxwin "back_$round" adb shell input keyevent 4
+  snap low_5_back_$round
 done
 # frame stats for the last few seconds of scrolling and tapping
 adb shell dumpsys gfxinfo $P framestats > dumps-low/gfxinfo.txt 2>/dev/null
