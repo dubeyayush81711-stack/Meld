@@ -395,15 +395,19 @@ fun BackBar(title: String, onBack: () -> Unit) {
 
 @Composable
 fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, plId: Long? = null, load: suspend () -> List<Track>) {
-    var list by remember { mutableStateOf<List<Track>?>(null) }
+    // open with what this list showed last time, then refresh quietly underneath: a playlist must never open on a blank screen (Ayush, Dec 11)
+    val cacheKey = "tl:" + title + ":" + (plId ?: 0)
+    var list by remember { mutableStateOf<List<Track>?>(ListCache.get(cacheKey)) }
     var err by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
-    LaunchedEffect(Unit) { try { list = load() } catch (e: ApiError) { err = humanErr(e) } }
+    LaunchedEffect(cacheKey) {
+        try { val fresh = load(); list = fresh; ListCache.put(cacheKey, fresh) } catch (e: ApiError) { if (list == null) err = humanErr(e) }
+    }
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         Column(Modifier.fillMaxSize()) {
             BackBar(title, onBack)
             val l = list
-            if (l == null) Text(err ?: "Loading...", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
+            if (l == null) { if (err != null) Text(err!!, Modifier.padding(24.dp), style = ts(15, color = W.Dim)) else ListSkeleton() }
             else if (l.isEmpty()) Text("Nothing here yet.", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
             else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                 val twoPane = maxWidth >= 840.dp
@@ -908,4 +912,30 @@ fun EmptyCard(text: String) = if (!hpEnh()) Text(text, Modifier.fillMaxWidth().p
     Box(Modifier.size(52.dp).clip(CircleShape).background(W.Pink.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { Text("\u266A", style = ts(24, FontWeight.Bold, W.Pink)) }
     Spacer(Modifier.height(14.dp))
     Text(text, style = ts(15, color = W.Dim), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+}
+
+
+/** Last successful list per screen, kept in memory so reopening a playlist, chart or album is instant. */
+object ListCache {
+    private val m = java.util.concurrent.ConcurrentHashMap<String, List<Track>>()
+    fun get(k: String): List<Track>? = m[k]
+    fun put(k: String, v: List<Track>) { if (v.isNotEmpty()) m[k] = v }
+    fun clear() = m.clear()
+}
+
+/** Placeholder rows while a list loads: the shape of the screen, not the word "Loading". */
+@Composable
+fun ListSkeleton(rows: Int = 9) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        repeat(rows) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x1AFFFFFF)))
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Box(Modifier.fillMaxWidth(0.62f).height(12.dp).clip(RoundedCornerShape(50)).background(Color(0x1AFFFFFF)))
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth(0.38f).height(10.dp).clip(RoundedCornerShape(50)).background(Color(0x12FFFFFF)))
+                }
+            }
+        }
+    }
 }
