@@ -124,11 +124,14 @@ suspend fun selectedChartPicks(perLanguage: Int = 18): List<Track> = kotlinx.cor
             rows.filter { LangGuard.matches(it, code) }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList<Track>() }
     } }.map { it.await() }
-    // famous songs first: the curated list for each chosen language, verified against the catalogue
-    val curated = selected.map { code -> async { Curated.forLanguage(code, 15) } }.map { it.await() }
+    // popularity first: the language charts decide the order. The curated famous list only fills gaps when a chart
+    // comes back short, so a shelf never falls to obscure uploads (Ayush, Dec 11)
     val out = ArrayList<Track>()
-    curated.forEach { out.addAll(it) }
     for (i in 0 until perLanguage) lists.forEach { it.getOrNull(i)?.let(out::add) }
+    if (out.size < perLanguage) {
+        val curated = selected.map { code -> async { Curated.forLanguage(code, 15) } }.map { it.await() }
+        curated.forEach { list -> list.forEach { if (out.size < perLanguage && out.none { o -> o.id == it.id }) out.add(it) } }
+    }
     out.distinctBy { it.id }
 }
 
