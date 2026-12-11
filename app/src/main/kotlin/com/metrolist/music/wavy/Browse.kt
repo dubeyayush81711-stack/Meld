@@ -291,7 +291,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 col {
                 Text("Browse all", Modifier.padding(bottom = 10.dp), style = ts(20, FontWeight.Bold))
                 val cats = listOf("Music" to "top hits", "Party" to "party songs", "Romantic" to "romantic songs", "Chill" to "chill songs", "Devotional" to "devotional songs", "Workout" to "workout songs")
-                val tones = listOf(Color(0xFFFF2D78), Color(0xFF1FA67A), Color(0xFF5B4BE0), Color(0xFF2C7BF0), Color(0xFFE08A24), Color(0xFFE0245E))
+                val tones = listOf(W.Pink, Color(0xFF1FA67A), Color(0xFF5B4BE0), Color(0xFF2C7BF0), Color(0xFFE08A24), Color(0xFFE0245E))
                 @Composable fun tile(i: Int, mod: Modifier) { val (n, qs) = cats[i]
                     Box(mod.hpRise(i).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(tones[i].copy(alpha = 0.6f), Color(0x11FFFFFF)))).border(0.7.dp, Color(0x33FFFFFF), RoundedCornerShape(18.dp)).hpSheen(4200 + 300 * i, 0.1f).pressScale().clickable { go(qs) }.padding(14.dp)) { Text(n, style = ts(17, FontWeight.Bold)) } }
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

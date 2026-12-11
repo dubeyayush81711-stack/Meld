@@ -90,7 +90,7 @@ fun LyricsView(synced: List<LyricLine>, ci: Int, pos: Long, style: Int, modifier
         androidx.compose.foundation.layout.Column {
             when (style) {
                 1 -> androidx.compose.material3.Text(l.text, style = ts(26, androidx.compose.ui.text.font.FontWeight.Bold).copy(brush = if (i == ci) androidx.compose.ui.graphics.Brush.horizontalGradient(0f to white, frac to white, (frac + 0.001f).coerceAtMost(1f) to dim, 1f to dim) else androidx.compose.ui.graphics.SolidColor(white)), maxLines = 3)
-                2 -> androidx.compose.material3.Text(l.text, style = ts(26, androidx.compose.ui.text.font.FontWeight.Bold, androidx.compose.ui.graphics.Color(0xFFFFE6F2)).copy(shadow = androidx.compose.ui.graphics.Shadow(androidx.compose.ui.graphics.Color(0xFFFF2E8A), androidx.compose.ui.geometry.Offset.Zero, 22f)), maxLines = 3)
+                2 -> androidx.compose.material3.Text(l.text, style = ts(26, androidx.compose.ui.text.font.FontWeight.Bold, androidx.compose.ui.graphics.Color(0xFFFFE6F2)).copy(shadow = androidx.compose.ui.graphics.Shadow(androidx.compose.ui.graphics.W.Pink, androidx.compose.ui.geometry.Offset.Zero, 22f)), maxLines = 3)
                 3 -> androidx.compose.material3.Text(l.text, style = ts(20, androidx.compose.ui.text.font.FontWeight.Medium, androidx.compose.ui.graphics.Color(0xEEFFFFFF)), maxLines = 3)
                 4 -> androidx.compose.material3.Text(l.text.split(" ").let { w -> w.getOrNull(((frac * w.size).toInt()).coerceIn(0, w.size - 1)) ?: l.text }, style = ts(44, androidx.compose.ui.text.font.FontWeight.ExtraBold), maxLines = 1)
                 else -> androidx.compose.material3.Text(l.text, style = ts(26, androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 3)

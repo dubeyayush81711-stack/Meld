@@ -246,7 +246,7 @@ fun HpPreparing(onDone: () -> Unit) {
                 for (i in 0 until 5) {
                     val ph by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2000, easing = HpEaseInOut), androidx.compose.animation.core.RepeatMode.Reverse, androidx.compose.animation.core.StartOffset(delays[i])), label = "d$i")
                     Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = i * 72f }, contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.size(14.dp).graphicsLayer { val k = 1f - 0.7f * ph; scaleX = k; scaleY = k; translationY = 32.dp.toPx() * ph; alpha = 1f - 0.8f * ph }.clip(CircleShape).background(Color(0xFFC2185B)))
+                        Box(Modifier.size(14.dp).graphicsLayer { val k = 1f - 0.7f * ph; scaleX = k; scaleY = k; translationY = 32.dp.toPx() * ph; alpha = 1f - 0.8f * ph }.clip(CircleShape).background(W.Violet))
                     }
                 }
             }
@@ -256,7 +256,7 @@ fun HpPreparing(onDone: () -> Unit) {
             val steps = listOf("Finding your favorite artists...", "Tuning your mix...", "Almost there...")
             Text(steps[(prog.value * 2.99f).toInt().coerceIn(0, 2)], style = ts(13, color = Color(0xFF7A6E76)))
             Spacer(Modifier.height(14.dp))
-            Box(Modifier.width(150.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x338A3050))) { Box(Modifier.fillMaxWidth(prog.value).fillMaxHeight().background(Color(0xFFC2185B))) }
+            Box(Modifier.width(150.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x338A3050))) { Box(Modifier.fillMaxWidth(prog.value).fillMaxHeight().background(W.Violet)) }
         }
     }
 }

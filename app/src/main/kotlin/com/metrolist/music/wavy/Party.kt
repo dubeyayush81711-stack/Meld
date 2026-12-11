@@ -1037,7 +1037,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             Text("${recSecs / 60}:${"%02d".format(recSecs % 60)}", Modifier.padding(start = 8.dp), style = ts(15, FontWeight.Medium))
                             if (locked) androidx.compose.foundation.Canvas(Modifier.weight(1f).height(30.dp).padding(horizontal = 12.dp)) {
                                 val n = amps.size; val gap = size.width / 36f
-                                amps.forEachIndexed { i, v -> val h = (v / 12000f).coerceIn(0.08f, 1f) * size.height; drawLine(Color(0xFFFF2D78), androidx.compose.ui.geometry.Offset(i * gap + gap / 2, (size.height - h) / 2), androidx.compose.ui.geometry.Offset(i * gap + gap / 2, (size.height + h) / 2), strokeWidth = gap * 0.55f, cap = androidx.compose.ui.graphics.StrokeCap.Round) }
+                                amps.forEachIndexed { i, v -> val h = (v / 12000f).coerceIn(0.08f, 1f) * size.height; drawLine(W.Pink, androidx.compose.ui.geometry.Offset(i * gap + gap / 2, (size.height - h) / 2), androidx.compose.ui.geometry.Offset(i * gap + gap / 2, (size.height + h) / 2), strokeWidth = gap * 0.55f, cap = androidx.compose.ui.graphics.StrokeCap.Round) }
                             }
                             else {
                                 Text("\u2039 Slide to cancel", Modifier.weight(1f).padding(start = 12.dp), style = ts(14, color = Color(0xFFCFC8D9)))

@@ -261,7 +261,7 @@ private fun WelcomeWide(onStart: () -> Unit) {
             Box(mod, contentAlignment = Alignment.Center) {
                 Column(Modifier.widthIn(max = 520.dp).padding(if (compact) 14.dp else 24.dp).glass(androidx.compose.foundation.shape.RoundedCornerShape(32.dp), 1.1f).verticalScroll(rememberScrollState()).padding(horizontal = padH, vertical = padV)) {
                     Row {
-                        listOf("W" to (Color(0xFFFFF1F6) to Color(0xFFFFC4D9)), "a" to (Color(0xFFFFE0EC) to Color(0xFFFFA3C3)), "v" to (Color(0xFFFFC2D8) to Color(0xFFFF7FAE)), "y" to (Color(0xFFFF9CC0) to Color(0xFFFF2F7D))).forEach { (ch, g) ->
+                        listOf("W" to (Color(0xFFFFF1F6) to Color(0xFFFFC4D9)), "a" to (Color(0xFFFFE0EC) to Color(0xFFFFA3C3)), "v" to (Color(0xFFFFC2D8) to W.Pink), "y" to (Color(0xFFFF9CC0) to Color(0xFFFF2F7D))).forEach { (ch, g) ->
                             Text(ch, style = TextStyle(brush = Brush.verticalGradient(listOf(g.first, g.second)), fontFamily = PoppinsBI, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = androidx.compose.ui.unit.TextUnit(wavySize, androidx.compose.ui.unit.TextUnitType.Sp)), softWrap = false)
                         }
                     }
@@ -351,7 +351,7 @@ fun WelcomeUi(onStart: () -> Unit) {
             Spacer(Modifier.width(c.dp(2.4f)))
             Row {
                 val cols = listOf("W" to (Color(0xFFFFF1F6) to Color(0xFFFFC4D9)), "a" to (Color(0xFFFFE0EC) to Color(0xFFFFA3C3)),
-                    "v" to (Color(0xFFFFC2D8) to Color(0xFFFF7FAE)), "y" to (Color(0xFFFF9CC0) to Color(0xFFFF2F7D)))
+                    "v" to (Color(0xFFFFC2D8) to W.Pink), "y" to (Color(0xFFFF9CC0) to Color(0xFFFF2F7D)))
                 cols.forEachIndexed { i, (ch, g) ->
                     Text(ch, Modifier.padding(end = c.dp(.5f)).graphicsLayer { translationY = -1f * u * ping(tt(), i * .15f, 2.4f) },
                         style = TextStyle(brush = Brush.verticalGradient(listOf(g.first, g.second)), fontFamily = PoppinsBI, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic,

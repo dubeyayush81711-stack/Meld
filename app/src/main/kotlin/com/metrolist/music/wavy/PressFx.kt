@@ -32,11 +32,9 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.awa
 fun Modifier.pressScale(): Modifier = composed {
     if (PerfProfile.softGfx) return@composed this@composed
     var down by remember { mutableStateOf(false) }
-    val s = animateFloatAsState(if (down) 0.96f else 1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "press")
-    val g = animateFloatAsState(if (down) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "glow")
+    val s = animateFloatAsState(if (down) 0.985f else 1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium), label = "press")
     this.pointerInput(Unit) { awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); down = true; awaitUpNoConsume(d.id); down = false } }
         .graphicsLayer { scaleX = s.value; scaleY = s.value }
-        .drawBehind { if (g.value > 0.01f) drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f * g.value), androidx.compose.ui.graphics.Color.Transparent), radius = size.maxDimension * 0.7f)) }
 }
 
 /** Press feedback for small tappables: a round halo under the finger and a small swell, so a tab or an icon lights up
@@ -45,18 +43,9 @@ fun Modifier.pressScale(): Modifier = composed {
 fun Modifier.pressSwell(): Modifier = composed {
     if (PerfProfile.softGfx) return@composed this@composed
     var down by remember { mutableStateOf(false) }
-    val s = animateFloatAsState(if (down) 1.07f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "swell")
-    val g = animateFloatAsState(if (down) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "glow")
+    val s = animateFloatAsState(if (down) 1.04f else 1f, spring(dampingRatio = 0.58f, stiffness = Spring.StiffnessMedium), label = "swell")
     this.pointerInput(Unit) { awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); down = true; awaitUpNoConsume(d.id); down = false } }
         .graphicsLayer { scaleX = s.value; scaleY = s.value }
-        .drawBehind {
-            if (g.value > 0.01f) {
-                // a circle that fits inside the control: radius follows the short side, never the whole rectangle
-                val r = size.minDimension * 0.5f
-                val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.15f * g.value), androidx.compose.ui.graphics.Color.White.copy(alpha = 0.05f * g.value), androidx.compose.ui.graphics.Color.Transparent), center = c, radius = r), radius = r, center = c)
-            }
-        }
 }
 
 /** Convex-lens look for small glass elements: a soft specular spot near the top and a dimmer lower rim, like light on curved glass. Cheap: one radial gradient, drawn once per layout. */
@@ -87,9 +76,8 @@ fun Modifier.liquidPress(): Modifier = composed {
     } else {
         var down by remember { mutableStateOf(false) }
         var touch by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-        val sx = animateFloatAsState(if (down) 1.015f else 1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "lpx")
-        val sy = animateFloatAsState(if (down) 0.94f else 1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "lpy")
-        val gl = animateFloatAsState(if (down) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "lpg")
+        val sx = animateFloatAsState(if (down) 1.012f else 1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "lpx")
+        val sy = animateFloatAsState(if (down) 0.965f else 1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "lpy")
         this@composed.pointerInput(Unit) {
             awaitEachGesture {
                 val d = awaitFirstDown(requireUnconsumed = false)
@@ -103,9 +91,5 @@ fun Modifier.liquidPress(): Modifier = composed {
             }
         }
             .graphicsLayer { scaleX = sx.value; scaleY = sy.value }
-            .drawWithContent {
-                drawContent()
-                if (gl.value > 0.01f) drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f * gl.value), androidx.compose.ui.graphics.Color.Transparent), center = touch, radius = size.minDimension * 0.7f), center = touch, radius = size.minDimension * 0.7f)
-            }
     }
 }
