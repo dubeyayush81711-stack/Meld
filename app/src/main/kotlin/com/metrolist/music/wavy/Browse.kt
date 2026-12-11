@@ -240,7 +240,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
             if (q.isEmpty()) col {
                 Text("Start with a mood", Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp, bottom = 12.dp), style = ts(20, FontWeight.SemiBold))
                 listOf("Romantic", "Party", "Sad songs", "Devotional", "Workout", "Chill", "Retro", "Dance", "Focus").chunked(2).forEach { row ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { n ->
                             Box(Modifier.weight(1f).height(62.dp).clip(RoundedCornerShape(20.dp))
                                 .background(Brush.linearGradient(listOf(W.Pink.copy(alpha = 0.22f), W.Violet.copy(alpha = 0.10f))))
