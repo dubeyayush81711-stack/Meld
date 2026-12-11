@@ -42,3 +42,31 @@ adb shell ls -la /data/anr > dumps-low/anr_list.txt 2>/dev/null
 adb shell "cat /data/anr/traces.txt 2>/dev/null | tail -400" > dumps-low/anr_traces.txt 2>/dev/null
 adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.txt 2>/dev/null
 exit 0
+
+# ---- scroll probe: does each list actually move? (Ayush: "scroll hi nahi ho raha") ----
+# A swipe that moves the list changes the pixels; a swipe the app swallows leaves the screen identical.
+scrolltest(){
+  local name="$1"
+  snap "scroll_${name}_a"
+  adb shell input swipe 540 1500 540 700 300; sleep 2
+  snap "scroll_${name}_b"
+  adb shell input swipe 540 1500 540 700 300; sleep 2
+  snap "scroll_${name}_c"
+  adb shell input swipe 540 700 540 1500 300; sleep 2
+  snap "scroll_${name}_d"
+  local a b c d
+  a=$(md5sum dumps-low/scroll_${name}_a.png | cut -d' ' -f1)
+  b=$(md5sum dumps-low/scroll_${name}_b.png | cut -d' ' -f1)
+  c=$(md5sum dumps-low/scroll_${name}_c.png | cut -d' ' -f1)
+  d=$(md5sum dumps-low/scroll_${name}_d.png | cut -d' ' -f1)
+  local moved="no"
+  [ "$a" != "$b" ] && moved="yes"
+  echo "scroll_$name moved_after_swipe=$moved (a=$a b=$b c=$c d=$d)" >> dumps-low/scroll.txt
+}
+: > dumps-low/scroll.txt
+scrolltest home
+tapt '^Search$' >/dev/null 2>&1; sleep 6; scrolltest search
+tapq '^Home$' >/dev/null 2>&1; sleep 6
+tapt '^Library$' >/dev/null 2>&1; sleep 7; scrolltest library
+tapt '^Settings$' >/dev/null 2>&1; sleep 6; scrolltest settings
+adb logcat -d | grep -a -E "Skipped [0-9]+ frames|Davey" | tail -30 > dumps-low/jank.txt 2>/dev/null
