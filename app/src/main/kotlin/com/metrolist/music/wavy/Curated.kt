@@ -72,6 +72,16 @@ object Curated {
         return a.toString()
     }
 
+    /** The famous songs across every language in the list, for the "All-time hits" row. */
+    suspend fun forAll(want: Int = 18): List<Track> = withContext(Dispatchers.IO) {
+        val out = ArrayList<Track>()
+        for (lang in seeds.keys) {
+            for (t in forLanguage(lang, 8)) { if (out.none { it.id == t.id }) out.add(t) }
+            if (out.size >= want) break
+        }
+        out.take(want)
+    }
+
     /** The famous songs of a language that Wavy's catalogue really has, cached for a day so a shelf opens instantly. */
     suspend fun forLanguage(lang: String, want: Int = 15): List<Track> = withContext(Dispatchers.IO) {
         val seedsFor = seeds[lang] ?: return@withContext emptyList()

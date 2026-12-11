@@ -147,5 +147,11 @@ suspend fun Feed.withLanguageCharts(): Feed {
     val daily = (made ?: Section("made_for_you", "made_for_you", "Made for you", "Your languages", null, emptyList(), emptyList(), emptyList()))
         .copy(tracks = varied(mixed.distinctBy { it.id }, 3).take(40))
     val regional = Section("language_hits", "trending", "Hits in your languages", "From language charts", chart.firstOrNull()?.cover, chart, emptyList(), emptyList())
-    return copy(sections = listOf(daily, regional) + sections.filter { it.type != "made_for_you" && it.type != "trending" })
+    // two rows so the shelf is honest about what it is: this week's releases, and the songs that stay famous
+    val newOnes = chart.filter { NewRelease.isRecent(it) }
+    val allTime = try { Curated.forAll(18) } catch (e: Exception) { emptyList() }
+    val extra = ArrayList<Section>()
+    if (newOnes.isNotEmpty()) extra.add(Section("new_releases", "trending", "New releases", "Fresh in your languages", newOnes.firstOrNull()?.cover, newOnes, emptyList(), emptyList()))
+    if (allTime.isNotEmpty()) extra.add(Section("all_time_hits", "trending", "All-time hits", "The ones everyone knows", allTime.firstOrNull()?.cover, allTime, emptyList(), emptyList()))
+    return copy(sections = listOf(daily, regional) + extra + sections.filter { it.type != "made_for_you" && it.type != "trending" })
 }
