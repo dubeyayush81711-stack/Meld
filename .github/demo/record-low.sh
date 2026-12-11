@@ -1,0 +1,44 @@
+#!/bin/bash
+# Low-end reproduction: 2 cores, 2 GB RAM, Android 11 (API 30) - the same class as Ayush's tablet.
+# Opens the app, walks Home -> a section -> back, and captures what a freeze leaves behind.
+mkdir -p dumps-low
+P=com.wavy.app
+snap(){ adb exec-out screencap -p > dumps-low/$1.png; }
+tapq(){ c=$(python3 .github/demo/ui.py find "$1") && { adb shell input tap $c; return 0; }; return 1; }
+tapt(){ for i in 1 2 3 4 5 6; do c=$(python3 .github/demo/ui.py find "$1") && { adb shell input tap $c; return 0; }; sleep 2; done; echo "NOT FOUND $1"; return 1; }
+adb install -r wavy.apk | tail -1
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+for pm in POST_NOTIFICATIONS RECORD_AUDIO BLUETOOTH_CONNECT NEARBY_WIFI_DEVICES; do adb shell pm grant $P android.permission.$pm 2>/dev/null; done
+adb shell settings put global wavy_ci_demo 1
+adb shell cmd statusbar collapse
+# cold start: time to the first frame the user can touch
+adb shell am force-stop $P; sleep 2
+T0=$(date +%s%3N)
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+for i in $(seq 1 40); do adb shell dumpsys activity activities | grep -q "mResumedActivity.*$P" && break; sleep 0.5; done
+T1=$(date +%s%3N)
+echo "cold_start_ms=$((T1-T0))" > dumps-low/timings.txt
+sleep 12
+snap low_1_home
+# home -> a section -> back, three times: this is the path Ayush says freezes
+for round in 1 2 3; do
+  tapt '^Search$' >/dev/null 2>&1; sleep 6; snap low_2_search_$round
+  tapq '^Home$' >/dev/null 2>&1; sleep 8; snap low_3_home_back_$round
+  T2=$(date +%s%3N)
+  adb shell input tap 640 900; sleep 6; snap low_4_section_$round
+  adb shell input keyevent 4; sleep 6; snap low_5_back_$round
+  T3=$(date +%s%3N)
+  echo "round_$round back_ms=$((T3-T2))" >> dumps-low/timings.txt
+done
+# frame stats for the last few seconds of scrolling and tapping
+adb shell dumpsys gfxinfo $P framestats > dumps-low/gfxinfo.txt 2>/dev/null
+adb shell dumpsys gfxinfo $P > dumps-low/gfxinfo_summary.txt 2>/dev/null
+adb shell dumpsys activity processes | grep -A3 "$P" > dumps-low/proc.txt 2>/dev/null
+adb logcat -d > dumps-low/logcat.txt 2>/dev/null
+adb logcat -d -b crash > dumps-low/crash.txt 2>/dev/null
+grep -a -E "StrictMode|Skipped [0-9]+ frames|ANR in|FATAL" dumps-low/logcat.txt > dumps-low/perf.txt 2>/dev/null
+adb root >/dev/null 2>&1; sleep 2
+adb shell ls -la /data/anr > dumps-low/anr_list.txt 2>/dev/null
+adb shell "cat /data/anr/traces.txt 2>/dev/null | tail -400" > dumps-low/anr_traces.txt 2>/dev/null
+adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.txt 2>/dev/null
+exit 0

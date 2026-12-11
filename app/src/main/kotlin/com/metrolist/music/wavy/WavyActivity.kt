@@ -48,8 +48,23 @@ class WavyActivity : ComponentActivity() {
         override fun onServiceDisconnected(name: ComponentName?) { connection?.dispose() }
     }
 
+    /** CI only: StrictMode logs every disk or network call that happens on the main thread, with its stack. */
+    private fun armStrictModeForCi() {
+        if (android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") != "1") return
+        try {
+            android.os.StrictMode.setThreadPolicy(
+                android.os.StrictMode.ThreadPolicy.Builder()
+                    .detectDiskReads().detectDiskWrites().detectNetwork().detectCustomSlowCalls()
+                    .penaltyLog().build()
+            )
+            android.os.StrictMode.setVmPolicy(android.os.StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().penaltyLog().build())
+            android.util.Log.i("WavyPerf", "strictmode armed")
+        } catch (e: Exception) { }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        armStrictModeForCi()
         // when the phone is busy elsewhere, the thread that draws our frames gets the CPU first (a phone may refuse; then nothing changes)
         try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY) } catch (_: Exception) {}
         // ask for the screen's highest refresh rate at the current resolution; phones that top out at 60 or 90 Hz simply keep that
