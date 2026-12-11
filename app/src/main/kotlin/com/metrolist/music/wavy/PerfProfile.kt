@@ -17,12 +17,17 @@ object PerfProfile {
     /** Pure and unit-tested. memClassMb is ActivityManager.memoryClass. */
     fun isLite(lowRam: Boolean, memClassMb: Int, sdk: Int): Boolean = lowRam || memClassMb in 1..127 || sdk < 26
 
+    /** Same decision plus the core count: a four-core phone with a small heap runs the light look too. */
+    fun isLite(lowRam: Boolean, memClassMb: Int, sdk: Int, cores: Int): Boolean =
+        isLite(lowRam, memClassMb, sdk) || (cores in 1..4 && memClassMb in 1..255)
+
     @Volatile var lite: Boolean = false
         private set
 
     fun detect(ctx: Context) {
         val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        lite = isLite(am?.isLowRamDevice == true, am?.memoryClass ?: 0, Build.VERSION.SDK_INT)
+        val cores = try { Runtime.getRuntime().availableProcessors() } catch (e: Exception) { 8 }
+        lite = isLite(am?.isLowRamDevice == true, am?.memoryClass ?: 0, Build.VERSION.SDK_INT, cores)
     }
 
     /** Animation length scaled for the profile: 1x normally, 0.6x on a lite device. */
