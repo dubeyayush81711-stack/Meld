@@ -50,15 +50,11 @@ step 09_song_menu
 echo "song_menu_opened=$opened" >> $D/steps.txt
 tapt 'Add to playlist'; sleep 6; step 10_add_sheet
 tapt '^E2El$'; sleep 8; step 11_added
-# the player covers the tab bar: close it first, then the playlist screen can be opened
-adb shell input keyevent 4; sleep 3
-tapt '^Library$' || { adb shell input keyevent 4; sleep 2; tapt '^Library$'; }
-sleep 6
+# a back press can leave the app entirely, so relaunch and open the playlist from the Library
+adb shell am force-stop $P; sleep 2
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 14
+tapt '^Library$'; sleep 7
 tapt '^E2El$'; sleep 8; step 12_playlist_with_song
-
-# --- the song must be in the playlist ---
-tapt '^Library$'; sleep 5
-tapt '^E2El$'; sleep 6; step 12_playlist_with_song
 
 # --- restart and check it persisted ---
 adb shell am force-stop $P; sleep 3
