@@ -149,7 +149,13 @@ suspend fun Feed.withLanguageCharts(): Feed {
     val regional = Section("language_hits", "trending", "Hits in your languages", "From language charts", chart.firstOrNull()?.cover, chart, emptyList(), emptyList())
     // two rows so the shelf is honest about what it is: this week's releases, and the songs that stay famous
     val newOnes = chart.filter { NewRelease.isRecent(it) }
-    val allTime = try { Curated.forAll(18) } catch (e: Exception) { emptyList() }
+    // only the languages this listener actually plays: a Bhojpuri listener never gets an English hit here
+    val langs = LangGuard.selected().map { LangGuard.canonical(it) }.distinct()
+    val allTime = try {
+        val l = ArrayList<Track>()
+        for (code in langs) for (t in Curated.forLanguage(code, 10)) if (l.none { it.id == t.id }) l.add(t)
+        l.take(18)
+    } catch (e: Exception) { emptyList() }
     val extra = ArrayList<Section>()
     if (newOnes.isNotEmpty()) extra.add(Section("new_releases", "trending", "New releases", "Fresh in your languages", newOnes.firstOrNull()?.cover, newOnes, emptyList(), emptyList()))
     if (allTime.isNotEmpty()) extra.add(Section("all_time_hits", "trending", "All-time hits", "The ones everyone knows", allTime.firstOrNull()?.cover, allTime, emptyList(), emptyList()))
