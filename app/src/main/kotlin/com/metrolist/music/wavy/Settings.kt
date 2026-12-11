@@ -449,7 +449,7 @@ fun AppsSettings(onBack: () -> Unit) {
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AdvancedSettings(pc: PlayerConnection?, go: (String) -> Unit = {}, onBack: () -> Unit) {
-    var xf by rememberPreference(CrossfadeEnabledKey, true)
+    var xf by rememberPreference(CrossfadeEnabledKey, false)
     var skip by rememberPreference(SkipSilenceKey, false)
     var speed by floatPref("speed", 1f)
     var sleepOpen by remember { mutableStateOf(false) }
@@ -642,7 +642,9 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit, go: (String) -> Unit = {
     val knobs = boolPref("fx_knobs", false)
     SPage("Pro audio", onBack) {
         SSection("Sound lab")
-        SToggle("Enhance sound", "Clearer vocals and finer detail in every song.", boolPref("fx_enhance", true))
+        // One switch that puts the whole chain out of the way: the stream reaches the speaker untouched.
+        SToggle("Original audio", "Play the song exactly as the stream gives it, with no effect, gain or normalisation. On by default; turn it off to use the effects below.", boolPref("fx_original", true))
+        SToggle("Enhance sound", "Clearer vocals and finer detail in every song. Off by default: the song plays untouched until you turn it on.", boolPref("fx_enhance", false))
         run {
             val bb = boolPref("fx_bass_boost", false)
             SToggle("Bass boost", "Punchier low end on any earphone or speaker.", bb)
@@ -658,7 +660,7 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit, go: (String) -> Unit = {
             SToggle("Loudness", "Quiet songs sound fuller without cranking the volume.", ld)
             if (ld.value) { var ll by floatPref("fx_loudness_level", 0.45f); SSlider("Loudness amount", ll) { ll = it } }
         }
-        SToggle("Steady volume", "Every song plays at a consistent loudness.", dsBool(AudioNormalizationKey, true))
+        SToggle("Steady volume", "Every song plays at a consistent loudness. Off by default so the song keeps its own dynamics.", dsBool(AudioNormalizationKey, false))
         SNav("Equalizer", "Presets, bands, bass boost and more.") { go("set:eq") }
         ReverbEchoRows()
         SToggle("Bass + Treble knobs", "Separate sliders.", knobs)
@@ -691,7 +693,7 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit, go: (String) -> Unit = {
         SDivider()
         SSection("Crossfade and DJ")
         run {
-            var xf by rememberPreference(CrossfadeEnabledKey, true)
+            var xf by rememberPreference(CrossfadeEnabledKey, false)
             var xfDur by rememberPreference(CrossfadeDurationKey, 5f)
             SToggle("Crossfade", "One song blends smoothly into the next, and next/previous get a short blend too.", object : MutableState<Boolean> {
                 override var value: Boolean get() = xf; set(v) { xf = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })

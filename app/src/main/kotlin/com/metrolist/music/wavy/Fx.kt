@@ -250,28 +250,31 @@ object WavyFx {
         val auto = S.b("auto_switch", false)   // off unless the person turned profiles on: a stored per-device profile must never change the sound by itself
         // profile values (per device kind), editable in Sound profiles
         fun prof(name: String, def: Float) = if (auto) S.f("prof_${kind}_$name", def) else def
+        // Original audio: the song is played exactly as the stream gives it, no effect and no gain touch (Ayush, Dec 11)
+        val original = S.b("fx_original", true)
         val dBass = 0f
         val dSpace = 0f
         val dLoud = 0f
         var bassV = prof("bass", dBass); var spaceV = prof("space", dSpace); var loudV = prof("loud", dLoud)
-        if (S.b("fx_bass_boost")) bassV = maxOf(bassV, S.f("fx_bass_level", 0.6f))
-        if (S.b("fx_knobs")) bassV = maxOf(bassV, S.f("bassknob", 0.3f))
-        if (S.b("fx_surround")) spaceV = maxOf(spaceV, S.f("fx_surround_level", 0.65f))
-        if (S.b("fx_loudness")) loudV = maxOf(loudV, S.f("fx_loudness_level", 0.45f))
-        if (S.b("fx_enhance", true)) loudV = maxOf(loudV, 0.2f)
+        if (original) { bassV = 0f; spaceV = 0f; loudV = 0f }
+        if (!original && S.b("fx_bass_boost")) bassV = maxOf(bassV, S.f("fx_bass_level", 0.6f))
+        if (!original && S.b("fx_knobs")) bassV = maxOf(bassV, S.f("bassknob", 0.3f))
+        if (!original && S.b("fx_surround")) spaceV = maxOf(spaceV, S.f("fx_surround_level", 0.65f))
+        if (!original && S.b("fx_loudness")) loudV = maxOf(loudV, S.f("fx_loudness_level", 0.45f))
+        if (!original && S.b("fx_enhance")) loudV = maxOf(loudV, 0.2f)
         loudV = loudV.coerceIn(0f, 1f)
         if (kind != "earbuds" && kind != "wired" && !S.b("fx_surround")) spaceV = 0f   // 3D audio only with earphones; Surround sound works on any output
         if (S.b("gym_mode")) bassV = 0.85f
         if (pocket) { bassV = maxOf(bassV, 0.6f) }
         run {
             val hp = kind == "earbuds" || kind == "wired"
-            WavySpatial.night = S.b("fx_night")
-            WavySpatial.gain = 1f + S.f("vol_boost", 0f).coerceIn(0f, 1f)
+            WavySpatial.night = !original && S.b("fx_night")
+            WavySpatial.gain = if (original) 1f else 1f + S.f("vol_boost", 0f).coerceIn(0f, 1f)
             WavySpatial.rotationHz = 0.05f + 0.35f * S.f("fx_8d_speed", 0.3f)
             WavySpatial.amount3d = S.f("fx_spatial_amt", 0.5f); WavySpatial.depth8d = S.f("fx_8d_depth", 0.8f)
-            WavySpatial.mode = if (S.b("fx_8d")) 2 else if (S.b("fx_spatial")) 1 else 0
+            WavySpatial.mode = if (original) 0 else if (S.b("fx_8d")) 2 else if (S.b("fx_spatial")) 1 else 0
             WavySpatial.dir = if (S.s("fx_8d_dir", "lr") == "rl") -1f else 1f
-            WavySpatial.echo = S.b("fx_echo"); WavySpatial.echoMs = S.f("fx_echo_ms", 400f); WavySpatial.echoFb = S.f("fx_echo_fb", 0.45f); WavySpatial.echoMix = S.f("fx_echo_mix", 0.3f)
+            WavySpatial.echo = !original && S.b("fx_echo"); WavySpatial.echoMs = S.f("fx_echo_ms", 400f); WavySpatial.echoFb = S.f("fx_echo_fb", 0.45f); WavySpatial.echoMix = S.f("fx_echo_mix", 0.3f)
         }
         try { bass?.let { it.setStrength((bassV * 1000).toInt().toShort()); it.enabled = bassV > 0.01f } } catch (e: Exception) { }
         try { virt?.let {
@@ -368,8 +371,8 @@ object WavyFx {
             var g = S.f("eq_$i", 0.5f)
             if (S.b("fx_knobs") && i >= n / 2) g += (treble - 0.5f)
             if (S.b("fx_voice") && i in (n / 3)..(2 * n / 3)) g += 0.15f
-            if (S.b("fx_enhance", true) && i > n / 2) g += 0.12f
-            if (S.b("fx_enhance", true) && i <= n / 5) g -= 0.05f
+            if (S.b("fx_enhance") && i > n / 2) g += 0.12f
+            if (S.b("fx_enhance") && i <= n / 5) g -= 0.05f
             out[i] = g.coerceIn(0f, 1f)
         }
         return out
