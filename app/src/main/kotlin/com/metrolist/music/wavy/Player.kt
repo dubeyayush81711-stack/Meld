@@ -136,8 +136,8 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             tint2 = Color(android.graphics.Color.HSVToColor(h2))
         } catch (e: Exception) { }
     }
-    val bg by androidx.compose.animation.animateColorAsState(tint, tween(600), label = "bg")
-    val bg2 by androidx.compose.animation.animateColorAsState(tint2, tween(900), label = "bg2")
+    val bg by androidx.compose.animation.animateColorAsState(tint, tween(240), label = "bg")
+    val bg2 by androidx.compose.animation.animateColorAsState(tint2, tween(260), label = "bg2")
     val coverBg = boolPref("player_cover_bg", false)
     val bgMode = playerBgMode()
     // "black" swaps only the backdrop; everything above it (glass, text, art) is identical to the default tint look
@@ -187,7 +187,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             // Display toggle (Ayush 5:43): the cover itself as the background, dimmed so text stays readable.
             // Crossfaded on the cover URL, so a new song brings its own backdrop in smoothly instead of swapping it.
             if ((bgMode == "cover" || coverBg.value) && !Reduce.on) {
-                androidx.compose.animation.Crossfade(hiRes(m?.thumbnailUrl), animationSpec = androidx.compose.animation.core.tween(480), label = "coverBg") { u ->
+                androidx.compose.animation.Crossfade(hiRes(m?.thumbnailUrl), animationSpec = androidx.compose.animation.core.tween(240), label = "coverBg") { u ->
                     if (u != null) AsyncImage(u, null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.62f }, contentScale = ContentScale.Crop)
                 }
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x22000000), 0.55f to Color(0x66000000), 1f to Color(0xCC000000))))
