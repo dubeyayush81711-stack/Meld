@@ -39,7 +39,9 @@ fun Modifier.pressScale(): Modifier = composed {
         .drawBehind { if (g.value > 0.01f) drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f * g.value), androidx.compose.ui.graphics.Color.Transparent), radius = size.maxDimension * 0.7f)) }
 }
 
-/** Press feedback for small tappables: they swell a touch under the finger and spring back. Watches touches without consuming them, so taps and scrolls still work. */
+/** Press feedback for small tappables: a round halo under the finger and a small swell, so a tab or an icon lights up
+ * as a soft circle of glass instead of filling its whole rectangular cell (that read as a square box on the nav bar).
+ * Watches touches without consuming them, so taps and scrolls still work. */
 fun Modifier.pressSwell(): Modifier = composed {
     if (PerfProfile.softGfx) return@composed this@composed
     var down by remember { mutableStateOf(false) }
@@ -47,7 +49,14 @@ fun Modifier.pressSwell(): Modifier = composed {
     val g = animateFloatAsState(if (down) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "glow")
     this.pointerInput(Unit) { awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); down = true; awaitUpNoConsume(d.id); down = false } }
         .graphicsLayer { scaleX = s.value; scaleY = s.value }
-        .drawBehind { if (g.value > 0.01f) drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f * g.value), androidx.compose.ui.graphics.Color.Transparent), radius = size.maxDimension * 0.7f)) }
+        .drawBehind {
+            if (g.value > 0.01f) {
+                // a circle that fits inside the control: radius follows the short side, never the whole rectangle
+                val r = size.minDimension * 0.5f
+                val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.15f * g.value), androidx.compose.ui.graphics.Color.White.copy(alpha = 0.05f * g.value), androidx.compose.ui.graphics.Color.Transparent), center = c, radius = r), radius = r, center = c)
+            }
+        }
 }
 
 /** Convex-lens look for small glass elements: a soft specular spot near the top and a dimmer lower rim, like light on curved glass. Cheap: one radial gradient, drawn once per layout. */

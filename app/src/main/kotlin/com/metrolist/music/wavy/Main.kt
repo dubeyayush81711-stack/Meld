@@ -62,6 +62,7 @@ import coil3.request.allowHardware
 import com.metrolist.music.R
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.PlayerConnection
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -89,6 +90,8 @@ fun WavyApp(pc: PlayerConnection?) {
         val left = 650L - (android.os.SystemClock.elapsedRealtime() - t0)
         if (left > 0) delay(left)
         stage = dest
+        // songs that could not be added while the phone was offline go in as soon as the app opens
+        if (Api.signedIn) launch { try { Pending.flush() } catch (e: Exception) { } }
     }
     // warm sign-in door: the demo intent can arrive while the app already sits on login; the splash effect above only runs once
     LaunchedEffect(DemoLogin.tick.intValue) {
@@ -102,7 +105,7 @@ fun WavyApp(pc: PlayerConnection?) {
     // one-time notice: crash and error reports are on by default so problems get fixed; one tap turns them off
     var seNotice by remember { mutableStateOf(false) }
     LaunchedEffect(stage) { if (stage == "main" && !S.b("se_notice_v1")) S.put("se_notice_v1", true) }
-    LaunchedEffect(stage) { if (stage == "main") { delay(3500); try { prefetchAudio() } catch (_: Exception) { } } }   // warm Podcasts and Audiobooks in the background   // Ayush: never ask about crash reports, they stay ON by default (Settings > About has the switch)
+    LaunchedEffect(stage) { if (stage == "main" && Perf.warmUpInBackground) { delay(3500); try { prefetchAudio() } catch (_: Exception) { } } }   // warm Podcasts and Audiobooks in the background   // Ayush: never ask about crash reports, they stay ON by default (Settings > About has the switch)
     val smartCtx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(stage) { if (stage == "main") { kotlinx.coroutines.delay(15000); try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SmartDl.run(smartCtx); NewReleases.run(smartCtx) } } catch (_: Exception) {} } }
     if (seNotice) androidx.compose.material3.AlertDialog(onDismissRequest = { }, containerColor = Color(0xFF16121A),
@@ -567,13 +570,20 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
     LaunchedEffect(reload) {
         err = null
         try {
+            // the name request goes out together with the feed instead of after it: one round trip less on a cold open
+            val nameJob = async(kotlinx.coroutines.Dispatchers.IO) {
+                try { (Api.get("profiles?id=eq.${Api.uid}&select=name") as? JSONArray)?.optJSONObject(0)?.optString("name").orEmpty() } catch (e: Exception) { "" }
+            }
             runCatching { userLanguages() }; LangGuard.reset()
             val raw = Api.rpc("home_feed") as JSONObject
-            feed = parseFeed(raw)
-            feed = feed?.withLanguageCharts()
-            try { val s = raw.toString(); if (s.length < 400_000) S.put("home_feed_cache_" + Api.uid, s) } catch (_: Exception) { }
-            val p = Api.get("profiles?id=eq.${Api.uid}&select=name") as? JSONArray
-            name = p?.optJSONObject(0)?.optString("name").orEmpty().ifBlank { Api.email.substringBefore("@") }
+            // parsing a large feed and the language charts is CPU work: keep it off the frame thread so the
+            // screen is already scrolling while it happens
+            val built = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { parseFeed(raw)?.withLanguageCharts() }
+            feed = built
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try { val s = raw.toString(); if (s.length < 400_000) S.put("home_feed_cache_" + Api.uid, s) } catch (_: Exception) { }
+            }
+            name = nameJob.await().ifBlank { Api.email.substringBefore("@") }
         } catch (e: ApiError) { err = humanErr(e) } catch (e: Exception) { err = "Something went wrong." }
         refreshing = false
     }
@@ -616,7 +626,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         val widePairHome = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }
         @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
-            refreshing = true; clearMoodCache(); TasteProfile.invalidate(); HomeRefresh.n++; reload++
+            refreshing = true; reload++
         }, modifier = Modifier.fillMaxSize().statusBarsPadding()) {
         LazyColumn(state = st, contentPadding = PaddingValues(bottom = 210.dp), modifier = Modifier.fillMaxSize().edgeFade(), flingBehavior = hpFling()) {
             col {
@@ -672,17 +682,18 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                 val homeHeroOn = PageFlags.onKey("home_hero_on", false).value; val homeGridOn = PageFlags.onKey("home_grid_on", false).value
                 if (cat == "All" && f != null && homeHeroOn) item { HpHero(f, pc, onArt = { heroArt = it }, stacked = st.firstVisibleItemIndex == 0 && st.firstVisibleItemScrollOffset < 240) }
                 if (cat == "All" && f != null && homeGridOn) item { HpStartListening(f, pc) }
-                if (cat == "All" && f != null && !homeHeroOn && PageFlags.on("home", "tiles")) item { QuickTiles(f.favouritesId, tiles, onPlaylist, onParty, f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() }?.let { m -> { playTracks(pc, m.tracks, 0, m.title) } }) }
-                if (cat == "All" && PageFlags.on("home", "party")) item { PartyLive(onParty) }
-                if (cat == "All" && PageFlags.on("home", "friends")) item { FriendsNow(pc) }
+                if (cat == "All" && f != null && !homeHeroOn && PageFlags.on("home", "tiles", false)) item { QuickTiles(f.favouritesId, tiles, onPlaylist, onParty, f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() }?.let { m -> { playTracks(pc, m.tracks, 0, m.title) } }) }
+                if (cat == "All" && PageFlags.on("home", "party", false)) item { PartyLive(onParty) }
+                if (cat == "All" && PageFlags.on("home", "friends", false)) item { FriendsNow(pc) }
                 if (cat == "All" && PageFlags.on("home", "recent")) { item { RecentList(pc) } }
                 if (f != null && !homeHeroOn) item { Hero(f, pc) }
                 if (f != null && cat == "All" && PageFlags.on("home", "foryou")) item { ForYouShelf(pc) }
-                if (cat == "All" && PageFlags.on("home", "smart")) item { BestOfShelf(pc) }
-                if (cat == "All" && PageFlags.on("home", "smart")) item { RelatedShelf(pc) }
-                if (cat == "All" && PageFlags.on("home", "smart")) { item { BecauseShelf(pc) }; item { DiscoverShelf(pc) } }
-                if (cat == "All" && PageFlags.on("home", "smart")) item { ReplayMixShelf(pc) }
-                if (cat == "All" && PageFlags.on("home", "smart")) item { LikedSeedShelf(pc) }
+                if (cat == "All") item { CollectionsShelf(pc) }
+                if (cat == "All" && PageFlags.on("home", "smart", false)) item { BestOfShelf(pc) }
+                if (cat == "All" && PageFlags.on("home", "smart", false)) item { RelatedShelf(pc) }
+                if (cat == "All" && PageFlags.on("home", "smart", false)) { item { BecauseShelf(pc) }; item { DiscoverShelf(pc) } }
+                if (cat == "All" && PageFlags.on("home", "smart", false)) item { ReplayMixShelf(pc) }
+                if (cat == "All" && PageFlags.on("home", "smart", false)) item { LikedSeedShelf(pc) }
                 if (f == null) item {
                     Box(Modifier.fillMaxWidth().padding(60.dp), contentAlignment = Alignment.Center) {
                         if (err != null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -698,12 +709,12 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
             "home" -> EditPageSheet("home", "Edit Home", listOf(
                 EditRow("hero", "Hero cards", "Big swiping cards at the top of Home", false, "home_hero_on"),
                 EditRow("grid", "Let's listen grid", "Songs picked from your taste, near the top", false, "home_grid_on"),
-                EditRow("tiles", "Quick picks", "Liked Songs, Daily Mix and Listen Together tiles"),
+                EditRow("tiles", "Quick picks", "Liked Songs, Daily Mix and Listen Together tiles", false),
                 EditRow("recent", "Recently played", "Pick up where you left off"),
                 EditRow("foryou", "For you", "Made from what you replay"),
-                EditRow("smart", "Smart shelves", "Best of, related and replay mixes"),
-                EditRow("party", "Listen Together card", ""),
-                EditRow("friends", "Friends listening", ""),
+                EditRow("smart", "Smart shelves", "Best of, related and replay mixes", false),
+                EditRow("party", "Listen Together card", "", false),
+                EditRow("friends", "Friends listening", "", false),
                 EditRow("feedsec", "More sections", "Charts, moods and shelves below"))) { editPage = null }
             "pod" -> EditPageSheet("pod", "Edit Podcasts", listOf(
                 EditRow("hero", "Featured podcasts hero", "Big 3D swiping shows at the top", false),

@@ -89,6 +89,9 @@ class App :
         // process claim WebView's data directory and crash the next main-process WebView.
         if (!isMainProcess()) return
 
+        // how much this phone can carry (cores, RAM, battery saver) - every Wavy tuning knob reads it
+        com.metrolist.music.wavy.Perf.init(this)
+
         if (BuildConfig.DEBUG) {
             // Logs main-thread disk/network I/O and leaked resources to logcat so ANR
             // regressions are visible while developing. penaltyLog() only — never death,
@@ -393,7 +396,7 @@ class App :
                 memoryCache {
                     MemoryCache
                         .Builder()
-                        .maxSizePercent(context, 0.15)
+                        .maxSizePercent(context, com.metrolist.music.wavy.Perf.memCacheFrac.toDouble())
                         .build()
                 }
                 if (cacheSize == 0) {

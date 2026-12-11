@@ -1,0 +1,65 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
+package com.metrolist.music.wavy
+
+import android.app.ActivityManager
+import android.content.Context
+import android.os.Build
+import android.os.PowerManager
+
+/**
+ * One profile per device, read once at startup: how much work this phone can carry without lagging.
+ * Everything Wavy tunes (image cache, prefetch, animation length, background work) asks this instead of
+ * guessing, so a low-end phone gets the light version and a flagship keeps the full one.
+ */
+object Perf {
+    var cores: Int = Runtime.getRuntime().availableProcessors()
+        private set
+    var ramMb: Int = 2048
+        private set
+    var api: Int = Build.VERSION.SDK_INT
+        private set
+    var lowRamDevice: Boolean = false
+        private set
+    var powerSave: Boolean = false
+        private set
+    /** 0 = light (low RAM, few cores, battery saver), 1 = normal, 2 = roomy */
+    var tier: Int = 1
+        private set
+    var ready: Boolean = false
+        private set
+
+    fun init(ctx: Context) {
+        if (ready) return
+        try {
+            val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val mi = ActivityManager.MemoryInfo()
+            am.getMemoryInfo(mi)
+            ramMb = (mi.totalMem / (1024L * 1024L)).toInt()
+            lowRamDevice = am.isLowRamDevice
+        } catch (e: Exception) { }
+        try {
+            powerSave = (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
+        } catch (e: Exception) { }
+        tier = when {
+            lowRamDevice || powerSave || ramMb <= 2600 || cores <= 4 -> 0
+            ramMb >= 6000 && cores >= 8 -> 2
+            else -> 1
+        }
+        ready = true
+    }
+
+    /** Long, flowing motion on a good phone; shorter and cheaper where every frame counts. */
+    val animScale: Float get() = if (tier == 0) 0.7f else 1f
+
+    /** Share of the app's memory the image cache may use. */
+    val memCacheFrac: Float get() = when (tier) { 0 -> 0.10f; 2 -> 0.25f; else -> 0.18f }
+
+    /** How many upcoming songs the party room prepares in advance. */
+    val partyPrefetch: Int get() = if (tier == 0) 1 else 2
+
+    /** Background warm-up (podcast and audiobook files) only where there is room for it. */
+    val warmUpInBackground: Boolean get() = tier > 0
+
+    /** Songs per home shelf row: a light phone asks for fewer rows of work at once. */
+    val shelfTake: Int get() = if (tier == 0) 8 else 15
+}

@@ -1210,7 +1210,7 @@ fun PartyBackdrop(tint: Color, bg: androidx.compose.ui.graphics.ImageBitmap? = n
 object PartyRoomSync {
     fun profile(): String = S.s("party_sync_profile", "balanced")
     fun pollBaseMs(): Long = when (profile()) { "tight" -> 700L; "saver" -> 1600L; else -> 900L }
-    fun prefetchCount(): Int = when (profile()) { "saver" -> 1; else -> S.f("party_prefetch", 2f).toInt().coerceIn(1, 3) }
+    fun prefetchCount(): Int = when (profile()) { "saver" -> 1; else -> S.f("party_prefetch", Perf.partyPrefetch.toFloat()).toInt().coerceIn(1, 3) }
 }
 
 class PartyPick(val list: List<Track>, val index: Int, val title: String?)

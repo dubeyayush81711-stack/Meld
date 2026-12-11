@@ -21,24 +21,16 @@ val ObBgBot = Color(0xFFFDE7F0)
 val ObInk = Color(0xFF2E2830)
 val ObGrey = Color(0xFF9A8A92)
 
-private fun DrawScope.dotTexture() {
-    val step = 20.dp.toPx(); val r = 1.15.dp.toPx()
-    val col = Color(0xFF8A3050)
-    var y = step / 2f
-    while (y < size.height) {
-        var x = step / 2f
-        while (x < size.width) { drawCircle(col.copy(alpha = 0.10f), r, Offset(x, y)); x += step }
-        y += step
-    }
-}
+/** Wavy's light backdrop: a full pink wash with a soft whitish light at the top. No dots, no pattern (Ayush, Dec 11). */
+val ObPinkTop = Color(0xFFFFFBFD)
+val ObPinkMid = Color(0xFFFFD9E8)
+val ObPinkBot = Color(0xFFFF9CC6)
 
-/** Light version of the onboarding backdrop: Wavy-tinted blush, dots, two soft glows. */
 @Composable
 fun HpOnbBgLight() {
     Canvas(Modifier.fillMaxSize()) {
-        drawRect(Brush.verticalGradient(listOf(ObBgTop, ObBgBot)))
-        dotTexture()
-        drawCircle(Brush.radialGradient(0f to Color(0x40FF2D78), 1f to Color.Transparent, center = Offset(size.width * 0.22f, size.height * 0.16f), radius = size.width * 0.55f), size.width * 0.55f, Offset(size.width * 0.22f, size.height * 0.16f))
-        drawCircle(Brush.radialGradient(0f to Color(0x33AA78FF), 1f to Color.Transparent, center = Offset(size.width * 0.85f, size.height * 0.34f), radius = size.width * 0.5f), size.width * 0.5f, Offset(size.width * 0.85f, size.height * 0.34f))
+        drawRect(Brush.verticalGradient(listOf(ObPinkTop, ObPinkMid, ObPinkBot)))
+        // one broad white light from the top so the pink stays soft and the text on it stays readable
+        drawCircle(Brush.radialGradient(0f to Color(0x99FFFFFF), 0.55f to Color(0x33FFFFFF), 1f to Color.Transparent, center = Offset(size.width * 0.5f, size.height * 0.02f), radius = size.width * 1.05f), size.width * 1.05f, Offset(size.width * 0.5f, size.height * 0.02f))
     }
 }

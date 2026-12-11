@@ -98,26 +98,34 @@ class WavySpatialProcessor : BaseAudioProcessor() {
             var ol = l; var or = r
             if (w > 0f) {
                 if (curMode == 2) {
-                    // 8D: the song circles the head. Constant-power pan on a mix that keeps part of the original stereo,
-                    // a delay on the far ear, a darker far ear (head shadow) and a duller sound behind the head.
+                    // 8D: the instruments travel round the head while the vocal stays on one side, which is what makes it
+                    // read as "8D" instead of the whole song swinging from ear to ear. The mix is split into a centre
+                    // (vocals, bass, kick) and the sides (instruments, reverb): the centre is held on the right with a
+                    // slow sway, the sides orbit with constant power, a darker far ear (head shadow) and no steps.
                     val th = phase; phase += inc * WavySpatial.dir; if (phase > 2 * PI) phase -= 2 * PI; if (phase < 0.0) phase += 2 * PI
                     val p = sin(th).toFloat(); val front = cos(th).toFloat()
-                    val m = (l + r) * 0.5f
+                    val centre = (l + r) * 0.5f; val side = (l - r) * 0.5f
+                    // vocal: right of centre, breathing a little with the orbit but never crossing over
+                    val vPan = (0.5f + (0.10f + 0.12f * sin(th * 0.5).toFloat()) * dep).coerceIn(0.5f, 0.78f)
+                    val vL = centre * (1f - vPan); val vR = centre * vPan
+                    // instruments: continuous circular pan, equal power, so the level never dips as it passes
                     val ang = (p * dep + 1f) * (PI.toFloat() / 4f)
-                    val gl = cos(ang) * 1.4142f; val gr = sin(ang) * 1.4142f
-                    val dLeft = itdMax * dep * maxOf(p, 0f); val dRight = itdMax * dep * maxOf(-p, 0f)
-                    val ml = (if (dLeft > 0.5f) tapMono(dl, dr, dLeft) else m)
-                    val mr = (if (dRight > 0.5f) tapMono(dl, dr, dRight) else m)
-                    var wl = ml * gl; var wr = mr * gr
-                    // head shadow: the far ear loses treble (one-pole low-pass, cut-off falls as the sound moves to the other side)
-                    val aL = 1f - 0.75f * dep * maxOf(p, 0f); val aR = 1f - 0.75f * dep * maxOf(-p, 0f)
-                    farL += (wl - farL) * aL; farR += (wr - farR) * aR; wl = farL; wr = farR
-                    // behind the head: soften both ears a little
-                    val ab = 1f - 0.45f * dep * maxOf(-front, 0f); bk += ((wl + wr) * 0.5f - bk) * ab
-                    val soft = maxOf(-front, 0f) * 0.5f * dep
-                    wl = wl * (1f - soft) + bk * soft; wr = wr * (1f - soft) + bk * soft
-                    val keep = 0.25f * (1f - dep)                 // lower depth keeps more of the original stereo
-                    ol = wl * (1f - keep) + l * keep; or = wr * (1f - keep) + r * keep
+                    val gL = cos(ang) * 1.4142f; val gR = sin(ang) * 1.4142f
+                    // a mono track has no sides: a little centre rides along so it still moves instead of going silent
+                    val ins = side * 2f + centre * 0.35f
+                    // head shadow: the ear on the far side loses treble as the sound swings away
+                    val aL = 1f - 0.70f * dep * maxOf(p, 0f); val aR = 1f - 0.70f * dep * maxOf(-p, 0f)
+                    farL += (ins * gL - farL) * aL; farR += (ins * gR - farR) * aR
+                    // behind the head: both ears soften a touch and lean on the average
+                    val ab = 1f - 0.35f * dep * maxOf(-front, 0f); bk += ((farL + farR) * 0.5f - bk) * ab
+                    val soft = maxOf(-front, 0f) * 0.35f * dep
+                    val iL = farL * (1f - soft) + bk * soft; val iR = farR * (1f - soft) + bk * soft
+                    // instruments sit a little under the vocal so the words stay in front
+                    val insLvl = 0.78f + 0.10f * (1f - dep)
+                    var wl = vL + iL * insLvl; var wr = vR + iR * insLvl
+                    // depth blends the effect in, so 0 is the untouched song and 1 is the full orbit
+                    val blend = 0.35f + 0.65f * dep
+                    ol = l + (wl - l) * blend; or = r + (wr - r) * blend
                 } else {
                     // 3D: wider stereo. The centre (vocals, bass) stays as mixed, only the sides open up. Strength follows the slider.
                     val m = (l + r) * 0.5f; val s = (l - r) * 0.5f

@@ -412,6 +412,31 @@ class PlayerConnection(
         }
     }
 
+    // A short blend around a manual skip: the old song drops away and the new one rises, so pressing next or
+    // previous is not a hard cut. The long overlap at the end of a track is MusicService's crossfade; this is the
+    // quick one for the buttons, and it only touches volume, so it never fights the 8D / equaliser chain.
+    private var skipBlend: kotlinx.coroutines.Job? = null
+    private val blendScope =
+        kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main,
+        )
+
+    private fun blendSkip(mid: () -> Unit) {
+        val p = try { getPlayerOrNull() } catch (e: Exception) { null }
+        if (p == null || !com.metrolist.music.wavy.S.b("skip_blend", true)) { mid(); return }
+        val base = try { p.volume } catch (e: Exception) { 1f }
+        skipBlend?.cancel()
+        skipBlend = blendScope.launch {
+            try {
+                for (i in 1..4) { p.volume = base * (1f - i / 4f); kotlinx.coroutines.delay(55) }
+                mid()
+                for (i in 1..6) { p.volume = base * (i / 6f); kotlinx.coroutines.delay(65) }
+                p.volume = base
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (e: Exception) { try { p.volume = base } catch (_: Exception) { } }
+        }
+    }
+
     fun seekToNext() {
         try {
             // When casting, use Cast skip instead of local player
@@ -420,11 +445,13 @@ class PlayerConnection(
                 castHandler.skipToNext()
                 return
             }
-            player.seekToNext()
-            if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
-                player.prepare()
+            blendSkip {
+                player.seekToNext()
+                if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                    player.prepare()
+                }
+                player.playWhenReady = true
             }
-            player.playWhenReady = true
             onSkipNext?.invoke()
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in seekToNext")
@@ -445,6 +472,7 @@ class PlayerConnection(
             // Logic to mimic standard seekToPrevious behavior but with explicit callbacks
             // If we are more than 3 seconds in, just restart the song
             if (player.currentPosition > 3000 || !player.hasPreviousMediaItem()) {
+                // restarting the same song is a jump, not a song change: no blend, or the first second would dip
                 player.seekTo(0)
                 if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
                     player.prepare()
@@ -452,12 +480,14 @@ class PlayerConnection(
                 player.playWhenReady = true
                 onRestartSong?.invoke()
             } else {
-                // Otherwise go to previous media item
-                player.seekToPreviousMediaItem()
-                if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
-                    player.prepare()
+                // Otherwise go to previous media item, blended like next
+                blendSkip {
+                    player.seekToPreviousMediaItem()
+                    if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                        player.prepare()
+                    }
+                    player.playWhenReady = true
                 }
-                player.playWhenReady = true
                 onSkipPrevious?.invoke()
             }
         } catch (e: Exception) {

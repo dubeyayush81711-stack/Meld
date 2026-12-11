@@ -210,6 +210,17 @@ object Api {
         try { http.newCall(Request.Builder().url(url).get().build()).execute().use { r -> if (r.isSuccessful) r.body?.bytes() else null } } catch (e: Exception) { null }
     }
 
+    /** POST that returns the rows the server wrote (needs return=representation). ignoreDuplicates turns a duplicate
+     * key into a no-op that returns no rows instead of a 409, which is what a repeated "add to playlist" should be. */
+    suspend fun postRows(path: String, body: Any, ignoreDuplicates: Boolean = false): org.json.JSONArray? {
+        val prefer = (if (ignoreDuplicates) "resolution=ignore-duplicates," else "") + "return=representation"
+        val b = Request.Builder().url("$URL/rest/v1/$path").post(body.toString().toRequestBody(JSON))
+            .header("Prefer", prefer)
+        val t = exec(b, true).trim()
+        if (t.isEmpty()) return org.json.JSONArray()
+        return if (t.startsWith("[")) org.json.JSONArray(t) else org.json.JSONArray().put(org.json.JSONObject(t))
+    }
+
     suspend fun post(path: String, body: Any, upsert: Boolean = false) {
         val b = Request.Builder().url("$URL/rest/v1/$path").post(body.toString().toRequestBody(JSON))
             .header("Prefer", if (upsert) "resolution=merge-duplicates,return=minimal" else "return=minimal")

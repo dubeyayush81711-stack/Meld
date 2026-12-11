@@ -178,10 +178,16 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         Box(Modifier.fillMaxSize().layerBackdrop(pBackdrop).then(if (lensOn) Modifier.drawWithContent {
             playerBackdrop.record { this@drawWithContent.drawContent() }; drawLayer(playerBackdrop)
         } else Modifier).background(bgBrush).then(if (bgMode == "black") Modifier else Modifier.background(Brush.radialGradient(listOf(bg2.copy(alpha = 0.55f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(900f, 1500f), radius = 1100f)).background(Brush.radialGradient(listOf(bg.copy(alpha = 0.5f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(100f, 300f), radius = 900f)).grain())) {
-            // Display toggle (Ayush 5:43): the cover itself as the background, dimmed so text stays readable
+            // the theme background (a chosen photo or the theme's own art) is the base, not a lid over the cover:
+            // it used to be drawn last, which hid the song cover completely whenever a wallpaper was set
+            WallpaperLayer("player")
+            // Display toggle (Ayush 5:43): the cover itself as the background, dimmed so text stays readable.
+            // Crossfaded on the cover URL, so a new song brings its own backdrop in smoothly instead of swapping it.
             if ((bgMode == "cover" || coverBg.value) && !Reduce.on) {
-                AsyncImage(hiRes(m?.thumbnailUrl), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.5f }, contentScale = ContentScale.Crop)
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x33000000), 1f to Color(0xCC000000))))
+                androidx.compose.animation.Crossfade(hiRes(m?.thumbnailUrl), androidx.compose.animation.core.tween(480), label = "coverBg") { u ->
+                    if (u != null) AsyncImage(u, null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.62f }, contentScale = ContentScale.Crop)
+                }
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x22000000), 0.55f to Color(0x66000000), 1f to Color(0xCC000000))))
             }
             // Song videos setting: the music video plays behind the player (muted, synced to the audio), dimmed so the controls stay readable
             val pVideo = boolPref("reel_video", false)
@@ -191,7 +197,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             }
             // ambient light: the same moving colour glow the reel uses, calmer while paused
             if (bgMode == "ambient" && !Reduce.on) ReelGlow(bg, if (playing) 1f else 0.4f)
-            WallpaperLayer("player") }
+        }
         CompositionLocalProvider(LocalLensSource provides (if (lensOn) playerBackdrop else null)) {
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - qA; val sc = if (hpEnh()) 1f - 0.04f * qA else 1f; scaleX = sc; scaleY = sc }.then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).then(androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 600 && it.screenWidthDp <= it.screenHeightDp) Modifier.padding(horizontal = ((it.screenWidthDp - 600) / 2).dp) else Modifier }).then(if ((showOpts || showAdv || fullLy != null) && !Reduce.on && !GlassBlur.full) Modifier.blur(20.dp) else Modifier).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().verticalScroll(scroll).padding(horizontal = 14.dp)) {
             Box(Modifier.fillMaxWidth().height(36.dp).pointerInput(Unit) { detectTapGestures { showQueue = false } }.pointerInput(Unit) { var dy = 0f; detectVerticalDragGestures(onDragStart = { dy = 0f }, onVerticalDrag = { c, d -> c.consume(); dy += d }, onDragEnd = { if (dy > 40f) showQueue = false }, onDragCancel = { }) }, contentAlignment = Alignment.TopCenter) { Box(Modifier.padding(top = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF))) }
@@ -502,15 +508,16 @@ suspend fun ensureTrackRow(id: String): Boolean = try {
 } catch (e: Exception) { false }
 
 @Composable
-fun AddToPlaylistDialog(trackId: String, onClose: () -> Unit) {
+fun AddToPlaylistDialog(trackId: String, meta: PlaylistApi.Meta? = null, onClose: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var pls by remember { mutableStateOf<List<Pair<Long, String>>?>(null) }
     var creating by remember { mutableStateOf(false) }
     var nm by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { pls = try { val arr = (Api.rpc("profile_stats") as? JSONObject)?.optJSONArray("playlists"); (0 until (arr?.length() ?: 0)).map { arr!!.getJSONObject(it) }.filter { !it.optBoolean("is_favourite") }.map { it.optLong("id") to it.optString("name") } } catch (e: Exception) { emptyList() } }
-    suspend fun put(id: Long) = try { ensureTrackRow(trackId); Api.post("playlist_tracks", JSONObject().put("playlist_id", id).put("track_id", trackId).put("position", (System.currentTimeMillis() / 1000).toInt()).put("added_by", Api.uid)); true } catch (e: Exception) { false }
-    fun toast(ok: Boolean, name: String) = android.widget.Toast.makeText(ctx, if (ok) "Added to $name" else "Could not add. Try again.", android.widget.Toast.LENGTH_SHORT).show()
+    // the song's own details, when the caller has them: a row can then be written even if the catalogue lookup fails
+    suspend fun put(id: Long) = PlaylistApi.add(id, trackId, meta)
+    fun toast(r: PlaylistApi.Added, name: String) = android.widget.Toast.makeText(ctx, PlaylistApi.message(r, name), if (r is PlaylistApi.Added.Failed) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT).show()
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
         Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(24.dp)).padding(vertical = 14.dp)) {
             Text("Add to playlist", Modifier.padding(20.dp, 6.dp, 20.dp, 10.dp), style = ts(18, FontWeight.SemiBold))
@@ -522,12 +529,12 @@ fun AddToPlaylistDialog(trackId: String, onClose: () -> Unit) {
                 Text("Create and add", Modifier.padding(20.dp, 14.dp, 20.dp, 6.dp).clip(RoundedCornerShape(50)).background(if (nm.isBlank()) Color(0x33FFFFFF) else W.Pink).clickable(enabled = nm.isNotBlank()) {
                     val name = nm.trim(); onClose()
                     scope.launch {
-                        val ok = try {
-                            Api.post("playlists", JSONObject().put("owner_id", Api.uid).put("name", name))
-                            val id = (Api.get("playlists?select=id&owner_id=eq.${Api.uid}&name=eq." + java.net.URLEncoder.encode(name, "UTF-8") + "&order=id.desc&limit=1") as? org.json.JSONArray)?.optJSONObject(0)?.optLong("id") ?: 0L
-                            id != 0L && put(id)
-                        } catch (e: Exception) { false }
-                        toast(ok, name)
+                        val r: PlaylistApi.Added = try {
+                            val id = PlaylistApi.create(name)
+                            put(id)
+                        } catch (e: ApiError) { PlaylistApi.Added.Failed(e.message ?: "Could not create the playlist") }
+                        catch (e: Exception) { PlaylistApi.Added.Failed("Could not create the playlist") }
+                        toast(r, name)
                     }
                 }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.SemiBold))
             } else {
@@ -540,6 +547,7 @@ fun AddToPlaylistDialog(trackId: String, onClose: () -> Unit) {
                 else if (l.isEmpty()) Text("No playlists yet. Create the first one above.", Modifier.padding(20.dp, 6.dp), style = ts(14, color = W.Dim))
                 else Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
                     l.forEach { (id, name) -> Text(name, Modifier.fillMaxWidth().clickable { onClose(); scope.launch { toast(put(id), name) } }.padding(20.dp, 13.dp), style = ts(16), maxLines = 1) }
+                    if (Pending.count() > 0) Text("Songs waiting for a connection will be added automatically.", Modifier.padding(20.dp, 6.dp), style = ts(13, color = W.Dim))
                 }
             }
         }

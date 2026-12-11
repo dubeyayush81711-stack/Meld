@@ -747,10 +747,11 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         val name = nm.trim(); close()
                         scope.launch {
                             try {
-                                if (editing == null) Api.post("playlists", JSONObject().put("owner_id", Api.uid).put("name", name))
+                                if (editing == null) PlaylistApi.create(name)
                                 else Api.patch("playlists?id=eq.${editing.first}", JSONObject().put("name", name))
                                 reloadN++
-                            } catch (e: Exception) { Toast.makeText(ctx, "Could not save. Try again.", Toast.LENGTH_SHORT).show() }
+                            } catch (e: ApiError) { Toast.makeText(ctx, e.message ?: "Could not save. Try again.", Toast.LENGTH_LONG).show() }
+                            catch (e: Exception) { Toast.makeText(ctx, "Could not save. Try again.", Toast.LENGTH_SHORT).show() }
                         }
                     }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.SemiBold))
                 }

@@ -64,7 +64,7 @@ fun EqualizerPage(pc: PlayerConnection?, onClose: () -> Unit) {
     val bands = remember { WavyFx.eqBands() }
     val n = bands.size
     var preset by remember { mutableStateOf(S.s("eq_preset", "FLAT")) }
-    var eqOn = boolPref("fx_eq_on", true)
+    var eqOn = boolPref("fx_eq_on", false)   // off until the person switches it on
     var curveView by remember { mutableStateOf(false) }
     var tab by remember { mutableIntStateOf(0) }
     val vals = remember(n) { mutableStateListOf<Float>().also { l -> repeat(n) { i -> l.add(S.f("eq_$i", 0.5f)) } } }

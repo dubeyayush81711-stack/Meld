@@ -29,7 +29,7 @@ val HpEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 val HpEaseInOut = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
 val HpEaseStd = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
 
-fun <T> hpTween(ms: Int = 300, delay: Int = 0): TweenSpec<T> = tween(ms, delay, HpEase)
+fun <T> hpTween(ms: Int = 300, delay: Int = 0): TweenSpec<T> = tween((ms * Perf.animScale).toInt().coerceAtLeast(90), delay, HpEase)
 
 /** page enter: opacity 0 to 1 and translateY 6 px to 0 over 210 ms (hpxPagePoseIn) */
 @Composable

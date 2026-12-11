@@ -184,8 +184,7 @@ object SpotifyImport {
 
     /** Matches every song of an already-read list, creates a Wavy playlist and adds what matched. Used by the Spotify link and by file import. */
     suspend fun importList(pl: SpPlaylist, status: (String) -> Unit): Imported {
-        Api.post("playlists", JSONObject().put("owner_id", Api.uid).put("name", pl.name.take(60)))
-        val pid = (Api.get("playlists?select=id&owner_id=eq.${Api.uid}&order=id.desc&limit=1") as? org.json.JSONArray)?.optJSONObject(0)?.optLong("id") ?: 0L
+        val pid = try { PlaylistApi.create(pl.name.take(60)) } catch (e: Exception) { 0L }
         if (pid == 0L) throw Fail("Could not create the playlist. Try again.")
         var added = 0; var missed = 0; val seen = HashSet<String>()
         pl.tracks.forEachIndexed { i, t ->
@@ -193,7 +192,7 @@ object SpotifyImport {
             try {
                 val m = match(t)
                 if (m == null) missed++
-                else if (seen.add(m.id)) { saveRow(m); Api.post("playlist_tracks", JSONObject().put("playlist_id", pid).put("track_id", m.id).put("position", i + 1).put("added_by", Api.uid)); added++ }
+                else if (seen.add(m.id)) { saveRow(m); PlaylistApi.add(pid, m.id, PlaylistApi.Meta(m.title, m.artists.joinToString { it.name }, m.duration ?: 0, m.thumbnail)); added++ }
             } catch (e: Exception) { missed++ }
         }
         if (added == 0) { try { Api.delete("playlists?id=eq.$pid") } catch (e: Exception) { }; throw Fail("None of the songs could be matched. Try again later.") }

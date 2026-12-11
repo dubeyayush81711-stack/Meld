@@ -378,13 +378,8 @@ fun HpGreeting(onDone: () -> Unit) {
         delay(350); a2.animateTo(1f, hpTween(650))
         delay(1100); done()
     }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(ObBgTop, ObBgBot))), contentAlignment = Alignment.Center) {
-        HpMist()
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            var sd = 17L
-            fun rnd(): Float { sd = (sd * 1103515245L + 12345L) and 0x7fffffffL; return (sd % 10000L) / 10000f }
-            repeat(46) { drawCircle(Color(0xFFC2185B).copy(alpha = 0.06f + 0.14f * rnd()), (0.8f + 1.6f * rnd()) * density, androidx.compose.ui.geometry.Offset(rnd() * size.width, rnd() * size.height)) }
-        }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        HpOnbBgLight()   // full pink with a soft white light from the top: no dot pattern behind the name
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Welcome,", Modifier.graphicsLayer { alpha = a1.value; translationY = (1f - a1.value) * 14f }, style = ts(22, FontWeight.Medium, Color(0xFF7A6E76)))
             Text(name.uppercase(), Modifier.padding(horizontal = 24.dp).graphicsLayer { alpha = a2.value; translationY = (1f - a2.value) * 18f }, style = ts(34, FontWeight.ExtraBold, Color(0xFF2E2830)).copy(letterSpacing = 3.sp), maxLines = 1, textAlign = TextAlign.Center)
