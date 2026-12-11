@@ -332,6 +332,12 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                         localSongs.forEachIndexed { i, t -> col(key = "loc2_" + t.id) { TrackRow(t, pc) { playTracks(pc, localSongs, i, "On this phone") } } }
                     }
                     val songsAll = sm.flatMap { it.items }.mapNotNull { it.asTrack() }
+                    // the old search page started with the best few results under "Top hits", then the sections (Ayush, Dec 11)
+                    val topHits = sm.firstOrNull()?.items?.take(3).orEmpty()
+                    if (topHits.isNotEmpty()) {
+                        col { Text("Top hits", Modifier.padding(top = 6.dp, bottom = 6.dp), style = ts(22, FontWeight.SemiBold)) }
+                        topHits.forEach { it0 -> col { ResultRow(it0, pc, songsAll, onArtist = { n -> go(n); filter = "Songs" }) } }
+                    }
                     sm.forEach { sec ->
                         col { Text(sec.title, Modifier.padding(top = 14.dp, bottom = 6.dp), style = ts(20, FontWeight.SemiBold)) }
                         sec.items.forEach { it0 -> col { ResultRow(it0, pc, songsAll, onArtist = { n -> go(n); filter = "Songs" }) } }
