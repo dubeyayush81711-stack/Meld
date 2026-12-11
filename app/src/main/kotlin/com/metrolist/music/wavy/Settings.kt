@@ -176,7 +176,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         Spacer(Modifier.height(6.dp))
         SNav("Backup and restore", "Save or restore the library data on this phone") { go("set:backup") }
         Spacer(Modifier.height(6.dp))
-        SNav("Advanced options", "Sleep timer, Focus timer, game mode, privacy and more") { go("set:adv") }
+        SNav("Advanced options", "Sleep timer, privacy, smart controls and more") { go("set:adv") }
         Spacer(Modifier.height(6.dp))
         SNav("About and support", "Credits, licenses and support") { go("set:about") }
         SNav("Report a problem", "Tell us what went wrong, or suggest something") { go("report") }
@@ -409,7 +409,6 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(20.dp), 0.8f)) {
         SNav("Alternate website", "bangersongs.vercel.app") { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://bangersongs.vercel.app"))) } catch (_: Exception) {} }
         SNav("Licenses", "Open-source parts Wavy is built on") { go("set:licenses") }
-        SNav("Listen together", "Play the same songs in sync with friends in a Party room.") { go("party") }
         SNav("Wavy Wrapped", "Your year in music. Private, opt-in, deletable.") { go("wrapped") }
         SNav("Report a problem", "Send a description with photos or a video.") { go("report") }
         SNav("Install help", "If Android shows a warning while installing") { go("set:install") }
@@ -462,13 +461,6 @@ fun AdvancedSettings(pc: PlayerConnection?, go: (String) -> Unit = {}, onBack: (
                     sleepLabel = if (m == 0) "Off" else "$m min"
                     try { if (m == 0) pc?.service?.sleepTimer?.clear() else pc?.service?.sleepTimer?.start(m) } catch (e: Exception) { }
                 }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium)) }
-        }
-        // Focus timer lives here (Ayush: move it out of the main Settings list into Advanced). FlowRow wraps chips so none is cut on narrow phones.
-        var focusOpen by remember { mutableStateOf(false) }
-        SNav("Focus timer", "Study or work in timed rounds: music pauses when a round ends, then a 5-minute break. 90 min suits deep work. The clock stops if the app is closed.", if (!Focus.active) "Off" else if (Focus.onBreak) "Break" else "On") { focusOpen = !focusOpen }
-        if (focusOpen) androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(0, 15, 25, 45, 60, 90).forEach { m ->
-                Text(if (m == 0) "Off" else "$m min", Modifier.clip(RoundedCornerShape(50)).background(if ((m == 0 && !Focus.active) || (m != 0 && Focus.active && !Focus.onBreak && Focus.roundMin == m)) W.Pink else Color(0x2EFFFFFF)).clickable { if (m == 0) Focus.stop() else Focus.start(m) }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium)) }
         }
         SNote("Playback speed: %.1fx. Adjust from 0.5x to 2x below.".format(speed))
         SSlider("Speed", (speed - 0.5f) / 1.5f) { speed = (0.5f + it * 1.5f).let { s -> (s * 10).toInt() / 10f } }
@@ -540,18 +532,6 @@ fun AdvancedSettings(pc: PlayerConnection?, go: (String) -> Unit = {}, onBack: (
         SSection("Smart controls")
         SToggle("Shake to skip", "Two firm shakes within 1.5 seconds skip a song.", boolPref("shake", false))
         SToggle("Battery saver", "Pauses background blur and the liquid glass effect until you turn this off. Music keeps playing as usual.", GlassBlur.saverState)
-        // Game mode: hands CPU, battery and network back to the game. Remembers what was on and puts it back after.
-        var gameMode by remember { mutableStateOf(S.b("game_mode")) }
-        SToggle("Game mode", "While on: blur and liquid effects pause and artwork loads smaller, so your game keeps the phone's power and network. Shake to skip and auto-ducking keep working inside the game. Turning off restores your settings.", object : MutableState<Boolean> {
-            override var value: Boolean
-                get() = gameMode
-                set(v) {
-                    gameMode = v; S.put("game_mode", v)
-                    if (v) { S.put("gm_prev_datasaver", S.b("datasaver_on")); S.put("gm_prev_saver", GlassBlur.saver); GlassBlur.saverState.value = true; S.put("datasaver_on", true) }
-                    else { GlassBlur.saverState.value = S.b("gm_prev_saver"); S.put("datasaver_on", S.b("gm_prev_datasaver")) }
-                }
-            override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it }
-        })
         SToggle("Auto-resume on headphones", "Music resumes when headphones connect.", boolPref("auto_resume", true))
         SToggle("Pause when headphones unplug", "Pauses when headphones are unplugged.", boolPref("pause_unplug", true))
         SToggle("Stop after current song", "Stops after the current song ends.", boolPref("stop_after_song", false))

@@ -1194,6 +1194,33 @@ fun SongMenu(
                                 },
                             ),
                         )
+                        // 8D and 3D quick switches from the song row too, same state as the player menu and Pro audio (Ayush, Dec 11)
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_8d")) "8D audio: on" else "8D audio: off") },
+                                description = { Text("Circles the sound around your head. Full controls in Settings > Pro audio") },
+                                icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = {
+                                    val on = !com.metrolist.music.wavy.S.b("fx_8d")
+                                    com.metrolist.music.wavy.S.put("fx_8d", on)
+                                    Toast.makeText(context, if (on) "8D audio on" else "8D audio off", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                },
+                            ),
+                        )
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_spatial")) "3D audio: on" else "3D audio: off") },
+                                description = { Text("Wider sound from around you. Full controls in Settings > Pro audio") },
+                                icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = {
+                                    val on = !com.metrolist.music.wavy.S.b("fx_spatial")
+                                    com.metrolist.music.wavy.S.put("fx_spatial", on)
+                                    Toast.makeText(context, if (on) "3D audio on" else "3D audio off", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                },
+                            ),
+                        )
                         add(
                             Material3MenuItemData(
                                 title = { Text(text = stringResource(R.string.details)) },

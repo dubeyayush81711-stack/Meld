@@ -834,6 +834,27 @@ fun PlayerMenu(
                             ),
                         )
 
+                        // 3D audio quick switch, same state as Settings > Pro audio > 3D audio
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_spatial")) "3D audio: on" else "3D audio: off") },
+                                description = { Text("Wider sound from around you. Full controls in Settings > Pro audio") },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.graphic_eq),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                                onClick = {
+                                    val on = !com.metrolist.music.wavy.S.b("fx_spatial")
+                                    com.metrolist.music.wavy.S.put("fx_spatial", on)
+                                    Toast.makeText(context, if (on) "3D audio on" else "3D audio off", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                },
+                            ),
+                        )
+
                         // DJ Mix: pick a playlist, Wavy cuts each song at its hook and blends into the next (Ayush, Dec 11)
                         add(
                             Material3MenuItemData(
