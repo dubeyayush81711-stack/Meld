@@ -30,6 +30,7 @@ jobs:
         env:
           METROLIST_APPLICATION_ID: com.wavy.app
           METROLIST_APP_NAME: Wavy
+          ACOUSTID_KEY: ${{ secrets.ACOUSTID_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: wavy-debug-apk
@@ -58,6 +59,7 @@ jobs:
         env:
           METROLIST_APPLICATION_ID: com.wavy.app
           METROLIST_APP_NAME: Wavy
+          ACOUSTID_KEY: ${{ secrets.ACOUSTID_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: wavy-release-apk
