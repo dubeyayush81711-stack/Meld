@@ -169,7 +169,6 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         Spacer(Modifier.height(6.dp))
         SNav("Ultron", "Style, voice reply and chat history") { go("set:ultron") }
         Spacer(Modifier.height(6.dp))
-        SNav("Accounts", "Sign-in and playlist import accounts") { go("set:accounts") }
         Spacer(Modifier.height(6.dp))
         SNav("Storage and offline", "Data saver, cache, smart downloads") { go("set:data") }
         Spacer(Modifier.height(6.dp))
@@ -178,6 +177,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Advanced options", "Sleep timer, privacy, smart controls and more") { go("set:adv") }
         Spacer(Modifier.height(6.dp))
         SNav("About and support", "Credits, licenses and support") { go("set:about") }
+        SNav("Account", "Your profile, sign-in and playlist import accounts") { go("set:accounts") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
     }
 }
