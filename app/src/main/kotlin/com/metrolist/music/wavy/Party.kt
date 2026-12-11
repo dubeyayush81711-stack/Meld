@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -649,7 +650,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 var pStyle by remember { mutableIntStateOf(S.f("lyric_style", 0f).toInt()) }
                 LaunchedEffect(cur.id) { plyr = try { fetchLyrics(ctx, cur.id, cur.title, cur.artist, cur.dur, null).filter { it.t >= 0 } } catch (e: Exception) { emptyList() }; plDone = true }
                 LaunchedEffect(cur.id, plyr) { while (true) { val p = pc.player.currentPosition.coerceAtLeast(0L); pPos = p; pLine = plyr.indexOfLast { it.t <= p - LyricOff.ms }; delay(200) } }
-                Box(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).fillMaxWidth().heightIn(min = 110.dp), contentAlignment = Alignment.CenterStart) {
+                // fixed height, clipped: a longer lyric line scrolls inside its own box and never pushes the room header down (Ayush, Dec 11)
+                Box(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).fillMaxWidth().height(120.dp).clipToBounds(), contentAlignment = Alignment.CenterStart) {
                     if (plyr.isNotEmpty() && pLine >= 0) LyricsView(plyr, pLine, pPos, pStyle, Modifier.fillMaxWidth().clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { pStyle = (pStyle + 1) % LYRIC_STYLES.size; S.put("lyric_style", pStyle.toFloat()) })
                     else if (plDone && plyr.isEmpty()) Text("No synced lyrics for this song", style = ts(13, color = Color(0xFFCFC8D9)))
                 }
