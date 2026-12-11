@@ -48,7 +48,16 @@ object PlaylistApi {
         } catch (e: ApiError) { throw e
         } catch (e: kotlinx.coroutines.CancellationException) { throw e
         } catch (e: Exception) { throw ApiError(e.message ?: "Could not reach the server", 0) }
-        val id = rows?.optJSONObject(0)?.optLong("id") ?: 0L
+        var id = rows?.optJSONObject(0)?.optLong("id") ?: 0L
+        // the row exists but came back without an id (a policy can allow the insert and hide the row): read it back
+        // by name before telling the person anything went wrong (Ayush, Dec 11: the playlist appeared but the app said it failed)
+        if (id == 0L) {
+            id = try {
+                val enc = java.net.URLEncoder.encode(name.trim(), "UTF-8")
+                val arr = retry { Api.get("playlists?select=id&owner_id=eq.${Api.uid}&name=eq.$enc&order=created_at.desc&limit=1") as? JSONArray }
+                arr?.optJSONObject(0)?.optLong("id") ?: 0L
+            } catch (e: Exception) { 0L }
+        }
         if (id == 0L) throw ApiError("The playlist was not created. Try again.", 0)
         return id
     }
