@@ -1,0 +1,96 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
+package com.metrolist.music.wavy
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Famous songs only. Every shelf starts from this list instead of whatever the chart happens to return, so a shelf never
+ * fills up with obscure uploads. Each name is looked up in Wavy's own catalogue and only the songs that exist are kept,
+ * so the list is a wish, not a promise: whatever is missing is simply skipped (Ayush, Dec 11).
+ */
+object Curated {
+    private val seeds: Map<String, List<String>> = mapOf(
+        "bhojpuri" to listOf(
+            "Lollipop Lagelu - Pawan Singh", "Kamariya Kare Hilela - Pawan Singh", "Pudina Ae Haseena - Pawan Singh",
+            "Ae Ho Gaile Bihari - Pawan Singh", "Lahara Ke Chale - Khesari Lal Yadav", "Saiyan Ji Ke Mila Ae - Khesari Lal Yadav",
+            "Gulabi Choli - Khesari Lal Yadav", "Aara Hile Chapra Hile - Khesari Lal Yadav", "Ae Raja Ji - Nirahua",
+            "Bhatar Ho To Aisan - Nirahua", "Chal Debariya - Shilpi Raj", "Ratiya Ke Rani - Shilpi Raj",
+            "Bhaiya Ke Sali - Neelkamal Singh", "Chhathi Maiya Ke - Neelkamal Singh", "Marad Abhiman - Dinesh Lal Yadav",
+            "Nathuniya - Golu Gold", "Saj Ke Sawar Ke - Pramod Premi",
+        ),
+        "punjabi" to listOf(
+            "295 - Sidhu Moose Wala", "So High - Sidhu Moose Wala", "Legend - Sidhu Moose Wala", "G.O.A.T. - Diljit Dosanjh",
+            "Lover - Diljit Dosanjh", "Do You Know - Diljit Dosanjh", "Brown Munde - AP Dhillon", "Insane - AP Dhillon",
+            "We Rollin - Shubh", "Baller - Shubh", "Excuses - AP Dhillon", "Kala Chashma - Badshah",
+            "Proper Patola - Diljit Dosanjh", "Laung Laachi - Mannat Noor", "Jatt Di Clip - Ammy Virk",
+        ),
+        "haryanvi" to listOf(
+            "Chhori Bawli - Sapna Choudhary", "Teri Aankhya Ka Jadu - Masoom Sharma", "Bahu Kale Ki - Raj Mawar",
+            "Jaat Ki Jaat - Renuka Panwar", "Cheti Hawa - Aman Jaji", "Thar - Amit Saini Rohtakiya",
+            "Sapna Choudhary - Solid Body", "Gaadi Te Glass - Raj Mawar", "Yaar Haryanvi - Khasa Aala Chahar",
+            "Pistol - Masoom Sharma",
+        ),
+        "hindi" to listOf(
+            "Tum Hi Ho - Arijit Singh", "Channa Mereya - Arijit Singh", "Kesariya - Arijit Singh", "Agar Tum Saath Ho - Arijit Singh",
+            "Kabira - Arijit Singh", "Tujhe Kitna Chahne Lage - Arijit Singh", "Kal Ho Naa Ho - Sonu Nigam",
+            "Abhi Mujh Mein Kahin - Sonu Nigam", "Tera Ban Jaunga - Akhil Sachdeva", "Raataan Lambiyan - Jubin Nautiyal",
+            "Lut Gaye - Jubin Nautiyal", "Shayad - Arijit Singh", "Dil Diyan Gallan - Atif Aslam", "Pehli Nazar Mein - Atif Aslam",
+            "Bekhayali - Sachet Tandon", "Pal Pal Dil Ke Paas - Kishore Kumar",
+        ),
+        "international" to listOf(
+            "Blinding Lights - The Weeknd", "Shape of You - Ed Sheeran", "Perfect - Ed Sheeran", "Believer - Imagine Dragons",
+            "Thunder - Imagine Dragons", "Sunflower - Post Malone", "Stay - Justin Bieber", "Peaches - Justin Bieber",
+            "Levitating - Dua Lipa", "As It Was - Harry Styles", "Flowers - Miley Cyrus", "Someone Like You - Adele",
+            "Rolling in the Deep - Adele", "Counting Stars - OneRepublic", "Closer - The Chainsmokers",
+        ),
+        "south" to listOf(
+            "Butta Bomma - Armaan Malik", "Samajavaragamana - Sid Sriram", "Naatu Naatu - M. M. Keeravani",
+            "Rowdy Baby - Dhee", "Arabic Kuthu - Anirudh Ravichander", "Vaathi Coming - Anirudh Ravichander",
+            "Kesariya - Sid Sriram", "Tum Tum - Vijay Prakash", "Nee Singam Dhan - Anirudh Ravichander",
+            "Kannana Kanne - Sid Sriram", "Raasa Kannu - Yuvan Shankar Raja", "Inkem Inkem Inkem Kaavaale - Sid Sriram",
+            "Chuttamalle - Shreya Ghoshal", "Jai Jai Shivshankar - Sid Sriram",
+        ),
+    )
+
+    private fun key(lang: String) = "curated_" + lang
+    private fun stampKey(lang: String) = "curated_ts_" + lang
+
+    private fun decode(raw: String): List<Track> = try {
+        val a = JSONArray(raw)
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.optJSONObject(i) ?: return@mapNotNull null
+            Track(o.optString("id"), o.optString("t"), o.optString("a"), o.optString("c").takeIf { it.isNotBlank() }, o.optInt("d"), null, null)
+        }
+    } catch (e: Exception) { emptyList() }
+
+    private fun encode(list: List<Track>): String {
+        val a = JSONArray()
+        list.forEach { a.put(JSONObject().put("id", it.id).put("t", it.title).put("a", it.artist).put("c", it.cover ?: "").put("d", it.dur)) }
+        return a.toString()
+    }
+
+    /** The famous songs of a language that Wavy's catalogue really has, cached for a day so a shelf opens instantly. */
+    suspend fun forLanguage(lang: String, want: Int = 15): List<Track> = withContext(Dispatchers.IO) {
+        val seedsFor = seeds[lang] ?: return@withContext emptyList()
+        val cached = S.s(key(lang), "")
+        val fresh = System.currentTimeMillis() - (S.s(stampKey(lang)).toLongOrNull() ?: 0L) < 24 * 3_600_000L
+        if (cached.length > 20 && fresh) return@withContext decode(cached)
+        val found = ArrayList<Track>()
+        for (q in seedsFor) {
+            if (found.size >= want) break
+            try {
+                val arr = (Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", 3)) as? JSONObject)?.optJSONArray("tracks")?.tracks()
+                val hit = arr?.firstOrNull { t -> LangGuard.matches(t, lang) } ?: arr?.firstOrNull()
+                if (hit != null && found.none { it.id == hit.id }) found.add(hit)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
+        }
+        if (found.isNotEmpty()) {
+            S.put(key(lang), encode(found))
+            S.put(stampKey(lang), System.currentTimeMillis().toString())
+        }
+        found
+    }
+}

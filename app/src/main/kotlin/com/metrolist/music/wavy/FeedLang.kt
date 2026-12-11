@@ -124,7 +124,10 @@ suspend fun selectedChartPicks(perLanguage: Int = 18): List<Track> = kotlinx.cor
             rows.filter { LangGuard.matches(it, code) }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList<Track>() }
     } }.map { it.await() }
+    // famous songs first: the curated list for each chosen language, verified against the catalogue
+    val curated = selected.map { code -> async { Curated.forLanguage(code, 15) } }.map { it.await() }
     val out = ArrayList<Track>()
+    curated.forEach { out.addAll(it) }
     for (i in 0 until perLanguage) lists.forEach { it.getOrNull(i)?.let(out::add) }
     out.distinctBy { it.id }
 }
