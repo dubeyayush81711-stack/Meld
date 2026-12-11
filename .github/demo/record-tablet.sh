@@ -78,8 +78,11 @@ adb shell input keyevent 4; sleep 2
 adb shell wm size reset
 # API 30 playlist check (dev-616): create a playlist from Library, then add the playing song through the
 # player 3-dot -> Add to playlist. Screenshots at each step; a crash log dump at the end.
-tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 4
-tapq '^Playlists$' >/dev/null; sleep 3; snap tab_pl_1_list
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity >/dev/null 2>&1; sleep 12
+snap tab_pl_0_relaunched
+tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 5
+snap tab_pl_1_list
+tapq '^Playlists$' >/dev/null; sleep 4; snap tab_pl_1b_chip
 tapq '^New playlist$' >/dev/null; sleep 3; snap tab_pl_2_sheet
 tapq '^Create playlist$' >/dev/null; sleep 3; snap tab_pl_3_dialog
 if c=$(python3 .github/demo/ui.py edit 0); then set -- $c; tap $1 $2; sleep 1; adb shell input text 'API30%sTest'; sleep 2; fi
