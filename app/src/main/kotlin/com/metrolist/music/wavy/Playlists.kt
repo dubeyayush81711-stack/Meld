@@ -109,6 +109,27 @@ object PlaylistApi {
         return if (top < 1000000) top + 1 else (System.currentTimeMillis() / 1000).toInt()
     }
 
+    /**
+     * The add sheet closes the moment a playlist is tapped, and a coroutine started in that dialog's composition
+     * scope dies with it - the request never reached the server and the playlist stayed empty (found on device,
+     * Dec 11: "E2El" created, 0 songs, no error). These run on an app scope so the add survives the sheet closing.
+     */
+    private val app = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
+
+    fun addDetached(playlistId: Long, trackId: String, meta: Meta?, onResult: (Added) -> Unit) {
+        app.launch { val r = try { add(playlistId, trackId, meta) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Added.Failed(e.message ?: "Could not add this song") }; onResult(r) }
+    }
+
+    fun createAndAdd(name: String, trackId: String, meta: Meta?, onResult: (Added, String) -> Unit) {
+        app.launch {
+            val id = try { create(name) } catch (e: ApiError) { onResult(Added.Failed(e.message ?: "Could not create the playlist"), name); return@launch }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { onResult(Added.Failed("Could not create the playlist"), name); return@launch }
+            val r = try { add(id, trackId, meta) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Added.Failed(e.message ?: "Could not add this song") }
+            onResult(r, name)
+        }
+    }
+
     fun message(a: Added, name: String): String = when (a) {
         is Added.Ok -> "Added to $name"
         is Added.Already -> "Already in $name"

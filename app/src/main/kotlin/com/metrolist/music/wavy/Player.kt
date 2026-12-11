@@ -542,14 +542,8 @@ fun AddToPlaylistDialog(trackId: String, meta: PlaylistApi.Meta? = null, onClose
                 }
                 Text("Create and add", Modifier.padding(20.dp, 14.dp, 20.dp, 6.dp).clip(RoundedCornerShape(50)).background(if (nm.isBlank()) Color(0x33FFFFFF) else W.Pink).clickable(enabled = nm.isNotBlank()) {
                     val name = nm.trim(); onClose()
-                    scope.launch {
-                        val r: PlaylistApi.Added = try {
-                            val id = PlaylistApi.create(name)
-                            put(id)
-                        } catch (e: ApiError) { PlaylistApi.Added.Failed(e.message ?: "Could not create the playlist") }
-                        catch (e: Exception) { PlaylistApi.Added.Failed("Could not create the playlist") }
-                        toast(r, name)
-                    }
+                    // app scope: the dialog is gone by now, so a scope from this composition would cancel the request
+                    PlaylistApi.createAndAdd(name, trackId, meta) { r, n -> toast(r, n) }
                 }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.SemiBold))
             } else {
                 Row(Modifier.fillMaxWidth().clickable { creating = true }.padding(20.dp, 13.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -560,7 +554,7 @@ fun AddToPlaylistDialog(trackId: String, meta: PlaylistApi.Meta? = null, onClose
                 if (l == null) Text("Loading...", Modifier.padding(20.dp), style = ts(14, color = W.Dim))
                 else if (l.isEmpty()) Text("No playlists yet. Create the first one above.", Modifier.padding(20.dp, 6.dp), style = ts(14, color = W.Dim))
                 else Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                    l.forEach { (id, name) -> Text(name, Modifier.fillMaxWidth().clickable { onClose(); scope.launch { toast(put(id), name) } }.padding(20.dp, 13.dp), style = ts(16), maxLines = 1) }
+                    l.forEach { (id, name) -> Text(name, Modifier.fillMaxWidth().clickable { onClose(); PlaylistApi.addDetached(id, trackId, meta) { r -> toast(r, name) } }.padding(20.dp, 13.dp), style = ts(16), maxLines = 1) }
                     if (Pending.count() > 0) Text("Songs waiting for a connection will be added automatically.", Modifier.padding(20.dp, 6.dp), style = ts(13, color = W.Dim))
                 }
             }
