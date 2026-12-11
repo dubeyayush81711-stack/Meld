@@ -422,6 +422,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         SNav("Listen together", "Play the same songs in sync with friends in a Party room.") { go("party") }
         SNav("Wavy Wrapped", "Your year in music. Private, opt-in, deletable.") { go("wrapped") }
         SNav("Report a problem", "Send a description with photos or a video.") { go("report") }
+        SNav("Install help", "If Android shows a warning while installing") { go("set:install") }
         }
     }
 }
@@ -762,5 +763,27 @@ fun MusicLanguageSettings(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+/** The honest install steps: a sideloaded app always gets Android's protection prompt, so say what it is and how to get past it calmly. */
+@Composable
+fun InstallHelpPage(onBack: () -> Unit) {
+    SPage("Install help", onBack) {
+        Text("Wavy is installed from a file, not from the Play Store, so Android shows its protection prompt. That prompt is about where the app came from, not about Wavy being unsafe.", Modifier.padding(20.dp, 16.dp), style = ts(15, color = Color(0xFFCFC8D9)))
+        val steps = listOf(
+            "Tap More details on the warning, then Install anyway.",
+            "If Android says unknown apps are blocked: Settings > Apps > the app you opened the file with (Chrome, Files) > Install unknown apps > Allow.",
+            "If Play Protect offers to scan the file, you can scan it; it reports no problem on Wavy builds.",
+            "Always update from the same link, so the new file has the same signature as the one already installed.",
+        )
+        steps.forEachIndexed { i, t ->
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {
+                Text("${i + 1}", Modifier.width(26.dp), style = ts(15, FontWeight.Bold, W.Pink))
+                Text(t, style = ts(15))
+            }
+        }
+        Text("Nothing in Wavy asks for money, ads or a login to a third-party account. If a screen does, it is not Wavy.", Modifier.padding(20.dp, 16.dp), style = ts(13, color = W.Dim))
     }
 }

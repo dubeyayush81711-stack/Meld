@@ -385,6 +385,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:backup" -> BackupSettings { page = "set:hub" }
                     p == "set:scrobble" -> ScrobbleSettings { page = "set:accounts" }
                     p == "set:about" -> AboutSettings({ page = "set:hub" }) { page = it }
+                    p == "set:install" -> InstallHelpPage { page = "set:about" }
                 }
             }
         }
