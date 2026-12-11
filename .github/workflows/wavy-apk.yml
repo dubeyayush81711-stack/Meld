@@ -1,7 +1,7 @@
 name: Wavy APK
 on:
   push:
-    branches: [wavy]
+    branches: [wavy, bisect]
   workflow_dispatch:
 concurrency:
   group: wavy-apk-${{ github.ref }}

@@ -174,7 +174,6 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Listening history", "Private listening, clear history, downloads from likes") { go("set:history") }
         SNav("Backup and restore", "Save or restore the library data on this phone") { go("set:backup") }
         Spacer(Modifier.height(6.dp))
-        SNav("Advanced options", "Sleep timer, privacy, smart controls and more") { go("set:adv") }
         Spacer(Modifier.height(6.dp))
         SNav("Ultron AI", "Style, voice reply and chat history") { go("set:ultron") }
         SNav("About and support", "Credits, licenses and support") { go("set:about") }
