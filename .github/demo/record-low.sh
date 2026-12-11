@@ -20,13 +20,9 @@ adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wa
 sleep 18
 snap low_0_signed_in
 if python3 .github/demo/ui.py find '^Search$' >/dev/null 2>&1; then echo "gate=in_app" > dumps-low/gate.txt; else echo "gate=stuck_on_welcome" > dumps-low/gate.txt; fi
-# cold start: time to the first frame the user can touch
+# cold start: am start -W reports the launch timings on the device clock (host clock skew made the old number negative)
 adb shell am force-stop $P; sleep 2
-T0=$(date +%s%3N)
-adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-for i in $(seq 1 40); do adb shell dumpsys activity activities | grep -q "mResumedActivity.*$P" && break; sleep 0.5; done
-T1=$(date +%s%3N)
-echo "cold_start_ms=$((T1-T0))" > dumps-low/timings.txt
+adb shell am start -W -n com.wavy.app/com.metrolist.music.wavy.WavyActivity 2>/dev/null | tr -d '\r' | grep -E "TotalTime|WaitTime|Status" > dumps-low/timings.txt
 sleep 12
 snap low_1_home
 # home -> a section -> back, three times: this is the path Ayush says freezes
