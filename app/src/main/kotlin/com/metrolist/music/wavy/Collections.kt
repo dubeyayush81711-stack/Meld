@@ -35,6 +35,8 @@ import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.PlayerConnection
 import com.metrolist.music.playback.queues.ListQueue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -99,17 +101,20 @@ object Collections {
         return named.firstOrNull { !noisy.containsMatchIn(it.title) } ?: named.first()
     }
 
+    /** All four cards at once, and the seeds of each card at once: the first Home visit must not wait on 30 searches in a row. */
     suspend fun resolveAll(): List<Shelf> = withContext(Dispatchers.IO) {
-        themes.mapNotNull { (id, name, seeds) ->
-            val got = ArrayList<Track>()
-            val seen = HashSet<String>()
-            for (seed in seeds) {
-                if (got.size >= 12) break
-                val t = try { pick(seed) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } ?: continue
-                if (seen.add(t.id)) got.add(t)
+        kotlinx.coroutines.coroutineScope {
+            val jobs = themes.map { (id, name, seeds) ->
+                async {
+                    val picks = seeds.map { seed -> async { try { pick(seed) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }.awaitAll()
+                    val got = ArrayList<Track>()
+                    val seen = HashSet<String>()
+                    for (t in picks) { if (t != null && seen.add(t.id)) { got.add(t); if (got.size >= 12) break } }
+                    if (got.size < 3) null else Shelf(id, name, got)
+                }
             }
-            if (got.size < 3) null else Shelf(id, name, got)
-        }.also { save(it) }
+            jobs.awaitAll().filterNotNull().also { save(it) }
+        }
     }
 
     private fun save(list: List<Shelf>) {
