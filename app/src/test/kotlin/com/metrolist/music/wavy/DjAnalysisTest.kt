@@ -48,12 +48,31 @@ class DjAnalysisTest {
         assertNull(DjAnalysis.estimateTempo(DjAnalysis.onsetEnvelope(FloatArray(sr * 5), sr), 512 * 1000.0 / sr))
     }
 
+    /** Quiet clicks for a while, then the same clicks loud: one buffer, so the hook has somewhere to be. */
+    private fun twoPartTrack(bpm: Double, quietSec: Double, loudSec: Double): FloatArray {
+        val n = (sr * (quietSec + loudSec)).toInt()
+        val pcm = FloatArray(n)
+        fun clicks(fromSec: Double, toSec: Double, level: Float) {
+            val beat = 60.0 / bpm
+            var t = fromSec
+            while (t < toSec) {
+                val start = (t * sr).toInt()
+                for (i in 0 until (sr * 0.03).toInt()) {
+                    if (start + i >= n) break
+                    pcm[start + i] += (level * sin(2 * PI * 60.0 * i / sr) * (1.0 - i / (sr * 0.03))).toFloat()
+                }
+                t += beat
+            }
+        }
+        clicks(0.0, quietSec, 0.05f)
+        clicks(quietSec, quietSec + loudSec, 0.95f)
+        return pcm
+    }
+
     @Test
     fun theLoudPartBecomesTheHook() {
         // 20 quiet seconds, then 20 loud seconds: the loud stretch is the hook
-        val quiet = clickTrack(128.0, 20.0, level = 0.05f)
-        val loud = clickTrack(128.0, 20.0, startAt = 20.0, level = 0.95f)
-        val pcm = quiet + loud
+        val pcm = twoPartTrack(128.0, 20.0, 20.0)
         val r = DjAnalysis.analyze(pcm, sr)
         assertNotNull("no analysis", r)
         assertTrue("hook starts too early: ${r!!.hookStartMs}", r.hookStartMs >= 12_000)
