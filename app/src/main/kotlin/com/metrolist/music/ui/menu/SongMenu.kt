@@ -293,8 +293,11 @@ fun SongMenu(
         onDismiss = { showAddToSpotifyPlaylist = false },
     )
 
+    if (showChoosePlaylistDialog && com.metrolist.music.wavy.Api.signedIn) {
+        com.metrolist.music.wavy.AddToPlaylistDialog(song.id) { showChoosePlaylistDialog = false }
+    }
     AddToPlaylistDialog(
-        isVisible = showChoosePlaylistDialog,
+        isVisible = showChoosePlaylistDialog && !com.metrolist.music.wavy.Api.signedIn,
         onGetSong = { listOf(song.id) },
         onGetSongIds = { listOf(song.id) },
         onDismiss = {

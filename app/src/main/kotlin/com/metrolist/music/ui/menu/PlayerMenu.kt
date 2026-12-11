@@ -252,8 +252,11 @@ fun PlayerMenu(
         ActivityResultContracts.StartActivityForResult()
     ) { }
 
+    if (showChoosePlaylistDialog && com.metrolist.music.wavy.Api.signedIn) {
+        com.metrolist.music.wavy.AddToPlaylistDialog(mediaMetadata.id) { showChoosePlaylistDialog = false }
+    }
     AddToPlaylistDialog(
-        isVisible = showChoosePlaylistDialog,
+        isVisible = showChoosePlaylistDialog && !com.metrolist.music.wavy.Api.signedIn,
         onGetSong = {
             database.withTransaction {
                 insert(mediaMetadata)
