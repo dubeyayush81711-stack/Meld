@@ -50,7 +50,10 @@ step 09_song_menu
 echo "song_menu_opened=$opened" >> $D/steps.txt
 tapt 'Add to playlist'; sleep 6; step 10_add_sheet
 tapt '^E2El$'; sleep 8; step 11_added
-tapt '^Library$'; sleep 6
+# the player covers the tab bar: close it first, then the playlist screen can be opened
+adb shell input keyevent 4; sleep 3
+tapt '^Library$' || { adb shell input keyevent 4; sleep 2; tapt '^Library$'; }
+sleep 6
 tapt '^E2El$'; sleep 8; step 12_playlist_with_song
 
 # --- the song must be in the playlist ---
