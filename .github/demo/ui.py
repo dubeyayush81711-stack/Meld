@@ -34,6 +34,23 @@ if mode=='find':   # print center of first node whose text/desc matches
             n=parents.get(n)
 
     sys.exit(1)
+if mode=='findmin':   # matching node with the smallest centre y (the player's own top-right 3-dot, not a row's)
+    parents={child:parent for parent in r.iter() for child in parent}
+    best=None
+    for target in r.iter('node'):
+        if not (re.search(pat,target.get('text') or '',re.I) or re.search(pat,target.get('content-desc') or '',re.I)): continue
+        n=target
+        while n is not None:
+            m=re.findall(r'\d+',n.get('bounds',''))
+            if len(m)==4:
+                a,b,c,d=map(int,m)
+                if c>a and d>b and (n is target or n.get('clickable')=='true'):
+                    y=(b+d)//2
+                    if best is None or y<best[0]: best=(y,(a+c)//2,y)
+                    break
+            n=parents.get(n)
+    if best: print(best[1],best[2]); sys.exit(0)
+    sys.exit(1)
 if mode=='findtop':   # like find, but only nodes whose centre is in the top 60% (a list row, not the mini player)
     parents={child:parent for parent in r.iter() for child in parent}
     H=max(int(re.findall(r'\d+',n.get('bounds'))[3]) for n in r.iter('node') if n.get('bounds') and len(re.findall(r'\d+',n.get('bounds')))==4)

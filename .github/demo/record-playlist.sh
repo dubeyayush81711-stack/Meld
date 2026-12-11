@@ -41,7 +41,7 @@ tapt '^Home$'; sleep 6
 adb shell input tap 640 900; sleep 8; step 08_player
 opened=no
 for try in 1 2 3 4; do
-  tapt '^Song options$' >/dev/null 2>&1
+  m=$(python3 .github/demo/ui.py findmin 'Song options') && adb shell input tap $m
   sleep 6
   if python3 .github/demo/ui.py find 'Add to playlist' >/dev/null 2>&1; then opened=yes; break; fi
   echo "retry $try: Add to playlist not in the sheet yet" >> $D/steps.txt
