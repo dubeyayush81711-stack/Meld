@@ -14,6 +14,8 @@ object Fingerprint {
     private fun load(): Boolean {
         if (loaded) return true
         loaded = try { System.loadLibrary("wavyfp"); true } catch (e: Throwable) { false }
+        // one line in logcat so a build can be checked without a device in hand
+        try { android.util.Log.i("WavyFp", "chromaprint loaded=" + loaded) } catch (e: Throwable) { }
         return loaded
     }
 
