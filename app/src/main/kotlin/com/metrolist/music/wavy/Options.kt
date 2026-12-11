@@ -153,6 +153,11 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
                     if (!WavyFx.headphones()) { Toast.makeText(ctx, "Connect earphones to use 3D audio", Toast.LENGTH_SHORT).show(); return@OptRow }
                     three = !three; try { WEq.vz?.setStrength((if (three) 1000 else 0).toShort()) } catch (_: Exception) { }
                 }
+                var eight by remember { mutableStateOf(S.b("fx_8d")) }
+                OptRow(R.drawable.graphic_eq, if (eight) "8D audio (on)" else "8D audio", "Sound circles around your head") {
+                    if (!WavyFx.headphones()) { Toast.makeText(ctx, "Connect earphones to use 8D audio", Toast.LENGTH_SHORT).show(); return@OptRow }
+                    eight = !eight; S.put("fx_8d", eight)
+                }
                 OptDivider()
                 OptRow(R.drawable.radio, "Start radio", "Similar songs, same style") { playRadio(pc, t); onClose() }
                 OptRow(R.drawable.link, "Copy link") {

@@ -891,6 +891,60 @@ fun PlayerMenu(
                             ),
                         )
 
+                        // one sub-page for the effects, so this menu does not grow into a settings list
+                        add(
+                            Material3MenuItemData(
+                                title = { Text("Sound effects") },
+                                description = { Text("Equalizer, 3D and 8D, reverb, echo, loudness, original audio") },
+                                icon = { Icon(painter = painterResource(R.drawable.equalizer), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = {
+                                    onDismiss()
+                                    com.metrolist.music.wavy.SoundFxNav.open?.invoke()
+                                },
+                            ),
+                        )
+
+                        // things people switch while listening live here, not in Settings (Ayush, Dec 11)
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_night")) "Night mode: on" else "Night mode: off") },
+                                description = { Text("Evens out loud and quiet parts") },
+                                icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = {
+                                    val on = !com.metrolist.music.wavy.S.b("fx_night")
+                                    com.metrolist.music.wavy.S.put("fx_night", on)
+                                    Toast.makeText(context, if (on) "Night mode on" else "Night mode off", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                },
+                            ),
+                        )
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_bass_boost")) "Bass boost: on" else "Bass boost: off") },
+                                description = { Text("Punchier low end on any earphone or speaker") },
+                                icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = {
+                                    val on = !com.metrolist.music.wavy.S.b("fx_bass_boost")
+                                    com.metrolist.music.wavy.S.put("fx_bass_boost", on)
+                                    Toast.makeText(context, if (on) "Bass boost on" else "Bass boost off", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                },
+                            ),
+                        )
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(if (crossfadeOn) "Crossfade: on" else "Crossfade: off") },
+                                description = { Text("Blend the end of one song into the next") },
+                                icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = {
+                                    val on = !crossfadeOn
+                                    coroutineScope.launch { try { context.dataStore.edit { it[com.metrolist.music.constants.CrossfadeEnabledKey] = on } } catch (_: Exception) { } }
+                                    Toast.makeText(context, if (on) "Crossfade on" else "Crossfade off", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                },
+                            ),
+                        )
+
                         // 3D audio quick switch, same state as Settings > Pro audio > 3D audio
                         add(
                             Material3MenuItemData(
