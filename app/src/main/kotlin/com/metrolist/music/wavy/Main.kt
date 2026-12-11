@@ -534,10 +534,12 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
     LaunchedEffect(m.thumbnailUrl) {
         val u = m.thumbnailUrl ?: return@LaunchedEffect
         try {
-            val r = coil3.SingletonImageLoader.get(ctx).execute(coil3.request.ImageRequest.Builder(ctx).data(u).allowHardware(false).build())
-            val b = (r as? coil3.request.SuccessResult)?.image?.toBitmap()
-            if (b != null) {
-                val p = androidx.palette.graphics.Palette.from(b).generate()
+            val p = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val r = coil3.SingletonImageLoader.get(ctx).execute(coil3.request.ImageRequest.Builder(ctx).data(u).allowHardware(false).build())
+                val b = (r as? coil3.request.SuccessResult)?.image?.toBitmap() ?: return@withContext null
+                androidx.palette.graphics.Palette.from(b).generate()
+            }
+            if (p != null) {
                 val c = p.getDarkMutedColor(p.getMutedColor(p.getDominantColor(0xFF3A1428.toInt())))
                 val hsv = FloatArray(3); android.graphics.Color.colorToHSV(c, hsv)
                 hsv[2] = hsv[2].coerceIn(0.26f, 0.44f); hsv[1] = hsv[1].coerceAtMost(0.85f)

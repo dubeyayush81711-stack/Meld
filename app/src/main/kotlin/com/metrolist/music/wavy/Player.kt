@@ -121,9 +121,13 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     LaunchedEffect(m?.thumbnailUrl) {
         val u = m?.thumbnailUrl ?: return@LaunchedEffect
         try {
-            val r = ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(u).allowHardware(false).build())
-            val bmp = r.image?.toBitmap() ?: return@LaunchedEffect
-            val p = Palette.from(bmp).generate()
+            // the decode and the palette run off the frame thread: doing it inline made the player take a beat to appear (Ayush, Dec 11)
+            val pair = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val r = ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(u).allowHardware(false).build())
+                val bmp = r.image?.toBitmap() ?: return@withContext null
+                Palette.from(bmp).generate()
+            } ?: return@LaunchedEffect
+            val p = pair.second
             val c = p.getDominantColor(p.getMutedColor(0xFF55091F.toInt()))
             val hsv = FloatArray(3); android.graphics.Color.colorToHSV(c, hsv)
             hsv[2] = hsv[2].coerceIn(0.45f, 0.72f); hsv[1] = hsv[1].coerceAtLeast(0.35f)
