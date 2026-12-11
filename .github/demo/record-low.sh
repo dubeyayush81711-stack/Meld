@@ -11,6 +11,14 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
 for pm in POST_NOTIFICATIONS RECORD_AUDIO BLUETOOTH_CONNECT NEARBY_WIFI_DEVICES; do adb shell pm grant $P android.permission.$pm 2>/dev/null; done
 adb shell settings put global wavy_ci_demo 1
 adb shell cmd statusbar collapse
+# Measurements must be of the app, not the welcome screen: finish onboarding and sign in first (Ayush, Dec 11).
+sleep 10
+tapt '^Get Started$' >/dev/null 2>&1
+sleep 8
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
+sleep 18
+snap low_0_signed_in
+if python3 .github/demo/ui.py find '^Search$' >/dev/null 2>&1; then echo "gate=in_app" > dumps-low/gate.txt; else echo "gate=stuck_on_welcome" > dumps-low/gate.txt; fi
 # cold start: time to the first frame the user can touch
 adb shell am force-stop $P; sleep 2
 T0=$(date +%s%3N)
