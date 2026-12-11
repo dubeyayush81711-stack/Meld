@@ -180,6 +180,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Advanced options", "Sleep timer, Focus timer, game mode, privacy and more") { go("set:adv") }
         Spacer(Modifier.height(6.dp))
         SNav("About and support", "Credits, licenses and support") { go("set:about") }
+        SNav("Report a problem", "Tell us what went wrong, or suggest something") { go("report") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
     }
 }

@@ -91,7 +91,7 @@ fun WavyApp(pc: PlayerConnection?) {
         if (left > 0) delay(left)
         stage = dest
         // songs that could not be added while the phone was offline go in as soon as the app opens
-        if (Api.signedIn) launch { try { Pending.flush() } catch (e: Exception) { } }
+        if (Api.signedIn) launch { try { Pending.flush(); ReportQueue.flush() } catch (e: Exception) { } }
     }
     // warm sign-in door: the demo intent can arrive while the app already sits on login; the splash effect above only runs once
     LaunchedEffect(DemoLogin.tick.intValue) {
@@ -386,6 +386,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                 }
             }
         }
+        ReportNav.open = { page = "report" }
         val chat = page == "agent" || page == "support"
         val authPage = page == "yt_signin" || page == "sp_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
         val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
@@ -1059,6 +1060,9 @@ object MiniTint { var c by androidx.compose.runtime.mutableStateOf(Color.Transpa
 
 object JamNav { var open: (() -> Unit)? = null }
 object RecentNav { var open: (() -> Unit)? = null }
+
+/** Opened from the player's three-dot menu and from Settings: the same report screen either way. */
+object ReportNav { var open: (() -> Unit)? = null }
 
 
 /** Left navigation rail for tablets and phones in landscape: the same four tabs as the bottom bar, as glass icons with labels. */

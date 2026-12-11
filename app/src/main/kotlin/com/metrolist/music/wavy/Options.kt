@@ -142,12 +142,12 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
                     }
                 }
                 OptDivider()
+                // only offered when this phone actually has a virtualizer: a row that can only answer "not supported" is not shown at all (Ayush, Dec 11)
                 var three by remember { mutableStateOf(false) }
-                OptRow(R.drawable.graphic_eq, if (three) "3D music (on)" else "3D music", "Surround effect, best with headphones") {
+                val hasVz = remember(pc) { try { WEq.bind(pc); WEq.vz != null } catch (_: Exception) { false } }
+                if (hasVz) OptRow(R.drawable.graphic_eq, if (three) "3D music (on)" else "3D music", "Surround effect, best with headphones") {
                     if (!WavyFx.headphones()) { Toast.makeText(ctx, "Connect earphones to use 3D audio", Toast.LENGTH_SHORT).show(); return@OptRow }
-                    val e = WEq.bind(pc)
-                    if (e != null && WEq.vz == null) Toast.makeText(ctx, "3D effect is not supported on this phone", Toast.LENGTH_SHORT).show()
-                    else { three = !three; try { WEq.vz?.setStrength((if (three) 1000 else 0).toShort()) } catch (_: Exception) {} }
+                    three = !three; try { WEq.vz?.setStrength((if (three) 1000 else 0).toShort()) } catch (_: Exception) { }
                 }
                 OptDivider()
                 OptRow(R.drawable.radio, "Start radio", "Similar songs, same style") { playRadio(pc, t); onClose() }

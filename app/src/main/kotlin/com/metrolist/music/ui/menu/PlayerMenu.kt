@@ -813,6 +813,25 @@ fun PlayerMenu(
                             ),
                         )
 
+                        // report straight from the player: the same screen as Settings > Report a problem (Ayush, Dec 11)
+                        add(
+                            Material3MenuItemData(
+                                title = { Text("Report a problem") },
+                                description = { Text("Send the bug or your idea to the app owner") },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.info),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                                onClick = {
+                                    onDismiss()
+                                    com.metrolist.music.wavy.ReportNav.open?.invoke()
+                                },
+                            ),
+                        )
+
                         if (isQueueTrigger != true) {
                             add(
                                 Material3MenuItemData(

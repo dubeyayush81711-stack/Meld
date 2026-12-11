@@ -251,6 +251,20 @@ constructor(
                         if (download.state == Download.STATE_FAILED && finalException.isExpiredStreamError()) {
                             songUrlCache.invalidate(download.request.id)
                         }
+                        // a failed download used to fail silently; say why, so a tap that did nothing is never a mystery (Ayush, Dec 11)
+                        if (download.state == Download.STATE_FAILED) {
+                            val why = when {
+                                !(connectivityManager.activeNetwork != null) -> "no internet"
+                                finalException?.isExpiredStreamError() == true -> "the song link expired"
+                                (finalException?.message ?: "").contains("space", true) -> "not enough storage"
+                                else -> "the server refused the file"
+                            }
+                            try {
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    android.widget.Toast.makeText(context, "Download failed: $why. Tap download again to retry.", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            } catch (_: Exception) { }
+                        }
 
                         downloads.update { map ->
                             map.toMutableMap().apply {
