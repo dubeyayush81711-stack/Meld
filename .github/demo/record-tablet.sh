@@ -88,8 +88,10 @@ tapq '^Create playlist$' >/dev/null; sleep 3; snap tab_pl_3_dialog
 if c=$(python3 .github/demo/ui.py edit 0); then set -- $c; tap $1 $2; sleep 1; adb shell input text 'API30%sTest'; sleep 2; fi
 snap tab_pl_4_typed
 tapq '^Create$' >/dev/null; sleep 5; snap tab_pl_5_created
-nav 1; sleep 2; tapt 'Play all' >/dev/null 2>&1; sleep 6
-if c=$(python3 .github/demo/ui.py corner); then set -- $c; tap $1 $2; sleep 3; snap tab_pl_6_menu; else snap tab_pl_6_nocorner; fi
+# open the player from the mini player pill (Play all opens a party sheet instead), then use its 3-dot
+if c=$(python3 .github/demo/ui.py pill x); then set -- $c; tap $1 $2; sleep 6; fi
+snap tab_pl_6_player
+if c=$(python3 .github/demo/ui.py corner); then set -- $c; tap $1 $2; sleep 4; snap tab_pl_6_menu; else snap tab_pl_6_nocorner; fi
 tapq '^Add to playlist$' >/dev/null; sleep 3; snap tab_pl_7_picker
 tapq '^API30 Test$' >/dev/null || tapq '^Create new playlist$' >/dev/null; sleep 4; snap tab_pl_8_added
 adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; snap tab_pl_9_after
