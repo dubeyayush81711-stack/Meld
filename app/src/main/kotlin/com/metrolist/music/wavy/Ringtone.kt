@@ -170,7 +170,13 @@ suspend fun saveSongToPhone(ctx: Context, pc: PlayerConnection, t: Track, onPct:
         val ex = MediaExtractor()
         try { ex.setDataSource(f.absolutePath); (0 until ex.trackCount).mapNotNull { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME) }.firstOrNull { it.startsWith("audio") } ?: "audio/mp4a-latm" } finally { ex.release() }
     }
-    val (ext, mime) = if (mimeIn.contains("mp4a") || mimeIn.contains("aac")) "m4a" to "audio/mp4" else if (mimeIn.contains("opus") || mimeIn.contains("vorbis")) "webm" to "audio/webm" else "m4a" to "audio/mp4"
+    // YouTube's Opus streams come as WebM, and Android's music library refuses audio/webm on many phones.
+    // Opus/Vorbis is written as .ogg (audio/ogg), which every music app and file manager opens.
+    val (ext, mime) = when {
+        mimeIn.contains("mp4a") || mimeIn.contains("aac") -> "m4a" to "audio/mp4"
+        mimeIn.contains("opus") || mimeIn.contains("vorbis") -> "ogg" to "audio/ogg"
+        else -> "m4a" to "audio/mp4"
+    }
     val name = (t.title + " - " + t.artist).replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().take(80).ifBlank { t.id }
     return withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT < 29) {
@@ -183,7 +189,15 @@ suspend fun saveSongToPhone(ctx: Context, pc: PlayerConnection, t: Track, onPct:
                 put(MediaStore.Audio.Media.DISPLAY_NAME, "$name.$ext"); put(MediaStore.Audio.Media.TITLE, t.title); put(MediaStore.Audio.Media.ARTIST, t.artist)
                 put(MediaStore.Audio.Media.MIME_TYPE, mime); put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/Wavy"); put(MediaStore.Audio.Media.IS_MUSIC, true); put(MediaStore.Audio.Media.IS_PENDING, 1)
             }
-            val u = ctx.contentResolver.insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v) ?: return@withContext null
+            // some phones still refuse one container for the music library: try the other audio types before giving up
+            var u: Uri? = null
+            var last: Exception? = null
+            for (tryMime in listOf(mime, "audio/ogg", "audio/mp4", "audio/mpeg")) {
+                v.put(MediaStore.Audio.Media.MIME_TYPE, tryMime)
+                try { u = ctx.contentResolver.insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v); if (u != null) break }
+                catch (e: Exception) { last = e }
+            }
+            if (u == null) throw last ?: IllegalStateException("the phone would not add the file to its music library")
             try { ctx.contentResolver.openOutputStream(u)?.use { o -> f.inputStream().use { it.copyTo(o) } } ?: run { ctx.contentResolver.delete(u, null, null); return@withContext null } }
             catch (e: Exception) { ctx.contentResolver.delete(u, null, null); throw e }
             ctx.contentResolver.update(u, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)

@@ -135,7 +135,7 @@ private fun CqStage(ratio: Float, content: @Composable BoxScope.(Cq, () -> Float
         while (true) withFrameMillis { clock.longValue = it - t0 }
     }
     val hold = remember { floatArrayOf(0f) }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B0508), Color(0xFF140611), Color(0xFF070708))))) {
         val wPx = constraints.maxWidth.toFloat()
         hold[0] = max(hold[0], constraints.maxHeight.toFloat())
         val hPx = hold[0]
@@ -295,8 +295,7 @@ private fun WelcomeWide(onStart: () -> Unit) {
 /* ============================== WELCOME ============================== */
 @Composable
 fun WelcomeUi(onStart: () -> Unit) {
-    // tablets get their own layout (hero beside / above the text) instead of the phone canvas with black bars
-    if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) { WelcomeWide(onStart); return }
+    // one welcome on every screen size: the phone layout, centred, with the stage filling the width (Ayush, Dec 11)
     val scope = rememberCoroutineScope()
     val go by rememberUpdatedState(onStart)
     CqStage(1089f / 2307f) { c, tt ->

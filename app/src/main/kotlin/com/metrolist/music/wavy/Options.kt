@@ -122,7 +122,7 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
                 val permSave = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
                     if (ok) doSavePhone() else Toast.makeText(ctx, "Storage permission was denied. Allow Storage for Wavy in Settings, then try again.", Toast.LENGTH_LONG).show()
                 }
-                OptRow(R.drawable.download, if (savingPhone) "Saving..." else "Save to phone storage", "A file in Music/Wavy, visible in your files") {
+                OptRow(R.drawable.download, if (savingPhone) "Saving..." else "Save to phone storage", "A file in Music/Wavy (ogg or m4a) that any player opens") {
                     if (savingPhone) { Toast.makeText(ctx, "Still saving", Toast.LENGTH_SHORT).show(); return@OptRow }
                     if (android.os.Build.VERSION.SDK_INT < 29 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) permSave.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     else doSavePhone()

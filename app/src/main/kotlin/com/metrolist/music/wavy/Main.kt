@@ -1064,7 +1064,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                                 }
                                 R2(R.drawable.download, if (isDone) "Downloaded" else "Download", "Saved in app storage, plays offline") { close(); if (isDone) Toast.makeText(ctx, "Already downloaded", Toast.LENGTH_SHORT).show() else { WDl.start(t); Toast.makeText(ctx, "Downloading...", Toast.LENGTH_SHORT).show() } }
                                 val saveToPhone = rememberSaveToPhone(pc, t) { close() }
-                                R2(R.drawable.download, "Save to phone storage", "A file in Music/Wavy, visible in your files") { saveToPhone() }
+                                R2(R.drawable.download, "Save to phone storage", "A file in Music/Wavy (ogg or m4a) that any player opens") { saveToPhone() }
                                 if (isDone) R2(R.drawable.wi_trash, "Remove download", "Delete the offline copy", red = true) { close(); WDl.remove(ctx, t.id); Toast.makeText(ctx, "Removed from Downloads", Toast.LENGTH_SHORT).show() }
                                 R2(R.drawable.palette, "Player background", playerBgLabel()) { close(); bgPick = true }
                         }
