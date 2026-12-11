@@ -74,8 +74,9 @@ object DjAnalysis {
     fun pickHook(env: FloatArray, hopMs: Double, bpm: Double): Pair<Long, Long>? {
         if (env.size < 32 || hopMs <= 0 || bpm <= 0) return null
         val barMs = 4.0 * 60_000.0 / bpm
-        val window = (8 * barMs / hopMs).roundToInt().coerceAtLeast(8)
-        if (window >= env.size) return null
+        // 8 bars, but never more than half the song: a short clip must still give a usable window
+        val window = (8 * barMs / hopMs).roundToInt().coerceAtLeast(8).coerceAtMost(env.size / 2)
+        if (window < 8) return null
         // smooth over one beat so a single loud hit does not win
         val beat = (60_000.0 / bpm / hopMs).roundToInt().coerceAtLeast(1)
         val smooth = FloatArray(env.size)

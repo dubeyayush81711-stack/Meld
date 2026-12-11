@@ -50,13 +50,13 @@ class DjAnalysisTest {
 
     @Test
     fun theLoudPartBecomesTheHook() {
-        // 8 quiet seconds, then 10 loud seconds: the loud stretch is the hook
-        val quiet = clickTrack(128.0, 8.0, level = 0.05f)
-        val loud = clickTrack(128.0, 10.0, startAt = 8.0, level = 0.95f)
+        // 20 quiet seconds, then 20 loud seconds: the loud stretch is the hook
+        val quiet = clickTrack(128.0, 20.0, level = 0.05f)
+        val loud = clickTrack(128.0, 20.0, startAt = 20.0, level = 0.95f)
         val pcm = quiet + loud
         val r = DjAnalysis.analyze(pcm, sr)
         assertNotNull("no analysis", r)
-        assertTrue("hook starts too early: ${r!!.hookStartMs}", r.hookStartMs >= 5_000)
+        assertTrue("hook starts too early: ${r!!.hookStartMs}", r.hookStartMs >= 12_000)
         assertTrue("hook ends too early: ${r.hookEndMs}", r.hookEndMs > r.hookStartMs)
         assertTrue("hook runs past the audio", r.hookEndMs <= pcm.size * 1000L / sr)
     }
