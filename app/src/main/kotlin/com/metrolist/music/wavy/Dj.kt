@@ -93,8 +93,6 @@ fun DjSettings(pc: PlayerConnection?, onBack: () -> Unit, go: (String) -> Unit =
         }
         SDivider()
         SSection("Blend and effects")
-        SToggle("Echo", "A repeat of the sound trails each beat.", boolPref("fx_echo"))
-        SToggle("Reverb", "Adds a hall around the sound.", boolPref("fx_reverb"))
         SDivider()
         SSection("Not in Wavy yet")
         SNote("Automatic BPM and song-key detection: needs a beat-tracking engine. Wavy does not have one that is right often enough, so it is not shown as a feature.")
