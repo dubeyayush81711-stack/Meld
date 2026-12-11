@@ -21,6 +21,9 @@ import kotlin.coroutines.resume
 /** Converts a song to AAC in an .m4a file (media3 Transformer, on the phone, no upload) and saves it in Music/Wavy. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 suspend fun convertSongToM4a(ctx: Context, pc: PlayerConnection, t: Track, onPct: (Int) -> Unit = {}): Uri? {
+    // Media3's Transformer touches android.media.metrics.LogSessionId, which only exists from Android 12 (API 31).
+    // On Android 11 and older that is a NoClassDefFoundError at the first frame, so the feature is simply not offered there.
+    if (android.os.Build.VERSION.SDK_INT < 31) return null
     val src = fetchAudio(ctx, pc, t.id, onPct)
     val out = File(ctx.cacheDir, "conv_${t.id}.m4a").also { it.delete() }
     val ok = suspendCancellableCoroutine<Boolean> { cont ->

@@ -131,7 +131,11 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
                 if (cmtOpen) YtCommentsDialog(t.id) { cmtOpen = false }
                 OptRow(R.drawable.group_outlined, "Comments", "Read what people wrote on the video") { cmtOpen = true }
                 var converting by remember { mutableStateOf(false) }
-                OptRow(R.drawable.download, if (converting) "Converting..." else "Convert to M4A (AAC)", "Makes an .m4a copy in Music/Wavy that plays on any device") {
+                val canConvert = android.os.Build.VERSION.SDK_INT >= 31
+                OptRow(R.drawable.download, if (converting) "Converting..." else "Convert to M4A (AAC)",
+                    if (canConvert) "Makes an .m4a copy in Music/Wavy that plays on any device"
+                    else "Needs Android 12 or newer. This phone is on Android ${android.os.Build.VERSION.RELEASE}.") {
+                    if (!canConvert) { Toast.makeText(ctx, "Converting needs Android 12 or newer.", Toast.LENGTH_SHORT).show(); return@OptRow }
                     if (converting) { Toast.makeText(ctx, "Still converting", Toast.LENGTH_SHORT).show(); return@OptRow }
                     if (pc == null) { Toast.makeText(ctx, "Start the song once, then try again", Toast.LENGTH_SHORT).show(); return@OptRow }
                     converting = true; Toast.makeText(ctx, "Converting...", Toast.LENGTH_SHORT).show()

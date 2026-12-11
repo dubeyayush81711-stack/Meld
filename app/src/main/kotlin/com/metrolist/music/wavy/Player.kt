@@ -514,7 +514,18 @@ fun AddToPlaylistDialog(trackId: String, meta: PlaylistApi.Meta? = null, onClose
     var pls by remember { mutableStateOf<List<Pair<Long, String>>?>(null) }
     var creating by remember { mutableStateOf(false) }
     var nm by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { pls = try { val arr = (Api.rpc("profile_stats") as? JSONObject)?.optJSONArray("playlists"); (0 until (arr?.length() ?: 0)).map { arr!!.getJSONObject(it) }.filter { !it.optBoolean("is_favourite") }.map { it.optLong("id") to it.optString("name") } } catch (e: Exception) { emptyList() } }
+    LaunchedEffect(Unit) {
+        // two ways in: the profile RPC, and the playlists table itself. A list that came back empty from one of them
+        // used to leave the sheet with nothing to tap, which reads as "adding a song does nothing" (Ayush, Dec 11).
+        val fromRpc = try {
+            val arr = (Api.rpc("profile_stats") as? JSONObject)?.optJSONArray("playlists")
+            (0 until (arr?.length() ?: 0)).map { arr!!.getJSONObject(it) }.filter { !it.optBoolean("is_favourite") }.map { it.optLong("id") to it.optString("name") }
+        } catch (e: Exception) { emptyList() }
+        pls = if (fromRpc.isNotEmpty()) fromRpc else try {
+            val arr = Api.get("playlists?select=id,name,is_favourite&order=created_at.desc&limit=50") as? org.json.JSONArray
+            (0 until (arr?.length() ?: 0)).map { arr!!.getJSONObject(it) }.filter { !it.optBoolean("is_favourite") }.map { it.optLong("id") to it.optString("name") }
+        } catch (e: Exception) { emptyList() }
+    }
     // the song's own details, when the caller has them: a row can then be written even if the catalogue lookup fails
     suspend fun put(id: Long) = PlaylistApi.add(id, trackId, meta)
     fun toast(r: PlaylistApi.Added, name: String) = android.widget.Toast.makeText(ctx, PlaylistApi.message(r, name), if (r is PlaylistApi.Added.Failed) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT).show()
