@@ -81,6 +81,13 @@ object FindSong {
         .readTimeout(12, TimeUnit.SECONDS)
         .build()
 
+    /** The raw AcoustID reply, for the CI check that walks the recognition steps and logs each one. */
+    internal suspend fun rawLookup(fingerprint: String, durationSec: Int): String? = try {
+        val body = FormBody.Builder().add("client", key).add("duration", durationSec.toString()).add("fingerprint", fingerprint).add("meta", "recordings").build()
+        val req = Request.Builder().url("https://api.acoustid.org/v2/lookup").post(body).build()
+        http.newCall(req).execute().use { r -> "HTTP " + r.code + " " + (r.body?.string() ?: "").take(300) }
+    } catch (e: Exception) { "error: " + (e.message ?: "?") }
+
     /** One AcoustID lookup for a fingerprint. Returns the best recording or null. */
     private fun lookup(fingerprint: String, durationSec: Int): Match? {
         val body = FormBody.Builder()

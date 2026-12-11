@@ -68,6 +68,25 @@ class WavyActivity : ComponentActivity() {
     private fun handleLink(i: Intent?) {
         i?.getStringExtra("wavy_widget_route")?.let { route ->
             if (route in setOf("search", "party", "recent", "settings") || route.startsWith("recent:") || route.startsWith("wplay:")) WidgetRoute.value.value = route
+            // CI only: walk the song-recognition steps on a wav pushed over adb and log each one (the emulator has no microphone)
+            if (route == "demo_fp" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                val path = i.getStringExtra("wavy_fp_file") ?: "/sdcard/wavy_fp.wav"
+                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    val tag = "WavyFp"
+                    try {
+                        val f = java.io.File(path)
+                        android.util.Log.i(tag, "file exists=" + f.exists() + " bytes=" + f.length())
+                        val pcm = com.metrolist.music.wavy.DjMix.decodePcm(f, 8)
+                        android.util.Log.i(tag, "decoded samples=" + (pcm?.first?.size ?: -1) + " rate=" + (pcm?.second ?: -1))
+                        if (pcm != null) {
+                            val p16 = com.metrolist.music.wavy.Fingerprint.toPcm16(pcm.first)
+                            val fp = com.metrolist.music.wavy.Fingerprint.of(p16, pcm.second)
+                            android.util.Log.i(tag, "fingerprint=" + (fp ?: "null") + " len=" + (fp?.length ?: 0))
+                            android.util.Log.i(tag, "acoustid " + (com.metrolist.music.wavy.FindSong.rawLookup(fp ?: "", (pcm.first.size / pcm.second)) ?: "null"))
+                        }
+                    } catch (e: Exception) { android.util.Log.e(tag, "failed: " + (e.message ?: "?")) }
+                }
+            }
             // CI demo sign-in: only when nobody is signed in, with the demo account's own credentials passed in the intent
             if (route == "demo_login" && !Api.signedIn && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {   // only honoured when the CI emulator set this system flag over adb; no app or user on a real phone can set it
                 val em = i.getStringExtra("demo_email").orEmpty(); val pw = i.getStringExtra("demo_pass").orEmpty()

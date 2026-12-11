@@ -104,5 +104,16 @@ tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 3
 tapq '^Playlists$' >/dev/null; sleep 2
 tapq '^API30 Test$' >/dev/null; sleep 5; snap tab_pl_12_after_restart
 adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; snap tab_pl_9_after
+# song recognition steps without a microphone: an 8 second tone is pushed to the phone and walked through the
+# same path the mic feeds (decode -> PCM -> Chromaprint -> AcoustID), every step logged under WavyFp
+python3 -c "
+import wave, struct, math
+w = wave.open('/tmp/wavy_fp.wav','w'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100)
+for i in range(44100*8): w.writeframes(struct.pack('<h', int(12000*math.sin(2*math.pi*440*i/44100))))
+w.close()"
+adb push /tmp/wavy_fp.wav /sdcard/wavy_fp.wav >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_fp --es wavy_fp_file /sdcard/wavy_fp.wav >/dev/null 2>&1
+sleep 15
+adb logcat -d | grep -a "WavyFp" > dumps-tablet/fp.txt 2>/dev/null
 adb logcat -d > dumps-tablet/logcat.txt 2>/dev/null; adb logcat -d -b crash > dumps-tablet/crash.txt 2>/dev/null
 exit 0
