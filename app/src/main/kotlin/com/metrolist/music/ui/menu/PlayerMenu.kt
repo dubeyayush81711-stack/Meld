@@ -816,6 +816,19 @@ fun PlayerMenu(
                             ),
                         )
 
+                        // one sub-page for the effects, so this menu does not grow into a settings list
+                        add(
+                            Material3MenuItemData(
+                                title = { Text("Sound effects") },
+                                description = { Text("Equalizer, 3D and 8D, reverb, echo, loudness, original audio") },
+                                icon = { Icon(painter = painterResource(R.drawable.equalizer), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = {
+                                    onDismiss()
+                                    com.metrolist.music.wavy.SoundFxNav.open?.invoke()
+                                },
+                            ),
+                        )
+
                         // things people switch while listening live here, not in Settings (Ayush, Dec 11)
                         add(
                             Material3MenuItemData(

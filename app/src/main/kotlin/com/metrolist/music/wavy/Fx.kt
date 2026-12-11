@@ -306,8 +306,11 @@ object WavyFx {
         // the same curve through Wavy's in-player engine, so the equaliser is audible on every device
         try {
             // a measured headphone profile (Find your headphones) wins over the manual sliders
-            val autoEqActive = ctx?.getSharedPreferences("nanosonic_eq_profiles", Context.MODE_PRIVATE)?.getString("active_profile_id", null) != null
-            if (eqProcs.isNotEmpty() && !autoEqActive) {
+            // nothing shapes the sound until the equaliser is switched on, not even a saved headphone profile (Ayush, Dec 11)
+            val eqOn = S.b("fx_eq_on", false)
+            val autoEqActive = eqOn && ctx?.getSharedPreferences("nanosonic_eq_profiles", Context.MODE_PRIVATE)?.getString("active_profile_id", null) != null
+            if (eqProcs.isNotEmpty() && !eqOn) eqProcs.forEach { it.disable() }
+            if (eqProcs.isNotEmpty() && !autoEqActive && eqOn) {
                 // DJ low/mid/high knobs win over the manual sliders while any of them is off centre
                 val djDb = doubleArrayOf((S.f("dj_eq_low", 0.5f) - 0.5f) * 24.0, (S.f("dj_eq_mid", 0.5f) - 0.5f) * 24.0, (S.f("dj_eq_high", 0.5f) - 0.5f) * 24.0)
                 if (djDb.any { kotlin.math.abs(it) > 0.3 }) {
