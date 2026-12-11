@@ -56,6 +56,10 @@ scrolltest(){
   fi
   local fg="no"
   adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app" && fg="yes"
+  # the screen must be the one we mean: a swipe on the wrong page measures nothing
+  local marker="${2:-}"
+  local onscreen="n/a"
+  if [ -n "$marker" ]; then onscreen="no"; python3 .github/demo/ui.py find "$marker" >/dev/null 2>&1 && onscreen="yes"; fi
   snap "scroll_${name}_a"
   adb shell input swipe 540 1400 540 500 300; sleep 2
   snap "scroll_${name}_b"
@@ -67,13 +71,13 @@ scrolltest(){
   c=$(md5sum dumps-low/scroll_${name}_c.png | cut -d' ' -f1)
   local moved="no"
   [ "$a" != "$b" ] && moved="yes"
-  echo "scroll_$name foreground=$fg moved_after_swipe=$moved (a=$a b=$b c=$c)" >> dumps-low/scroll.txt
+  echo "scroll_$name foreground=$fg screen_ok=$onscreen moved_after_swipe=$moved (a=$a b=$b c=$c)" >> dumps-low/scroll.txt
 }
 : > dumps-low/scroll.txt
-scrolltest home
-tapt '^Search$' >/dev/null 2>&1; sleep 6; scrolltest search
+scrolltest home '^Search$'
+tapt '^Search$' >/dev/null 2>&1; sleep 6; scrolltest search 'Start with a mood'
 tapq '^Home$' >/dev/null 2>&1; sleep 6
-tapt '^Library$' >/dev/null 2>&1; sleep 7; scrolltest library
-tapt '^Settings$' >/dev/null 2>&1; sleep 6; scrolltest settings
+tapt '^Library$' >/dev/null 2>&1; sleep 7; scrolltest library 'Playlists'
+tapt '^Settings$' >/dev/null 2>&1; sleep 6; scrolltest settings 'Playback'
 adb logcat -d | grep -a -E "Skipped [0-9]+ frames|Davey" | tail -30 > dumps-low/jank.txt 2>/dev/null
 exit 0
