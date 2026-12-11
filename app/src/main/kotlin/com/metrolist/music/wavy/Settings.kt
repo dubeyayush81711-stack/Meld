@@ -161,8 +161,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         Spacer(Modifier.height(6.dp))
         SNav("Content and display", "Videos, languages, explicit content, proxy") { go("set:content") }
         Spacer(Modifier.height(6.dp))
-        SNav("Pro audio", "Equalizer, reverb, echo, 3D and 8D, beat effects") { go("set:pro") }
-        SNav("DJ", "Filter sweep, tempo and pitch, loop a part") { go("set:dj") }
+        SNav("Pro audio", "Equalizer, reverb, echo, 3D and 8D, crossfade, DJ tools, beat effects") { go("set:pro") }
         SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
         Spacer(Modifier.height(6.dp))
         SNav("Playback", "Quality, crossfade, endless queue, SponsorBlock") { go("set:playback") }
@@ -292,19 +291,10 @@ fun PlaybackSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         SToggle("Party volume control", "Show a volume slider in the Party room. The room follows the host's volume on every phone that has this on.", boolPref("party_volume_ctrl", false))
         SToggle("Endless queue", "When the queue runs out, Wavy keeps adding songs related to what is playing, in your languages, without repeats.", object : MutableState<Boolean> {
             override var value: Boolean get() = auto; set(v) { auto = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        SToggle("Normalize volume", "Every song plays at a consistent loudness.", dsBool(AudioNormalizationKey, true))
         SDivider()
         SSection("Track transitions")
         SToggle("Gapless playback", "Removes any gaps or pauses that may occur in between tracks.", object : MutableState<Boolean> {
             override var value: Boolean get() = gap; set(v) { gap = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        run {
-            var xf by rememberPreference(CrossfadeEnabledKey, true)
-            var xfDur by rememberPreference(CrossfadeDurationKey, 5f)
-            SToggle("Crossfade", "One song blends smoothly into the next, and next/previous get a short blend too.", object : MutableState<Boolean> {
-                override var value: Boolean get() = xf; set(v) { xf = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-            if (xf) SToggle("DJ-style blend", "While songs cross, the old one loses its bass and the new one brings it in, like a DJ swap. Off by default.", dsBool(CrossfadeDjKey, false))
-            if (xf) SSlider("Blend length", ((xfDur - 1f) / 11f).coerceIn(0f, 1f)) { xfDur = (1f + it * 11f).coerceIn(1f, 12f) }
-        }
         SDivider()
         SSection("Queue and sessions")
         SToggle("Remember my queue", "Wavy restores the songs you were playing when you open it again.", dsBool(PersistentQueueKey, true))
@@ -698,6 +688,18 @@ fun ProSettings(onBack: () -> Unit, askMic: () -> Unit, go: (String) -> Unit = {
         SDivider()
         SSection("Smart modes")
         SToggle("Gym mode", "Loud, bass heavy, screen stays on.", boolPref("gym_mode", false))
+        SDivider()
+        SSection("Crossfade and DJ")
+        run {
+            var xf by rememberPreference(CrossfadeEnabledKey, true)
+            var xfDur by rememberPreference(CrossfadeDurationKey, 5f)
+            SToggle("Crossfade", "One song blends smoothly into the next, and next/previous get a short blend too.", object : MutableState<Boolean> {
+                override var value: Boolean get() = xf; set(v) { xf = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+            if (xf) SToggle("DJ-style blend", "While songs cross, the old one loses its bass and the new one brings it in, like a DJ swap. Off by default.", dsBool(CrossfadeDjKey, false))
+            if (xf) SSlider("Blend length", ((xfDur - 1f) / 11f).coerceIn(0f, 1f)) { xfDur = (1f + it * 11f).coerceIn(1f, 12f) }
+        }
+        SNav("DJ tools", "Filter sweep, tempo and pitch, loop a part") { go("set:dj") }
+        SNav("DJ Mix", "Cut songs at their hook and blend them, beat-matched where Wavy is sure") { DjMixNav.open?.invoke() }
     }
 }
 

@@ -813,6 +813,27 @@ fun PlayerMenu(
                             ),
                         )
 
+                        // 8D audio quick switch, same state as Settings > Pro audio > 8D audio (Ayush, Dec 11)
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_8d")) "8D audio: on" else "8D audio: off") },
+                                description = { Text("Circles the sound around your head. Full controls in Settings > Pro audio") },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.graphic_eq),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                                onClick = {
+                                    val on = !com.metrolist.music.wavy.S.b("fx_8d")
+                                    com.metrolist.music.wavy.S.put("fx_8d", on)
+                                    Toast.makeText(context, if (on) "8D audio on" else "8D audio off", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                },
+                            ),
+                        )
+
                         // DJ Mix: pick a playlist, Wavy cuts each song at its hook and blends into the next (Ayush, Dec 11)
                         add(
                             Material3MenuItemData(

@@ -93,7 +93,6 @@ fun DjSettings(pc: PlayerConnection?, onBack: () -> Unit, go: (String) -> Unit =
         }
         SDivider()
         SSection("Blend and effects")
-        SNav("Crossfade and DJ-style blend", "One song melts into the next; lives in Playback") { go("set:playback") }
         SToggle("Echo", "A repeat of the sound trails each beat.", boolPref("fx_echo"))
         SToggle("Reverb", "Adds a hall around the sound.", boolPref("fx_reverb"))
         SDivider()
