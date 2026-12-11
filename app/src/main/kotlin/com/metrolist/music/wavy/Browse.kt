@@ -238,7 +238,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
             // search page with an empty box: fill the space with real shortcuts (mood searches) and the real trending list
             // Wavy's own search start: mood cards that look like glass, then the real chart as big covers - not a list of pills over a plain list (Ayush, Dec 11)
             if (q.isEmpty()) col {
-                Text("Start with a mood", Modifier.padding(start = 4.dp, top = 8.dp, bottom = 12.dp), style = ts(20, FontWeight.SemiBold))
+                Text("Start with a mood", Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp, bottom = 12.dp), style = ts(20, FontWeight.SemiBold))
                 listOf("Romantic", "Party", "Sad songs", "Devotional", "Workout", "Chill", "Retro", "Dance", "Focus").chunked(2).forEach { row ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { n ->
@@ -252,7 +252,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                         if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
-                if (page && trending.isNotEmpty()) Text("Trending now", Modifier.padding(start = 4.dp, top = 14.dp, bottom = 10.dp), style = ts(20, FontWeight.SemiBold))
+                if (page && trending.isNotEmpty()) Text("Trending now", Modifier.padding(start = 4.dp, top = 14.dp, end = 4.dp, bottom = 10.dp), style = ts(20, FontWeight.SemiBold))
             }
             if (q.isEmpty() && page && trending.isNotEmpty()) col {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
