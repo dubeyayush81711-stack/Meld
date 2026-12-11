@@ -65,6 +65,44 @@ object DjMix {
         ).build()
     }
 
+    /**
+     * Gets the first [seconds] of a song into a temporary file, whether it is downloaded or streamed: the same
+     * stream the player uses, read only as far as the analysis needs. The user's downloads are never touched.
+     */
+    suspend fun tempAudio(ctx: Context, track: Track, seconds: Int = ANALYSE_SECONDS): File? = withContext(Dispatchers.IO) {
+        val out = File(ctx.cacheDir, "djmix_${track.id}.audio")
+        if (out.exists() && out.length() > 256 * 1024) return@withContext out
+        try {
+            val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            val data = com.metrolist.music.utils.InnerTubeXPlayer.playerResponseForPlayback(
+                track.id,
+                audioQuality = com.metrolist.music.constants.AudioQuality.AUTO,
+                connectivityManager = cm,
+                contentHints = com.metrolist.innertubex.extraction.ContentHints(isExplicit = false, isUploaded = false),
+                allowBoundedRange = false,
+            ).getOrNull() ?: return@withContext null
+            // about 2 MB of the stream: enough for a tempo and a hook, small enough to fetch in a second or two
+            val req = okhttp3.Request.Builder().get().url(data.streamUrl).apply {
+                data.streamHeaders.forEach { (k, v) -> header(k, v) }
+                header("Range", "bytes=0-2000000")
+            }.build()
+            okhttp3.OkHttpClient().newCall(req).execute().use { r ->
+                if (!r.isSuccessful && r.code != 206) return@withContext null
+                r.body?.byteStream()?.use { input -> out.outputStream().use { o -> input.copyTo(o, 64 * 1024) } }
+            }
+            if (out.length() < 256 * 1024) { out.delete(); return@withContext null }
+            out
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e
+        } catch (e: Exception) { try { out.delete() } catch (_: Exception) { }; null }
+    }
+
+    /** Full path for one song: audio, analysis, cache. Null means "no honest answer", and the mix uses a plain blend. */
+    suspend fun analyzeTrack(ctx: Context, track: Track): Info? {
+        cached(track.id)?.let { return it }
+        val f = tempAudio(ctx, track) ?: return null
+        return try { analyzeFile(track.id, f) } finally { try { f.delete() } catch (e: Exception) { } }
+    }
+
     /** Decodes the first [seconds] of an audio file to mono float PCM at the file's own sample rate. */
     fun decodePcm(file: File, seconds: Int): Pair<FloatArray, Int>? {
         val ex = MediaExtractor()
