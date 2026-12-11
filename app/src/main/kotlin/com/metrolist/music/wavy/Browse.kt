@@ -497,6 +497,7 @@ suspend fun loadPlaylistTracks(id: Long, newestFirst: Boolean = false): List<Tra
 @Composable
 fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Long, String) -> Unit, onAddArtists: () -> Unit, onYtSignIn: () -> Unit = {}, onSpSignIn: () -> Unit = {}, onSpOpen: (SpList) -> Unit = {}, onParty: () -> Unit = {}) {
     var createSheet by remember { mutableStateOf(false) }
+    var aiSheet by remember { mutableStateOf(false) }
     var lists by remember { mutableStateOf<List<Triple<Long, String, String?>>>(emptyList()) }
     var playlistCounts by remember { mutableStateOf<Map<Long, Int>>(emptyMap()) }
     var playlistError by remember { mutableStateOf(false) }
@@ -533,7 +534,8 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 (0 until r.length()).mapNotNull { r.getJSONObject(it).optJSONObject("artists") }.map { ArtistItem(it.optString("id"), it.optString("name"), if (it.isNull("thumbnail_url")) null else it.optString("thumbnail_url")) } } ?: emptyList()
         } catch (e: Exception) { playlistError = true }
     }
-    if (createSheet) HpCreateSheet({ createSheet = false }, { newDlg = true }, onSpSignIn, onParty)
+    if (createSheet) HpCreateSheet({ createSheet = false }, { newDlg = true }, onSpSignIn, onParty, { aiSheet = true })
+    if (aiSheet) AiToolsSheet({ aiSheet = false }, pc)
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var az by remember { mutableStateOf(false) }

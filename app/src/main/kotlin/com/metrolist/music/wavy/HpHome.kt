@@ -147,14 +147,14 @@ fun HpStartListening(f: Feed, pc: PlayerConnection?) {
 
 /** Library "+" bottom sheet: Create playlist, Import playlist (the account connect flow), Start a Jam (Wavy's Party room). */
 @Composable
-fun HpCreateSheet(onClose: () -> Unit, onNew: () -> Unit, onImport: () -> Unit, onJam: () -> Unit) {
+fun HpCreateSheet(onClose: () -> Unit, onNew: () -> Unit, onImport: () -> Unit, onJam: () -> Unit, onAi: () -> Unit = {}) {
     ShowSheet(onClose) { close ->
         androidx.activity.compose.BackHandler { close() }
         Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }) {
             Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 16.dp)) {
                 Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
                 Text("Create", Modifier.padding(horizontal = 22.dp, vertical = 10.dp), style = ts(20, FontWeight.SemiBold))
-                listOf(Triple("Create playlist", "Make a new playlist.", onNew), Triple("Import playlist", "Bring in playlists from a connected account.", onImport), Triple("Start a Jam", "Open a Party room and listen together.", onJam)).forEach { (t, d, f) ->
+                listOf(Triple("Create playlist", "Make a new playlist.", onNew), Triple("Import playlist", "Bring in playlists from a connected account.", onImport), Triple("Start a Jam", "Open a Party room and listen together.", onJam), Triple("AI tools", "Plain words, a mood or a lyric line - the model finds the songs.", onAi)).forEach { (t, d, f) ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(RoundedCornerShape(18.dp), 0.8f).pressScale().clickable { close(); f() }.padding(16.dp)) {
                         Text(t, style = ts(17, FontWeight.SemiBold)); Text(d, style = ts(13, color = Color(0xFFB9B2C4))) }
                 }
