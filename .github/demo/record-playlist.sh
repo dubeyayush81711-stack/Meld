@@ -36,14 +36,22 @@ sleep 1
 tapt '^Library$' >/dev/null 2>&1; sleep 3
 tapt '^E2El$'; sleep 6; step 07_playlist_open
 
-# --- add a song: tap a row -> player -> its 3-dot -> Add to playlist -> the Wavy (server) sheet ---
+# --- add a song: open the player, then its 3-dot sheet (retry: the sheet animates in, a fast tap can miss it) ---
 tapt '^Home$'; sleep 6
-adb shell input tap 640 900; sleep 7; step 08_player
-tapt '^Song options$'; sleep 4; step 09_song_menu
-tapt 'Add to playlist'; sleep 5; step 10_add_sheet
-tapt '^E2El$'; sleep 7; step 11_added
-tapt '^Library$'; sleep 5
-tapt '^E2El$'; sleep 7; step 12_playlist_with_song
+adb shell input tap 640 900; sleep 8; step 08_player
+opened=no
+for try in 1 2 3 4; do
+  tapt '^Song options$' >/dev/null 2>&1
+  sleep 6
+  if python3 .github/demo/ui.py find 'Add to playlist' >/dev/null 2>&1; then opened=yes; break; fi
+  echo "retry $try: Add to playlist not in the sheet yet" >> $D/steps.txt
+done
+step 09_song_menu
+echo "song_menu_opened=$opened" >> $D/steps.txt
+tapt 'Add to playlist'; sleep 6; step 10_add_sheet
+tapt '^E2El$'; sleep 8; step 11_added
+tapt '^Library$'; sleep 6
+tapt '^E2El$'; sleep 8; step 12_playlist_with_song
 
 # --- the song must be in the playlist ---
 tapt '^Library$'; sleep 5
