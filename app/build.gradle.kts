@@ -59,7 +59,7 @@ android {
         versionCode = 28 + (Regex("WAVY_BUILD = \"dev-(\\d+)\"").find(file("src/main/kotlin/com/metrolist/music/wavy/Theme.kt").readText())?.groupValues?.get(1)?.toInt() ?: 0)
         versionName = "0.9." + (Regex("WAVY_BUILD = \"dev-(\\d+)\"").find(file("src/main/kotlin/com/metrolist/music/wavy/Theme.kt").readText())?.groupValues?.get(1) ?: "0")
         val baseVersionName = requireNotNull(versionName)
-        buildConfigField("String", "ACOUSTID_KEY", "\"${project.findProperty("acoustidKey") ?: System.getenv("ACOUSTID_KEY") ?: ""}\")"
+        buildConfigField("String", "ACOUSTID_KEY", "\"${project.findProperty("acoustidKey") ?: System.getenv("ACOUSTID_KEY") ?: ""}\"")
         buildConfigField("String", "BASE_VERSION_NAME", "\"$baseVersionName\"")
         buildCommit?.let { versionName = "$baseVersionName+$it" }
         resValue("string", "app_name", appNameOverride ?: "Meld")
