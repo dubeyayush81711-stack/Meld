@@ -46,7 +46,7 @@ android {
     defaultConfig {
         externalNativeBuild {
             cmake {
-                arguments += listOf("-DANDROID_STL=c++_shared")
+                arguments += listOf("-DANDROID_STL=c++_static")
             }
         }
         ndk {
