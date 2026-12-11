@@ -858,8 +858,8 @@ fun PlayerMenu(
                         // DJ Mix: pick a playlist, Wavy cuts each song at its hook and blends into the next (Ayush, Dec 11)
                         add(
                             Material3MenuItemData(
-                                title = { Text("DJ Mix") },
-                                description = { Text("Play a playlist as a set: hooks only, blended") },
+                                title = { Text("Remix") },
+                                description = { Text("Wavy builds a remix from a playlist: hooks cut, blended into each other") },
                                 icon = {
                                     Icon(
                                         painter = painterResource(R.drawable.graphic_eq),

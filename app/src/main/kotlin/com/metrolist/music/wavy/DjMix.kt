@@ -1,6 +1,9 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 package com.metrolist.music.wavy
 
+import androidx.datastore.preferences.core.edit
+import com.metrolist.music.utils.dataStore
+
 import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -204,11 +207,17 @@ fun DjMixSheet(pc: com.metrolist.music.playback.PlayerConnection?, onClose: () -
     }
     ShowSheet(onClose) { close ->
         androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth().padding(20.dp)) {
-            androidx.compose.material3.Text("DJ Mix", style = ts(22, FontWeight.Bold))
+            androidx.compose.material3.Text("Remix", style = ts(22, FontWeight.Bold))
             androidx.compose.material3.Text(
-                if (busy) progress else "Pick a playlist. Wavy plays each song's hook and blends into the next one.",
-                androidx.compose.ui.Modifier.padding(top = 6.dp, bottom = 12.dp), style = ts(13, color = W.Dim),
+                if (busy) progress else "Pick a playlist. Wavy cuts each song at its hook and blends into the next one by itself.",
+                androidx.compose.ui.Modifier.padding(top = 6.dp, bottom = 8.dp), style = ts(13, color = W.Dim),
             )
+            // manual control: how long the blend runs (the same engine, no second mixer)
+            run {
+                var blend by floatPref("remix_blend", 5f)
+                androidx.compose.material3.Text("Blend: ${blend.toInt()} s", androidx.compose.ui.Modifier.padding(top = 2.dp), style = ts(13, color = W.Dim))
+                SSlider("Blend length", (blend - 2f) / 10f) { blend = (2f + it * 10f).coerceIn(2f, 12f) }
+            }
             if (!busy) (playlists ?: emptyList()).forEach { (id, name) ->
                 androidx.compose.material3.Text(
                     name,
@@ -227,8 +236,12 @@ fun DjMixSheet(pc: com.metrolist.music.playback.PlayerConnection?, onClose: () -
                                 val matched = infos.size
                                 if (pc != null && infos.isNotEmpty()) {
                                     try { pc.player.shuffleModeEnabled = false } catch (e: Exception) { }
-                                    pc.playQueue(com.metrolist.music.playback.queues.ListQueue("DJ Mix", DjMix.setQueue("DJ Mix", take, infos), 0))
-                                    android.widget.Toast.makeText(ctx, "DJ Mix started. $matched of ${take.size} songs are cut at their hook; the rest play with a plain blend.", android.widget.Toast.LENGTH_LONG).show()
+                                    // a remix is defined by its blends, so the mix turns crossfade on for itself
+                                    try {
+                                        ctx.dataStore.edit { it[com.metrolist.music.constants.CrossfadeEnabledKey] = true; it[com.metrolist.music.constants.CrossfadeDurationKey] = S.f("remix_blend", 5f) }
+                                    } catch (e: Exception) { }
+                                    pc.playQueue(com.metrolist.music.playback.queues.ListQueue("Remix", DjMix.setQueue("Remix", take, infos), 0))
+                                    android.widget.Toast.makeText(ctx, "Remix started. $matched of ${take.size} songs are cut at their hook; the rest play with a plain blend.", android.widget.Toast.LENGTH_LONG).show()
                                     close()
                                 } else {
                                     progress = "Could not prepare a mix for this playlist. Check your connection."
