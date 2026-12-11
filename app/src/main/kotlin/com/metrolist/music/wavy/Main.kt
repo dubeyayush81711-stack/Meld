@@ -700,7 +700,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                     chill.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, chill, i, "Chill") } }
                 }
             } else {
-                val homeHeroOn = PageFlags.onKey("home_hero_on", true).value; val homeGridOn = PageFlags.onKey("home_grid_on", false).value
+                val homeHeroOn = PageFlags.onKey("home_hero_on", false).value; val homeGridOn = PageFlags.onKey("home_grid_on", false).value
                 if (cat == "All" && f != null && homeHeroOn) item { HpHero(f, pc, onArt = { heroArt = it }, stacked = st.firstVisibleItemIndex == 0 && st.firstVisibleItemScrollOffset < 240) }
                 if (cat == "All" && f != null && homeGridOn) item { HpStartListening(f, pc) }
                 if (cat == "All" && f != null && !homeHeroOn && PageFlags.on("home", "tiles")) item { QuickTiles(f.favouritesId, tiles, onPlaylist, onParty, f.sections.firstOrNull { it.type == "made_for_you" && it.tracks.isNotEmpty() }?.let { m -> { playTracks(pc, m.tracks, 0, m.title) } }) }
@@ -722,13 +722,13 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                             Text("Try again", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { reload++ }.padding(20.dp, 10.dp), style = ts(14, FontWeight.SemiBold))
                         } else HomeShimmer()
                     }
-                } else if (PageFlags.on("home", "feedsec", false)) feedItems(f, pc, widePairHome, onEdit = { editPage = "home" }) else col { EditPageButton("Edit Home") { editPage = "home" } }
+                } else if (PageFlags.on("home", "feedsec")) feedItems(f, pc, widePairHome, onEdit = { editPage = "home" }) else col { EditPageButton("Edit Home") { editPage = "home" } }
             }
         }
         }
         when (editPage) {
             "home" -> EditPageSheet("home", "Edit Home", listOf(
-                EditRow("hero", "Hero cards", "Big swiping cards at the top of Home", true, "home_hero_on"),
+                EditRow("hero", "Hero cards", "Big swiping cards at the top of Home", false, "home_hero_on"),
                 EditRow("grid", "Let's listen grid", "Songs picked from your taste, near the top", false, "home_grid_on"),
                 EditRow("tiles", "Quick picks", "Liked Songs, Daily Mix and Listen Together tiles", true),
                 EditRow("recent", "Recently played", "Pick up where you left off"),
@@ -736,7 +736,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                 EditRow("smart", "Smart shelves", "Best of, related and replay mixes", true),
                 EditRow("party", "Listen Together card", "", true),
                 EditRow("friends", "Friends listening", "", true),
-                EditRow("feedsec", "More sections", "Charts, moods and shelves below", false))) { editPage = null }
+                EditRow("feedsec", "More sections", "Charts, moods and shelves below"))) { editPage = null }
             "pod" -> EditPageSheet("pod", "Edit Podcasts", listOf(
                 EditRow("hero", "Featured podcasts hero", "Big 3D swiping shows at the top", false),
                 EditRow("top", "Top podcasts", ""),
