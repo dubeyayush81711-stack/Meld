@@ -87,7 +87,9 @@ fun WavyApp(pc: PlayerConnection?) {
         val dest = if (!Api.signedIn) "welcome" else try {
             kotlinx.coroutines.withTimeoutOrNull(4000L) { if (onboardingDone()) "main" else "picker" } ?: "main"
         } catch (e: Exception) { if (Api.signedIn) "main" else "welcome" }
-        val left = 650L - (android.os.SystemClock.elapsedRealtime() - t0)
+        // a phone that already knows where it is going does not need the long logo: 320 ms is enough to cover the first frame
+        val known = Api.signedIn && S.b("onb_" + Api.uid)
+        val left = (if (known) 320L else 650L) - (android.os.SystemClock.elapsedRealtime() - t0)
         if (left > 0) delay(left)
         stage = dest
         // songs that could not be added while the phone was offline go in as soon as the app opens
