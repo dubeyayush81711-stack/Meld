@@ -288,7 +288,7 @@ fun SoundFxSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) ->
 }
 
 @Composable
-fun PlaybackSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
+fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -> Unit = {}) {
     var auto by rememberPreference(AutoLoadMoreKey, true)
     var gap by rememberPreference(CrossfadeGaplessKey, true)
     SPage("Playback", onBack) {

@@ -380,7 +380,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:languages" -> MusicLanguageSettings { page = "set:content" }
                     p == "set:display" -> DisplaySettings({ page = "set:hub" }) { page = it }
                     p == "set:behavior" -> BehaviorSettings { page = "set:display" }
-                    p == "set:playback" -> PlaybackSettings({ page = "set:hub" }) { page = it }
+                    p == "set:playback" -> PlaybackSettings({ page = "set:hub" }, { askMic() }) { page = it }
                     p == "set:data" -> DataSettings { page = "set:hub" }
                     p == "set:sound" -> SoundProfiles { page = "set:hub" }
                     p == "set:dj" -> DjSettings(pc, { page = "set:hub" }) { page = it }
