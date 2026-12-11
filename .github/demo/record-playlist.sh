@@ -30,31 +30,31 @@ tapt '^Library$'; sleep 6; step 03_library
 # --- create a playlist: Library > New playlist icon > "Create playlist" sheet row > name > Create ---
 tapt '^New playlist$'; sleep 4; step 05_create_sheet
 tapt '^Create playlist$'; sleep 4; step 05b_name_dialog
-c=$(python3 .github/demo/ui.py edit 0) && { adb shell input tap $c; sleep 1; adb shell input text "E2E list"; sleep 1; adb shell input keyevent 111; }
+c=$(python3 .github/demo/ui.py edit 0) && { adb shell input tap $c; sleep 1; adb shell input text "E2El"; sleep 1; adb shell input keyevent 111; }
 sleep 1
 { tapt '^Create$' || tapt '^Save$'; } ; sleep 7; step 06_created
 tapt '^Library$' >/dev/null 2>&1; sleep 3
-tapt '^E2E list$'; sleep 6; step 07_playlist_open
+tapt '^E2El$'; sleep 6; step 07_playlist_open
 
-# --- add a song from a list row's 3-dot on Home (findtop skips the mini player) ---
+# --- add a song: tap a row -> player -> its 3-dot -> Add to playlist -> the Wavy (server) sheet ---
 tapt '^Home$'; sleep 6
-m=$(python3 .github/demo/ui.py findtop 'Song options') && { adb shell input tap $m; sleep 4; } || echo "NOT FOUND: row Song options" >> $D/steps.txt
-step 08_song_menu
-tapt 'Add to playlist'; sleep 5; step 09_add_sheet
-tapt '^E2E list$'; sleep 7; step 10_added
+adb shell input tap 640 900; sleep 7; step 08_player
+tapt '^Song options$'; sleep 4; step 09_song_menu
+tapt 'Add to playlist'; sleep 5; step 10_add_sheet
+tapt '^E2El$'; sleep 7; step 11_added
 tapt '^Library$'; sleep 5
-tapt '^E2E list$'; sleep 7; step 11_playlist_with_song
+tapt '^E2El$'; sleep 7; step 12_playlist_with_song
 
 # --- the song must be in the playlist ---
 tapt '^Library$'; sleep 5
-tapt '^E2E list$'; sleep 6; step 12_playlist_with_song
+tapt '^E2El$'; sleep 6; step 12_playlist_with_song
 
 # --- restart and check it persisted ---
 adb shell am force-stop $P; sleep 3
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 14
 tapt '^Library$'; sleep 6
-tapt '^E2E list$'; sleep 7; step 13_after_restart
+tapt '^E2El$'; sleep 7; step 13_after_restart
 
 adb logcat -d > $D/logcat.txt 2>/dev/null
 grep -a -E "FATAL|ANR in|WavyPerf" $D/logcat.txt > $D/perf.txt 2>/dev/null
