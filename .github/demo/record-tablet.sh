@@ -94,6 +94,15 @@ snap tab_pl_6_player
 if c=$(python3 .github/demo/ui.py corner); then set -- $c; tap $1 $2; sleep 4; snap tab_pl_6_menu; else snap tab_pl_6_nocorner; fi
 tapq '^Add to playlist$' >/dev/null; sleep 3; snap tab_pl_7_picker
 tapq '^API30 Test$' >/dev/null || tapq '^Create new playlist$' >/dev/null; sleep 4; snap tab_pl_8_added
+# open the playlist from the list, then kill and relaunch the app and open it again (Ayush, Dec 11)
+tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 3
+tapq '^Playlists$' >/dev/null; sleep 2
+tapq '^API30 Test$' >/dev/null; sleep 5; snap tab_pl_10_opened
+adb shell am force-stop com.wavy.app; sleep 2
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity >/dev/null 2>&1; sleep 12; snap tab_pl_11_restarted
+tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 3
+tapq '^Playlists$' >/dev/null; sleep 2
+tapq '^API30 Test$' >/dev/null; sleep 5; snap tab_pl_12_after_restart
 adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; snap tab_pl_9_after
 adb logcat -d > dumps-tablet/logcat.txt 2>/dev/null; adb logcat -d -b crash > dumps-tablet/crash.txt 2>/dev/null
 exit 0
