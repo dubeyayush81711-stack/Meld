@@ -266,9 +266,17 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 }
             }
             if (q.isEmpty() && !page && trending.isNotEmpty()) col {
-                Text("Trending now", Modifier.padding(bottom = 4.dp), style = ts(20, FontWeight.SemiBold))
+                Text("Trending now", Modifier.padding(start = 4.dp, bottom = 10.dp), style = ts(20, FontWeight.SemiBold))
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    itemsIndexed(trending.take(12)) { i, t ->
+                        Column(Modifier.width(132.dp).pressScale().clickable { playTracks(pc, trending, i, "Trending now") }) {
+                            Cover(t.cover, 132.dp, 16)
+                            Text(t.title, Modifier.padding(top = 8.dp), style = ts(13, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(t.artist, style = ts(11, color = W.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
             }
-            if (q.isEmpty() && !page) trending.forEachIndexed { i, t -> col { TrackRow(t, pc) { playTracks(pc, trending, i, "Trending now") } } }
             if (q.isEmpty() && !page) col { Spacer(Modifier.height(18.dp)) }
             if (q.isEmpty() && !page) {
                 val m = meta
