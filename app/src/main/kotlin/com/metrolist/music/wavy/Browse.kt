@@ -207,7 +207,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 if (!page && hpEnh()) Text("Search", Modifier.padding(bottom = 10.dp), style = ts(30, FontWeight.Bold))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (page && q.isEmpty()) { Icon(painterResource(R.drawable.wi_back), null, Modifier.padding(end = 12.dp).size(28.dp).clickable { page = false; q = ""; submitted = null }, tint = Color.White) }
-                    Row(Modifier.weight(1f).height(56.dp).graphicsLayer { val k = 1f + 0.015f * focusA; scaleX = k; scaleY = k }.glass(RoundedCornerShape(50), 1f + 0.8f * focusA).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).height(56.dp).graphicsLayer { val k = 1f + 0.015f * focusA; scaleX = k; scaleY = k }.glass(RoundedCornerShape(50), 1f + 0.8f * focusA).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { page = true; focusReq.requestFocus() }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.wi_search), null, Modifier.size(24.dp), tint = Color.White)
                         Spacer(Modifier.width(12.dp))
                         Box(Modifier.weight(1f)) {
@@ -215,7 +215,6 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                             BasicTextField(q, { q = it; submitted = null }, singleLine = true, textStyle = ts(18), cursorBrush = SolidColor(W.Pink), modifier = Modifier.fillMaxWidth().focusRequester(focusReq).onFocusChanged { searchFocused = it.isFocused }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search), keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { go(q) }))
                         }
                         if (q.isNotEmpty()) Icon(painterResource(R.drawable.wi_close), null, Modifier.size(22.dp).clickable { q = ""; submitted = null }, tint = Color.White)
-                        if (q.isEmpty()) Icon(painterResource(R.drawable.wi_mic), null, Modifier.padding(start = 10.dp).size(24.dp).clickable { showMic = true }, tint = Color.White)
                         // find the song playing around the phone: fingerprint on the phone, open AcoustID database, then Wavy's own catalogue
                         if (FindSong.available) Icon(painterResource(R.drawable.graphic_eq), null, Modifier.padding(start = 10.dp).size(24.dp).clickable { findSong() }, tint = W.Pink)
                     }
