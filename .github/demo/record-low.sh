@@ -53,21 +53,24 @@ adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.
 # A swipe that moves the list changes the pixels; a swipe the app swallows leaves the screen identical.
 scrolltest(){
   local name="$1"
+  # the measurement is only valid with the app in front: the launcher also changes pixels on a swipe
+  if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then
+    adb shell monkey -p com.wavy.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10
+  fi
+  local fg="no"
+  adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app" && fg="yes"
   snap "scroll_${name}_a"
-  adb shell input swipe 540 1500 540 700 300; sleep 2
+  adb shell input swipe 540 1400 540 500 300; sleep 2
   snap "scroll_${name}_b"
-  adb shell input swipe 540 1500 540 700 300; sleep 2
+  adb shell input swipe 540 1400 540 500 300; sleep 2
   snap "scroll_${name}_c"
-  adb shell input swipe 540 700 540 1500 300; sleep 2
-  snap "scroll_${name}_d"
-  local a b c d
+  local a b c
   a=$(md5sum dumps-low/scroll_${name}_a.png | cut -d' ' -f1)
   b=$(md5sum dumps-low/scroll_${name}_b.png | cut -d' ' -f1)
   c=$(md5sum dumps-low/scroll_${name}_c.png | cut -d' ' -f1)
-  d=$(md5sum dumps-low/scroll_${name}_d.png | cut -d' ' -f1)
   local moved="no"
   [ "$a" != "$b" ] && moved="yes"
-  echo "scroll_$name moved_after_swipe=$moved (a=$a b=$b c=$c d=$d)" >> dumps-low/scroll.txt
+  echo "scroll_$name foreground=$fg moved_after_swipe=$moved (a=$a b=$b c=$c)" >> dumps-low/scroll.txt
 }
 : > dumps-low/scroll.txt
 scrolltest home
