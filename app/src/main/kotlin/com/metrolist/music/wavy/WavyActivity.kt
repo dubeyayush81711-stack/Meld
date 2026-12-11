@@ -53,7 +53,8 @@ class WavyActivity : ComponentActivity() {
         // when the phone is busy elsewhere, the thread that draws our frames gets the CPU first (a phone may refuse; then nothing changes)
         try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY) } catch (_: Exception) {}
         // ask for the screen's highest refresh rate at the current resolution; phones that top out at 60 or 90 Hz simply keep that
-        try { val d = if (android.os.Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay; val cur = d?.mode; val best = d?.supportedModes?.filter { cur != null && it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }?.maxByOrNull { it.refreshRate }; if (best != null) window.attributes = window.attributes.also { it.preferredDisplayModeId = best.modeId } } catch (_: Exception) {}
+        // the fastest mode the screen offers on a phone that can drive it; a lite phone keeps the default mode so it stays cool (Ayush, Dec 11)
+        if (!com.metrolist.music.wavy.PerfProfile.lite) try { val d = if (android.os.Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay; val cur = d?.mode; val best = d?.supportedModes?.filter { cur != null && it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }?.maxByOrNull { it.refreshRate }; if (best != null) window.attributes = window.attributes.also { it.preferredDisplayModeId = best.modeId } } catch (_: Exception) {}
         enableEdgeToEdge()
         // landscape phones with a camera cutout: draw into the cutout strip instead of leaving a black bar (the app already pads its content by the cutout inset)
         if (android.os.Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
