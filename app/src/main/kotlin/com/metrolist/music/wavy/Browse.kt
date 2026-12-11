@@ -149,6 +149,12 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
     var nextTok by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var showMic by remember { mutableStateOf(false) }
+    var showFind by remember { mutableStateOf(false) }
+    val askRec = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) showFind = true }
+    fun findSong() {
+        if (!FindSong.available) return
+        if (FindSong.canRecord(ctxS)) showFind = true else askRec.launch(android.Manifest.permission.RECORD_AUDIO)
+    }
     var vscores by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
     LaunchedEffect(summary, typed) {
         val ids = ((summary?.flatMap { it.items } ?: emptyList()) + (typed ?: emptyList())).filterIsInstance<com.metrolist.innertube.models.SongItem>().map { it.id }.distinct().take(15)
@@ -171,6 +177,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
         } catch (e: Exception) { err = "Voice input is not available on this phone." }
     }
     fun go(text: String) { val t = text.trim(); if (t.length < 1) return; q = t; filter = "All"; submitted = t; saveHistory(ctxS, t); hist = loadHistory(ctxS) }
+    if (showFind) FindSongOverlay({ showFind = false }) { m -> showFind = false; go((m.title + " " + m.artist).trim()) }
     val kbc = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(submitted, filter) {
         val sq = submitted ?: return@LaunchedEffect
@@ -209,6 +216,8 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                         }
                         if (q.isNotEmpty()) Icon(painterResource(R.drawable.wi_close), null, Modifier.size(22.dp).clickable { q = ""; submitted = null }, tint = Color.White)
                         if (q.isEmpty()) Icon(painterResource(R.drawable.wi_mic), null, Modifier.padding(start = 10.dp).size(24.dp).clickable { showMic = true }, tint = Color.White)
+                        // find the song playing around the phone: fingerprint on the phone, open AcoustID database, then Wavy's own catalogue
+                        if (FindSong.available) Icon(painterResource(R.drawable.graphic_eq), null, Modifier.padding(start = 10.dp).size(24.dp).clickable { findSong() }, tint = W.Pink)
                     }
                     if (!page) { Spacer(Modifier.width(12.dp)); Avatar(40, onProfile) }
                 }
