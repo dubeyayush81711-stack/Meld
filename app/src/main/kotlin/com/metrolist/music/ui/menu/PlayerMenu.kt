@@ -869,7 +869,8 @@ fun PlayerMenu(
                                     },
                                 ),
                             )
-                            add(
+                            // Wavy's own equaliser is the only chain now, so the phone's panel would change nothing: not offered (Ayush, Dec 11)
+                            if (false) add(
                                 Material3MenuItemData(
                                     title = { Text(text = stringResource(R.string.system_equalizer)) },
                                     description = { Text(text = stringResource(R.string.system_equalizer_desc)) },
