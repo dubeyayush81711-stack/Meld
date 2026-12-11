@@ -34,6 +34,21 @@ if mode=='find':   # print center of first node whose text/desc matches
             n=parents.get(n)
 
     sys.exit(1)
+if mode=='findtop':   # like find, but only nodes whose centre is in the top 60% (a list row, not the mini player)
+    parents={child:parent for parent in r.iter() for child in parent}
+    H=max(int(re.findall(r'\d+',n.get('bounds'))[3]) for n in r.iter('node') if n.get('bounds') and len(re.findall(r'\d+',n.get('bounds')))==4)
+    for target in r.iter('node'):
+        if not (re.search(pat,target.get('text') or '',re.I) or re.search(pat,target.get('content-desc') or '',re.I)): continue
+        n=target
+        while n is not None:
+            m=re.findall(r'\d+',n.get('bounds',''))
+            if len(m)==4:
+                a,b,c,d=map(int,m)
+                if c>a and d>b and (n is target or n.get('clickable')=='true'):
+                    if (b+d)//2 < H*0.6: print((a+c)//2,(b+d)//2); sys.exit(0)
+                    break
+            n=parents.get(n)
+    sys.exit(1)
 if mode=='pill':   # widest clickable node in the bottom 30% of the screen (the mini player)
     best=None; H=max(int(re.findall(r'\d+',n.get('bounds'))[3]) for n in r.iter('node') if n.get('bounds') and len(re.findall(r'\d+',n.get('bounds')))==4)
     for n in r.iter('node'):

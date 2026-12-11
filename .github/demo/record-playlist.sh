@@ -27,21 +27,23 @@ sleep 14
 step 02_signed_in
 tapt '^Library$'; sleep 6; step 03_library
 
-# --- create a playlist (the Library control is the "New playlist" icon, not a Create button) ---
+# --- create a playlist: Library > New playlist icon > "Create playlist" sheet row > name > Create ---
 tapt '^New playlist$'; sleep 4; step 05_create_sheet
+tapt '^Create playlist$'; sleep 4; step 05b_name_dialog
 c=$(python3 .github/demo/ui.py edit 0) && { adb shell input tap $c; sleep 1; adb shell input text "E2E list"; sleep 1; adb shell input keyevent 111; }
 sleep 1
-{ tapt '^Create$' || tapt '^Create and add$'; } ; sleep 6; step 06_created
-
-# --- open it ---
+{ tapt '^Create$' || tapt '^Save$'; } ; sleep 7; step 06_created
+tapt '^Library$' >/dev/null 2>&1; sleep 3
 tapt '^E2E list$'; sleep 6; step 07_playlist_open
 
-# --- add a song from the song row 3-dot on Home (its label is "Song options") ---
+# --- add a song from a list row's 3-dot on Home (findtop skips the mini player) ---
 tapt '^Home$'; sleep 6
-adb shell input tap 640 900; sleep 6; step 08_song_row
-tapt '^Song options$'; sleep 3; step 09_song_menu
-tapt 'Add to playlist'; sleep 4; step 10_add_sheet
-tapt '^E2E list$'; sleep 6; step 11_added
+m=$(python3 .github/demo/ui.py findtop 'Song options') && { adb shell input tap $m; sleep 4; } || echo "NOT FOUND: row Song options" >> $D/steps.txt
+step 08_song_menu
+tapt 'Add to playlist'; sleep 5; step 09_add_sheet
+tapt '^E2E list$'; sleep 7; step 10_added
+tapt '^Library$'; sleep 5
+tapt '^E2E list$'; sleep 7; step 11_playlist_with_song
 
 # --- the song must be in the playlist ---
 tapt '^Library$'; sleep 5
