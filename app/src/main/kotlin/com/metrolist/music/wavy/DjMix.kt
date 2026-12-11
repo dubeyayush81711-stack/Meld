@@ -161,3 +161,67 @@ object DjMix {
         }
     }
 }
+
+
+/** Opens the DJ Mix sheet from the player's three-dot menu. */
+object DjMixNav { var open: (() -> Unit)? = null }
+
+/**
+ * Pick a playlist, let Wavy prepare the mix, then play it. The screen is honest while it works: it shows how many
+ * songs are ready, and it says when a song will use a plain blend instead of a beat-matched one.
+ */
+@androidx.compose.runtime.Composable
+fun DjMixSheet(pc: com.metrolist.music.playback.PlayerConnection?, onClose: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var playlists by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<Pair<Long, String>>?>(null) }
+    var busy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var progress by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        playlists = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val arr = Api.get("playlists?select=id,name&order=created_at.desc&limit=30") as? org.json.JSONArray ?: return@withContext emptyList()
+                (0 until arr.length()).map { i -> val o = arr.getJSONObject(i); o.optLong("id") to o.optString("name") }
+            } catch (e: Exception) { emptyList() }
+        }
+    }
+    ShowSheet(onClose) { close ->
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth().padding(20.dp)) {
+            androidx.compose.material3.Text("DJ Mix", style = ts(22, FontWeight.Bold))
+            androidx.compose.material3.Text(
+                if (busy) progress else "Pick a playlist. Wavy plays each song's hook and blends into the next one.",
+                androidx.compose.ui.Modifier.padding(top = 6.dp, bottom = 12.dp), style = ts(13, color = W.Dim),
+            )
+            if (!busy) (playlists ?: emptyList()).forEach { (id, name) ->
+                androidx.compose.material3.Text(
+                    name,
+                    androidx.compose.ui.Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                        .clickable {
+                            busy = true
+                            scope.launch {
+                                val tracks = try { loadPlaylistTracks(id) } catch (e: Exception) { emptyList() }
+                                if (tracks.isEmpty()) { progress = "That playlist is empty."; busy = false; return@launch }
+                                val take = tracks.take(12)
+                                val infos = HashMap<String, DjMix.Info>()
+                                take.forEachIndexed { i, t ->
+                                    progress = "Preparing mix ${i + 1}/${take.size}"
+                                    DjMix.analyzeTrack(ctx, t)?.let { infos[t.id] = it }
+                                }
+                                val matched = infos.size
+                                if (pc != null && infos.isNotEmpty()) {
+                                    try { pc.player.shuffleModeEnabled = false } catch (e: Exception) { }
+                                    pc.playQueue(com.metrolist.music.playback.queues.ListQueue("DJ Mix", DjMix.setQueue("DJ Mix", take, infos), 0))
+                                    android.widget.Toast.makeText(ctx, "DJ Mix started. $matched of ${take.size} songs are cut at their hook; the rest play with a plain blend.", android.widget.Toast.LENGTH_LONG).show()
+                                    close()
+                                } else {
+                                    progress = "Could not prepare a mix for this playlist. Check your connection."
+                                    busy = false
+                                }
+                            }
+                        }.padding(horizontal = 12.dp, vertical = 12.dp), style = ts(16, FontWeight.Medium),
+                )
+            }
+            if (!busy && playlists?.isEmpty() == true) androidx.compose.material3.Text("No playlists yet. Create one in Library first.", style = ts(14, color = W.Dim))
+        }
+    }
+}

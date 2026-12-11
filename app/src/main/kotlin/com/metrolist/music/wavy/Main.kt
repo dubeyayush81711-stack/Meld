@@ -390,6 +390,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             }
         }
         ReportNav.open = { page = "report" }
+        var djMixOpen by remember { mutableStateOf(false) }
+        DjMixNav.open = { djMixOpen = true }
         val chat = page == "agent" || page == "support"
         val authPage = page == "yt_signin" || page == "sp_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
         val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
@@ -412,6 +414,7 @@ if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Mo
         SideEffect { PartyState.foreground = (page == "party") }
         if (PartyState.active && page != "party") { Box(Modifier.size(0.dp)) { PartyScreen(pc) { page = null } } }
         PartyChooser(pc)
+        if (djMixOpen) DjMixSheet(pc) { djMixOpen = false }
         CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.active && CanBlur) haze else null)) { SheetHost.content?.invoke() }
         StrobeOverlay()
         }

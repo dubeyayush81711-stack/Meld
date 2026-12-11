@@ -813,6 +813,25 @@ fun PlayerMenu(
                             ),
                         )
 
+                        // DJ Mix: pick a playlist, Wavy cuts each song at its hook and blends into the next (Ayush, Dec 11)
+                        add(
+                            Material3MenuItemData(
+                                title = { Text("DJ Mix") },
+                                description = { Text("Play a playlist as a set: hooks only, blended") },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.graphic_eq),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                },
+                                onClick = {
+                                    onDismiss()
+                                    com.metrolist.music.wavy.DjMixNav.open?.invoke()
+                                },
+                            ),
+                        )
+
                         // report straight from the player: the same screen as Settings > Report a problem (Ayush, Dec 11)
                         add(
                             Material3MenuItemData(
