@@ -72,12 +72,17 @@ scrolltest(){
   local moved="no"
   [ "$a" != "$b" ] && moved="yes"
   echo "scroll_$name foreground=$fg screen_ok=$onscreen moved_after_swipe=$moved (a=$a b=$b c=$c)" >> dumps-low/scroll.txt
+  # frames the list actually drew while scrolling: reset, three flings, read (a static screen renders nothing)
+  adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1
+  for k in 1 2 3; do adb shell input swipe 540 1400 540 600 120; sleep 1; done
+  sleep 2
+  { echo "== scroll_frames_$name"; adb shell dumpsys gfxinfo $P | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile"; } >> dumps-low/gfx_windows.txt
 }
 : > dumps-low/scroll.txt
 scrolltest home '^Search$'
-tapt '^Search$' >/dev/null 2>&1; sleep 6; scrolltest search 'Start with a mood'
+tapt '^Search$' >/dev/null 2>&1; sleep 6; scrolltest search 'Trending'
 tapq '^Home$' >/dev/null 2>&1; sleep 6
 tapt '^Library$' >/dev/null 2>&1; sleep 7; scrolltest library 'Playlists'
-tapt '^Settings$' >/dev/null 2>&1; sleep 6; scrolltest settings 'Playback'
+tapt '^Settings$' >/dev/null 2>&1; sleep 6; scrolltest settings 'About'
 adb logcat -d | grep -a -E "Skipped [0-9]+ frames|Davey" | tail -30 > dumps-low/jank.txt 2>/dev/null
 exit 0
