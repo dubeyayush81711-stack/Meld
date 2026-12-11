@@ -236,16 +236,35 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 Spacer(Modifier.height(14.dp))
             }
             // search page with an empty box: fill the space with real shortcuts (mood searches) and the real trending list
+            // Wavy's own search start: mood cards that look like glass, then the real chart as big covers - not a list of pills over a plain list (Ayush, Dec 11)
             if (q.isEmpty()) col {
-                Text("Try searching", Modifier.padding(top = 8.dp, bottom = 10.dp), style = ts(20, FontWeight.SemiBold))
-                listOf("Romantic", "Party", "Sad songs", "Devotional", "Workout", "Chill", "Retro", "Dance", "Focus").chunked(3).forEach { row ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { n -> Box(Modifier.glass(RoundedCornerShape(50), 0.8f).clickable { go(if (n.endsWith("songs")) n else n + " songs") }.padding(horizontal = 16.dp, vertical = 9.dp)) { Text(n, style = ts(15, FontWeight.Medium)) } }
+                Text("Start with a mood", Modifier.padding(start = 4.dp, top = 8.dp, bottom = 12.dp), style = ts(20, FontWeight.SemiBold))
+                listOf("Romantic", "Party", "Sad songs", "Devotional", "Workout", "Chill", "Retro", "Dance", "Focus").chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { n ->
+                            Box(Modifier.weight(1f).height(62.dp).clip(RoundedCornerShape(20.dp))
+                                .background(Brush.linearGradient(listOf(W.Pink.copy(alpha = 0.22f), W.Violet.copy(alpha = 0.10f))))
+                                .border(0.8.dp, Color(0x22FFFFFF), RoundedCornerShape(20.dp)).pressScale()
+                                .clickable { go(if (n.endsWith("songs")) n else n + " songs") }.padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                                Text(n, style = ts(16, FontWeight.SemiBold), maxLines = 1)
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
-                if (page && trending.isNotEmpty()) Text("Trending now", Modifier.padding(top = 14.dp, bottom = 4.dp), style = ts(20, FontWeight.SemiBold))
+                if (page && trending.isNotEmpty()) Text("Trending now", Modifier.padding(start = 4.dp, top = 14.dp, bottom = 10.dp), style = ts(20, FontWeight.SemiBold))
             }
-            if (q.isEmpty() && page) trending.take(8).forEachIndexed { i, t -> col { TrackRow(t, pc) { playTracks(pc, trending, i, "Trending now") } } }
+            if (q.isEmpty() && page && trending.isNotEmpty()) col {
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    itemsIndexed(trending.take(12)) { i, t ->
+                        Column(Modifier.width(132.dp).pressScale().clickable { playTracks(pc, trending, i, "Trending now") }) {
+                            Cover(t.cover, 132.dp, 16)
+                            Text(t.title, Modifier.padding(top = 8.dp), style = ts(13, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(t.artist, style = ts(11, color = W.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
             if (q.isEmpty() && !page && trending.isNotEmpty()) col {
                 Text("Trending now", Modifier.padding(bottom = 4.dp), style = ts(20, FontWeight.SemiBold))
             }
