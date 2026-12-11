@@ -168,7 +168,8 @@ fun LicensesPage(onBack: () -> Unit) {
         "Kuromoji" to "Apache-2.0 - Japanese text",
         "Jetpack Compose and AndroidX" to "Apache-2.0 - app UI",
         "Kotlin and kotlinx" to "Apache-2.0 - language and coroutines",
-        "Figtree font" to "SIL OFL-1.1 - app text"
+        "Figtree font" to "SIL OFL-1.1 - app text",
+        "Chromaprint (AcoustID)" to "LGPL-2.1+ - audio fingerprinting for finding a song by listening. Linked as a separate library; the full licence text is in the Wavy source under app/src/main/cpp/chromaprint/LICENSE.md"
     )
     SPage("Licenses", onBack) {
         SNote("Wavy is free software under the GNU General Public License v3.0. These open-source parts are used, with thanks to their authors.")
