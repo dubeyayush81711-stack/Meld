@@ -9,7 +9,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CP ${CMAKE_CURRENT_SOURCE_DIR}/chromaprint)
 
 add_library(chromaprint STATIC
-    ${CP}/audio_processor.cpp
     ${CP}/chroma.cpp
     ${CP}/chroma_resampler.cpp
     ${CP}/chroma_filter.cpp
@@ -27,7 +26,6 @@ add_library(chromaprint STATIC
     ${CP}/chromaprint.cpp
     ${CP}/fft_lib_kissfft.cpp
     ${CP}/utils/base64.cpp
-    ${CP}/avresample/resample2.c
     ${CP}/3rdparty/kissfft/kiss_fft.c
     ${CP}/3rdparty/kissfft/tools/kiss_fftr.c
 )
