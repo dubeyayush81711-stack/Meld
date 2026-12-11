@@ -33,10 +33,26 @@ plugins {
 }
 
 android {
+    ndkVersion = "26.1.10909125"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
     namespace = "com.metrolist.music"
     compileSdk = 37
 
     defaultConfig {
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_shared")
+            }
+        }
+        ndk {
+            // the emulator the demo runs on is x86_64, phones are arm
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
         applicationId = applicationIdOverride ?: "com.meld.app"
         minSdk = 26
         targetSdk = 36

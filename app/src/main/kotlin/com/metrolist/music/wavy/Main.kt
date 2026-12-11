@@ -160,6 +160,8 @@ private val tabs = listOf("Home" to R.drawable.wi_home, "Search" to R.drawable.w
 fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     var tab by remember { mutableIntStateOf(S.s("start_tab", "0").toIntOrNull()?.coerceIn(0, 3) ?: 0) }
     var full by remember { mutableStateOf(false) }
+    var homeSeen by remember { mutableStateOf(false) }
+    var searchSeen by remember { mutableStateOf(false) }
     var musicSeen by remember { mutableStateOf(false) }
     var musicReel by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<String?>(null) }
@@ -322,6 +324,18 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         val lensLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
         val navBd = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
         Box(Modifier.fillMaxSize().then(if (hpEnh() && GlassBlur.active && CanBlur) Modifier.layerBackdrop(navBd) else Modifier).then(if (GlassBlur.active && CanBlur) Modifier.hazeSource(haze).then(if (LensBudget.allowed) Modifier.drawWithContent { lensLayer.record { this@drawWithContent.drawContent() }; drawLayer(lensLayer) } else Modifier) else Modifier)) {
+            // Home and Search stay alive too: switching tabs no longer refetches the feed or the search page, so a tab
+            // opens on what was already there instead of rebuilding itself (Ayush, Dec 11: "touch kiya to 2-5 second")
+            if (tab == 0) homeSeen = true
+            if (tab == 1) searchSeen = true
+            if (homeSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 0) 1f else 0f }) {
+                HomeScreen(pc, onSearch = { tab = 1 }, onSignOut = onSignOut, onProfile = { page = "editprofile" }, onParty = { page = "party" }, onSettings = { page = "set:hub" }, onUpdates = { page = "updates" }, onPlaylist = { id, n -> page = "pl:$id:$n" })
+                if (tab != 0) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
+            }
+            if (searchSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 1) 1f else 0f }) {
+                SearchScreen(pc, onLang = { l -> page = "lang:" + l.lang + ":" + l.title }, onProfile = { page = "editprofile" }, initial = "")
+                if (tab != 1) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
+            }
             // the Music feed stays alive once opened, so coming back resumes the same song and page
             if (tab == 2) musicSeen = true
             if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }) {
@@ -330,8 +344,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             }
             AnimatedContent(tab, transitionSpec = { (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { w -> if (targetState > initialState) w / 7 else -w / 7 }) togetherWith (fadeOut(tween(140)) + slideOutHorizontally(tween(260)) { w -> if (targetState > initialState) -w / 7 else w / 7 }) }, label = "tab") { t ->
                 when (t) {
-                    0 -> HomeScreen(pc, onSearch = { tab = 1 }, onSignOut = onSignOut, onProfile = { page = "editprofile" }, onParty = { page = "party" }, onSettings = { page = "set:hub" }, onUpdates = { page = "updates" }, onPlaylist = { id, n -> page = "pl:$id:$n" })
-                    1 -> SearchScreen(pc, onLang = { l -> page = "lang:" + l.lang + ":" + l.title }, onProfile = { page = "editprofile" }, initial = "")
+                    0 -> Box(Modifier.fillMaxSize())
+                    1 -> Box(Modifier.fillMaxSize())
                     2 -> Box(Modifier.fillMaxSize())
                     3 -> LibraryScreen(pc, onProfile = { page = "editprofile" }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onAddArtists = { page = "picker" }, onYtSignIn = { page = "yt_signin" }, onSpSignIn = { page = "sp_signin" }, onSpOpen = { spList = it; page = "sp_playlist" }, onParty = { page = "party" })
                     else -> Backdrop { Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.Center) {
