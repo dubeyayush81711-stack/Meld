@@ -356,8 +356,12 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             LaunchedEffect(t.cover) {
                 val u = t.cover ?: return@LaunchedEffect
                 try {
-                    val bmp = ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(u).allowHardware(false).build()).image?.toBitmap() ?: return@LaunchedEffect
-                    val p = Palette.from(bmp).generate(); tint = Color(p.getDarkVibrantColor(p.getDarkMutedColor(0xFF7A1B3A.toInt())))
+                    // decode + palette off the frame thread: on the feed this ran for every card and made taps feel late
+                    val c = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        val bmp = ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(u).allowHardware(false).build()).image?.toBitmap() ?: return@withContext null
+                        val p = Palette.from(bmp).generate(); p.getDarkVibrantColor(p.getDarkMutedColor(0xFF7A1B3A.toInt()))
+                    } ?: return@LaunchedEffect
+                    tint = Color(c)
                 } catch (e: Exception) { }
             }
             val bg by animateColorAsState(tint, tween(500), label = "fb")
