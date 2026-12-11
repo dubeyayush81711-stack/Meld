@@ -241,7 +241,7 @@ fun QualityPick(title: String, desc: String, key: androidx.datastore.preferences
 object SoundFxNav { var open: (() -> Unit)? = null }
 
 @Composable
-fun SoundFxSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
+fun SoundFxSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -> Unit = {}) {
     SPage("Sound effects", onBack) {
         SSection("Sound")
         // One switch that puts the whole chain out of the way: the stream reaches the speaker untouched.

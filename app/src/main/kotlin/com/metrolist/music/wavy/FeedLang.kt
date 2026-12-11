@@ -129,8 +129,7 @@ suspend fun selectedChartPicks(perLanguage: Int = 18): List<Track> = kotlinx.cor
     val out = ArrayList<Track>()
     for (i in 0 until perLanguage) lists.forEach { it.getOrNull(i)?.let(out::add) }
     if (out.size < perLanguage) {
-        val curated = selected.map { code -> async { Curated.forLanguage(code, 15) } }.map { it.await() }
-        curated.forEach { list -> list.forEach { if (out.size < perLanguage && out.none { o -> o.id == it.id }) out.add(it) } }
+        selected.forEach { code -> Curated.warm(code); Curated.cached(code).forEach { if (out.size < perLanguage && out.none { o -> o.id == it.id }) out.add(it) } }
     }
     out.distinctBy { it.id }
 }
@@ -151,9 +150,10 @@ suspend fun Feed.withLanguageCharts(): Feed {
     val newOnes = chart.filter { NewRelease.isRecent(it) }
     // only the languages this listener actually plays: a Bhojpuri listener never gets an English hit here
     val langs = LangGuard.selected().map { LangGuard.canonical(it) }.distinct()
+    // cache only here: the shelf must never wait on catalogue lookups while the app is opening
     val allTime = try {
         val l = ArrayList<Track>()
-        for (code in langs) for (t in Curated.forLanguage(code, 10)) if (l.none { it.id == t.id }) l.add(t)
+        for (code in langs) { Curated.warm(code); for (t in Curated.cached(code)) if (l.none { it.id == t.id }) l.add(t) }
         l.take(18)
     } catch (e: Exception) { emptyList() }
     val extra = ArrayList<Section>()

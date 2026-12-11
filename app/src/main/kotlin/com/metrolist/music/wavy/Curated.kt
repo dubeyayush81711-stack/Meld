@@ -2,6 +2,7 @@
 package com.metrolist.music.wavy
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -80,6 +81,17 @@ object Curated {
             if (out.size >= want) break
         }
         out.take(want)
+    }
+
+    /** Cached famous songs only. Never waits on the network, so a shelf can call this on the startup path. */
+    fun cached(lang: String): List<Track> = decode(S.s(key(lang), ""))
+
+    /** Warms the cache in the background; the caller never waits. */
+    fun warm(lang: String) {
+        if (seeds[lang] == null) return
+        val fresh = System.currentTimeMillis() - (S.s(stampKey(lang)).toLongOrNull() ?: 0L) < 24 * 3_600_000L
+        if (fresh && S.s(key(lang), "").length > 20) return
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { try { forLanguage(lang, 15) } catch (e: Exception) { } }
     }
 
     /** The famous songs of a language that Wavy's catalogue really has, cached for a day so a shelf opens instantly. */
