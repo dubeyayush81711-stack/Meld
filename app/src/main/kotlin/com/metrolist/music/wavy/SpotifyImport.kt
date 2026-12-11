@@ -184,8 +184,12 @@ object SpotifyImport {
 
     /** Matches every song of an already-read list, creates a Wavy playlist and adds what matched. Used by the Spotify link and by file import. */
     suspend fun importList(pl: SpPlaylist, status: (String) -> Unit): Imported {
-        val pid = try { PlaylistApi.create(pl.name.take(60)) } catch (e: Exception) { 0L }
-        if (pid == 0L) throw Fail("Could not create the playlist. Try again.")
+        // the server's own sentence goes to the person: "could not create" alone hides the real reason (Ayush, Dec 11)
+        val pid = try { PlaylistApi.create(pl.name.take(60)) } catch (e: Exception) {
+            val why = (e as? ApiError)?.let { if (it.code > 0) "${it.message} (HTTP ${it.code})" else it.message } ?: e.message
+            throw Fail("Could not create the playlist: " + (why ?: "no reason from the server"))
+        }
+        if (pid == 0L) throw Fail("Could not create the playlist: the server returned no id.")
         var added = 0; var missed = 0; val seen = HashSet<String>()
         pl.tracks.forEachIndexed { i, t ->
             status("Matching songs ${i + 1} of ${pl.tracks.size}")
