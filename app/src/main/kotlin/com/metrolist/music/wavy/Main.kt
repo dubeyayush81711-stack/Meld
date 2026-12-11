@@ -584,14 +584,16 @@ fun Cover(url: String?, size: androidx.compose.ui.unit.Dp, radius: Int = 10, mod
 
 @Composable
 fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Unit, onProfile: () -> Unit, onParty: () -> Unit = {}, onSettings: () -> Unit = {}, onUpdates: () -> Unit = onSettings, onPlaylist: (Long, String) -> Unit = { _, _ -> }) {
-    var feed by remember { mutableStateOf<Feed?>(null) }
+    var feed by remember { mutableStateOf<Feed?>(HomeMem.feed) }
     // the cached Home is parsed off the main thread so opening the app does not stall
-    LaunchedEffect(Unit) { val c = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { S.s("home_feed_cache_" + Api.uid, "").takeIf { it.length > 20 }?.let { parseFeed(JSONObject(it)) } } catch (e: Exception) { null } }; if (feed == null) feed = c }
+    LaunchedEffect(Unit) { if (HomeMem.feed != null) return@LaunchedEffect; val c = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { S.s("home_feed_cache_" + Api.uid, "").takeIf { it.length > 20 }?.let { parseFeed(JSONObject(it)) } } catch (e: Exception) { null } }; if (feed == null) { feed = c; HomeMem.feed = c } }
     var name by remember { mutableStateOf("") }
     var err by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var refreshing by remember { mutableStateOf(false) }
     LaunchedEffect(reload) {
+        // coming back to Home must not refetch: a fresh memory cache is shown as is (Ayush, Dec 11)
+        if (reload == 0 && HomeMem.feed != null && System.currentTimeMillis() - HomeMem.at < 120_000L) { refreshing = false; return@LaunchedEffect }
         err = null
         try {
             // the name request goes out together with the feed instead of after it: one round trip less on a cold open
@@ -604,6 +606,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
             // screen is already scrolling while it happens
             val built = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { parseFeed(raw)?.withLanguageCharts() }
             feed = built
+            HomeMem.feed = built; HomeMem.at = System.currentTimeMillis()
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 try { val s = raw.toString(); if (s.length < 400_000) S.put("home_feed_cache_" + Api.uid, s) } catch (_: Exception) { }
             }
@@ -1085,6 +1088,9 @@ object JamNav { var open: (() -> Unit)? = null }
 object RecentNav { var open: (() -> Unit)? = null }
 
 /** Opened from the player's three-dot menu and from Settings: the same report screen either way. */
+/** The last Home feed, kept in memory so returning to Home shows it at once instead of rebuilding it. */
+object HomeMem { @Volatile var feed: Feed? = null; @Volatile var at: Long = 0L }
+
 object ReportNav { var open: (() -> Unit)? = null }
 
 

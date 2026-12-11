@@ -38,11 +38,14 @@ import com.metrolist.music.utils.rememberPreference
 
 @Composable
 fun SPage(title: String, onBack: () -> Unit, scroll: ScrollState? = null, content: @Composable ColumnScope.() -> Unit) {
+    // one scroll state per page, kept across visits: coming back from a sub-page lands where you left, not at the top
+    val saved = androidx.compose.runtime.saveable.rememberSaveable("sp_" + title, saver = androidx.compose.foundation.ScrollState.Saver) { ScrollState(0) }
+    val st = scroll ?: saved
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().background(Color.Black)) { BackBar(title, onBack) }
             // widthIn must come before fillMaxWidth, or the min-width constraint cancels the cap (settings rows were full-width on tablets)
-            Column(Modifier.weight(1f).widthIn(max = 700.dp).fillMaxWidth().align(Alignment.CenterHorizontally).verticalScroll(scroll ?: rememberScrollState()).padding(bottom = 120.dp), content = content)   // clears the docked mini player; the bottom bar no longer floats over settings
+            Column(Modifier.weight(1f).widthIn(max = 700.dp).fillMaxWidth().align(Alignment.CenterHorizontally).verticalScroll(st).padding(bottom = 120.dp), content = content)   // clears the docked mini player; the bottom bar no longer floats over settings
         }
     }
 }
