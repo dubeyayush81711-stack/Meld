@@ -63,6 +63,18 @@ sleep 14
 tapt '^Library$'; sleep 6
 tapt '^E2El$'; sleep 7; step 13_after_restart
 
+# --- YouTube playlist import: paste a real public playlist link and let it import ---
+tapt '^Library$'; sleep 6
+tapt '^New playlist$'; sleep 5; step 20_new_sheet
+tapt '^Create playlist$'; sleep 5; step 21_new_dialog
+tapt '^Import from YouTube$'; sleep 5; step 22_yt_dialog
+adb shell input text 'PLy7lzljZ3FBFQ9he2MrACPbDsdZGmsbeh'; sleep 3; step 23_typed
+tapt '^Import$'; sleep 45; step 24_importing
+sleep 120; step 25_import_done
+{ echo "== dialog after import"
+  adb shell uiautomator dump /sdcard/yi.xml >/dev/null 2>&1; adb shell cat /sdcard/yi.xml 2>/dev/null | grep -o 'text="[^"]*"' | head -30
+} >> $D/steps.txt
+
 adb logcat -d > $D/logcat.txt 2>/dev/null
 grep -a -E "FATAL|ANR in|WavyPerf" $D/logcat.txt > $D/perf.txt 2>/dev/null
 echo done
