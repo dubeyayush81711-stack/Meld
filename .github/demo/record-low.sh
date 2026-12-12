@@ -120,17 +120,24 @@ sleep 150
 adb logcat -d | grep -a -E "ANR in|FATAL" | tail -5 >> dumps-low/idle.txt
 adb shell "ls /data/anr/ 2>/dev/null | wc -l" >> dumps-low/idle.txt
 
-# ---- remix editor: open it, add a playlist's songs, export the mix ----
+# ---- remix editor: open it the way a person does (player 3-dot -> Remix), add songs, export ----
 : > dumps-low/remix.txt
 if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix >/dev/null 2>&1; sleep 8; snap remix_editor
-tapt 'Add songs' >/dev/null 2>&1; sleep 6; snap remix_picker
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix >/dev/null 2>&1; sleep 9; snap remix_editor
+if ! adb shell uiautomator dump /sdcard/re.xml >/dev/null 2>&1 || ! adb shell cat /sdcard/re.xml 2>/dev/null | grep -q "Add songs"; then
+  # fallback: the real path, the player's 3-dot menu
+  adb shell input tap 640 168; sleep 6
+  m=$(python3 .github/demo/ui.py findmin 'Song options') && adb shell input tap $m; sleep 6
+  for try in 1 2 3 4; do
+    if python3 .github/demo/ui.py find '^Remix' >/dev/null 2>&1; then break; fi
+    adb shell input swipe $SWX 1300 $SWX 700 300; sleep 2
+  done
+  tapt '^Remix' >/dev/null 2>&1; sleep 7; snap remix_editor2
+fi
+tapt 'Add songs' >/dev/null 2>&1; sleep 7; snap remix_picker
 c=$(python3 .github/demo/ui.py find 'API30 Test|Hindi Hits|E2El|Favourites') && adb shell input tap $c || adb shell input tap 200 265
-sleep 50; snap remix_added
-{ echo "== editor rows"
-  adb shell uiautomator dump /sdcard/rx.xml >/dev/null 2>&1; adb shell cat /sdcard/rx.xml 2>/dev/null | grep -o 'text="[^"]*"' | head -20
-} >> dumps-low/remix.txt
-tapt '^Export$' >/dev/null 2>&1; sleep 150; snap remix_exported
+sleep 55; snap remix_added
+tapt '^Export$' >/dev/null 2>&1; sleep 160; snap remix_exported
 { echo "== the app's own log line for the saved file"
   adb logcat -d | grep -a "WavyRemix" | tail -3
   echo "== share sheet"
