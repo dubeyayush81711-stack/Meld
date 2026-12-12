@@ -103,9 +103,14 @@ object SetDeck {
         }
     }
 
-    private suspend fun load(ctx: Context, p: ExoPlayer?, cue: Cue) {
+    private suspend fun load(ctx: Context, p: ExoPlayer?, cueIn: Cue) {
         if (p == null) return
         appCtx = ctx.applicationContext
+        // a cue that arrives without its hook gets it now, so the screen never had to wait for thirty analyses
+        val cue = if (cueIn.exitMs <= cueIn.entryMs) {
+            val (a, b) = try { Hook.range(ctx, cueIn.track) } catch (e: Exception) { 0L to 0L }
+            cueIn.copy(entryMs = a, exitMs = b)
+        } else cueIn
         val url = streamUrl(ctx, cue.track) ?: return
         withContext(Dispatchers.Main) {
             p.setMediaItem(MediaItem.fromUri(url))
@@ -120,8 +125,13 @@ object SetDeck {
 
     private suspend fun cueNext(ctx: Context) {
         appCtx = ctx.applicationContext
-        val n = queue.getOrNull(index + 1) ?: return
+        var n = queue.getOrNull(index + 1) ?: return
         val p = idle() ?: return
+        if (n.exitMs <= n.entryMs) {
+            val (a, b) = try { Hook.range(ctx, n.track) } catch (e: Exception) { 0L to 0L }
+            n = n.copy(entryMs = a, exitMs = b)
+            queue = queue.toMutableList().also { it[index + 1] = n }
+        }
         val url = streamUrl(ctx, n.track) ?: return
         withContext(Dispatchers.Main) {
             p.setMediaItem(MediaItem.fromUri(url))

@@ -212,8 +212,11 @@ object SetPlan {
         }
         if (ordered.size < tracks.size) tracks.forEach { t -> if (ordered.none { it.id == t.id }) ordered.add(t) }
         android.util.Log.i("WavySet", "plan applied=" + (rows != null) + " songs=" + ordered.size)
+        // only the first few are worked out now: analysing thirty songs before anything plays kept the screen on
+        // "building" for minutes, and the deck works a song out anyway when it is about to load it
         return ordered.mapIndexed { i, t ->
-            val (a, b) = try { Hook.range(ctx, t) } catch (e: Exception) { 0L to 0L }
+            val first = i < 3
+            val (a, b) = if (first) try { Hook.range(ctx, t) } catch (e: Exception) { 0L to 0L } else 0L to 0L
             SetDeck.Cue(t, a, b, energy[t.id] ?: energyFor(i, ordered.size), why[t.id].orEmpty())
         }
     }
