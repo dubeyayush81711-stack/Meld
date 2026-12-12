@@ -54,6 +54,16 @@ adb root >/dev/null 2>&1; sleep 2
 adb shell ls -la /data/anr > dumps-low/anr_list.txt 2>/dev/null
 adb shell "cat /data/anr/traces.txt 2>/dev/null | tail -400" > dumps-low/anr_traces.txt 2>/dev/null
 adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.txt 2>/dev/null
+# ---- what the cache and the memory actually cost on this profile ----
+{ echo "== cache on disk (KB)"
+  adb root >/dev/null 2>&1; sleep 1
+  adb shell du -sk /data/data/$P/cache 2>/dev/null; adb shell du -sk /data/data/$P/cache/coil 2>/dev/null
+  echo "== memory (PSS, KB)"
+  adb shell dumpsys meminfo $P 2>/dev/null | grep -E "TOTAL PSS|Java Heap|Native Heap" | head -4
+  echo "== profile line from logcat"
+  adb logcat -d | grep -a "WavyPerf" | tail -2
+} > dumps-low/cost.txt 2>&1
+
 # ---- input liveness: taps that should switch tabs, counted ----
 : > dumps-low/input.txt
 if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
@@ -89,11 +99,11 @@ adb shell "ls /data/anr/ 2>/dev/null | wc -l" >> dumps-low/idle.txt
 if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix >/dev/null 2>&1; sleep 8; snap remix_editor
 tapt 'Add songs' >/dev/null 2>&1; sleep 6; snap remix_picker
-c=$(python3 .github/demo/ui.py find '^(Favourites|E2El|API30 Test|Hindi Hits)$') && adb shell input tap $c; sleep 25; snap remix_added
+adb shell input tap 200 265; sleep 45; snap remix_added
 { echo "== editor rows"
   adb shell uiautomator dump /sdcard/rx.xml >/dev/null 2>&1; adb shell cat /sdcard/rx.xml 2>/dev/null | grep -o 'text="[^"]*"' | head -20
 } >> dumps-low/remix.txt
-tapt '^Export$' >/dev/null 2>&1; sleep 90; snap remix_exported
+tapt '^Export$' >/dev/null 2>&1; sleep 150; snap remix_exported
 { echo "== the app's own log line for the saved file"
   adb logcat -d | grep -a "WavyRemix" | tail -3
   echo "== share sheet"
