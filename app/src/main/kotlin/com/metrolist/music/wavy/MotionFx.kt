@@ -62,7 +62,7 @@ object TapOrigin {
 fun Modifier.trackTap(): Modifier = this.pointerInput(Unit) {
     awaitEachGesture {
         val d = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        TapOrigin.at = d.position; TapOrigin.time = android.os.SystemClock.uptimeMillis()
+        TapOrigin.at = d.position; TapOrigin.time = android.os.SystemClock.uptimeMillis(); Diag.noteTap()
     }
 }
 

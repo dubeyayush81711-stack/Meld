@@ -177,6 +177,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         Spacer(Modifier.height(6.dp))
         SNav("Advanced options", "Sleep timer, privacy, smart controls and more") { go("set:adv") }
         SNav("Ultron AI", "Style, voice reply and chat history") { go("set:ultron") }
+        SNav("Diagnostics", "Tap count and main-thread stalls - share a report if a tap does nothing") { go("set:diag") }
         SNav("About and support", "Credits, licenses and support") { go("set:about") }
         SNav("Account", "Your profile, sign-in and playlist import accounts") { go("set:accounts") }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }

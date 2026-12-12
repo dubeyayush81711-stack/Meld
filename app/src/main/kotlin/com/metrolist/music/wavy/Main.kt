@@ -304,6 +304,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     // landscape tablets: the rail/sidebar becomes a full-height flush panel (no floating card, no seam), like the Spotify desktop sidebar; portrait tablets and phones keep the floating rail
     val flushNav = wide && cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenHeightDp >= 480
     androidx.compose.runtime.SideEffect { GlassBoost.on = wide && cfg.screenWidthDp > cfg.screenHeightDp }
+    androidx.compose.runtime.LaunchedEffect(Unit) { Diag.start() }
     // Settings (hub and every sub-page) is a full-screen detail page: no bottom bar over its rows and no rail gutter beside it (Ayush Dec 4: "setting kholne pe navbar hat jaaye")
     val settingsPage = page?.startsWith("set:") == true
     val railW = if (settingsPage) 0.dp else if (showSidebar) (if (flushNav) 260.dp else 252.dp) else if (wide) (if (flushNav || cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
@@ -387,6 +388,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:eq" -> EqualizerPage(pc) { page = "set:hub" }
                     p == "set:fx" -> SoundFxSettings({ page = "set:hub" }, { askMic() }) { page = it }
                     p == "set:adv" -> AdvancedSettings(pc, go = { page = it }) { page = "set:hub" }
+                    p == "set:diag" -> DiagScreen { page = "set:hub" }
                     p == "set:mostplayed" -> MostPlayedSettings(pc) { page = "set:history" }
                     p == "set:apps" -> AppsSettings { page = "set:hub" }
                     p == "set:notif" -> NotifSettings { page = "set:hub" }
