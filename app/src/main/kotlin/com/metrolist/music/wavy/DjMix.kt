@@ -190,16 +190,21 @@ object DjMix {
             if (mix.isEmpty()) return@withContext null
             val dir = File(ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_MUSIC) ?: ctx.filesDir, "remixes").apply { mkdirs() }
             val file = File(dir, "wavy-remix-" + System.currentTimeMillis() / 1000 + ".wav")
-            java.io.DataOutputStream(java.io.BufferedOutputStream(file.outputStream())).use { o ->
-                fun le32(v: Int) { o.write(v and 0xFF); o.write((v shr 8) and 0xFF); o.write((v shr 16) and 0xFF); o.write((v shr 24) and 0xFF) }
-                fun le16(v: Int) { o.write(v and 0xFF); o.write((v shr 8) and 0xFF) }
-                o.write("RIFF".toByteArray()); le32(36 + mix.size * 2); o.write("WAVE".toByteArray())
-                o.write("fmt ".toByteArray()); le32(16); le16(1); le16(1); le32(rate); le32(rate * 2); le16(2); le16(16)
-                o.write("data".toByteArray()); le32(mix.size * 2)
-                for (v in mix) le16((v.coerceIn(-1f, 1f) * 32767f).toInt())
-            }
+            writeWav(mix.toFloatArray(), rate, file)
             file
         } catch (e: Exception) { null }
+    }
+
+    /** Writes mono 16-bit PCM as a RIFF/WAVE file. Pure, so the file format is unit-tested without a device. */
+    fun writeWav(samples: FloatArray, rate: Int, file: File) {
+        java.io.DataOutputStream(java.io.BufferedOutputStream(file.outputStream())).use { o ->
+            fun le32(v: Int) { o.write(v and 0xFF); o.write((v shr 8) and 0xFF); o.write((v shr 16) and 0xFF); o.write((v shr 24) and 0xFF) }
+            fun le16(v: Int) { o.write(v and 0xFF); o.write((v shr 8) and 0xFF) }
+            o.write("RIFF".toByteArray()); le32(36 + samples.size * 2); o.write("WAVE".toByteArray())
+            o.write("fmt ".toByteArray()); le32(16); le16(1); le16(1); le32(rate); le32(rate * 2); le16(2); le16(16)
+            o.write("data".toByteArray()); le32(samples.size * 2)
+            for (v in samples) le16((v.coerceIn(-1f, 1f) * 32767f).toInt())
+        }
     }
 
     /** Opens the system share sheet for a rendered remix. */
