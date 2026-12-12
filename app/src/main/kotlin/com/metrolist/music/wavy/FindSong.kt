@@ -71,6 +71,8 @@ object FindSong {
     val available: Boolean get() = key.isNotBlank() && Fingerprint.available
 
     private const val SAMPLE_RATE = 11025
+    /** How much audio the fingerprint looks at: enough for a match, fixed cost every round. */
+    private const val FINGERPRINT_WINDOW_S = 8
     private const val FIRST_CHUNK_MS = 3000
     private const val CHUNK_MS = 2500
     private const val MAX_MS = 12000
@@ -155,7 +157,11 @@ object FindSong {
                 for (i in 0 until got) all.add(buf[i])
                 recordedMs += chunkMs
                 chunkMs = CHUNK_MS
-                val fp = Fingerprint.of(all.toShortArray(), SAMPLE_RATE) ?: continue
+                // fingerprint the last few seconds only: re-hashing the whole buffer every chunk grew the work
+                // each round and is what made the phone crawl while it listened (seen on the API 30 test phone)
+                val window = SAMPLE_RATE * FINGERPRINT_WINDOW_S
+                val tail = if (all.size <= window) all.toShortArray() else all.subList(all.size - window, all.size).toShortArray()
+                val fp = Fingerprint.of(tail, SAMPLE_RATE) ?: continue
                 onStatus("Checking...")
                 val m = lookup(fp, recordedMs / 1000)
                 if (m != null && m.score >= 0.5f) return@withContext m
