@@ -506,7 +506,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                 (0 until r.length()).mapNotNull { r.getJSONObject(it).optJSONObject("artists") }.map { ArtistItem(it.optString("id"), it.optString("name"), if (it.isNull("thumbnail_url")) null else it.optString("thumbnail_url")) } } ?: emptyList()
         } catch (e: Exception) { playlistError = true }
     }
-    if (createSheet) HpCreateSheet({ createSheet = false }, { newDlg = true }, onSpSignIn, onParty, { aiSheet = true })
+    if (createSheet) HpCreateSheet({ createSheet = false }, { newDlg = true }, onSpSignIn, onParty, { aiSheet = true }) { createSheet = false; DjMixNav.open?.invoke() }
     if (aiSheet) AiToolsSheet({ aiSheet = false }, pc)
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
