@@ -69,6 +69,16 @@ for t in 0 1 2; do
 done
 adb shell settings delete global wavy_tier
 
+# ---- language: pick Hindi, then Home must be Hindi (the same-language rule, proven end to end) ----
+: > dumps-low/lang.txt
+tapq '^Music$' >/dev/null 2>&1; sleep 9; snap lang_0_music
+tapt '^Hindi$' >/dev/null 2>&1; sleep 3
+{ tapq '^Done$' || tapq '^Save$' || tapq '^Apply$'; } >/dev/null 2>&1; sleep 4
+tapq '^Home$' >/dev/null 2>&1; sleep 10; snap lang_1_home
+{ echo "== home text after picking Hindi"
+  adb shell uiautomator dump /sdcard/lg.xml >/dev/null 2>&1; adb shell cat /sdcard/lg.xml 2>/dev/null | grep -o 'text="[^"]*"' | head -40
+} >> dumps-low/lang.txt
+
 # ---- what the cache and the memory actually cost on this profile ----
 { echo "== cache on disk (KB)"
   adb root >/dev/null 2>&1; sleep 1
