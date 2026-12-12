@@ -153,14 +153,15 @@ if [ -s /tmp/fp_test.wav ]; then
   adb push /tmp/fp_test.wav /sdcard/wavy_id.wav >/dev/null 2>&1
   adb shell am force-stop $P; sleep 2
   adb logcat -c
-  # the recognition service misses in bursts, so the same clip is tried twice before the run calls it a miss
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file /sdcard/wavy_id.wav >/dev/null 2>&1
-  sleep 45; snap identify_result
-  if adb logcat -d | grep -aq "ci result=none"; then
+  # the recognition service misses in bursts of a minute or more, so the same clip gets four honest tries
+  for n in 1 2 3 4; do
     adb shell am force-stop $P; sleep 2
     adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file /sdcard/wavy_id.wav >/dev/null 2>&1
-    sleep 45; snap identify_result_2
-  fi
+    sleep 45
+    if [ $n = 1 ]; then snap identify_result; else snap identify_result_$n; fi
+    if ! adb logcat -d | grep -aq "ci result=none"; then echo "identify: hit on try $n" > /tmp/id_hit; break; fi
+    echo "identify: try $n was a miss" >&2
+  done
   { echo "== which provider served it, and what came back"
     adb logcat -d | grep -aE "WavyFind|WavyNet|WavyGw" | tail -20
   } >> dumps-low/identify.txt
@@ -172,10 +173,16 @@ adb shell am force-stop $P; sleep 2
 adb logcat -c
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route set >/dev/null 2>&1
 sleep 100; snap set_list
-# the approve bar is the full-width button pinned to the bottom of the set screen
+# the approve button publishes its own centre, so the tap lands on the real control instead of a guessed spot
 W=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | head -1 | cut -dx -f1)
 H=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | head -1 | cut -dx -f2)
-adb shell input tap $((W/2)) $((H-56)); sleep 25; snap set_player_1
+XY=$(adb logcat -d | grep -a "approve center=" | tail -1 | sed 's/.*approve center=//')
+if [ -z "$XY" ]; then XY="$((W/2)),$((H-200))"; fi
+X=${XY%,*}; Y=${XY#*,}
+if [ "$X" -ge "$W" ]; then X=$((W-40)); fi
+if [ "$Y" -ge "$H" ]; then Y=$((H-40)); fi
+echo "tap approve at $X $Y (reported ${XY:-none}, screen ${W}x${H})" >> dumps-low/set.txt
+adb shell input tap $X $Y; sleep 30; snap set_player_1
 sleep 90; snap set_player_2
 sleep 90; snap set_player_3
 { echo "== every deck line"
@@ -196,7 +203,12 @@ if [ -n "$XY" ]; then
   if [ "$X" -ge "$W" ]; then X=$((W-40)); fi
   if [ "$Y" -ge "$H" ]; then Y=$((H-40)); fi
   echo "tap $X $Y (reported $XY, screen ${W}x${H})" >> dumps-low/remix.txt
-  adb shell input tap $X $Y; sleep 180; snap remix_exported
+  adb shell input tap $X $Y
+  for n in 1 2 3 4 5 6; do
+    sleep 30
+    if adb logcat -d | grep -aq "WavyRemix: saved "; then break; fi
+  done
+  snap remix_exported
 fi
 { echo "== the app's own log lines: seeding, then the saved file"
   adb logcat -d | grep -a "WavyRemix" | tail -10
