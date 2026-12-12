@@ -161,6 +161,60 @@ object DjMix {
         }
     } catch (e: Exception) { null }
 
+    /**
+     * Renders the remix to one WAV file (each song cut at its hook, 2 s blend between them) so it can be kept
+     * offline and shared. WAV on purpose: no encoder, no codec failure, and every player opens it.
+     */
+    suspend fun renderRemix(ctx: Context, tracks: List<Track>, infos: Map<String, Info>, onStep: (Int, Int) -> Unit = { _, _ -> }): File? = withContext(Dispatchers.IO) {
+        try {
+            val mix = ArrayList<Float>(44100 * 30)
+            var rate = 44100
+            tracks.forEachIndexed { i, t ->
+                onStep(i + 1, tracks.size)
+                val f = tempAudio(ctx, t, 30)
+                val pcm = f?.let { decodePcm(it, 30) }
+                f?.delete()
+                if (pcm == null) return@forEachIndexed
+                rate = pcm.second
+                val seg = pcm.first
+                val hook = ((infos[t.id]?.hookStartMs ?: 0L) * rate / 1000L).toInt().coerceIn(0, (seg.size - 1).coerceAtLeast(0))
+                val want = (rate * 20).coerceAtMost(seg.size - hook)
+                if (want <= 0) return@forEachIndexed
+                if (mix.isEmpty()) { for (k in 0 until want) mix.add(seg[hook + k]) } else {
+                    val fade = (rate * 2).coerceAtMost(want / 2).coerceAtMost(mix.size)
+                    val base = mix.size - fade
+                    for (k in 0 until fade) { val g = k.toFloat() / fade; mix[base + k] = mix[base + k] * (1f - g) + seg[hook + k] * g }
+                    for (k in fade until want) mix.add(seg[hook + k])
+                }
+            }
+            if (mix.isEmpty()) return@withContext null
+            val dir = File(ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_MUSIC) ?: ctx.filesDir, "remixes").apply { mkdirs() }
+            val file = File(dir, "wavy-remix-" + System.currentTimeMillis() / 1000 + ".wav")
+            java.io.DataOutputStream(java.io.BufferedOutputStream(file.outputStream())).use { o ->
+                fun le32(v: Int) { o.write(v and 0xFF); o.write((v shr 8) and 0xFF); o.write((v shr 16) and 0xFF); o.write((v shr 24) and 0xFF) }
+                fun le16(v: Int) { o.write(v and 0xFF); o.write((v shr 8) and 0xFF) }
+                o.write("RIFF".toByteArray()); le32(36 + mix.size * 2); o.write("WAVE".toByteArray())
+                o.write("fmt ".toByteArray()); le32(16); le16(1); le16(1); le32(rate); le32(rate * 2); le16(2); le16(16)
+                o.write("data".toByteArray()); le32(mix.size * 2)
+                for (v in mix) le16((v.coerceIn(-1f, 1f) * 32767f).toInt())
+            }
+            file
+        } catch (e: Exception) { null }
+    }
+
+    /** Opens the system share sheet for a rendered remix. */
+    fun share(ctx: Context, file: File) {
+        try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".FileProvider", file)
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "audio/wav"
+                putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            ctx.startActivity(android.content.Intent.createChooser(send, "Share remix"))
+        } catch (e: Exception) { }
+    }
+
     fun decodePcm(file: File, seconds: Int): Pair<FloatArray, Int>? {
         wavPcm(file, seconds)?.let { return it }
         val ex = MediaExtractor()
@@ -235,6 +289,8 @@ fun DjMixSheet(pc: com.metrolist.music.playback.PlayerConnection?, onClose: () -
     var playlists by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<Pair<Long, String>>?>(null) }
     var busy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var progress by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    // the mix that was prepared last, so it can be saved as a file and shared without preparing it again
+    var lastMix by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<List<com.metrolist.innertube.models.SongItem>, Map<String, DjMix.Info>>?>(null) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         playlists = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             try {
@@ -272,6 +328,7 @@ fun DjMixSheet(pc: com.metrolist.music.playback.PlayerConnection?, onClose: () -
                                     DjMix.analyzeTrack(ctx, t)?.let { infos[t.id] = it }
                                 }
                                 val matched = infos.size
+                                lastMix = take to infos
                                 if (pc != null && infos.isNotEmpty()) {
                                     try { pc.player.shuffleModeEnabled = false } catch (e: Exception) { }
                                     // a remix is defined by its blends, so the mix turns crossfade on for itself
@@ -290,6 +347,26 @@ fun DjMixSheet(pc: com.metrolist.music.playback.PlayerConnection?, onClose: () -
                 )
             }
             if (!busy && playlists?.isEmpty() == true) androidx.compose.material3.Text("No playlists yet. Create one in Library first.", style = ts(14, color = W.Dim))
+            // keep the remix offline and share it: one WAV, every player opens it
+            val lm = lastMix
+            if (!busy && lm != null) androidx.compose.material3.Text(
+                "Save remix as a file and share",
+                androidx.compose.ui.Modifier.padding(top = 14.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .clickable {
+                        busy = true
+                        scope.launch {
+                            progress = "Rendering the remix..."
+                            val f = DjMix.renderRemix(ctx, lm.first, lm.second) { i, n -> progress = "Rendering $i/$n" }
+                            busy = false
+                            if (f == null) { progress = "Could not render the remix." }
+                            else {
+                                progress = "Saved: " + f.name
+                                DjMix.share(ctx, f)
+                            }
+                        }
+                    }.padding(horizontal = 12.dp, vertical = 14.dp),
+                style = ts(16, FontWeight.Medium),
+            )
         }
     }
 }
