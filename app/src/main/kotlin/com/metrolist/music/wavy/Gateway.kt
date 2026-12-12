@@ -95,8 +95,10 @@ object Gateway {
                 .put("kinds", org.json.JSONArray(kinds))
                 .put("night", night)
                 .put("crowd", crowd)
+                // only the song text leaves the phone: the planner gets a position, never a catalogue id, an account
+                // id or anything about the listener
                 .put("songs", org.json.JSONArray().also { arr ->
-                    songs.forEach { s -> arr.put(JSONObject().put("id", s.link ?: s.title).put("title", s.title).put("artist", s.artist)) }
+                    songs.forEachIndexed { i, s -> arr.put(JSONObject().put("id", i.toString()).put("title", s.title).put("artist", s.artist)) }
                 })
             val req = Request.Builder().url(BASE + "/plan")
                 .post(body.toString().toRequestBody("application/json".toMediaType()))

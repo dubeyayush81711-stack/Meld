@@ -195,7 +195,8 @@ object SetPlan {
         val energy = HashMap<String, Int>()
         val why = HashMap<String, String>()
         rows?.forEach { r ->
-            byId[r.id]?.let { t ->
+            val t = r.id.toIntOrNull()?.let { tracks.getOrNull(it) } ?: byId[r.id]
+            t?.let { t ->
                 if (ordered.none { it.id == t.id }) { ordered.add(t); energy[t.id] = r.energy; why[t.id] = r.why }
             }
         }
