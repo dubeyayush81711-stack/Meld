@@ -115,6 +115,30 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     var fullLy by remember { mutableStateOf<List<LyricLine>?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(m?.id) { while (true) { pos = pc.player.currentPosition; delay(if (pc.player.isPlaying) 400 else 1000) } }
+    // start a song at its best part: the number is already cached for anything heard once, and a song the listener
+    // asked to hear in full is left alone
+    LaunchedEffect(m?.id) {
+        val mm = m ?: return@LaunchedEffect
+        val id = mm.id
+        if (id.isBlank()) return@LaunchedEffect
+        if (!S.b("hook_play", true)) return@LaunchedEffect
+        if (Hook.isPlayFull(id)) return@LaunchedEffect
+        val known = Hook.cached(ctx, id)
+        if (known != null) {
+            if (pc.player.currentPosition < 2_500) {
+                pc.seekTo(known)
+                android.util.Log.i("WavyHook", "start " + id + " at " + known + "ms (cached)")
+            }
+            return@LaunchedEffect
+        }
+        // nothing cached yet: work it out once in the background, then use it next time this song plays
+        val track = Track(id, mm.title, mm.artists.joinToString { it.name }, mm.thumbnailUrl, mm.duration, null, null)
+        val ms = try { Hook.of(ctx, track) } catch (e: Exception) { return@LaunchedEffect }
+        if (pc.player.currentPosition < 2_500 && ms > 4_000) {
+            pc.seekTo(ms)
+            android.util.Log.i("WavyHook", "start " + id + " at " + ms + "ms (just worked out)")
+        }
+    }
     val dur = pc.player.duration.takeIf { it > 0 } ?: ((m?.duration ?: 0) * 1000L)
     var tint by remember { mutableStateOf(Color(0xFF55091F)) }
     var tint2 by remember { mutableStateOf(Color(0xFF3A0A1E)) }
