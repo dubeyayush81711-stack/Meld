@@ -52,10 +52,11 @@ object Gateway {
                 .post(wav.toRequestBody("audio/wav".toMediaType()))
                 .build()
             http.newCall(req).execute().use { r ->
-                val text = r.body?.string() ?: return@withContext null
+                val text = r.body?.string()
+                if (text == null) { android.util.Log.i("WavyGw", "identify empty body, HTTP " + r.code); return@withContext null }
                 if (!r.isSuccessful) { android.util.Log.i("WavyGw", "identify HTTP " + r.code + " " + text.take(120)); return@withContext null }
                 val root = JSONObject(text)
-                if (!root.optBoolean("matched")) return@withContext null
+                if (!root.optBoolean("matched")) { android.util.Log.i("WavyGw", "identify no match: " + text.take(160)); return@withContext null }
                 song(root.optJSONObject("track") ?: return@withContext null)
             }
         } catch (e: Exception) { android.util.Log.i("WavyGw", "identify failed " + (e.message ?: "?")); null }

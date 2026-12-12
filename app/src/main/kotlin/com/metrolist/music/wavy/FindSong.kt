@@ -208,4 +208,7 @@ object FindSong {
      * same result card can be exercised on an emulator that has no microphone at all.
      */
     @Volatile internal var ciFile: File? = null
+
+    /** Bumped when [ciFile] is set, so the screen restarts its attempt instead of reading a value that arrived late. */
+    internal var ciTick by androidx.compose.runtime.mutableIntStateOf(0)
 }

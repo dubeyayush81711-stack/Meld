@@ -56,7 +56,7 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
     var tops by remember { mutableStateOf<List<Track>>(emptyList()) }
     var adding by remember { mutableStateOf<String?>(null) }
     val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> phase = if (ok) 1 else 4 }
-    LaunchedEffect(phase, attempt) {
+    LaunchedEffect(phase, attempt, FindSong.ciTick) {
         if (phase != 1) return@LaunchedEffect
         status = "Listening"
         // a hard ceiling on the whole attempt: whatever goes wrong, the page never sits on "Matching..." for ever
