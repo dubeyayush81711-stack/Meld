@@ -92,8 +92,13 @@ dragprobe(){ local tag="$1"; shift; snap "dp_${tag}_a"; "$@" >/dev/null 2>&1; sl
 dragprobe from_low    adb shell input swipe 540 1400 540 500 300
 dragprobe from_mid    adb shell input swipe 540 900 540 400 300
 dragprobe slow_short  adb shell input swipe 540 800 540 600 800
-# and a sub-page, to see whether every page or only the hub is affected
+# a SPage page (Column + verticalScroll) against a LazyColumn page (a playlist), to see which kind fails
 tapt '^Playback$' >/dev/null 2>&1; sleep 6
-scrolltest playback 'Sound effects'
+scrolltest playback 'SponsorBlock'
+adb shell input keyevent 4; sleep 3
+adb shell input keyevent 4; sleep 3
+tapt '^Library$' >/dev/null 2>&1; sleep 6
+tapt 'Favourites' >/dev/null 2>&1; sleep 7
+scrolltest playlist_page 'Favourites'
 adb logcat -d | grep -a -E "Skipped [0-9]+ frames|Davey" | tail -30 > dumps-low/jank.txt 2>/dev/null
 exit 0
