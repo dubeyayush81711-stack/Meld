@@ -104,6 +104,7 @@ fun WavyApp(pc: PlayerConnection?) {
             if (Api.signedIn && stage != "main") stage = try { if (onboardingDone()) "main" else "picker" } catch (e: Exception) { "main" }
         }
     }
+    LaunchedEffect(UseCase.forceOpen) { if (UseCase.forceOpen) { UseCase.forceOpen = false; stage = "usecase" } }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
     LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore(); SpAuth.restore() } catch (_: Exception) { } }
     // one-time notice: crash and error reports are on by default so problems get fixed; one tap turns them off

@@ -51,6 +51,9 @@ object UseCase {
         "Café or bar" to "Music for a venue",
     )
 
+    /** CI only: opens the screen so it can be photographed on a phone and a tablet. */
+    var forceOpen by androidx.compose.runtime.mutableStateOf(false)
+
     fun chosen(): String = S.s("usecase", "")
     fun done(): Boolean = S.b("usecase_done", false)
 

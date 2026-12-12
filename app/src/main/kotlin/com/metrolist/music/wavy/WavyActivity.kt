@@ -104,6 +104,10 @@ class WavyActivity : ComponentActivity() {
                     } catch (e: Exception) { android.util.Log.e(tag, "failed: " + (e.message ?: "?")) }
                 }
             }
+            // CI only: open the one-time what-is-Wavy-for screen for its screenshots
+            if (route == "usecase" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.metrolist.music.wavy.UseCase.forceOpen = true
+            }
             // CI only: recognise a file pushed over adb through the same screen the microphone feeds (the emulator has no mic)
             if (route == "demo_identify" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 val path = i.getStringExtra("wavy_id_file") ?: "/sdcard/wavy_id.wav"
