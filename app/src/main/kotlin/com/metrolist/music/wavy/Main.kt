@@ -110,6 +110,8 @@ fun WavyApp(pc: PlayerConnection?) {
     LaunchedEffect(NightPick.forceOpen) { if (NightPick.forceOpen) { NightPick.forceOpen = false; stage = "nightpick" } }
     LaunchedEffect(CrowdPick.forceOpen) { if (CrowdPick.forceOpen) { CrowdPick.forceOpen = false; stage = "crowdpick" } }
     LaunchedEffect(SetPlan.forceOpen) { if (SetPlan.forceOpen) { SetPlan.forceOpen = false; stage = "set" } }
+    // the party player sits on top of whatever screen is open while the set plays
+    if (PartyPlayerState.open) { PartyPlayerScreen { PartyPlayerState.open = false }; return }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
     LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore(); SpAuth.restore() } catch (_: Exception) { } }
     // one-time notice: crash and error reports are on by default so problems get fixed; one tap turns them off

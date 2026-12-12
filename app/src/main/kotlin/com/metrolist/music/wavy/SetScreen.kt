@@ -127,7 +127,8 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
             Box(Modifier.fillMaxWidth().height(if (wide) 96.dp else 80.dp).clip(RoundedCornerShape(24.dp))
                 .background(if (enabled) accent else accent.copy(alpha = 0.4f))
                 .clickable(enabled = enabled) {
-                    scope.launch { SetDeck.start(ctx, cues) }
+                    SetDeck.start(ctx, cues)
+                    PartyPlayerState.open = true
                 }, contentAlignment = Alignment.Center) {
                 Text("APPROVE & PLAY", style = TextStyle(
                     fontFamily = Anton, fontSize = if (wide) (40 + (if (wide) 28f else 0f)).sp else 36.sp,

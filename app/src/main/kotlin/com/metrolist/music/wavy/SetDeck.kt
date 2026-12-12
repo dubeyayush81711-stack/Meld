@@ -44,6 +44,7 @@ object SetDeck {
     private val playingState = androidx.compose.runtime.mutableStateOf(false)
     private val nowState = androidx.compose.runtime.mutableStateOf<Cue?>(null)
     private val nextState = androidx.compose.runtime.mutableStateOf<Cue?>(null)
+    private val posState = androidx.compose.runtime.mutableStateOf(0L)
 
     var playing: Boolean
         get() = playingState.value
@@ -54,6 +55,9 @@ object SetDeck {
     var nextUp: Cue?
         get() = nextState.value
         private set(v) { nextState.value = v }
+    var positionMs: Long
+        get() = posState.value
+        private set(v) { posState.value = v }
 
     private fun live(): ExoPlayer? = if (liveIsA) deckA else deckB
     private fun idle(): ExoPlayer? = if (liveIsA) deckB else deckA
@@ -136,6 +140,7 @@ object SetDeck {
             val cur = nowPlaying ?: break
             val p = live() ?: break
             val pos = try { p.currentPosition } catch (e: Exception) { 0L }
+            posState.value = pos
             val exit = if (playFull) (cur.track.dur * 1000L - 1_000L) else cur.exitMs
             if (pos >= exit - FADE_MS) {
                 val n = readyB
