@@ -111,8 +111,10 @@ import wave, struct, math
 w = wave.open('/tmp/wavy_fp.wav','w'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100)
 for i in range(44100*8): w.writeframes(struct.pack('<h', int(12000*math.sin(2*math.pi*440*i/44100))))
 w.close()"
-adb push /tmp/wavy_fp.wav /sdcard/wavy_fp.wav >/dev/null 2>&1
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_fp --es wavy_fp_file /sdcard/wavy_fp.wav >/dev/null 2>&1
+# the app's own external files dir: readable by the app without any storage permission, unlike /sdcard/wavy_fp.wav
+adb shell mkdir -p /sdcard/Android/data/com.wavy.app/files 2>/dev/null
+adb push /tmp/wavy_fp.wav /sdcard/Android/data/com.wavy.app/files/wavy_fp.wav >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_fp --es wavy_fp_file /sdcard/Android/data/com.wavy.app/files/wavy_fp.wav >/dev/null 2>&1
 sleep 15
 adb logcat -d | grep -a "WavyFp" > dumps-tablet/fp.txt 2>/dev/null
 adb logcat -d > dumps-tablet/logcat.txt 2>/dev/null; adb logcat -d -b crash > dumps-tablet/crash.txt 2>/dev/null
