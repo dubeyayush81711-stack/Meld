@@ -87,13 +87,17 @@ object DjMix {
         if (out.exists() && out.length() > 256 * 1024) return@withContext out
         try {
             val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-            val data = com.metrolist.music.utils.InnerTubeXPlayer.playerResponseForPlayback(
+            val data0 = try { com.metrolist.music.utils.InnerTubeXPlayer.playerResponseForPlayback(
                 track.id,
                 audioQuality = com.metrolist.music.constants.AudioQuality.AUTO,
                 connectivityManager = cm,
                 contentHints = com.metrolist.innertubex.extraction.ContentHints(isExplicit = false, isUploaded = false),
                 allowBoundedRange = false,
-            ).getOrNull() ?: return@withContext null
+            ) } catch (e: Exception) { android.util.Log.i("WavyRemix", "resolve threw for " + track.id + ": " + (e.message ?: "?")); null }
+            val data = data0?.getOrNull() ?: run {
+                android.util.Log.i("WavyRemix", "no stream for " + track.id + " (" + track.title + ")")
+                return@withContext null
+            }
             // about 2 MB of the stream: enough for a tempo and a hook, small enough to fetch in a second or two
             val req = okhttp3.Request.Builder().get().url(data.streamUrl).apply {
                 data.streamHeaders.forEach { (k, v) -> header(k, v) }

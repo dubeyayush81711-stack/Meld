@@ -31,6 +31,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -61,6 +63,22 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
         cues = try { SetPlan.cues(ctx) } catch (e: Exception) { emptyList() }
         android.util.Log.i("WavySet", "set built with " + cues.size + " songs")
         building = false
+        // the list opens at once and the hooks fill in behind it, so nobody waits for thirty analyses before seeing the set
+        if (cues.isNotEmpty()) {
+            launch {
+                var filled = 0
+                cues.forEach { c ->
+                    if (c.exitMs > c.entryMs) return@forEach
+                    val (a, b) = try { Hook.range(ctx, c.track) } catch (e: Exception) { 0L to 0L }
+                    if (b > a) {
+                        cues = cues.map { if (it.track.id == c.track.id && it.exitMs <= it.entryMs) it.copy(entryMs = a, exitMs = b) else it }
+                        filled++
+                        android.util.Log.i("WavySet", "hook filled " + c.track.title + " " + a + "-" + b)
+                    }
+                }
+                android.util.Log.i("WavySet", "hooks filled " + filled + "/" + cues.size)
+            }
+        }
         if (SetPlan.autoStart && cues.isNotEmpty()) {
             SetPlan.autoStart = false
             SetDeck.start(ctx, cues)
@@ -111,7 +129,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                                 style = TextStyle(fontFamily = Inter, fontSize = if (wide) 18.sp else 16.sp, color = Color.White.copy(alpha = 0.55f)))
                         }
                         if (wide) EnergyMeter(c.energy, accent)
-                        Text(mmssPair(c.entryMs, c.exitMs), Modifier.padding(start = 16.dp),
+                        Text(if (c.exitMs > c.entryMs) mmssPair(c.entryMs, c.exitMs) else "…", Modifier.padding(start = 16.dp),
                             style = TextStyle(fontFamily = Anton, fontSize = 20.sp, color = Color.White.copy(alpha = 0.6f)))
                         Box(Modifier.padding(start = 12.dp).size(if (wide) 56.dp else 48.dp).clip(RoundedCornerShape(16.dp))
                             .border(2.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
@@ -131,6 +149,12 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
             .navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
             val enabled = cues.isNotEmpty()
             Box(Modifier.fillMaxWidth().height(if (wide) 96.dp else 80.dp).clip(RoundedCornerShape(24.dp))
+                .onGloballyPositioned { l ->
+                    if (android.provider.Settings.Global.getString(ctx.contentResolver, "wavy_ci_demo") == "1") {
+                        val b = l.boundsInWindow()
+                        android.util.Log.i("WavySet", "approve center=" + (b.left + b.width / 2).toInt() + "," + (b.top + b.height / 2).toInt())
+                    }
+                }
                 .background(if (enabled) accent else accent.copy(alpha = 0.4f))
                 .clickable(enabled = enabled) {
                     SetDeck.start(ctx, cues)

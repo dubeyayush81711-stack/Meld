@@ -80,7 +80,10 @@ object SetDeck {
                 connectivityManager = cm,
                 contentHints = com.metrolist.innertubex.extraction.ContentHints(isExplicit = false, isUploaded = false),
                 allowBoundedRange = false,
-            ).getOrNull() ?: return@withContext null
+            ).getOrNull() ?: run {
+                android.util.Log.i("WavySet", "no stream for " + t.id + " (the app's own resolve said no)")
+                return@withContext null
+            }
             data.streamUrl
         } catch (e: Exception) { android.util.Log.i("WavySet", "stream failed " + t.id + ": " + (e.message ?: "?")); null }
     }
