@@ -121,7 +121,6 @@ class WavyActivity : ComponentActivity() {
                             android.util.Log.i("WavyRemix", "seed resolve failed: " + (e.message ?: "?")); emptyList()
                         }
                         if (tracks.isEmpty()) tracks = try { com.metrolist.music.wavy.Curated.forAll(want.size) } catch (e: Exception) { emptyList() }
-                        if (tracks.isEmpty()) tracks = try { com.metrolist.music.wavy.localSearch(want.first()) } catch (e: Exception) { emptyList() }
                         android.util.Log.i("WavyRemix", "seed resolved=" + tracks.size + " [" + tracks.joinToString(", ") { it.title } + "]")
                         tracks.forEach { com.metrolist.music.wavy.RemixDraft.add(it) }
                         android.util.Log.i("WavyRemix", "seed draft=" + com.metrolist.music.wavy.RemixDraft.songs.size)
