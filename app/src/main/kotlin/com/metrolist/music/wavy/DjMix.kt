@@ -124,7 +124,45 @@ object DjMix {
     }
 
     /** Decodes the first [seconds] of an audio file to mono float PCM at the file's own sample rate. */
+    /**
+     * A plain RIFF/WAVE file read directly. The extractor path below fails on a WAV on some builds
+     * ("Failed to instantiate extractor", seen on the API 30 test phone), which made the whole
+     * fingerprint step untestable; a WAV is trivial to read, so it never needs a codec.
+     */
+    private fun wavPcm(file: File, seconds: Int): Pair<FloatArray, Int>? = try {
+        val bytes = file.readBytes()
+        if (bytes.size < 44 || String(bytes, 0, 4, Charsets.US_ASCII) != "RIFF" || String(bytes, 8, 4, Charsets.US_ASCII) != "WAVE") null else {
+            var pos = 12; var rate = 44100; var ch = 1; var bits = 16; var dataAt = -1; var dataLen = 0
+            while (pos + 8 <= bytes.size) {
+                val id = String(bytes, pos, 4, Charsets.US_ASCII)
+                val len = (bytes[pos + 4].toInt() and 0xFF) or ((bytes[pos + 5].toInt() and 0xFF) shl 8) or ((bytes[pos + 6].toInt() and 0xFF) shl 16) or ((bytes[pos + 7].toInt() and 0xFF) shl 24)
+                if (id == "fmt ") {
+                    ch = (bytes[pos + 10].toInt() and 0xFF) or ((bytes[pos + 11].toInt() and 0xFF) shl 8)
+                    rate = (bytes[pos + 12].toInt() and 0xFF) or ((bytes[pos + 13].toInt() and 0xFF) shl 8) or ((bytes[pos + 14].toInt() and 0xFF) shl 16) or ((bytes[pos + 15].toInt() and 0xFF) shl 24)
+                    bits = (bytes[pos + 22].toInt() and 0xFF) or ((bytes[pos + 23].toInt() and 0xFF) shl 8)
+                } else if (id == "data") { dataAt = pos + 8; dataLen = minOf(len, bytes.size - dataAt); break }
+                pos += 8 + len + (len and 1)
+            }
+            if (dataAt < 0 || ch < 1 || bits != 16) null else {
+                val frames = dataLen / (2 * ch)
+                val want = minOf(frames.toLong(), rate.toLong() * seconds).toInt()
+                val out = FloatArray(want)
+                for (i in 0 until want) {
+                    var acc = 0f
+                    for (c in 0 until ch) {
+                        val o = dataAt + (i * ch + c) * 2
+                        val v = ((bytes[o].toInt() and 0xFF) or (bytes[o + 1].toInt() shl 8)).toShort()
+                        acc += v / 32768f
+                    }
+                    out[i] = acc / ch
+                }
+                out to rate
+            }
+        }
+    } catch (e: Exception) { null }
+
     fun decodePcm(file: File, seconds: Int): Pair<FloatArray, Int>? {
+        wavPcm(file, seconds)?.let { return it }
         val ex = MediaExtractor()
         var codec: MediaCodec? = null
         try {
