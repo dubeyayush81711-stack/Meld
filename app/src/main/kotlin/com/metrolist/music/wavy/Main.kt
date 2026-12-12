@@ -109,6 +109,7 @@ fun WavyApp(pc: PlayerConnection?) {
     LaunchedEffect(KindPick.forceOpen) { if (KindPick.forceOpen) { KindPick.forceOpen = false; stage = "kindpick" } }
     LaunchedEffect(NightPick.forceOpen) { if (NightPick.forceOpen) { NightPick.forceOpen = false; stage = "nightpick" } }
     LaunchedEffect(CrowdPick.forceOpen) { if (CrowdPick.forceOpen) { CrowdPick.forceOpen = false; stage = "crowdpick" } }
+    LaunchedEffect(SetPlan.forceOpen) { if (SetPlan.forceOpen) { SetPlan.forceOpen = false; stage = "set" } }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
     LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore(); SpAuth.restore() } catch (_: Exception) { } }
     // one-time notice: crash and error reports are on by default so problems get fixed; one tap turns them off
@@ -148,7 +149,8 @@ fun WavyApp(pc: PlayerConnection?) {
                 "langpick" -> LangPickerScreen { Onb.save("kindpick"); stage = "kindpick" }
                 "kindpick" -> KindPickerScreen(onBack = { stage = "langpick" }, onDone = { Onb.save("nightpick"); stage = "nightpick" })
                 "nightpick" -> NightPickerScreen(onBack = { stage = "kindpick" }, onDone = { Onb.save("crowdpick"); stage = "crowdpick" })
-                "crowdpick" -> CrowdPickerScreen(onBack = { stage = "nightpick" }, onDone = { Onb.finish(); stage = "picker" })
+                "crowdpick" -> CrowdPickerScreen(onBack = { stage = "nightpick" }, onDone = { Onb.finish(); stage = "set" })
+                "set" -> SetScreen(onChange = { stage = "usecase" }, onClose = { stage = "main" })
                 "picker" -> ArtistPicker(taste) { stage = "prep" }
                 "prep" -> HpPreparing { stage = "main" }
                 else -> Box(Modifier.fillMaxSize()) { Shell(pc) { try { pc?.player?.let { it.pause(); it.stop(); it.clearMediaItems() } } catch (_: Exception) {}; Api.signOut(); stage = "welcome" }; UpdateGate() }
@@ -801,6 +803,7 @@ fun QuickTiles(favId: Long?, tiles: List<Triple<Long, String, String?>>, onPlayl
         if (favId != null) add(Q("Liked Songs", null, null, R.drawable.wi_heart_filled) { onPlaylist(favId, "Favourites") })
         if (onDaily != null) add(Q("Daily Mix", "Made for you", null, R.drawable.library_music, onDaily))
         add(Q("Listen Together", "With friends", null, R.drawable.group_outlined, onParty))
+        add(Q("Tonight's set", "Party mode", null, R.drawable.library_music) { SetPlan.forceOpen = true })
         tiles.forEach { (id, n, c) -> add(Q(n, null, c, R.drawable.library_music) { onPlaylist(id, n) }) }
     }.take(6)
     val tabletTiles = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600

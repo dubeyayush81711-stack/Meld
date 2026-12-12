@@ -160,6 +160,12 @@ private fun mmssPair(a: Long, b: Long): String {
 
 /** Turns the onboarding answers into an ordered list of songs. */
 object SetPlan {
+    /** CI only: opens the set screen so both layouts can be photographed. */
+    private val forceState = androidx.compose.runtime.mutableStateOf(false)
+    var forceOpen: Boolean
+        get() = forceState.value
+        set(v) { forceState.value = v }
+
     /** Energy curve by night stage: warming builds, peak stays high, winding down eases off. */
     fun energyFor(i: Int, n: Int): Int {
         val stage = NightPick.chosen()
