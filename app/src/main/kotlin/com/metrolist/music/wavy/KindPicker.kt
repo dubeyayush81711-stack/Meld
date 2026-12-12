@@ -76,7 +76,10 @@ object KindPick {
     fun current(): Set<String> = S.s("my_kinds_" + (Api.uid ?: "")).split(",").filter { it.contains("|") }.toSet()
 
     /** CI only: open this step for its screenshots. */
-    var forceOpen by mutableStateOf(false)
+    private val forceState = androidx.compose.runtime.mutableStateOf(false)
+    var forceOpen: Boolean
+        get() = forceState.value
+        set(v) { forceState.value = v }
 
     /** How many songs the catalogue really returns for one kind in one language. */
     suspend fun count(lang: String, kind: String): Int {

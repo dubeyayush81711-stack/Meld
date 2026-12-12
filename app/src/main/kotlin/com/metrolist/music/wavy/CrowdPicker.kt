@@ -54,7 +54,10 @@ object CrowdPick {
     fun save(v: String) { S.put("crowd_size", v) }
 
     /** CI only: open this step for its screenshots. */
-    var forceOpen by mutableStateOf(false)
+    private val forceState = androidx.compose.runtime.mutableStateOf(false)
+    var forceOpen: Boolean
+        get() = forceState.value
+        set(v) { forceState.value = v }
 }
 
 /** Where the onboarding flow is, so a phone that stops halfway resumes on the step it left. */

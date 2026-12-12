@@ -76,7 +76,10 @@ object LangPick {
     }
 
     /** CI only: opens this step so both layouts can be photographed. */
-    var forceOpen by mutableStateOf(false)
+    private val forceState = androidx.compose.runtime.mutableStateOf(false)
+    var forceOpen: Boolean
+        get() = forceState.value
+        set(v) { forceState.value = v }
 
     fun current(): Set<String> = try { LangGuard.selected().toSet() } catch (e: Exception) { emptySet() }
 }

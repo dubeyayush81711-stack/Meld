@@ -52,7 +52,10 @@ object UseCase {
     )
 
     /** CI only: opens the screen so it can be photographed on a phone and a tablet. */
-    var forceOpen by androidx.compose.runtime.mutableStateOf(false)
+    private val forceState = androidx.compose.runtime.mutableStateOf(false)
+    var forceOpen: Boolean
+        get() = forceState.value
+        set(v) { forceState.value = v }
 
     fun chosen(): String = S.s("usecase", "")
     fun done(): Boolean = S.b("usecase_done", false)

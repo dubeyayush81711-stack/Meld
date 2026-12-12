@@ -56,7 +56,10 @@ object NightPick {
     fun save(v: String) { S.put("night_stage", v) }
 
     /** CI only: open this step for its screenshots. */
-    var forceOpen by mutableStateOf(false)
+    private val forceState = androidx.compose.runtime.mutableStateOf(false)
+    var forceOpen: Boolean
+        get() = forceState.value
+        set(v) { forceState.value = v }
 }
 
 @Composable
