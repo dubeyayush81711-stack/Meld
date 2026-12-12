@@ -62,6 +62,13 @@ val Figtree = FontFamily(
     }.toTypedArray()
 )
 
+/**
+ * Anton (SIL OFL, bundled with its licence in assets/licenses): the heavy condensed uppercase face the new
+ * onboarding and set screens are drawn in. It has one weight, so every display style uses Regular and leans on
+ * size and tracking instead.
+ */
+val Anton = FontFamily(Font(R.font.anton_regular, FontWeight.Normal))
+
 val Poppins = FontFamily(
     Font(R.font.poppins_regular, FontWeight.Normal),
     Font(R.font.poppins_medium, FontWeight.Medium),

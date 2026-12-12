@@ -104,6 +104,10 @@ class WavyActivity : ComponentActivity() {
                     } catch (e: Exception) { android.util.Log.e(tag, "failed: " + (e.message ?: "?")) }
                 }
             }
+            // CI only: open the language step for its screenshots
+            if (route == "langpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.metrolist.music.wavy.LangPick.forceOpen = true
+            }
             // CI only: open the one-time what-is-Wavy-for screen for its screenshots
             if (route == "usecase" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.metrolist.music.wavy.UseCase.forceOpen = true

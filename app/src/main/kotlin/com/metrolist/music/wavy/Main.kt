@@ -105,6 +105,7 @@ fun WavyApp(pc: PlayerConnection?) {
         }
     }
     LaunchedEffect(UseCase.forceOpen) { if (UseCase.forceOpen) { UseCase.forceOpen = false; stage = "usecase" } }
+    LaunchedEffect(LangPick.forceOpen) { if (LangPick.forceOpen) { LangPick.forceOpen = false; stage = "langpick" } }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
     LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore(); SpAuth.restore() } catch (_: Exception) { } }
     // one-time notice: crash and error reports are on by default so problems get fixed; one tap turns them off
@@ -140,7 +141,8 @@ fun WavyApp(pc: PlayerConnection?) {
                 "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
                 "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
                 "ob3" -> LanguagesScreen(taste) { stage = "picker" }
-                "usecase" -> UseCaseScreen(S.s("sess_name", "")) { stage = if (S.b("usecase_done", false)) "picker" else "prep" }
+                "usecase" -> UseCaseScreen(S.s("sess_name", "")) { stage = "langpick" }
+                "langpick" -> LangPickerScreen { stage = "picker" }
                 "picker" -> ArtistPicker(taste) { stage = "prep" }
                 "prep" -> HpPreparing { stage = "main" }
                 else -> Box(Modifier.fillMaxSize()) { Shell(pc) { try { pc?.player?.let { it.pause(); it.stop(); it.clearMediaItems() } } catch (_: Exception) {}; Api.signOut(); stage = "welcome" }; UpdateGate() }

@@ -63,8 +63,8 @@ object UseCase {
     }
 }
 
-/** Display face for the big uppercase type: the app ships no condensed grotesque, so Poppins bold stands in. */
-private val Display = Poppins
+/** Display face for the big uppercase type: Anton, bundled with the app. */
+private val Display = Anton
 
 @Composable
 fun UseCaseScreen(name: String, onDone: () -> Unit) {
@@ -85,7 +85,7 @@ fun UseCaseScreen(name: String, onDone: () -> Unit) {
                 .widthIn(max = 1152.dp).align(Alignment.TopCenter)
         ) {
             Text("Wavy", style = androidx.compose.ui.text.TextStyle(
-                fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 30.sp,
+                fontFamily = Display, fontWeight = FontWeight.Normal, fontSize = 30.sp,
                 letterSpacing = 5.sp, color = accent
             ))
 
@@ -93,7 +93,7 @@ fun UseCaseScreen(name: String, onDone: () -> Unit) {
             Text(
                 "Welcome, $who.\nWhat's Wavy for?",
                 style = androidx.compose.ui.text.TextStyle(
-                    fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = headSize,
+                    fontFamily = Display, fontWeight = FontWeight.Normal, fontSize = headSize,
                     lineHeight = headSize * 0.9f, color = Color.White
                 )
             )
@@ -116,7 +116,7 @@ fun UseCaseScreen(name: String, onDone: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             Text("SKIP →", Modifier.clickable { onDone() }.padding(vertical = 8.dp),
                 style = androidx.compose.ui.text.TextStyle(
-                    fontFamily = Display, fontWeight = FontWeight.Medium, fontSize = 24.sp,
+                    fontFamily = Display, fontWeight = FontWeight.Normal, fontSize = 24.sp,
                     letterSpacing = 4.sp, color = Color.White.copy(alpha = 0.5f)
                 ))
         }
@@ -139,7 +139,7 @@ private fun UseCaseCard(title: String, sub: String, h: androidx.compose.ui.unit.
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Text(title.uppercase(), style = androidx.compose.ui.text.TextStyle(
-            fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 36.sp, color = Color.White
+            fontFamily = Display, fontWeight = FontWeight.Normal, fontSize = 36.sp, lineHeight = 36.sp, color = Color.White
         ))
         Text(sub, Modifier.padding(top = 12.dp), style = androidx.compose.ui.text.TextStyle(
             fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 18.sp, color = Color.White.copy(alpha = 0.55f)
