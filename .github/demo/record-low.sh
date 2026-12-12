@@ -86,5 +86,13 @@ tapt '^Library$' >/dev/null 2>&1; sleep 7; scrolltest library 'Playlists'
 # Settings has no label in the nav rail; the app's own widget route opens it deterministically
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 7
 scrolltest settings 'Playback'
+# a slower drag, in case the fast fling is the problem on a software-rendered emulator
+snap slow_a
+adb shell input swipe 540 1300 540 600 800; sleep 2
+snap slow_b
+[ "$(md5sum dumps-low/slow_a.png | cut -d' ' -f1)" != "$(md5sum dumps-low/slow_b.png | cut -d' ' -f1)" ] && echo "settings_slow_drag=moved" >> dumps-low/scroll.txt || echo "settings_slow_drag=no_move" >> dumps-low/scroll.txt
+# and a sub-page, to see whether every page or only the hub is affected
+tapt '^Playback$' >/dev/null 2>&1; sleep 6
+scrolltest playback 'Sound effects'
 adb logcat -d | grep -a -E "Skipped [0-9]+ frames|Davey" | tail -30 > dumps-low/jank.txt 2>/dev/null
 exit 0
