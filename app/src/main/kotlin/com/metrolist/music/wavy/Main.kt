@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.draw.shadow
@@ -331,16 +332,18 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             if (tab == 1) searchSeen = true
             // An inactive tab stays composed (so it never refetches) and swallows its own touches. It used to do that
             // with a full-screen Box drawn ON TOP of the other tabs, which ate every tap and swipe on Home and Search
-            // (found on device, Dec 12: "touch dead on search and home only"). Now the block sits inside the tab itself.
-            if (homeSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 0) 1f else 0f }.then(if (tab != 0) Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } } else Modifier)) {
+            // (found on device, Dec 12: "touch dead on search and home only"). Now the block sits inside the tab itself,
+            // and the ACTIVE tab is raised with zIndex: the invisible tab boxes are full-screen siblings drawn after it,
+            // so without that they still cover Home/Search and take every tap and drag (Ayush, Dec 12: "home pe kuch nahi hota").
+            if (homeSeen) Box(Modifier.fillMaxSize().zIndex(if (tab == 0) 1f else 0f).graphicsLayer { alpha = if (tab == 0) 1f else 0f }.then(if (tab != 0) Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } } else Modifier)) {
                 HomeScreen(pc, onSearch = { tab = 1 }, onSignOut = onSignOut, onProfile = { page = "editprofile" }, onParty = { page = "party" }, onSettings = { page = "set:hub" }, onUpdates = { page = "updates" }, onPlaylist = { id, n -> page = "pl:$id:$n" })
             }
-            if (searchSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 1) 1f else 0f }.then(if (tab != 1) Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } } else Modifier)) {
+            if (searchSeen) Box(Modifier.fillMaxSize().zIndex(if (tab == 1) 1f else 0f).graphicsLayer { alpha = if (tab == 1) 1f else 0f }.then(if (tab != 1) Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } } else Modifier)) {
                 SearchScreen(pc, onLang = { l -> page = "lang:" + l.lang + ":" + l.title }, onProfile = { page = "editprofile" }, initial = "")
             }
             // the Music feed stays alive once opened, so coming back resumes the same song and page
             if (tab == 2) musicSeen = true
-            if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }.then(if (tab != 2) Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } } else Modifier)) {
+            if (musicSeen) Box(Modifier.fillMaxSize().zIndex(if (tab == 2) 1f else 0f).graphicsLayer { alpha = if (tab == 2) 1f else 0f }.then(if (tab != 2) Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } } else Modifier)) {
                 MusicFeed(pc, onSearch = { tab = 1 }, active = tab == 2)
             }
             AnimatedContent(tab, transitionSpec = { (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { w -> if (targetState > initialState) w / 7 else -w / 7 }) togetherWith (fadeOut(tween(140)) + slideOutHorizontally(tween(260)) { w -> if (targetState > initialState) -w / 7 else w / 7 }) }, label = "tab") { t ->
