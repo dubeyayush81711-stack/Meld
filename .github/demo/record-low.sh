@@ -62,13 +62,13 @@ mp=$(python3 .github/demo/ui.py pill 2>/dev/null)
 if [ -z "$mp" ]; then mp="$SWX 1640"; fi
 if [ -n "$mp" ]; then
   adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1
-  T0=$(adb shell date +%s%3N | tr -d '\r')
+  # no uiautomator polling in the measured window: each dump takes ~2s and inflated the old open_ms
   adb shell input tap $mp
-  opened=no
-  for i in 1 2 3; do sleep 0.5; if python3 .github/demo/ui.py find '^Queue$' >/dev/null 2>&1 || python3 .github/demo/ui.py find '^Lyrics$' >/dev/null 2>&1; then opened=yes; break; fi; done
-  T1=$(adb shell date +%s%3N | tr -d '\r')
+  sleep 3
   snap mini_player_open
-  { echo "mini_tap_at=$mp opened=$opened open_ms=$((T1-T0))"
+  adb shell dumpsys gfxinfo $P framestats > dumps-low/mini_frames.txt 2>/dev/null
+  if python3 .github/demo/ui.py find '^Queue$' >/dev/null 2>&1 || python3 .github/demo/ui.py find '^Lyrics$' >/dev/null 2>&1; then opened=yes; fi
+  { echo "mini_tap_at=$mp opened=$opened"
     adb shell dumpsys gfxinfo $P | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile"; } >> dumps-low/mini.txt
 else echo "mini_pill=not_found" >> dumps-low/mini.txt; fi
 
