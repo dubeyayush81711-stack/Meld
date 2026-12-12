@@ -91,6 +91,14 @@ done
 tapt '^Remix' >/dev/null 2>&1; sleep 5; snap remix_sheet
 tapt 'Favourites' >/dev/null 2>&1; sleep 90; snap remix_prepared
 tapt 'Save remix as a file and share' >/dev/null 2>&1; sleep 60; snap remix_saved
+# adb cannot read the app's external dir on API 30 (scoped storage), so ask MediaStore instead of ls
+{ echo "== MediaStore rows for the saved remix"
+  adb shell content query --uri content://media/external/audio/media --projection _data:_size --where "_data like '%remix%'" 2>&1 | head -5
+  echo "== run-as attempt"
+  adb shell run-as $P ls -la files/Music/remixes 2>&1 | head -5
+  echo "== share target"
+  adb shell dumpsys activity activities | grep -a -m2 -E "ResolverActivity|mResumedActivity"
+} >> dumps-low/remix.txt
 { echo "== files"; adb shell ls -l /sdcard/Android/data/com.wavy.app/files/Music/remixes/ 2>&1
   echo "== share sheet"; python3 .github/demo/ui.py find 'Share' >/dev/null 2>&1 && echo "share_sheet=yes" || echo "share_sheet=no"; } >> dumps-low/remix.txt
 adb shell input keyevent 4; sleep 2
