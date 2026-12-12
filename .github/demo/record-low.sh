@@ -69,6 +69,19 @@ for t in 0 1 2; do
 done
 adb shell settings delete global wavy_tier
 
+# ---- song recognition, end to end, without a microphone: a real public-domain recording goes through the app's
+#      own decode -> chromaprint -> AcoustID path (route demo_fp) and every step is logged ----
+: > dumps-low/fp.txt
+curl -sL "https://jzamdwqmvvywxcjwodwy.supabase.co/storage/v1/object/public/app/fp_test.wav" -o /tmp/fp_test.wav 2>/dev/null
+if [ -s /tmp/fp_test.wav ]; then
+  adb push /tmp/fp_test.wav /sdcard/wavy_fp.wav >/dev/null 2>&1
+  adb logcat -c
+  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_fp --es wavy_fp_file /sdcard/wavy_fp.wav >/dev/null 2>&1
+  sleep 25
+  adb logcat -d | grep -a "WavyFp" >> dumps-low/fp.txt
+  snap fp_result
+fi
+
 # ---- language: pick Hindi through Settings, then Home must be Hindi ----
 : > dumps-low/lang.txt
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 5
