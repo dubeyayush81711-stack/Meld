@@ -54,6 +54,17 @@ data class Mix(val name: String, val songs: List<MixSong>) {
     }
 }
 
+/** The remix being built right now, shared so a song can be added from any 3-dot menu (Ayush, Dec 12). */
+object RemixDraft {
+    var songs by mutableStateOf<List<MixSong>>(emptyList())
+    var name by mutableStateOf("")
+
+    fun add(t: Track) {
+        if (songs.any { it.id == t.id }) return
+        songs = songs + MixSong(t.id, t.title, t.artist, t.cover, t.dur, 0L, (t.dur * 1000L).coerceAtMost(45_000L))
+    }
+}
+
 /** Saved remixes on this phone, so a mix made once can be opened and played again. */
 object MixStore {
     private fun listKey() = "remix_names"
@@ -198,8 +209,9 @@ object RemixAudio {
 fun RemixScreen(pc: PlayerConnection?, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var songs by remember { mutableStateOf<List<MixSong>>(emptyList()) }
-    var name by remember { mutableStateOf("Remix " + java.text.SimpleDateFormat("d MMM", java.util.Locale.US).format(java.util.Date())) }
+    var songs by RemixDraft::songs
+    var name by RemixDraft::name
+    LaunchedEffect(Unit) { if (name.isBlank()) name = "Remix " + java.text.SimpleDateFormat("d MMM", java.util.Locale.US).format(java.util.Date()) }
     var busy by remember { mutableStateOf("") }
     var picker by remember { mutableStateOf<List<Pair<Long, String>>?>(null) }
     var saved by remember { mutableStateOf(MixStore.names()) }
