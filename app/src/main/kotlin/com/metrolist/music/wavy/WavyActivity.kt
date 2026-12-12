@@ -82,7 +82,8 @@ class WavyActivity : ComponentActivity() {
 
     private fun handleLink(i: Intent?) {
         i?.getStringExtra("wavy_widget_route")?.let { route ->
-            if (route in setOf("search", "party", "recent", "settings") || route.startsWith("recent:") || route.startsWith("wplay:")) WidgetRoute.value.value = route
+            // "remix" and "identify" open the two new screens straight (a demo or a shortcut can land on them)
+            if (route in setOf("search", "party", "recent", "settings", "remix", "identify") || route.startsWith("recent:") || route.startsWith("wplay:")) WidgetRoute.value.value = route
             // CI only: walk the song-recognition steps on a wav pushed over adb and log each one (the emulator has no microphone)
             if (route == "demo_fp" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 val path = i.getStringExtra("wavy_fp_file") ?: "/sdcard/wavy_fp.wav"
