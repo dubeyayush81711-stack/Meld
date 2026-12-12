@@ -3,6 +3,7 @@
 # Opens the app, walks Home -> a section -> back, and captures what a freeze leaves behind.
 mkdir -p dumps-low
 P=com.wavy.app
+SWX=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | head -1 | cut -dx -f1); SWX=$((SWX/2)); echo "screen width half=$SWX" >> /dev/null
 snap(){ adb exec-out screencap -p > dumps-low/$1.png; }
 tapq(){ c=$(python3 .github/demo/ui.py find "$1") && { adb shell input tap $c; return 0; }; return 1; }
 tapt(){ for i in 1 2 3 4 5 6; do c=$(python3 .github/demo/ui.py find "$1") && { adb shell input tap $c; return 0; }; sleep 2; done; echo "NOT FOUND $1"; return 1; }
@@ -62,9 +63,9 @@ scrolltest(){
   if [ -n "$marker" ]; then onscreen="no"; python3 .github/demo/ui.py find "$marker" >/dev/null 2>&1 && onscreen="yes"; fi
   snap "scroll_${name}_a"
   # three swipes, settle between each: a software-rendered emulator drops frames, so one swipe is not enough evidence
-  adb shell input swipe 540 1400 540 500 400; sleep 3
+  adb shell input swipe $SWX 1400 $SWX 500 400; sleep 3
   snap "scroll_${name}_b"
-  adb shell input swipe 540 1400 540 500 400; sleep 3
+  adb shell input swipe $SWX 1400 $SWX 500 400; sleep 3
   snap "scroll_${name}_c"
   local a b c
   a=$(md5sum dumps-low/scroll_${name}_a.png | cut -d' ' -f1)
@@ -95,9 +96,9 @@ scrolltest settings 'Playback'
 # where do drags die? three start points on the same page: low (mini player zone), middle, and a slow short drag
 dragprobe(){ local tag="$1"; shift; snap "dp_${tag}_a"; "$@" >/dev/null 2>&1; sleep 2; snap "dp_${tag}_b"
   [ "$(md5sum dumps-low/dp_${tag}_a.png | cut -d' ' -f1)" != "$(md5sum dumps-low/dp_${tag}_b.png | cut -d' ' -f1)" ] && echo "settings_drag_$tag=moved" >> dumps-low/scroll.txt || echo "settings_drag_$tag=no_move" >> dumps-low/scroll.txt; }
-dragprobe from_low    adb shell input swipe 540 1400 540 500 300
-dragprobe from_mid    adb shell input swipe 540 900 540 400 300
-dragprobe slow_short  adb shell input swipe 540 800 540 600 800
+dragprobe from_low    adb shell input swipe $SWX 1400 $SWX 500 300
+dragprobe from_mid    adb shell input swipe $SWX 900 $SWX 400 300
+dragprobe slow_short  adb shell input swipe $SWX 800 $SWX 600 800
 # a SPage page (Column + verticalScroll) against a LazyColumn page (a playlist), to see which kind fails
 tapt '^Playback$' >/dev/null 2>&1; sleep 6
 scrolltest playback 'SponsorBlock'
