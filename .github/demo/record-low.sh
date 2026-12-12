@@ -160,6 +160,18 @@ if [ -s /tmp/fp_test.wav ]; then
   } >> dumps-low/identify.txt
 fi
 
+# ---- the party set: three songs, hook to hook, with the deck handover read from the log ----
+: > dumps-low/set.txt
+adb shell am force-stop $P; sleep 2
+adb logcat -c
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_set >/dev/null 2>&1
+sleep 40; snap set_player_1
+sleep 90; snap set_player_2
+sleep 90; snap set_player_3
+{ echo "== every deck line"
+  adb logcat -d | grep -aE "WavySet|WavyHook" | tail -40
+} >> dumps-low/set.txt
+
 # ---- remix: seed two real songs, open the editor, tap Export exactly where the button reports itself, read the file ----
 : > dumps-low/remix.txt
 adb shell am force-stop $P; sleep 2

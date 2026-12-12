@@ -104,6 +104,20 @@ class WavyActivity : ComponentActivity() {
                     } catch (e: Exception) { android.util.Log.e(tag, "failed: " + (e.message ?: "?")) }
                 }
             }
+            // CI only: start a real set of three songs so the deck handover can be read from the log
+            if (route == "demo_set" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.metrolist.music.wavy.CiRoute.pending = "set"
+                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    try {
+                        val cues = com.metrolist.music.wavy.SetPlan.cues(this@WavyActivity).take(3)
+                        android.util.Log.i("WavySet", "ci set songs=" + cues.size)
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            com.metrolist.music.wavy.SetDeck.start(this@WavyActivity, cues)
+                            com.metrolist.music.wavy.PartyPlayerState.open = true
+                        }
+                    } catch (e: Exception) { android.util.Log.e("WavySet", "ci set failed: " + (e.message ?: "?")) }
+                }
+            }
             // CI only: open the set screen for its screenshots
             if (route == "set" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.metrolist.music.wavy.SetPlan.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "set"
