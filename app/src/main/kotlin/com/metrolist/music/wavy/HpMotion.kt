@@ -71,6 +71,7 @@ fun Modifier.hpSheen(periodMs: Int = 3600, alpha: Float = 0.14f): Modifier {
 /** loading shimmer (hpxShimmer) */
 @Composable
 fun Modifier.hpShimmer(): Modifier {
+    if (PerfProfile.softGfx) return this.background(Color.White.copy(alpha = 0.06f))
     val t by rememberInfiniteTransition(label = "shim").animateFloat(-1f, 2f, infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart), label = "shimT")
     return this.drawBehind {
         val w = size.width
@@ -82,7 +83,7 @@ fun Modifier.hpShimmer(): Modifier {
 /** two soft colour blobs drifting slowly (hpxGlowDrift and hpxGlowDrift2) */
 @Composable
 fun HpGlowDrift(a: Color, b: Color, modifier: Modifier = Modifier) {
-    if (Reduce.on) { Box(modifier); return }
+    if (Reduce.on || PerfProfile.softGfx) { Box(modifier); return }
     val inf = rememberInfiniteTransition(label = "glow")
     val t1 by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(16000, easing = HpEaseInOut), RepeatMode.Reverse), label = "g1")
     val t2 by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(21000, easing = HpEaseInOut), RepeatMode.Reverse), label = "g2")
@@ -105,6 +106,8 @@ fun hpPopScale(trigger: Any?): Float {
 
 /** a rim of light that travels slowly around the button edge (the highlight seen moving along the reference buttons) */
 fun Modifier.hpRim(widthDp: Float = 1.3f, periodMs: Int = 8000): Modifier = composed {
+    // no travelling rim on the light look: a redraw every frame on a weak phone is what kept it busy while idle
+    if (PerfProfile.softGfx) return@composed this
     val t = rememberInfiniteTransition(label = "rim")
     val a by t.animateFloat(0f, 360f, infiniteRepeatable(tween(periodMs, easing = LinearEasing)), label = "rimA")
     drawWithContent {

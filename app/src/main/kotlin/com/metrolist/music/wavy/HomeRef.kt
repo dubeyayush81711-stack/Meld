@@ -275,7 +275,7 @@ fun WeddingRow(pc: PlayerConnection?) {
 /** Placeholder blocks that pulse while Home loads. */
 @Composable
 fun HomeShimmer() {
-    val a by androidx.compose.animation.core.rememberInfiniteTransition(label = "sh").animateFloat(0.25f, 0.6f,
+    val a by if (PerfProfile.softGfx) androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0.4f) } else androidx.compose.animation.core.rememberInfiniteTransition(label = "sh").animateFloat(0.25f, 0.6f,
         androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
     val c = Color.White.copy(alpha = a * 0.25f)
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

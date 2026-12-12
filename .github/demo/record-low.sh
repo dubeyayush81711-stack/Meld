@@ -47,6 +47,15 @@ adb root >/dev/null 2>&1; sleep 2
 adb shell ls -la /data/anr > dumps-low/anr_list.txt 2>/dev/null
 adb shell "cat /data/anr/traces.txt 2>/dev/null | tail -400" > dumps-low/anr_traces.txt 2>/dev/null
 adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.txt 2>/dev/null
+# ---- idle: no touch for two and a half minutes; a quiet app draws almost nothing ----
+: > dumps-low/idle.txt
+if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
+adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1
+sleep 150
+{ echo "== idle frames (2.5 min, no touch)"; adb shell dumpsys gfxinfo $P | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile"; } >> dumps-low/idle.txt
+adb logcat -d | grep -a -E "ANR in|FATAL" | tail -5 >> dumps-low/idle.txt
+adb shell "ls /data/anr/ 2>/dev/null | wc -l" >> dumps-low/idle.txt
+
 # ---- remix: prepare a mix, save it to a file, share it ----
 : > dumps-low/remix.txt
 if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi

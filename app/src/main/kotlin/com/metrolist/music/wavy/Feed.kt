@@ -669,6 +669,7 @@ private fun saveFeedCache(langs: String, l: List<Track>) { try {
 /** Two soft colour blobs drifting slowly. Plain gradients only, no blur, so it stays cheap on slow phones. */
 @Composable
 fun ReelGlow(tint: Color, strength: Float = 1f) {
+    if (PerfProfile.softGfx) return
     val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "glow")
     val a by tr.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(9000, easing = androidx.compose.animation.core.LinearEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "ga")
     val b by tr.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(13000, easing = androidx.compose.animation.core.LinearEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "gb")
