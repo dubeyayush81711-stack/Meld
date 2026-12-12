@@ -93,6 +93,12 @@ object FindSong {
         http.newCall(req).execute().use { r -> "HTTP " + r.code + " " + (r.body?.string() ?: "").take(300) }
     } catch (e: Exception) { "error: " + (e.message ?: "?") }
 
+    /** CI only: the same lookup the screen does, reported as one line ("title | artist | score"). */
+    internal suspend fun ciMatch(fingerprint: String, durationSec: Int): String {
+        val m = withContext(Dispatchers.IO) { lookup(fingerprint, durationSec) } ?: return "no match"
+        return m.title + " | " + m.artist + " | score=" + String.format(java.util.Locale.US, "%.2f", m.score)
+    }
+
     /** One AcoustID lookup for a fingerprint. Returns the best recording or null. */
     private fun lookup(fingerprint: String, durationSec: Int): Match? {
         val body = FormBody.Builder()

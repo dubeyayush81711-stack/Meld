@@ -99,6 +99,7 @@ class WavyActivity : ComponentActivity() {
                             val fp = com.metrolist.music.wavy.Fingerprint.of(p16, pcm.second)
                             android.util.Log.i(tag, "fingerprint=" + (fp ?: "null") + " len=" + (fp?.length ?: 0))
                             android.util.Log.i(tag, "acoustid " + (com.metrolist.music.wavy.FindSong.rawLookup(fp ?: "", (pcm.first.size / pcm.second)) ?: "null"))
+                            android.util.Log.i(tag, "match=" + com.metrolist.music.wavy.FindSong.ciMatch(fp ?: "", (pcm.first.size / pcm.second)))
                         }
                     } catch (e: Exception) { android.util.Log.e(tag, "failed: " + (e.message ?: "?")) }
                 }
