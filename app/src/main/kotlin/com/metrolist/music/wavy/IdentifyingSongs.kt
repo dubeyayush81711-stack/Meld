@@ -59,9 +59,12 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
     LaunchedEffect(phase, attempt) {
         if (phase != 1) return@LaunchedEffect
         status = "Listening"
+        // a hard ceiling on the whole attempt: whatever goes wrong, the page never sits on "Matching..." for ever
         val m = try {
-            val ci = FindSong.ciFile
-            if (ci != null) { FindSong.ciFile = null; FindSong.identifyFile(ci) { status = it } } else FindSong.listen(ctx) { status = it }
+            kotlinx.coroutines.withTimeoutOrNull(30_000) {
+                val ci = FindSong.ciFile
+                if (ci != null) { FindSong.ciFile = null; FindSong.identifyFile(ci) { status = it } } else FindSong.listen(ctx) { status = it }
+            }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { null }
         result = m
         phase = if (m != null) 2 else 3
