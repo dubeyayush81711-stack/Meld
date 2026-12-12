@@ -63,11 +63,13 @@ object LangGuard {
     /** Languages guessed from recent plays. Needs enough history before it trusts the guess; a one-off song never changes it. */
     private fun derivedLangs(): Set<String> {
         val hist = try { Recent.load(); Recent.list } catch (e: Exception) { emptyList() }
-        if (hist.size < 8) return emptySet()
+        // a few plays are enough to see which language someone listens to; waiting for a big history left a new listener
+        // with English artists on Home while everything else was Hindi (Ayush, Dec 12)
+        if (hist.size < 4) return emptySet()
         val counts = HashMap<String, Int>(); var known = 0
         for (t in hist) { val l = textLang(t) ?: continue; known++; counts[l] = (counts[l] ?: 0) + 1 }
-        if (known < 6) return emptySet()
-        return counts.filter { it.value >= 3 && it.value * 5 >= known }.keys.sortedByDescending { counts[it] }.take(3).toSet()
+        if (known < 3) return emptySet()
+        return counts.filter { it.value >= 2 && it.value * 2 >= known }.keys.sortedByDescending { counts[it] }.take(3).toSet()
     }
     fun selected(): List<String> = allow()?.let { a -> if ("south" in a) a.filter { it !in south } else a.toList() }.orEmpty().toList()
     /** Call after the saved language list changes. */

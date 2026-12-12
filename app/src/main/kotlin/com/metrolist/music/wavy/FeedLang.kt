@@ -136,7 +136,9 @@ suspend fun selectedChartPicks(perLanguage: Int = 18): List<Track> = kotlinx.cor
 
 suspend fun Feed.withLanguageCharts(): Feed {
     val chart = selectedChartPicks()
-    if (chart.isEmpty()) return this
+    // No language picks and no readable history: there is nothing to filter by, so the feed is left exactly as served.
+    if (chart.isEmpty() && LangGuard.selected().isEmpty()) return this
+    if (chart.isEmpty()) return copy(sections = sections.map { sec -> if (sec.tracks.isEmpty()) sec else sec.copy(tracks = LangGuard.filter(sec.tracks)) })
     val made = sections.firstOrNull { it.type == "made_for_you" }
     val mixed = ArrayList<Track>(); val personal = made?.tracks.orEmpty()
     for (i in 0 until maxOf(personal.size, chart.size * 2)) {
