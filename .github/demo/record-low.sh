@@ -47,6 +47,20 @@ adb root >/dev/null 2>&1; sleep 2
 adb shell ls -la /data/anr > dumps-low/anr_list.txt 2>/dev/null
 adb shell "cat /data/anr/traces.txt 2>/dev/null | tail -400" > dumps-low/anr_traces.txt 2>/dev/null
 adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.txt 2>/dev/null
+# ---- input liveness: taps that should switch tabs, counted ----
+: > dumps-low/input.txt
+if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
+resp=0; tries=0
+for i in 1 2 3 4 5 6; do
+  tapt '^Search$' >/dev/null 2>&1; sleep 3; snap inp_a
+  tapt '^Home$' >/dev/null 2>&1; sleep 3; snap inp_b
+  tries=$((tries+1))
+  [ "$(md5sum dumps-low/inp_a.png | cut -d' ' -f1)" != "$(md5sum dumps-low/inp_b.png | cut -d' ' -f1)" ] && resp=$((resp+1))
+done
+{ echo "input_pairs=$tries responded=$resp"
+  adb logcat -d | grep -a -E "Input dispatching timed out|Application is not responding|Skipped [0-9]+ frames" | tail -8
+} >> dumps-low/input.txt
+
 # ---- idle: no touch for two and a half minutes; a quiet app draws almost nothing ----
 : > dumps-low/idle.txt
 if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
