@@ -52,6 +52,33 @@ object Hook {
         ms
     }
 
+    /**
+     * The hook as a range: where it starts and where it should be cut. Kept next to the start so the set player
+     * never has to analyse the same song twice.
+     */
+    suspend fun range(ctx: Context, track: Track): Pair<Long, Long> = withContext(Dispatchers.IO) {
+        val stored = S.s(PREF + "r_" + track.id)
+        if (stored.contains(",")) {
+            val p = stored.split(",")
+            val a = p.getOrNull(0)?.toLongOrNull() ?: 0L
+            val b = p.getOrNull(1)?.toLongOrNull() ?: 0L
+            if (a > MIN_HOOK_MS && b > a) return@withContext a to b
+        }
+        val analysed = try { DjMix.analyzeTrack(ctx, track) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        val start: Long; val end: Long
+        if (analysed != null && analysed.hookStartMs > MIN_HOOK_MS && analysed.hookEndMs > analysed.hookStartMs) {
+            start = analysed.hookStartMs; end = analysed.hookEndMs
+            android.util.Log.i("WavyHook", "range " + track.id + " " + start + "-" + end + "ms (analysed)")
+        } else {
+            start = (track.dur * 1000L * FALLBACK_FRACTION).toLong()
+            // a cut that lasts about a minute, the length the tuned sets land on
+            end = (start + 64_000L).coerceAtMost(track.dur * 1000L - 2_000L)
+            android.util.Log.i("WavyHook", "range " + track.id + " " + start + "-" + end + "ms (fallback)")
+        }
+        if (end > start) { S.put(PREF + "r_" + track.id, start.toString() + "," + end.toString()); store(ctx, track.id, start) }
+        start to end
+    }
+
     /** Works out the hook of the song that will play next, while the current one is still playing. */
     suspend fun prepare(ctx: Context, track: Track) {
         if (cached(ctx, track.id) != null) return

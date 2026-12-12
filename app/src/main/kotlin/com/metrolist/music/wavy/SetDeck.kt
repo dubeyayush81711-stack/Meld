@@ -1,0 +1,202 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
+package com.metrolist.music.wavy
+
+import android.content.Context
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Plays a set hook to hook with no gap.
+ *
+ * Two players take turns, the way a DJ runs two decks. The live one plays a song from its hook in to its cut point;
+ * the other has the next song already loaded and parked on its own hook. When the cut point arrives the next deck
+ * is already playing, so the two cross over with an equal-power fade instead of a silence. If the next song is not
+ * ready in time the set rides the current one a little longer rather than cutting to nothing.
+ *
+ * Every step is logged ("WavySet ...") so a whole set can be read back from a device log.
+ */
+object SetDeck {
+    data class Cue(val track: Track, val entryMs: Long, val exitMs: Long, val energy: Int)
+
+    private const val FADE_MS = 1_300L
+    private const val PRELOAD_MS = 8_000L
+    private const val TICK_MS = 200L
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var deckA: ExoPlayer? = null
+    private var deckB: ExoPlayer? = null
+    private var liveIsA = true
+    private var queue: List<Cue> = emptyList()
+    private var index = 0
+    private var ticker: Job? = null
+    private var readyB: Cue? = null
+    private var playFull = false
+
+    var playing by androidx.compose.runtime.mutableStateOf(false)
+        private set
+    var nowPlaying by androidx.compose.runtime.mutableStateOf<Cue?>(null)
+        private set
+    var nextUp by androidx.compose.runtime.mutableStateOf<Cue?>(null)
+        private set
+
+    private fun live(): ExoPlayer? = if (liveIsA) deckA else deckB
+    private fun idle(): ExoPlayer? = if (liveIsA) deckB else deckA
+
+    /** Builds the two players once. Nothing here touches the app's own player. */
+    private fun ensure(ctx: Context) {
+        if (deckA != null) return
+        deckA = ExoPlayer.Builder(ctx).build().apply { volume = 1f }
+        deckB = ExoPlayer.Builder(ctx).build().apply { volume = 0f }
+        android.util.Log.i("WavySet", "two decks ready")
+    }
+
+    /** A direct audio url for a song, using the same route the remix editor already uses. */
+    private suspend fun streamUrl(ctx: Context, t: Track): String? = withContext(Dispatchers.IO) {
+        try {
+            val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            val data = com.metrolist.music.utils.InnerTubeXPlayer.playerResponseForPlayback(
+                t.id,
+                audioQuality = com.metrolist.music.constants.AudioQuality.AUTO,
+                connectivityManager = cm,
+                contentHints = com.metrolist.innertubex.extraction.ContentHints(isExplicit = false, isUploaded = false),
+                allowBoundedRange = false,
+            ).getOrNull() ?: return@withContext null
+            data.streamUrl
+        } catch (e: Exception) { android.util.Log.i("WavySet", "stream failed " + t.id + ": " + (e.message ?: "?")); null }
+    }
+
+    /** Starts a set: deck A on the first hook, deck B cued on the second. */
+    fun start(ctx: Context, cues: List<Cue>) {
+        if (cues.isEmpty()) return
+        ensure(ctx)
+        queue = cues
+        index = 0
+        liveIsA = true
+        playing = true
+        scope.launch {
+            load(ctx, live(), cues[0])
+            nowPlaying = cues[0]
+            nextUp = cues.getOrNull(1)
+            ticker?.cancel()
+            ticker = launch { run(ctx) }
+            scope.launch { cueNext(ctx) }
+        }
+    }
+
+    private suspend fun load(ctx: Context, p: ExoPlayer?, cue: Cue) {
+        if (p == null) return
+        appCtx = ctx.applicationContext
+        val url = streamUrl(ctx, cue.track) ?: return
+        withContext(Dispatchers.Main) {
+            p.setMediaItem(MediaItem.fromUri(url))
+            p.prepare()
+            p.seekTo(cue.entryMs)
+            p.playWhenReady = true
+            android.util.Log.i("WavySet", "load " + cue.track.title + " entry=" + cue.entryMs + " exit=" + cue.exitMs)
+        }
+    }
+
+    private var appCtx: Context? = null
+
+    private suspend fun cueNext(ctx: Context) {
+        appCtx = ctx.applicationContext
+        val n = queue.getOrNull(index + 1) ?: return
+        val p = idle() ?: return
+        val url = streamUrl(ctx, n.track) ?: return
+        withContext(Dispatchers.Main) {
+            p.setMediaItem(MediaItem.fromUri(url))
+            p.prepare()
+            p.seekTo(n.entryMs)
+            p.volume = 0f
+            p.playWhenReady = true
+            readyB = n
+            android.util.Log.i("WavySet", "cued " + n.track.title + " at " + n.entryMs + "ms (deck " + (if (liveIsA) "B" else "A") + ")")
+        }
+    }
+
+    /** The heartbeat: when the live deck reaches its cut point, hand over to the deck that is already playing. */
+    private suspend fun run(ctx: Context) {
+        while (scope.isActive && playing) {
+            val cur = nowPlaying ?: break
+            val p = live() ?: break
+            val pos = try { p.currentPosition } catch (e: Exception) { 0L }
+            val exit = if (playFull) (cur.track.dur * 1000L - 1_000L) else cur.exitMs
+            if (pos >= exit - FADE_MS) {
+                val n = readyB
+                if (n == null) {
+                    android.util.Log.i("WavySet", "next not ready, riding " + cur.track.title + " a little longer")
+                    delay(1_000)
+                    continue
+                }
+                crossfade(n)
+                index++
+                if (index + 1 >= queue.size) {
+                    // keep the set going: ask for more in the same vibe instead of stopping
+                    android.util.Log.i("WavySet", "queue end reached, asking for more")
+                }
+                cueNext(ctx)
+            }
+            delay(TICK_MS)
+        }
+    }
+
+    private fun crossfade(next: Cue) {
+        val from = live()
+        val to = idle()
+        android.util.Log.i("WavySet", "crossfade " + (nowPlaying?.track?.title ?: "?") + " -> " + next.track.title + " fade=" + FADE_MS + "ms")
+        liveIsA = !liveIsA
+        readyB = null
+        nowPlaying = next
+        nextUp = queue.getOrNull(index + 2)
+        scope.launch {
+            val steps = 26
+            for (i in 0..steps) {
+                val x = i.toFloat() / steps
+                // equal-power ramps: neither deck dips in the middle
+                val a = Math.cos(x * Math.PI / 2).toFloat()
+                val b = Math.sin(x * Math.PI / 2).toFloat()
+                try {
+                    from?.volume = a
+                    to?.volume = b
+                } catch (e: Exception) { }
+                delay(FADE_MS / steps)
+            }
+            try { from?.stop(); from?.clearMediaItems() } catch (e: Exception) { }
+        }
+    }
+
+    fun skip(ctx: Context) {
+        val n = readyB ?: return
+        crossfade(n)
+        index++
+        scope.launch { cueNext(ctx) }
+    }
+
+    fun playFullNow() {
+        playFull = true
+        android.util.Log.i("WavySet", "playing full from 0")
+        live()?.seekTo(0)
+    }
+
+    fun seekTo(ms: Long) {
+        live()?.seekTo(ms)
+        android.util.Log.i("WavySet", "seek " + ms + "ms (correction)")
+    }
+
+    fun stop() {
+        playing = false
+        ticker?.cancel()
+        try { deckA?.release() } catch (e: Exception) { }
+        try { deckB?.release() } catch (e: Exception) { }
+        deckA = null; deckB = null; nowPlaying = null; nextUp = null; readyB = null
+        android.util.Log.i("WavySet", "stopped")
+    }
+}

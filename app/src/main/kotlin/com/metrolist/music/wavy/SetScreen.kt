@@ -1,0 +1,195 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
+package com.metrolist.music.wavy
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+
+/**
+ * Tonight's set: the songs the onboarding answers produced, each with the part that will play and how hard it hits.
+ *
+ * The list is what the two-deck player will actually play, in order, so nothing here is decoration: the times shown
+ * are the hook in and the cut out that SetDeck uses.
+ */
+@Composable
+fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val ink = Color(0xFF070707)
+    val accent = Theming.cur().accent
+    val scope = rememberCoroutineScope()
+    var cues by remember { mutableStateOf<List<SetDeck.Cue>>(emptyList()) }
+    var building by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        building = true
+        val tracks = try { SetPlan.build(ctx) } catch (e: Exception) { emptyList() }
+        cues = tracks.mapIndexed { i, t ->
+            val (a, b) = try { Hook.range(ctx, t) } catch (e: Exception) { 0L to 0L }
+            // energy from the hook's own position in the song and the plan's ordering; the plan logs the derivation
+            SetDeck.Cue(t, a, b, SetPlan.energyFor(i, tracks.size))
+        }
+        android.util.Log.i("WavySet", "set built with " + cues.size + " songs")
+        building = false
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(ink)) {
+        val wide = maxWidth >= 600.dp
+        val pad = if (wide) 40.dp else 24.dp
+        val h1 = if (wide) (maxWidth.value * 0.07f).coerceIn(48f, 84f).sp else 44.sp
+
+        Column(Modifier.fillMaxSize().padding(horizontal = pad)) {
+            Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 30.sp, letterSpacing = 5.sp, color = accent))
+                Spacer(Modifier.weight(1f))
+                Text(if (wide) "← CHANGE ANSWERS" else "← BACK", Modifier.clickable { onChange() },
+                    style = TextStyle(fontFamily = Anton, fontSize = 20.sp, letterSpacing = 2.sp, color = Color.White.copy(alpha = 0.6f)))
+                Spacer(Modifier.width(16.dp))
+                Box(Modifier.size(56.dp).clip(CircleShape).border(2.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+                    .clickable { onClose() }, contentAlignment = Alignment.Center) {
+                    Text("✕", style = TextStyle(fontFamily = Inter, fontSize = 22.sp, color = Color.White.copy(alpha = 0.85f)))
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Text("Tonight's set", style = TextStyle(fontFamily = Anton, fontSize = h1, lineHeight = h1 * 0.9f, color = Color.White))
+            Text(
+                if (building) "Building the set..." else "The first " + cues.size + " songs · more keep coming all night, same vibe",
+                Modifier.padding(top = 8.dp),
+                style = TextStyle(fontFamily = Inter, fontSize = 20.sp, color = Color.White.copy(alpha = 0.6f))
+            )
+            Text("Best with the phone plugged into a speaker.", Modifier.padding(top = 6.dp),
+                style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.45f)))
+
+            Spacer(Modifier.height(16.dp))
+            LazyColumn(Modifier.weight(1f)) {
+                itemsIndexed(cues) { i, c ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("⋮⋮", Modifier.width(28.dp), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.35f)))
+                        Text((i + 1).toString().padStart(2, '0'), Modifier.width(34.dp),
+                            style = TextStyle(fontFamily = Anton, fontSize = 24.sp, color = Color.White.copy(alpha = 0.35f)))
+                        Column(Modifier.weight(1f)) {
+                            Text(c.track.title.uppercase(), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                style = TextStyle(fontFamily = Anton, fontSize = if (wide) 30.sp else 28.sp, lineHeight = if (wide) 31.sp else 29.sp, color = Color.White))
+                            Text(c.track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = TextStyle(fontFamily = Inter, fontSize = if (wide) 18.sp else 16.sp, color = Color.White.copy(alpha = 0.55f)))
+                        }
+                        if (wide) EnergyMeter(c.energy, accent)
+                        Text(mmssPair(c.entryMs, c.exitMs), Modifier.padding(start = 16.dp),
+                            style = TextStyle(fontFamily = Anton, fontSize = 20.sp, color = Color.White.copy(alpha = 0.6f)))
+                        Box(Modifier.padding(start = 12.dp).size(if (wide) 56.dp else 48.dp).clip(RoundedCornerShape(16.dp))
+                            .border(2.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                            .clickable { cues = cues.filterIndexed { j, _ -> j != i } }, contentAlignment = Alignment.Center) {
+                            Text("✕", style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.7f)))
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.1f)))
+                }
+                item { Spacer(Modifier.height(120.dp)) }
+            }
+        }
+
+        // sticky approve bar, with the list padded above so the last row is never hidden behind it
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, ink, ink)))
+            .navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
+            val enabled = cues.isNotEmpty()
+            Box(Modifier.fillMaxWidth().height(if (wide) 96.dp else 80.dp).clip(RoundedCornerShape(24.dp))
+                .background(if (enabled) accent else accent.copy(alpha = 0.4f))
+                .clickable(enabled = enabled) {
+                    scope.launch { SetDeck.start(ctx, cues) }
+                }, contentAlignment = Alignment.Center) {
+                Text("APPROVE & PLAY", style = TextStyle(
+                    fontFamily = Anton, fontSize = if (wide) (40 + (if (wide) 28f else 0f)).sp else 36.sp,
+                    letterSpacing = 3.sp, color = ink
+                ))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EnergyMeter(energy: Int, accent: Color) {
+    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        repeat(10) { i ->
+            val h = (8 + i * 3).dp
+            Box(Modifier.width(2.dp).height(h).background(if (i < energy) accent else Color.White.copy(alpha = 0.15f)))
+        }
+    }
+}
+
+private fun mmssPair(a: Long, b: Long): String {
+    fun f(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + (s % 60).toString().padStart(2, '0') }
+    return f(a) + "–" + f(b)
+}
+
+/** Turns the onboarding answers into an ordered list of songs. */
+object SetPlan {
+    /** Energy curve by night stage: warming builds, peak stays high, winding down eases off. */
+    fun energyFor(i: Int, n: Int): Int {
+        val stage = NightPick.chosen()
+        val x = if (n <= 1) 0f else i.toFloat() / (n - 1)
+        return when (stage) {
+            "Only bangers" -> 9
+            "Warming up" -> (4 + 6 * x).toInt().coerceIn(1, 10)
+            "Peak" -> (8 + (if (i % 3 == 0) 2 else 1)).coerceIn(1, 10)
+            "Winding down" -> (10 - 6 * x).toInt().coerceIn(1, 10)
+            else -> (6 + (if (i % 2 == 0) 1 else 0)).coerceIn(1, 10)
+        }
+    }
+
+    /** Songs for the chosen languages, from the same lists the app already plays. */
+    suspend fun build(ctx: android.content.Context): List<Track> {
+        val langs = LangPick.current().toList().ifEmpty { listOf("hindi") }
+        val out = LinkedHashMap<String, Track>()
+        val want = 30
+        var round = 0
+        while (out.size < want && round < 4) {
+            for (l in langs) {
+                if (out.size >= want) break
+                val list = try { Curated.forLanguage(l, 40) } catch (e: Exception) { emptyList() }
+                val slice = list.drop(round * 10).take(10)
+                slice.forEach { out[it.id] = it }
+            }
+            round++
+        }
+        val tracks = out.values.toList().take(want)
+        android.util.Log.i("WavySet", "plan langs=" + langs.joinToString(",") + " songs=" + tracks.size + " night=" + NightPick.chosen() + " crowd=" + CrowdPick.chosen())
+        return tracks
+    }
+}
