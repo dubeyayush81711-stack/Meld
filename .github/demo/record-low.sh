@@ -72,7 +72,7 @@ adb shell settings delete global wavy_tier
 # ---- song recognition, end to end, without a microphone: a real public-domain recording goes through the app's
 #      own decode -> chromaprint -> AcoustID path (route demo_fp) and every step is logged ----
 : > dumps-low/fp.txt
-curl -sL "https://jzamdwqmvvywxcjwodwy.supabase.co/storage/v1/object/public/app/fp_test.wav" -o /tmp/fp_test.wav 2>/dev/null
+curl -sL "https://jzamdwqmvvywxcjwodwy.supabase.co/storage/v1/object/public/app/fp_test8.wav" -o /tmp/fp_test.wav 2>/dev/null
 if [ -s /tmp/fp_test.wav ]; then
   adb push /tmp/fp_test.wav /sdcard/wavy_fp.wav >/dev/null 2>&1
   adb logcat -c
@@ -168,7 +168,13 @@ sleep 45; snap remix_seeded
 adb logcat -d | grep -a "WavyRemix" > dumps-low/remix.txt
 XY=$(grep -a "export center=" dumps-low/remix.txt | tail -1 | sed 's/.*export center=//')
 if [ -n "$XY" ]; then
-  adb shell input tap ${XY%,*} ${XY#*,}; sleep 180; snap remix_exported
+  W=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | head -1 | cut -dx -f1)
+  H=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | head -1 | cut -dx -f2)
+  X=${XY%,*}; Y=${XY#*,}
+  if [ "$X" -ge "$W" ]; then X=$((W-40)); fi
+  if [ "$Y" -ge "$H" ]; then Y=$((H-40)); fi
+  echo "tap $X $Y (reported $XY, screen ${W}x${H})" >> dumps-low/remix.txt
+  adb shell input tap $X $Y; sleep 180; snap remix_exported
 fi
 { echo "== the app's own log lines: seeding, then the saved file"
   adb logcat -d | grep -a "WavyRemix" | tail -10
