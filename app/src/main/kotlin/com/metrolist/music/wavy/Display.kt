@@ -86,7 +86,6 @@ object Theming {
     }
 }
 
-@Composable
 /** Animation quality, the way a game picks a graphics level: Auto follows the phone, or the person pins Low/Medium/High. */
 @Composable
 fun QualityRow() {
