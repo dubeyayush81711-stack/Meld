@@ -110,6 +110,7 @@ class WavyActivity : ComponentActivity() {
                 com.metrolist.music.wavy.FindSong.ciFile = java.io.File(path)
                 com.metrolist.music.wavy.FindSong.ciTick++
                 com.metrolist.music.wavy.FindPage.open = true
+                android.util.Log.i("WavyFind", "ci file queued: " + path + " exists=" + java.io.File(path).exists())
             }
             // CI only: fill the remix editor with real songs so the Export button can be exercised without hand-driving a menu
             if (route == "demo_remix" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
@@ -120,7 +121,12 @@ class WavyActivity : ComponentActivity() {
                         var tracks = try { com.metrolist.music.wavy.AiTools.resolve(want) } catch (e: Exception) {
                             android.util.Log.i("WavyRemix", "seed resolve failed: " + (e.message ?: "?")); emptyList()
                         }
-                        if (tracks.isEmpty()) tracks = try { com.metrolist.music.wavy.Curated.forAll(want.size) } catch (e: Exception) { emptyList() }
+                        if (tracks.isEmpty()) tracks = try { com.metrolist.music.wavy.Curated.forAll(want.size) } catch (e: Exception) {
+                            android.util.Log.i("WavyRemix", "seed curated failed: " + (e.message ?: "?")); emptyList()
+                        }
+                        if (tracks.isEmpty()) tracks = try { com.metrolist.music.wavy.Taste.recommend(want.size) } catch (e: Exception) {
+                            android.util.Log.i("WavyRemix", "seed taste failed: " + (e.message ?: "?")); emptyList()
+                        }
                         android.util.Log.i("WavyRemix", "seed resolved=" + tracks.size + " [" + tracks.joinToString(", ") { it.title } + "]")
                         tracks.forEach { com.metrolist.music.wavy.RemixDraft.add(it) }
                         android.util.Log.i("WavyRemix", "seed draft=" + com.metrolist.music.wavy.RemixDraft.songs.size)

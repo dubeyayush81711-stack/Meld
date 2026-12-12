@@ -184,6 +184,8 @@ object FindSong {
 
     /** Records, recognises, and falls back to the open fingerprint database when the primary service is unsure. */
     suspend fun listen(ctx: Context, onStatus: (String) -> Unit): Match? = withContext(Dispatchers.IO) {
+        // CI only: a file pushed over adb stands in for the microphone, and it wins whichever way the screen starts
+        ciFile?.let { f -> ciFile = null; return@withContext identifyFile(f, onStatus) }
         if (!canRecord(ctx)) { onStatus("Microphone permission is needed."); return@withContext null }
         val pcm = record(RECORD_MS, onStatus) ?: return@withContext null
         val wav = try { wavFile(ctx, pcm) } catch (e: Throwable) { null }
