@@ -51,6 +51,20 @@ object Perf {
         ready = true
     }
 
+    /** Animation quality, the way a game has graphics levels: 0 low, 1 medium, 2 high.
+     *  Auto follows the phone's tier; the person can pin it in Settings > Display. */
+    val quality: Int
+        get() = when (S.s("perf_quality", "auto")) {
+            "low" -> 0
+            "medium" -> 1
+            "high" -> 2
+            else -> when {
+                tier == 0 || api < 29 -> 0
+                tier == 2 && api >= 31 -> 2
+                else -> 1
+            }
+        }
+
     /** Long, flowing motion on a good phone; shorter and cheaper where every frame counts. */
     val animScale: Float get() = if (tier == 0) 0.7f else 1f
 

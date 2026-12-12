@@ -34,7 +34,8 @@ object PerfProfile {
     fun ms(base: Int): Int = if (lite) (base * 0.6f).toInt() else base
 
     /** Devices without RenderEffect blur (API < 31) are the weak-GPU generation: continuous redraw effects (tilt shine, edge fades, press springs) cost real frames there, so they get the static look. Layout, colours and content are identical. */
-    val softGfx: Boolean get() = lite || Perf.tier == 0 || Build.VERSION.SDK_INT < 31
+    // one switch for every decorative animation: the quality level decides, so Settings can raise or lower it
+    val softGfx: Boolean get() = Perf.quality == 0
 }
 
 /** A short fade when a row first appears. Skipped with Reduce animations and on lite devices. */

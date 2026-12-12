@@ -80,6 +80,7 @@ object Diag {
         sb.appendLine("app: ${runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"}")
         sb.appendLine("soft graphics: ${PerfProfile.softGfx}")
         sb.appendLine("profile tier: ${Perf.tier} (0 light, 1 normal, 2 roomy)")
+        sb.appendLine("animation quality: ${Perf.quality} (0 low, 1 medium, 2 high; setting=${S.s("perf_quality", "auto")})")
         sb.appendLine("ram: ${Perf.ramMb} MB, cores: ${Perf.cores}, low-ram device: ${Perf.lowRamDevice}, battery saver: ${Perf.powerSave}")
         sb.appendLine("artwork width: ${Perf.imageWidth} px, image cache on disk: ${Perf.diskCacheCapMb} MB, reel prefetch: ${Perf.prefetchPages}")
         sb.appendLine()

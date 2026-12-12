@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -86,11 +87,28 @@ object Theming {
 }
 
 @Composable
+/** Animation quality, the way a game picks a graphics level: Auto follows the phone, or the person pins Low/Medium/High. */
+@Composable
+fun QualityRow() {
+    var q by remember { mutableStateOf(S.s("perf_quality", "auto")) }
+    val auto = when { Perf.tier == 0 || Perf.api < 29 -> "Low"; Perf.tier == 2 && Perf.api >= 31 -> "High"; else -> "Medium" }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glass(RoundedCornerShape(20.dp), 0.9f).padding(16.dp)) {
+        Text("Animation quality", style = ts(15, FontWeight.SemiBold))
+        Text("Auto picks from this phone (now: " + auto + "). Low keeps only the essential motion, High keeps every glow, blur and spring.", style = ts(12, color = Color(0xFFB9B2C4)))
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("auto" to "Auto", "low" to "Low", "medium" to "Medium", "high" to "High").forEach { (v, label) ->
+                Text(label, Modifier.clip(RoundedCornerShape(50)).then(if (q == v) Modifier.background(W.Pink) else Modifier.background(Color(0x1AFFFFFF))).clickable { q = v; S.put("perf_quality", v) }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(13, FontWeight.Medium))
+            }
+        }
+    }
+}
+
 fun DisplaySettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
     var confirm by remember { mutableStateOf(false) }
     val sel = Theming.cur().id; val font = Theming.fontKey()
     SPage("Display", onBack) {
         SNote("Only changes how Wavy looks. Songs and audio are never touched.")
+        QualityRow()
         SToggle("Full glass blur", when {
             !CanBlur -> "Real blur needs Android 12 or newer. This phone shows frosted glass instead."
             GlassBlur.full && !LensBudget.allowed -> "Blur is on. The extra lens effect was paused this session because frames were slow."
