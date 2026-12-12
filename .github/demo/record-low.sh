@@ -122,8 +122,9 @@ adb shell "ls /data/anr/ 2>/dev/null | wc -l" >> dumps-low/idle.txt
 
 # ---- remix: add the playing song from its 3-dot menu, open the editor, export the mix ----
 : > dumps-low/remix.txt
-# never press back from the editor: it leaves the app. Start the app, then work through its own screens.
-adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12
+# never press back from the editor: it leaves the app. Restart it so it lands on Home, then use its own screens.
+adb shell am force-stop $P; sleep 2
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 16
 adb shell input tap 640 168; sleep 6; snap remix_player
 m=$(python3 .github/demo/ui.py findmin 'Song options') && adb shell input tap $m; sleep 6
 for try in 1 2 3 4; do
