@@ -304,7 +304,8 @@ fun hiRes(u: String?): String? {
     if (u == null) return null
     if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) {
         // Save data (Settings > Data-saving) loads artwork at half resolution.
-        val sz = if (S.b("datasaver_on")) "w544-h544" else "w1024-h1024"
+        val w = if (S.b("datasaver_on")) 544 else Perf.imageWidth
+        val sz = "w" + w + "-h" + w
         return u.substringBeforeLast("=") + "=" + sz + "-l90-rj"
     }
     return u

@@ -40,7 +40,10 @@ object Perf {
         try {
             powerSave = (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode
         } catch (e: Exception) { }
-        tier = when {
+        // a demo can pin the profile from adb (settings put global wavy_tier 0) so the light path can be shown on
+        // any emulator; a phone never has this set, so its own facts decide
+        val forced = try { android.provider.Settings.Global.getInt(ctx.contentResolver, "wavy_tier", -1) } catch (e: Exception) { -1 }
+        tier = if (forced in 0..2) forced else when {
             lowRamDevice || powerSave || ramMb <= 2600 || cores <= 4 -> 0
             ramMb >= 6000 && cores >= 8 -> 2
             else -> 1
@@ -59,6 +62,16 @@ object Perf {
 
     /** Background warm-up (podcast and audiobook files) only where there is room for it. */
     val warmUpInBackground: Boolean get() = tier > 0
+
+    /** Artwork cache on disk, MB: a phone with little room keeps a small cache and Coil evicts the rest. The user's
+     *  own setting can lower this, never raise it. */
+    val diskCacheCapMb: Int get() = when (tier) { 0 -> 128; 2 -> 512; else -> 256 }
+
+    /** Width asked for artwork: a small phone decodes a small bitmap instead of a 1024 one it has to shrink again. */
+    val imageWidth: Int get() = when (tier) { 0 -> 544; 2 -> 1024; else -> 768 }
+
+    /** Pages the Music reel keeps ready ahead of the current one; a light phone keeps none. */
+    val prefetchPages: Int get() = if (tier == 0) 0 else 1
 
     /** Songs per home shelf row: a light phone asks for fewer rows of work at once. */
     val shelfTake: Int get() = if (tier == 0) 8 else 15

@@ -399,14 +399,16 @@ class App :
                         .maxSizePercent(context, com.metrolist.music.wavy.Perf.memCacheFrac.toDouble())
                         .build()
                 }
-                if (cacheSize == 0) {
+                // the user's number is a wish; this phone's tier is the limit (Ayush, Dec 12: cache must not swell on a small phone)
+                val cappedSize = minOf(cacheSize, com.metrolist.music.wavy.Perf.diskCacheCapMb)
+                if (cappedSize == 0) {
                     diskCachePolicy(CachePolicy.DISABLED)
                 } else {
                     diskCache(
                         DiskCache
                             .Builder()
                             .directory(cacheDir.resolve("coil"))
-                            .maxSizeBytes(cacheSize * 1024 * 1024L)
+                            .maxSizeBytes(cappedSize * 1024 * 1024L)
                             .build(),
                     )
                     // Allow reading from disk cache as fallback when network is unavailable

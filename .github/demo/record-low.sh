@@ -98,6 +98,16 @@ tapt '^Remix' >/dev/null 2>&1; sleep 5; snap remix_sheet
 tapt 'Favourites' >/dev/null 2>&1; sleep 90; snap remix_prepared
 tapt 'Save remix as a file and share' >/dev/null 2>&1; sleep 60; snap remix_saved
 # adb cannot read the app's external dir on API 30 (scoped storage), so ask MediaStore instead of ls
+# ---- what the cache and the memory actually cost on this profile ----
+{ echo "== cache on disk (KB)"
+  adb root >/dev/null 2>&1; sleep 1
+  adb shell du -sk /data/data/$P/cache 2>/dev/null; adb shell du -sk /data/data/$P/cache/coil 2>/dev/null
+  echo "== memory (PSS, KB)"
+  adb shell dumpsys meminfo $P 2>/dev/null | grep -E "TOTAL PSS|TOTAL:|Java Heap|Native Heap" | head -6
+  echo "== tier line from diagnostics"
+  adb shell uiautomator dump /sdcard/dg2.xml >/dev/null 2>&1; adb shell cat /sdcard/dg2.xml 2>/dev/null | grep -o 'text="profile tier[^"]*"' | head -2
+} > dumps-low/cost.txt 2>&1
+
 { echo "== MediaStore rows for the saved remix"
   adb shell content query --uri content://media/external/audio/media --projection _data:_size --where "_data like '%remix%'" 2>&1 | head -5
   echo "== run-as attempt"
