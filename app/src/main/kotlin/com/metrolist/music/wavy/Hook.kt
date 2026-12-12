@@ -70,9 +70,11 @@ object Hook {
             start = analysed.hookStartMs; end = analysed.hookEndMs
             android.util.Log.i("WavyHook", "range " + track.id + " " + start + "-" + end + "ms (analysed)")
         } else {
-            start = (track.dur * 1000L * FALLBACK_FRACTION).toLong()
+            // some catalogue rows arrive without a duration; a plain four-minute shape keeps the cut sane
+            val durMs = if (track.dur > 30) track.dur * 1000L else 210_000L
+            start = (durMs * FALLBACK_FRACTION).toLong()
             // a cut that lasts about a minute, the length the tuned sets land on
-            end = (start + 64_000L).coerceAtMost(track.dur * 1000L - 2_000L)
+            end = (start + 64_000L).coerceAtMost(durMs - 2_000L)
             android.util.Log.i("WavyHook", "range " + track.id + " " + start + "-" + end + "ms (fallback)")
         }
         if (end > start) { S.put(PREF + "r_" + track.id, start.toString() + "," + end.toString()); store(ctx, track.id, start) }

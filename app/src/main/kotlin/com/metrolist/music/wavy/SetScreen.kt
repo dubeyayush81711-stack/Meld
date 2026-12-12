@@ -61,6 +61,12 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
         cues = try { SetPlan.cues(ctx) } catch (e: Exception) { emptyList() }
         android.util.Log.i("WavySet", "set built with " + cues.size + " songs")
         building = false
+        if (SetPlan.autoStart && cues.isNotEmpty()) {
+            SetPlan.autoStart = false
+            SetDeck.start(ctx, cues)
+            PartyPlayerState.open = true
+            android.util.Log.i("WavySet", "ci autostart with " + cues.size + " songs")
+        }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
@@ -157,6 +163,9 @@ private fun mmssPair(a: Long, b: Long): String {
 /** Turns the onboarding answers into an ordered list of songs. */
 object SetPlan {
     /** CI only: opens the set screen so both layouts can be photographed. */
+    /** CI only: start the set as soon as it is built, so the deck handover can be read from the log. */
+    @Volatile var autoStart = false
+
     private val forceState = androidx.compose.runtime.mutableStateOf(false)
     var forceOpen: Boolean
         get() = forceState.value
