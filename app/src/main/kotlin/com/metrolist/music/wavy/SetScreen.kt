@@ -209,7 +209,9 @@ object SetPlan {
 
     /** Songs for the chosen languages, from the same lists the app already plays. */
     suspend fun build(ctx: android.content.Context): List<Track> {
-        val langs = LangPick.current().toList().ifEmpty { listOf("hindi") }
+        var langs = LangPick.current().toList().ifEmpty { listOf("any") }
+        // "Any language" means a mix: the widest lists the app already has, not one language's charts
+        if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
         val out = LinkedHashMap<String, Track>()
         val want = 30
         var round = 0

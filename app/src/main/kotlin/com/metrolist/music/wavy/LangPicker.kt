@@ -63,9 +63,11 @@ import kotlinx.coroutines.launch
 object LangPick {
     /** key -> label, in the order the cards appear. */
     val LANGS = listOf(
-        "hindi" to "Hindi", "punjabi" to "Punjabi", "marathi" to "Marathi", "haryanvi" to "Haryanvi",
-        "bhojpuri" to "Bhojpuri", "tamil" to "Tamil", "telugu" to "Telugu", "gujarati" to "Garba / Gujarati",
-        "english" to "English",
+        "any" to "Any language",
+        "hindi" to "Hindi", "punjabi" to "Punjabi", "bhojpuri" to "Bhojpuri", "marathi" to "Marathi",
+        "haryanvi" to "Haryanvi", "tamil" to "Tamil", "telugu" to "Telugu", "gujarati" to "Garba / Gujarati",
+        "kannada" to "Kannada", "malayalam" to "Malayalam", "bengali" to "Bengali", "english" to "English",
+        "spanish" to "Spanish", "korean" to "Korean", "japanese" to "Japanese",
     )
     val WEDDING = listOf("hindi", "punjabi", "gujarati")
 
@@ -97,7 +99,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
     LaunchedEffect(Unit) {
         LangPick.LANGS.forEach { (key, _) ->
             launch {
-                val n = try { Curated.forLanguage(key, 60).size } catch (e: Exception) { 0 }
+                val n = if (key == "any") 60 else try { Curated.forLanguage(key, 60).size } catch (e: Exception) { 0 }
                 counts[key] = n
                 android.util.Log.i("WavyLang", "count " + key + "=" + n)
             }
