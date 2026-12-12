@@ -246,6 +246,15 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
             }
             if (q.isEmpty() && !page) col { Spacer(Modifier.height(18.dp)) }
             if (q.isEmpty() && !page) {
+                // the start screen opens with the songs, then the moods and the rest (Ayush, Dec 12: "sabse upar songs ki top list")
+                if (trending.isNotEmpty()) col {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Top hits", Modifier.weight(1f), style = ts(24, FontWeight.SemiBold))
+                        Text("Play all", Modifier.clickable { playTracks(pc, trending, 0, "Top hits") }.padding(8.dp), style = ts(14, FontWeight.Medium, W.Pink))
+                    }
+                    trending.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, trending, i, "Top hits") } }
+                    Spacer(Modifier.height(22.dp))
+                }
                 val m = meta
                 if (m != null) col {
                     Text("Continue Listening", style = ts(24, FontWeight.SemiBold)); Spacer(Modifier.height(12.dp))
