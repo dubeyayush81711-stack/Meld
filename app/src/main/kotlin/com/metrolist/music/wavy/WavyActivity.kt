@@ -104,6 +104,12 @@ class WavyActivity : ComponentActivity() {
                     } catch (e: Exception) { android.util.Log.e(tag, "failed: " + (e.message ?: "?")) }
                 }
             }
+            // CI only: recognise a file pushed over adb through the same screen the microphone feeds (the emulator has no mic)
+            if (route == "demo_identify" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                val path = i.getStringExtra("wavy_id_file") ?: "/sdcard/wavy_id.wav"
+                com.metrolist.music.wavy.FindSong.ciFile = java.io.File(path)
+                com.metrolist.music.wavy.FindPage.open = true
+            }
             // CI only: fill the remix editor with real songs so the Export button can be exercised without hand-driving a menu
             if (route == "demo_remix" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {

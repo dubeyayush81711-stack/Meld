@@ -59,7 +59,10 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
     LaunchedEffect(phase, attempt) {
         if (phase != 1) return@LaunchedEffect
         status = "Listening"
-        val m = try { FindSong.listen(ctx) { status = it } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { null }
+        val m = try {
+            val ci = FindSong.ciFile
+            if (ci != null) { FindSong.ciFile = null; FindSong.identifyFile(ci) { status = it } } else FindSong.listen(ctx) { status = it }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { null }
         result = m
         phase = if (m != null) 2 else 3
     }
@@ -193,15 +196,22 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
 private fun ResultCard(m: FindSong.Match, top: Track?, onPlay: () -> Unit, onAdd: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0x33FF4FA3), Color(0x14FFFFFF)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1FFFFFFF))) {
-            val art = top?.cover
+            val art = top?.cover ?: m.cover
             if (art != null) AsyncImage(hiRes(art), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Text("♪", Modifier.align(Alignment.Center), style = ts(24, FontWeight.Bold, Color(0x66FFFFFF)))
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(m.title, style = ts(16, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(m.artist, style = ts(13, color = Color(0xFFD6C8D2)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (m.album.isNotBlank()) Text(m.album, Modifier.padding(top = 2.dp), style = ts(11, color = Color(0xFFB9A6B4)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Add to Playlist", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable(enabled = top != null, onClick = onAdd).padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
+                if (m.link != null) {
+                    val ctx2 = LocalContext.current
+                    Text("Open in Shazam", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable {
+                        try { ctx2.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.link)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+                    }.padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
+                }
             }
         }
         Box(Modifier.padding(start = 8.dp).size(46.dp).clip(CircleShape).background(W.Pink).clickable(enabled = top != null, onClick = onPlay), contentAlignment = Alignment.Center) {

@@ -133,6 +133,19 @@ sleep 150
 adb logcat -d | grep -a -E "ANR in|FATAL" | tail -5 >> dumps-low/idle.txt
 adb shell "ls /data/anr/ 2>/dev/null | wc -l" >> dumps-low/idle.txt
 
+# ---- identify: a real recording goes through the whole recognition path and must come back as a track on screen ----
+: > dumps-low/identify.txt
+if [ -s /tmp/fp_test.wav ]; then
+  adb push /tmp/fp_test.wav /sdcard/wavy_id.wav >/dev/null 2>&1
+  adb shell am force-stop $P; sleep 2
+  adb logcat -c
+  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file /sdcard/wavy_id.wav >/dev/null 2>&1
+  sleep 45; snap identify_result
+  { echo "== which provider served it, and what came back"
+    adb logcat -d | grep -aE "WavyFind|WavyNet|WavyGw" | tail -20
+  } >> dumps-low/identify.txt
+fi
+
 # ---- remix: seed two real songs, open the editor, tap Export exactly where the button reports itself, read the file ----
 : > dumps-low/remix.txt
 adb shell am force-stop $P; sleep 2
