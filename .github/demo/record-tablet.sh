@@ -91,6 +91,13 @@ tapq '^Create$' >/dev/null; sleep 5; snap tab_pl_5_created
 # the two new screens, in both rotations
 adb shell input keyevent 4; sleep 2
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix; sleep 8; snap tab_remix_land
+# ---- the new onboarding steps and the set screen, on the wide layout ----
+for r in usecase langpick kindpick nightpick crowdpick set; do
+  adb shell am force-stop $P; sleep 2
+  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route $r >/dev/null 2>&1
+  sleep 14
+  snap tab_onb_$r
+done
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route identify; sleep 8; snap tab_identify_land
 adb shell input keyevent 4; sleep 2
 rot 1
