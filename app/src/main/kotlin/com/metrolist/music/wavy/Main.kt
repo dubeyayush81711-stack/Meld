@@ -14,7 +14,6 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -356,17 +355,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         }
         AnimatedVisibility(page != null, enter = slideInHorizontally(if (settingsPage) tween(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.22f, 1f, 0.36f, 1f)) else androidx.compose.animation.core.spring(0.82f, 380f)) { if (settingsPage) it else it / 3 } + fadeIn(tween(220)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(0.9f, 400f), initialScale = 0.96f), exit = slideOutHorizontally(tween(250)) { if (settingsPage) it else it / 3 } + fadeOut(tween(200))) {
             val p = remember { page ?: "" }.let { page ?: it }
-            // Swallow stray TAPS on empty areas so they never fall through to Home underneath (Ayush: settings black areas
-            // touch-through) - but never a DRAG: consuming the down cancelled the list inside the page, so Settings (and
-            // every other page) could not be scrolled at all. A drag is recognised by the list first, and
-            // waitForUpOrCancellation returns null for it, so nothing is consumed here (found on device, Dec 12).
-            Box(Modifier.fillMaxSize().background(W.Bg).pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val up = waitForUpOrCancellation()
-                    if (up != null) { down.consume(); up.consume() }
-                }
-            }) {
+            // consume stray touches on empty areas so taps never fall through to Home underneath (Ayush: settings black areas touch-through)
+            Box(Modifier.fillMaxSize().background(W.Bg).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }) {
                 when {
                     p.startsWith("artist:") -> { val parts = p.split(":", limit = 3); key(p) { ArtistScreen(parts[1].ifBlank { null }, parts[2], pc) { page = null } } }
                     p.startsWith("lang:") -> { val parts = p.split(":"); LangListScreen(parts[2], parts[1], pc) { page = null } }
