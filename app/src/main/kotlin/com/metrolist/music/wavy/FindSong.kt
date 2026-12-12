@@ -47,8 +47,8 @@ object FindSong {
     /** Recognition is available whenever the phone can record: the primary service needs no key. */
     val available: Boolean get() = true
 
-    private const val SAMPLE_RATE = 44100
-    private const val RECORD_MS = 10_000
+    private const val SAMPLE_RATE = 16000
+    private const val RECORD_MS = 8_000
     private const val UA = "Wavy/0.1 (Android)"
 
     fun canRecord(ctx: Context): Boolean =
@@ -67,58 +67,18 @@ object FindSong {
 
     // ---------------------------------------------------------------- the primary service
 
-    /**
-     * Puts the clip on an anonymous host that expires it by itself, and returns its public URL.
-     * Two hosts are tried so one going down does not break recognition.
-     */
-    private fun uploadClip(file: File): String? {
-        try {
-            val body = MultipartBody.Builder().setType(MultipartBody.FORM)
-                .addFormDataPart("reqtype", "fileupload")
-                .addFormDataPart("time", "1h")
-                .addFormDataPart("fileToUpload", file.name, file.asRequestBody("audio/wav".toMediaType()))
-                .build()
-            val req = Request.Builder().url("https://litterbox.catbox.moe/resources/internals/api.php").header("User-Agent", UA).post(body).build()
-            upHttp.newCall(req).execute().use { r ->
-                val t = r.body?.string()?.trim().orEmpty()
-                if (r.isSuccessful && t.startsWith("http")) return t
-                android.util.Log.i("WavyFind", "litterbox HTTP " + r.code + " " + t.take(120))
-            }
-        } catch (e: Exception) { android.util.Log.i("WavyFind", "litterbox failed: " + (e.message ?: "?")) }
-        try {
-            val body = MultipartBody.Builder().setType(MultipartBody.FORM)
-                .addFormDataPart("file", file.name, file.asRequestBody("audio/wav").toMediaType2())
-                .build()
-            val req = Request.Builder().url("https://0x0.st").header("User-Agent", UA).post(body).build()
-            upHttp.newCall(req).execute().use { r ->
-                val t = r.body?.string()?.trim().orEmpty()
-                if (r.isSuccessful && t.startsWith("http")) return t
-                android.util.Log.i("WavyFind", "0x0 HTTP " + r.code + " " + t.take(120))
-            }
-        } catch (e: Exception) { android.util.Log.i("WavyFind", "0x0 failed: " + (e.message ?: "?")) }
-        return null
-    }
-
-    private fun String.toMediaType2() = toMediaType()
-
-    /** Uploads a clip and asks the gateway about it. This is the whole primary path, usable on any audio file. */
+    /** Sends the clip to Wavy's backend, which stores it, looks it up and deletes it again. */
     suspend fun identifyFile(file: File, onStatus: (String) -> Unit = {}): Match? = withContext(Dispatchers.IO) {
         onStatus("Matching...")
-        val url = uploadClip(file)
-        android.util.Log.i("WavyFind", "clip=" + file.name + " bytes=" + file.length() + " url=" + (url ?: "none"))
-        if (url == null) return@withContext null
+        val bytes = try { file.readBytes() } catch (e: Throwable) { null }
+        if (bytes == null || bytes.isEmpty()) return@withContext null
         val m = Net.chain("identify", listOf(
-            Net.Provider("gateway-shazam", 20_000) {
-                Gateway.identify(url)?.let { Match(it.title, it.artist, 1f, it.album, it.cover, it.link, "Shazam") }
-            },
-            Net.Provider("gateway-shazam-fresh-link", 20_000) {
-                // the clip host can hand out a link that expires early, so a second attempt uploads the clip again
-                val again = uploadClip(file)
-                if (again == null) null
-                else Gateway.identify(again)?.let { Match(it.title, it.artist, 1f, it.album, it.cover, it.link, "Shazam") }
+            Net.Provider("backend", 22_000) {
+                Gateway.identify(bytes)?.let { Match(it.title, it.artist, 1f, it.album, it.cover, it.link, "backend") }
             }
         ))
-        android.util.Log.i("WavyFind", "match=" + (m?.let { it.title + " | " + it.artist + " | " + it.album + " | " + it.via } ?: "none"))
+        android.util.Log.i("WavyFind", "clip=" + file.name + " bytes=" + bytes.size + " match=" +
+            (m?.let { it.title + " | " + it.artist + " | " + it.album } ?: "none"))
         m
     }
 
