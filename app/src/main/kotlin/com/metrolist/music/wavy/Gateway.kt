@@ -81,6 +81,42 @@ object Gateway {
         Audio(root.optString("title").orEmpty(), "", root.optInt("duration") ?: 0, url)
     }
 
+    data class PlanRow(val id: String, val energy: Int, val why: String)
+
+    /**
+     * Asks the backend to order the set for the night stage and to rate each song's energy.
+     * The backend does the model call and falls back to a plain curve if it cannot, so a null here means the
+     * request itself did not get through and the caller keeps its own order.
+     */
+    suspend fun plan(languages: List<String>, kinds: List<String>, night: String, crowd: String, songs: List<Song>): List<PlanRow>? = withContext(Dispatchers.IO) {
+        try {
+            val body = JSONObject()
+                .put("languages", org.json.JSONArray(languages))
+                .put("kinds", org.json.JSONArray(kinds))
+                .put("night", night)
+                .put("crowd", crowd)
+                .put("songs", org.json.JSONArray().also { arr ->
+                    songs.forEach { s -> arr.put(JSONObject().put("id", s.link ?: s.title).put("title", s.title).put("artist", s.artist)) }
+                })
+            val req = Request.Builder().url(BASE + "/plan")
+                .post(body.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+            http.newCall(req).execute().use { r ->
+                val text = r.body?.string() ?: return@withContext null
+                if (!r.isSuccessful) { android.util.Log.i("WavyGw", "plan HTTP " + r.code); return@withContext null }
+                val root = JSONObject(text)
+                val arr = root.optJSONArray("songs") ?: return@withContext null
+                val out = ArrayList<PlanRow>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    out.add(PlanRow(o.optString("id"), o.optInt("energy", 5), o.optString("why")))
+                }
+                android.util.Log.i("WavyGw", "plan source=" + root.optString("source") + " rows=" + out.size)
+                out.ifEmpty { null }
+            }
+        } catch (e: Exception) { android.util.Log.i("WavyGw", "plan failed " + (e.message ?: "?")); null }
+    }
+
     /** More songs from the same artist, same-language taste kept by the caller. */
     suspend fun recommend(artist: String, n: Int = 12): List<Song> = withContext(Dispatchers.IO) {
         val root = get(BASE + "/recommend?artist=" + java.net.URLEncoder.encode(artist, "UTF-8") + "&n=" + n) ?: return@withContext emptyList()

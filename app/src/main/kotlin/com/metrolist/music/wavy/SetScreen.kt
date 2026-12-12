@@ -58,12 +58,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
 
     LaunchedEffect(Unit) {
         building = true
-        val tracks = try { SetPlan.build(ctx) } catch (e: Exception) { emptyList() }
-        cues = tracks.mapIndexed { i, t ->
-            val (a, b) = try { Hook.range(ctx, t) } catch (e: Exception) { 0L to 0L }
-            // energy from the hook's own position in the song and the plan's ordering; the plan logs the derivation
-            SetDeck.Cue(t, a, b, SetPlan.energyFor(i, tracks.size))
-        }
+        cues = try { SetPlan.cues(ctx) } catch (e: Exception) { emptyList() }
         android.util.Log.i("WavySet", "set built with " + cues.size + " songs")
         building = false
     }
@@ -176,6 +171,39 @@ object SetPlan {
             "Peak" -> (8 + (if (i % 3 == 0) 2 else 1)).coerceIn(1, 10)
             "Winding down" -> (10 - 6 * x).toInt().coerceIn(1, 10)
             else -> (6 + (if (i % 2 == 0) 1 else 0)).coerceIn(1, 10)
+        }
+    }
+
+    /**
+     * The set as the player will play it: songs for the chosen languages, ordered by the backend's planner when it
+     * answers, with each song's hook range worked out locally (the planner never hears audio).
+     */
+    suspend fun cues(ctx: android.content.Context): List<SetDeck.Cue> {
+        val tracks = build(ctx)
+        if (tracks.isEmpty()) return emptyList()
+        val rows = try {
+            Gateway.plan(
+                languages = LangPick.current().toList(),
+                kinds = KindPick.current().map { it.substringAfter("|") },
+                night = NightPick.chosen(),
+                crowd = CrowdPick.chosen(),
+                songs = tracks.map { Gateway.Song(it.title, it.artist, "", it.cover, it.id) },
+            )
+        } catch (e: Exception) { null }
+        val byId = tracks.associateBy { it.id }
+        val ordered = ArrayList<Track>()
+        val energy = HashMap<String, Int>()
+        val why = HashMap<String, String>()
+        rows?.forEach { r ->
+            byId[r.id]?.let { t ->
+                if (ordered.none { it.id == t.id }) { ordered.add(t); energy[t.id] = r.energy; why[t.id] = r.why }
+            }
+        }
+        if (ordered.size < tracks.size) tracks.forEach { t -> if (ordered.none { it.id == t.id }) ordered.add(t) }
+        android.util.Log.i("WavySet", "plan applied=" + (rows != null) + " songs=" + ordered.size)
+        return ordered.mapIndexed { i, t ->
+            val (a, b) = try { Hook.range(ctx, t) } catch (e: Exception) { 0L to 0L }
+            SetDeck.Cue(t, a, b, energy[t.id] ?: energyFor(i, ordered.size), why[t.id].orEmpty())
         }
     }
 

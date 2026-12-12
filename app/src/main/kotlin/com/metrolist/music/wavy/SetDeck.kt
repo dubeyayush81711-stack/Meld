@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
  * Every step is logged ("WavySet ...") so a whole set can be read back from a device log.
  */
 object SetDeck {
-    data class Cue(val track: Track, val entryMs: Long, val exitMs: Long, val energy: Int)
+    data class Cue(val track: Track, val entryMs: Long, val exitMs: Long, val energy: Int, val why: String = "")
 
     private const val FADE_MS = 1_300L
     private const val PRELOAD_MS = 8_000L
