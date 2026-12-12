@@ -166,16 +166,20 @@ if [ -s /tmp/fp_test.wav ]; then
   } >> dumps-low/identify.txt
 fi
 
-# ---- the party set: three songs, hook to hook, with the deck handover read from the log ----
+# ---- the party set: open it, let it build, press the big button, and read the deck handover from the log ----
 : > dumps-low/set.txt
 adb shell am force-stop $P; sleep 2
 adb logcat -c
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_set >/dev/null 2>&1
-sleep 40; snap set_player_1
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route set >/dev/null 2>&1
+sleep 100; snap set_list
+# the approve bar is the full-width button pinned to the bottom of the set screen
+W=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | head -1 | cut -dx -f1)
+H=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | head -1 | cut -dx -f2)
+adb shell input tap $((W/2)) $((H-56)); sleep 25; snap set_player_1
 sleep 90; snap set_player_2
 sleep 90; snap set_player_3
 { echo "== every deck line"
-  adb logcat -d | grep -aE "WavySet|WavyHook" | tail -40
+  adb logcat -d | grep -aE "WavySet|WavyHook" | tail -60
 } >> dumps-low/set.txt
 
 # ---- remix: seed two real songs, open the editor, tap Export exactly where the button reports itself, read the file ----
