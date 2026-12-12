@@ -67,7 +67,7 @@ done
 { echo "input_pairs=$tries responded=$resp"
   tapdiff 640 600 home_card | tee -a dumps-low/input.txt
   tapdiff 640 750 home_row2 | tee -a dumps-low/input.txt
-    tapt '^Profile$' >/dev/null 2>&1; tapt '^Settings$' >/dev/null 2>&1; sleep 3
+    adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 4
   tapt '^Diagnostics$' >/dev/null 2>&1; sleep 3
   adb shell uiautomator dump /sdcard/dg.xml >/dev/null 2>&1
   echo "== diagnostics page text"
@@ -104,6 +104,8 @@ tapt 'Save remix as a file and share' >/dev/null 2>&1; sleep 60; snap remix_save
   adb shell du -sk /data/data/$P/cache 2>/dev/null; adb shell du -sk /data/data/$P/cache/coil 2>/dev/null
   echo "== memory (PSS, KB)"
   adb shell dumpsys meminfo $P 2>/dev/null | grep -E "TOTAL PSS|TOTAL:|Java Heap|Native Heap" | head -6
+  echo "== profile line from logcat"
+  grep -a "WavyPerf" dumps-low/logcat.txt 2>/dev/null | tail -2
   echo "== tier line from diagnostics"
   adb shell uiautomator dump /sdcard/dg2.xml >/dev/null 2>&1; adb shell cat /sdcard/dg2.xml 2>/dev/null | grep -o 'text="profile tier[^"]*"' | head -2
 } > dumps-low/cost.txt 2>&1

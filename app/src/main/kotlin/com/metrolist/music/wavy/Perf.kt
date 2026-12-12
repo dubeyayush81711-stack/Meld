@@ -49,6 +49,8 @@ object Perf {
             else -> 1
         }
         ready = true
+        // the profile goes to logcat as well as the Diagnostics page: a demo can read it without opening a screen
+        try { android.util.Log.i("WavyPerf", "tier=" + tier + " quality=" + quality + " ram=" + ramMb + "MB cores=" + cores + " lowRam=" + lowRamDevice + " batterySaver=" + powerSave + " artwork=" + imageWidth + " diskCache=" + diskCacheCapMb + "MB prefetch=" + prefetchPages) } catch (e: Exception) { }
     }
 
     /** Animation quality, the way a game has graphics levels: 0 low, 1 medium, 2 high.
