@@ -226,7 +226,12 @@ object SetPlan {
             }
             round++
         }
-        val tracks = out.values.toList().take(want)
+        var tracks = out.values.toList().take(want)
+        // the language lists can come back empty on a fresh account; the charts are always there
+        if (tracks.isEmpty()) {
+            tracks = try { loadChart().take(want) } catch (e: Exception) { emptyList() }
+            android.util.Log.i("WavySet", "plan fell back to the charts: " + tracks.size)
+        }
         android.util.Log.i("WavySet", "plan langs=" + langs.joinToString(",") + " songs=" + tracks.size + " night=" + NightPick.chosen() + " crowd=" + CrowdPick.chosen())
         return tracks
     }
