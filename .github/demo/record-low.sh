@@ -86,11 +86,12 @@ tapt '^Library$' >/dev/null 2>&1; sleep 7; scrolltest library 'Playlists'
 # Settings has no label in the nav rail; the app's own widget route opens it deterministically
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 7
 scrolltest settings 'Playback'
-# a slower drag, in case the fast fling is the problem on a software-rendered emulator
-snap slow_a
-adb shell input swipe 540 1300 540 600 800; sleep 2
-snap slow_b
-[ "$(md5sum dumps-low/slow_a.png | cut -d' ' -f1)" != "$(md5sum dumps-low/slow_b.png | cut -d' ' -f1)" ] && echo "settings_slow_drag=moved" >> dumps-low/scroll.txt || echo "settings_slow_drag=no_move" >> dumps-low/scroll.txt
+# where do drags die? three start points on the same page: low (mini player zone), middle, and a slow short drag
+dragprobe(){ local tag="$1"; shift; snap "dp_${tag}_a"; "$@" >/dev/null 2>&1; sleep 2; snap "dp_${tag}_b"
+  [ "$(md5sum dumps-low/dp_${tag}_a.png | cut -d' ' -f1)" != "$(md5sum dumps-low/dp_${tag}_b.png | cut -d' ' -f1)" ] && echo "settings_drag_$tag=moved" >> dumps-low/scroll.txt || echo "settings_drag_$tag=no_move" >> dumps-low/scroll.txt; }
+dragprobe from_low    adb shell input swipe 540 1400 540 500 300
+dragprobe from_mid    adb shell input swipe 540 900 540 400 300
+dragprobe slow_short  adb shell input swipe 540 800 540 600 800
 # and a sub-page, to see whether every page or only the hub is affected
 tapt '^Playback$' >/dev/null 2>&1; sleep 6
 scrolltest playback 'Sound effects'
