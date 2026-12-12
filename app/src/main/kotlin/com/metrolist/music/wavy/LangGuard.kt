@@ -56,10 +56,26 @@ object LangGuard {
         val raw = if (feedSel.isNotBlank()) feedSel else saved
         var l = raw.split(",").map { canonical(it) }.filter { it.isNotBlank() }.toSet()
         // Nothing was ever picked: guess the languages from what the person actually plays, so recommendations stay same-language anyway.
-        if (l.isEmpty()) l = derivedLangs()
+        if (l.isEmpty()) l = derivedLangs().ifEmpty { localeLangs() }
         keyed = key; allowed = if (l.isEmpty()) null else if ("south" in l) l + south else l
         return allowed
     }
+    /**
+     * Nothing picked and nothing played yet (a fresh install): the phone's own language decides, so an Indian phone
+     * opens on Hindi charts instead of global English ones. As soon as there is real history, the guess above wins.
+     */
+    private fun localeLangs(): Set<String> {
+        val loc = java.util.Locale.getDefault()
+        val l = when (loc.language.lowercase()) {
+            "hi" -> "hindi"; "pa" -> "punjabi"; "ta" -> "tamil"; "te" -> "telugu"; "kn" -> "kannada"
+            "ml" -> "malayalam"; "bn" -> "bengali"; "gu" -> "gujarati"; "mr" -> "marathi"
+            else -> null
+        }
+        if (l != null) return setOf(l)
+        if (loc.country.equals("IN", true)) return setOf("hindi")
+        return emptySet()
+    }
+
     /** Languages guessed from recent plays. Needs enough history before it trusts the guess; a one-off song never changes it. */
     private fun derivedLangs(): Set<String> {
         val hist = try { Recent.load(); Recent.list } catch (e: Exception) { emptyList() }
