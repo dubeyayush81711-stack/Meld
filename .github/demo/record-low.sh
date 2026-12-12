@@ -122,26 +122,22 @@ adb shell "ls /data/anr/ 2>/dev/null | wc -l" >> dumps-low/idle.txt
 
 # ---- remix: add the playing song from its 3-dot menu, open the editor, export the mix ----
 : > dumps-low/remix.txt
-if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix >/dev/null 2>&1; sleep 8; snap remix_editor
-adb shell input keyevent 4; sleep 3
-# the person's own path: open the player, its 3-dot, "Add to remix"
-adb shell input tap 640 168; sleep 6
+# never press back from the editor: it leaves the app. Start the app, then work through its own screens.
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12
+adb shell input tap 640 168; sleep 6; snap remix_player
 m=$(python3 .github/demo/ui.py findmin 'Song options') && adb shell input tap $m; sleep 6
 for try in 1 2 3 4; do
   if python3 .github/demo/ui.py find 'Add to remix' >/dev/null 2>&1; then break; fi
   adb shell input swipe $SWX 1300 $SWX 700 300; sleep 2
 done
 tapt 'Add to remix' >/dev/null 2>&1; sleep 4; snap remix_menu
-adb shell input keyevent 4; sleep 3
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix >/dev/null 2>&1; sleep 8; snap remix_added
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix >/dev/null 2>&1; sleep 9; snap remix_added
 tapt '^Export$' >/dev/null 2>&1; sleep 150; snap remix_exported
 { echo "== the app's own log line for the saved file"
   adb logcat -d | grep -a "WavyRemix" | tail -3
   echo "== share sheet"
   adb shell dumpsys activity activities | grep -a -m2 -E "ResolverActivity|mResumedActivity"
 } >> dumps-low/remix.txt
-adb shell input keyevent 4; sleep 2
 
 # ---- mini player: one tap must open the full player, and it must draw promptly ----
 : > dumps-low/mini.txt
