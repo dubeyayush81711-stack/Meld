@@ -126,11 +126,20 @@ class WavyActivity : ComponentActivity() {
             }
             // CI only: recognise a file pushed over adb through the same screen the microphone feeds (the emulator has no mic)
             if (route == "demo_identify" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                // the route does the whole recognition itself and hands the answer to the screen, so nothing depends
+                // on the order the screen and this intent happen to run in
                 val path = i.getStringExtra("wavy_id_file") ?: "/sdcard/wavy_id.wav"
-                com.metrolist.music.wavy.FindSong.ciFile = java.io.File(path)
-                com.metrolist.music.wavy.FindSong.ciTick++
+                val f = java.io.File(path)
+                android.util.Log.i("WavyFind", "ci file queued: " + path + " exists=" + f.exists() + " bytes=" + f.length())
                 com.metrolist.music.wavy.FindPage.open = true
-                android.util.Log.i("WavyFind", "ci file queued: " + path + " exists=" + java.io.File(path).exists())
+                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    val m = try { com.metrolist.music.wavy.FindSong.identifyFile(f) { } } catch (e: Exception) {
+                        android.util.Log.i("WavyFind", "ci identify failed: " + (e.message ?: "?")); null
+                    }
+                    android.util.Log.i("WavyFind", "ci result=" + (m?.let { it.title + " | " + it.artist } ?: "none"))
+                    com.metrolist.music.wavy.FindSong.ciResult = m
+                    com.metrolist.music.wavy.FindSong.ciTick++
+                }
             }
             // CI only: fill the remix editor with real songs so the Export button can be exercised without hand-driving a menu
             if (route == "demo_remix" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
@@ -138,7 +147,10 @@ class WavyActivity : ComponentActivity() {
                     try {
                         val want = i.getStringExtra("demo_remix_songs")?.split("|")?.filter { it.isNotBlank() }
                             ?: listOf("Kesariya Arijit Singh", "Tum Hi Ho Arijit Singh")
-                        var tracks = try { com.metrolist.music.wavy.AiTools.resolve(want) } catch (e: Exception) {
+                        var tracks = try { com.metrolist.music.wavy.loadChart().take(want.size) } catch (e: Exception) {
+                            android.util.Log.i("WavyRemix", "seed chart failed: " + (e.message ?: "?")); emptyList()
+                        }
+                        if (tracks.isEmpty()) tracks = try { com.metrolist.music.wavy.AiTools.resolve(want) } catch (e: Exception) {
                             android.util.Log.i("WavyRemix", "seed resolve failed: " + (e.message ?: "?")); emptyList()
                         }
                         if (tracks.isEmpty()) tracks = try { com.metrolist.music.wavy.Curated.forAll(want.size) } catch (e: Exception) {

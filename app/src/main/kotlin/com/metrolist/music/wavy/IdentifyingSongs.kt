@@ -69,6 +69,13 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         result = m
         phase = if (m != null) 2 else 3
     }
+    // CI only: a recognition the route already finished is shown as the result instead of recording again
+    LaunchedEffect(FindSong.ciTick) {
+        val r = FindSong.ciResult ?: return@LaunchedEffect
+        FindSong.ciResult = null
+        result = r
+        phase = if (r != null) 2 else 3
+    }
     LaunchedEffect(Unit) { if (phase == 0) ask.launch(android.Manifest.permission.RECORD_AUDIO) }
     // the found song's artist, so the page has something under the result card
     LaunchedEffect(result) {

@@ -211,6 +211,9 @@ object FindSong {
      */
     @Volatile internal var ciFile: File? = null
 
+    /** CI only: the answer the route worked out, shown by the screen exactly as a live attempt would be. */
+    @Volatile internal var ciResult: Match? = null
+
     /** Bumped when [ciFile] is set, so the screen restarts its attempt instead of reading a value that arrived late. */
     private val ciTickState = androidx.compose.runtime.mutableIntStateOf(0)
     internal var ciTick: Int
