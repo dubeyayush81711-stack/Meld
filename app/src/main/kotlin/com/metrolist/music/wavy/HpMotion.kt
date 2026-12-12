@@ -1,3 +1,4 @@
+import androidx.compose.foundation.background
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 
 package com.metrolist.music.wavy
