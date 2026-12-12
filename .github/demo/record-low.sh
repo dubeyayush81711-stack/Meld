@@ -84,43 +84,21 @@ sleep 150
 adb logcat -d | grep -a -E "ANR in|FATAL" | tail -5 >> dumps-low/idle.txt
 adb shell "ls /data/anr/ 2>/dev/null | wc -l" >> dumps-low/idle.txt
 
-# ---- remix: prepare a mix, save it to a file, share it ----
+# ---- remix editor: open it, add a playlist's songs, export the mix ----
 : > dumps-low/remix.txt
 if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
-adb shell input tap 640 900; sleep 6
-m=$(python3 .github/demo/ui.py findmin 'Song options') && adb shell input tap $m; sleep 5
-# Remix sits further down the sheet: scroll the sheet, then tap it
-for try in 1 2 3 4; do
-  if python3 .github/demo/ui.py find '^Remix' >/dev/null 2>&1; then break; fi
-  adb shell input swipe $SWX 1300 $SWX 700 300; sleep 2
-done
-tapt '^Remix' >/dev/null 2>&1; sleep 5; snap remix_sheet
-tapt 'Favourites' >/dev/null 2>&1; sleep 90; snap remix_prepared
-tapt 'Save remix as a file and share' >/dev/null 2>&1; sleep 60; snap remix_saved
-# adb cannot read the app's external dir on API 30 (scoped storage), so ask MediaStore instead of ls
-# ---- what the cache and the memory actually cost on this profile ----
-{ echo "== cache on disk (KB)"
-  adb root >/dev/null 2>&1; sleep 1
-  adb shell du -sk /data/data/$P/cache 2>/dev/null; adb shell du -sk /data/data/$P/cache/coil 2>/dev/null
-  echo "== memory (PSS, KB)"
-  adb shell dumpsys meminfo $P 2>/dev/null | grep -E "TOTAL PSS|TOTAL:|Java Heap|Native Heap" | head -6
-  echo "== profile line from logcat"
-  grep -a "WavyPerf" dumps-low/logcat.txt 2>/dev/null | tail -2
-  echo "== tier line from diagnostics"
-  adb shell uiautomator dump /sdcard/dg2.xml >/dev/null 2>&1; adb shell cat /sdcard/dg2.xml 2>/dev/null | grep -o 'text="profile tier[^"]*"' | head -2
-} > dumps-low/cost.txt 2>&1
-
-{ echo "== MediaStore rows for the saved remix"
-  adb shell "content query --uri content://media/external/audio/media --projection _data:_size --where \"_data LIKE '%remix%'\"" 2>&1 | head -5
-  echo "== the app's own log line for the saved file"
-  grep -a "WavyRemix" dumps-low/logcat.txt 2>/dev/null | tail -3
-  echo "== run-as attempt"
-  adb shell run-as $P ls -la files/Music/remixes 2>&1 | head -5
-  echo "== share target"
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix >/dev/null 2>&1; sleep 8; snap remix_editor
+tapt 'Add songs' >/dev/null 2>&1; sleep 6; snap remix_picker
+c=$(python3 .github/demo/ui.py find '^(Favourites|E2El|API30 Test|Hindi Hits)$') && adb shell input tap $c; sleep 25; snap remix_added
+{ echo "== editor rows"
+  adb shell uiautomator dump /sdcard/rx.xml >/dev/null 2>&1; adb shell cat /sdcard/rx.xml 2>/dev/null | grep -o 'text="[^"]*"' | head -20
+} >> dumps-low/remix.txt
+tapt '^Export$' >/dev/null 2>&1; sleep 90; snap remix_exported
+{ echo "== the app's own log line for the saved file"
+  adb logcat -d | grep -a "WavyRemix" | tail -3
+  echo "== share sheet"
   adb shell dumpsys activity activities | grep -a -m2 -E "ResolverActivity|mResumedActivity"
 } >> dumps-low/remix.txt
-{ echo "== files"; adb shell ls -l /sdcard/Android/data/com.wavy.app/files/Music/remixes/ 2>&1
-  echo "== share sheet"; python3 .github/demo/ui.py find 'Share' >/dev/null 2>&1 && echo "share_sheet=yes" || echo "share_sheet=no"; } >> dumps-low/remix.txt
 adb shell input keyevent 4; sleep 2
 
 # ---- mini player: one tap must open the full player, and it must draw promptly ----
