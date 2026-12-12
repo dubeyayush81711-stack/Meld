@@ -76,7 +76,7 @@ fun UseCaseScreen(name: String, onDone: () -> Unit) {
     val ink = Color(0xFF070707)
     val who = name.ifBlank { S.s("sess_name", "").ifBlank { "there" } }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(ink)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
         val wide = maxWidth >= 600.dp
         val pad = if (wide) 40.dp else 24.dp
         // 44sp on a phone; on a wide screen the heading scales with the width, held between 48 and 84
@@ -131,12 +131,12 @@ private fun UseCaseCard(title: String, sub: String, h: androidx.compose.ui.unit.
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.98f else 1f, label = "cardScale")
-    val border = if (pressed) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.2f)
+    val border = if (pressed) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.14f)
     val shape = RoundedCornerShape(24.dp)
     Column(
         mod.heightIn(min = h).scale(scale).clip(shape)
-            .background(Color.White.copy(alpha = 0.02f))
-            .border(4.dp, border, shape)
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(1.dp, border, shape)
             .clickable(interactionSource = src, indication = null, onClick = onTap)
             .padding(if (wide) 24.dp else 20.dp),
         verticalArrangement = Arrangement.SpaceBetween

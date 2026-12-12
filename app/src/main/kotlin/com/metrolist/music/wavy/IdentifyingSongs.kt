@@ -233,7 +233,7 @@ private fun ResultCard(m: FindSong.Match, top: Track?, onPlay: () -> Unit, onAdd
 private fun mmss(sec: Int): String = if (sec <= 0) "" else "%d:%02d".format(sec / 60, sec % 60)
 
 /** one static pink bloom at the top of the page: cheap on every phone, no animation */
-private fun Modifier.drawBehindPinkBloom(): Modifier = this.then(
+internal fun Modifier.drawBehindPinkBloom(): Modifier = this.then(
     Modifier.drawBehind {
         drawRect(Brush.radialGradient(listOf(Color(0x59FF3D9A), Color(0x1A7A2BD6), Color.Transparent), center = Offset(size.width * 0.5f, size.height * 0.42f), radius = size.width * 0.95f))
     }

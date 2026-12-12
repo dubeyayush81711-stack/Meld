@@ -118,7 +118,7 @@ fun KindPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(ink)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
         val wide = maxWidth >= 600.dp
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
@@ -193,11 +193,11 @@ private fun KindChip(title: String, count: Int?, selected: Boolean, wide: Boolea
     val pressed by src.collectIsPressedAsState()
     val sc by animateFloatAsState(if (pressed) 0.98f else 1f, label = "kindScale")
     val shape = RoundedCornerShape(24.dp)
-    val border = if (selected) accent else if (pressed) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.2f)
+    val border = if (selected) accent else if (pressed) Color.White.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.14f)
     Column(
         mod.heightIn(min = if (wide) 112.dp else 96.dp).scale(sc).clip(shape)
-            .background(if (selected) accent.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.02f))
-            .border(4.dp, border, shape)
+            .background(if (selected) accent.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.05f))
+            .border(1.dp, border, shape)
             .clickable(interactionSource = src, indication = null, onClick = onTap)
             .padding(if (wide) 24.dp else 20.dp),
         verticalArrangement = Arrangement.SpaceBetween

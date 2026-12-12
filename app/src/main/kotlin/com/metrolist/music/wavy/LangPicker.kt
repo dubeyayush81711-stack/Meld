@@ -104,7 +104,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(ink)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
         val wide = maxWidth >= 600.dp
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
@@ -204,13 +204,13 @@ private fun LangCard(
     val border = when {
         selected -> accent
         pressed -> Color.White.copy(alpha = 0.6f)
-        else -> Color.White.copy(alpha = 0.2f)
+        else -> Color.White.copy(alpha = 0.14f)
     }
     Column(
         mod.heightIn(min = if (wide) 144.dp else 112.dp).scale(sc * (0.96f + 0.04f * appear))
             .clip(shape)
-            .background(if (selected) accent.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.02f))
-            .border(4.dp, border, shape)
+            .background(if (selected) accent.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.05f))
+            .border(1.dp, border, shape)
             .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onTap)
             .padding(if (wide) 24.dp else 20.dp),
         verticalArrangement = Arrangement.SpaceBetween
