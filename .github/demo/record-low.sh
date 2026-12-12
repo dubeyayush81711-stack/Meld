@@ -69,15 +69,16 @@ for t in 0 1 2; do
 done
 adb shell settings delete global wavy_tier
 
-# ---- language: pick Hindi, then Home must be Hindi (the same-language rule, proven end to end) ----
+# ---- language: pick Hindi through Settings, then Home must be Hindi ----
 : > dumps-low/lang.txt
-tapq '^Music$' >/dev/null 2>&1; sleep 9; snap lang_0_music
-tapt '^Hindi$' >/dev/null 2>&1; sleep 3
-{ tapq '^Done$' || tapq '^Save$' || tapq '^Apply$'; } >/dev/null 2>&1; sleep 4
-tapq '^Home$' >/dev/null 2>&1; sleep 10; snap lang_1_home
-{ echo "== home text after picking Hindi"
-  adb shell uiautomator dump /sdcard/lg.xml >/dev/null 2>&1; adb shell cat /sdcard/lg.xml 2>/dev/null | grep -o 'text="[^"]*"' | head -40
-} >> dumps-low/lang.txt
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 5
+tapt '^Content and display$' >/dev/null 2>&1; sleep 4
+tapt '^Languages for music$' >/dev/null 2>&1; sleep 4; snap lang_0_settings
+tapt '^Hindi$' >/dev/null 2>&1; sleep 2
+tapt '^Save languages$' >/dev/null 2>&1; sleep 8; snap lang_1_saved
+adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+tapq '^Home$' >/dev/null 2>&1; sleep 12; snap lang_2_home
+{ echo "== language settings screens kept as screenshots"; } >> dumps-low/lang.txt
 
 # ---- what the cache and the memory actually cost on this profile ----
 { echo "== cache on disk (KB)"
@@ -124,7 +125,8 @@ adb shell "ls /data/anr/ 2>/dev/null | wc -l" >> dumps-low/idle.txt
 if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix >/dev/null 2>&1; sleep 8; snap remix_editor
 tapt 'Add songs' >/dev/null 2>&1; sleep 6; snap remix_picker
-adb shell input tap 200 265; sleep 45; snap remix_added
+c=$(python3 .github/demo/ui.py find 'API30 Test|Hindi Hits|E2El|Favourites') && adb shell input tap $c || adb shell input tap 200 265
+sleep 50; snap remix_added
 { echo "== editor rows"
   adb shell uiautomator dump /sdcard/rx.xml >/dev/null 2>&1; adb shell cat /sdcard/rx.xml 2>/dev/null | grep -o 'text="[^"]*"' | head -20
 } >> dumps-low/remix.txt
