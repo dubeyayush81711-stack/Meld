@@ -364,7 +364,20 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             val p = remember { page ?: "" }.let { page ?: it }
             // consume stray touches on empty areas so taps never fall through to Home underneath (Ayush: settings black areas touch-through)
             Box(Modifier.fillMaxSize().background(W.Bg).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }) {
-                when {
+                // Tablet in landscape (Expanded, 840dp+): a playlist opens as a detail pane next to the list, the way an
+                // iPad does it, instead of covering the whole screen (Ayush, Dec 12; Material 3 says two panes here).
+                if (wide && expanded && p.startsWith("pl:")) {
+                    Row(Modifier.fillMaxSize().background(W.Bg)) {
+                        Box(Modifier.weight(0.40f).fillMaxHeight()) {
+                            key("md_library") { LibraryScreen(pc, onProfile = { page = "editprofile" }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onAddArtists = { page = "picker" }, onYtSignIn = { page = "yt_signin" }, onSpSignIn = { page = "sp_signin" }, onSpOpen = { spList = it; page = "sp_playlist" }, onParty = { page = "party" }) }
+                        }
+                        Box(Modifier.width(1.dp).fillMaxHeight().background(Color(0x1AFFFFFF)))
+                        Box(Modifier.weight(0.60f).fillMaxHeight()) {
+                            val parts = p.split(":", limit = 3)
+                            key(p) { TrackListScreen(parts[2], pc, { page = null }, plId = parts[1].toLongOrNull()?.takeIf { parts[2] != "Favourites" }) { loadPlaylistTracks(parts[1].toLong(), parts[2] == "Favourites") } }
+                        }
+                    }
+                } else when {
                     p.startsWith("artist:") -> { val parts = p.split(":", limit = 3); key(p) { ArtistScreen(parts[1].ifBlank { null }, parts[2], pc) { page = null } } }
                     p.startsWith("lang:") -> { val parts = p.split(":"); LangListScreen(parts[2], parts[1], pc) { page = null } }
                     p.startsWith("pl:") -> { val parts = p.split(":", limit = 3); TrackListScreen(parts[2], pc, { page = null }, plId = parts[1].toLongOrNull()?.takeIf { parts[2] != "Favourites" }) { loadPlaylistTracks(parts[1].toLong(), parts[2] == "Favourites") } }
