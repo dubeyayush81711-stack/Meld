@@ -434,7 +434,7 @@ if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Mo
         SideEffect { PartyState.foreground = (page == "party") }
         if (PartyState.active && page != "party") { Box(Modifier.size(0.dp)) { PartyScreen(pc) { page = null } } }
         PartyChooser(pc)
-        if (djMixOpen) DjMixSheet(pc) { djMixOpen = false }
+        if (djMixOpen) RemixScreen(pc) { djMixOpen = false }
         CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.active && CanBlur) haze else null)) { SheetHost.content?.invoke() }
         StrobeOverlay()
         }
