@@ -109,7 +109,9 @@ tapt 'Save remix as a file and share' >/dev/null 2>&1; sleep 60; snap remix_save
 } > dumps-low/cost.txt 2>&1
 
 { echo "== MediaStore rows for the saved remix"
-  adb shell content query --uri content://media/external/audio/media --projection _data:_size --where "_data like '%remix%'" 2>&1 | head -5
+  adb shell "content query --uri content://media/external/audio/media --projection _data:_size --where \"_data LIKE '%remix%'\"" 2>&1 | head -5
+  echo "== the app's own log line for the saved file"
+  grep -a "WavyRemix" dumps-low/logcat.txt 2>/dev/null | tail -3
   echo "== run-as attempt"
   adb shell run-as $P ls -la files/Music/remixes 2>&1 | head -5
   echo "== share target"

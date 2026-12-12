@@ -238,7 +238,7 @@ fun RemixScreen(pc: PlayerConnection?, onBack: () -> Unit) {
                         val infos = songs.associate { it.id to DjMix.Info(0.0, 0f, it.inMs, it.outMs) }
                         val f = DjMix.renderRemix(ctx, tracks, infos) { i, n -> busy = "Rendering $i/$n" }
                         busy = ""
-                        if (f != null) DjMix.share(ctx, f) else android.widget.Toast.makeText(ctx, "Could not render the remix.", android.widget.Toast.LENGTH_LONG).show()
+                        if (f != null) { DjMix.note(f); DjMix.share(ctx, f) } else android.widget.Toast.makeText(ctx, "Could not render the remix.", android.widget.Toast.LENGTH_LONG).show()
                     }
                 }.padding(horizontal = 16.dp, vertical = 10.dp), style = ts(14, FontWeight.Medium))
             }

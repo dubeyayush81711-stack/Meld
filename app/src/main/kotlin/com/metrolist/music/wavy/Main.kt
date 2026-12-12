@@ -296,7 +296,10 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     // wide screens (tablets, landscape): keep sections in a centred column so nothing stretches; tablets get a wider column
     // wide = tablets and phones in LANDSCAPE: a left navigation rail and full-width content (no phone-strip, no bottom bar).
     // Portrait stays the phone layout everywhere (Ayush Dec 4: vertical view mat bigado) - a tablet held upright gets the bottom bar, never the floating rail.
-    val wide = cfg.screenWidthDp >= 600 && cfg.screenWidthDp > cfg.screenHeightDp
+    // Material 3 / iPad rule: the width breakpoint decides the navigation, not the orientation. Compact (<600dp, a
+    // phone in portrait) keeps the bottom bar; Medium (600-839, a tablet in portrait) and Expanded (840+) get the rail,
+    // and a phone in landscape lands in Medium too, which is what the rail's compact form is for.
+    val wide = cfg.screenWidthDp >= 600
     // the left rail takes over from the bottom bar on wide screens; this much room is reserved for it (rail width + its margin + a small gap)
     // Expanded (>840dp) gets the full sidebar, Medium the rail, Compact the bottom bar; the fold choice sticks
     val expanded = cfg.screenWidthDp > 840

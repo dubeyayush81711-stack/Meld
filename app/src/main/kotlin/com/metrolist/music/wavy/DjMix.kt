@@ -208,6 +208,9 @@ object DjMix {
     }
 
     /** Opens the system share sheet for a rendered remix. */
+    /** The saved file and its size go to logcat, so a demo on a locked-down phone can prove the export happened. */
+    fun note(file: File) { try { android.util.Log.i("WavyRemix", "saved " + file.absolutePath + " bytes=" + file.length()) } catch (e: Exception) { } }
+
     fun share(ctx: Context, file: File) {
         try {
             val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".FileProvider", file)
@@ -366,6 +369,7 @@ fun DjMixSheet(pc: com.metrolist.music.playback.PlayerConnection?, onClose: () -
                             if (f == null) { progress = "Could not render the remix." }
                             else {
                                 progress = "Saved: " + f.name
+                                DjMix.note(f)
                                 DjMix.share(ctx, f)
                             }
                         }
