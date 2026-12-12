@@ -15,6 +15,13 @@ adb shell settings put global wavy_ci_demo 1
 adb shell cmd statusbar collapse
 # Measurements must be of the app, not the welcome screen: finish onboarding and sign in first (Ayush, Dec 11).
 sleep 10
+
+# tap INSIDE a page (not the tab bar) and say whether the screen actually reacted
+tapdiff(){ b=$(adb shell uiautomator dump /sdcard/d1.xml >/dev/null 2>&1; adb shell cat /sdcard/d1.xml 2>/dev/null | md5sum | cut -c1-8)
+  adb shell input tap $1 $2; sleep 4
+  a=$(adb shell uiautomator dump /sdcard/d2.xml >/dev/null 2>&1; adb shell cat /sdcard/d2.xml 2>/dev/null | md5sum | cut -c1-8)
+  if [ "$b" = "$a" ]; then echo "inpage_tap_$3=no_change"; else echo "inpage_tap_$3=changed"; fi; }
+
 tapt '^Get Started$' >/dev/null 2>&1
 sleep 8
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
@@ -58,6 +65,7 @@ for i in 1 2 3 4 5 6; do
   [ "$(md5sum dumps-low/inp_a.png | cut -d' ' -f1)" != "$(md5sum dumps-low/inp_b.png | cut -d' ' -f1)" ] && resp=$((resp+1))
 done
 { echo "input_pairs=$tries responded=$resp"
+  tapdiff 640 1000 home_card | tee -a dumps-low/input.txt
   adb logcat -d | grep -a -E "Input dispatching timed out|Application is not responding|Skipped [0-9]+ frames" | tail -8
 } >> dumps-low/input.txt
 
