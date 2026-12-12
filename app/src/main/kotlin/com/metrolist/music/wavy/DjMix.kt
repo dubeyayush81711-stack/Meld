@@ -290,7 +290,7 @@ fun DjMixSheet(pc: com.metrolist.music.playback.PlayerConnection?, onClose: () -
     var busy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var progress by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     // the mix that was prepared last, so it can be saved as a file and shared without preparing it again
-    var lastMix by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<List<com.metrolist.innertube.models.SongItem>, Map<String, DjMix.Info>>?>(null) }
+    var lastMix by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<List<Track>, Map<String, DjMix.Info>>?>(null) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         playlists = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             try {
