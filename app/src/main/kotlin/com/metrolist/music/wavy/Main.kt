@@ -93,7 +93,8 @@ fun WavyApp(pc: PlayerConnection?) {
         val known = Api.signedIn && S.b("onb_" + Api.uid)
         val left = (if (known) 320L else 650L) - (android.os.SystemClock.elapsedRealtime() - t0)
         if (left > 0) delay(left)
-        stage = dest
+        // a CI route asked for a specific screen: it wins over the normal destination, once
+        stage = CiRoute.pending?.also { CiRoute.pending = null } ?: dest
         // songs that could not be added while the phone was offline go in as soon as the app opens
         if (Api.signedIn) launch { try { Pending.flush(); ReportQueue.flush() } catch (e: Exception) { } }
     }

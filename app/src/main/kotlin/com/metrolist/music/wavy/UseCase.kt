@@ -42,6 +42,15 @@ import androidx.compose.ui.unit.sp
  * the app offers first - a house party and a café want different music - so it is stored under one key that the
  * rest of the app can read.
  */
+/**
+ * CI only: a screen to open once the app has finished deciding where to go. The splash decides the stage after a
+ * short delay, so a route that simply sets a flag before that would be overwritten; this is read by the splash
+ * itself instead.
+ */
+object CiRoute {
+    @Volatile var pending: String? = null
+}
+
 object UseCase {
     /** The four choices, exactly as specified. */
     val OPTIONS = listOf(

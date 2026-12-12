@@ -106,27 +106,27 @@ class WavyActivity : ComponentActivity() {
             }
             // CI only: open the set screen for its screenshots
             if (route == "set" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.SetPlan.forceOpen = true
+                com.metrolist.music.wavy.SetPlan.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "set"
             }
             // CI only: open the crowd-size step for its screenshots
             if (route == "crowdpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.CrowdPick.forceOpen = true
+                com.metrolist.music.wavy.CrowdPick.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "crowdpick"
             }
             // CI only: open the night-stage step for its screenshots
             if (route == "nightpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.NightPick.forceOpen = true
+                com.metrolist.music.wavy.NightPick.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "nightpick"
             }
             // CI only: open the kind step for its screenshots
             if (route == "kindpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.KindPick.forceOpen = true
+                com.metrolist.music.wavy.KindPick.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "kindpick"
             }
             // CI only: open the language step for its screenshots
             if (route == "langpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.LangPick.forceOpen = true
+                com.metrolist.music.wavy.LangPick.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "langpick"
             }
             // CI only: open the one-time what-is-Wavy-for screen for its screenshots
             if (route == "usecase" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.UseCase.forceOpen = true
+                com.metrolist.music.wavy.UseCase.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "usecase"
             }
             // CI only: recognise a file pushed over adb through the same screen the microphone feeds (the emulator has no mic)
             if (route == "demo_identify" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
