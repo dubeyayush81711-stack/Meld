@@ -120,6 +120,12 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 Text(agentLine.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.8f)))
             }
+            // when the audio will not load, the deck says so here instead of sitting there silent
+            if (SetDeck.note.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(SetDeck.note, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
+            }
 
             Spacer(Modifier.weight(1f))
             Text("NEXT · " + (next?.track?.title ?: "-"), maxLines = 1, overflow = TextOverflow.Ellipsis,

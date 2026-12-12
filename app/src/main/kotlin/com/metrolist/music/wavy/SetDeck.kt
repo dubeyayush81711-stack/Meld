@@ -45,6 +45,7 @@ object SetDeck {
     private val nowState = androidx.compose.runtime.mutableStateOf<Cue?>(null)
     private val nextState = androidx.compose.runtime.mutableStateOf<Cue?>(null)
     private val posState = androidx.compose.runtime.mutableStateOf(0L)
+    private val noteState = androidx.compose.runtime.mutableStateOf("")
 
     var playing: Boolean
         get() = playingState.value
@@ -58,6 +59,10 @@ object SetDeck {
     var positionMs: Long
         get() = posState.value
         private set(v) { posState.value = v }
+    /** What the deck wants the listener to know when a song's audio cannot be fetched. Empty when all is well. */
+    var note: String
+        get() = noteState.value
+        private set(v) { noteState.value = v }
 
     private fun live(): ExoPlayer? = if (liveIsA) deckA else deckB
     private fun idle(): ExoPlayer? = if (liveIsA) deckB else deckA
@@ -96,25 +101,39 @@ object SetDeck {
         index = 0
         liveIsA = true
         playing = true
+        note = ""
         scope.launch {
-            load(ctx, live(), cues[0])
-            nowPlaying = cues[0]
-            nextUp = cues.getOrNull(1)
+            // a song whose audio will not load is skipped out loud, never played as silence
+            var loaded = false
+            while (index < queue.size) {
+                if (load(ctx, live(), queue[index])) { loaded = true; break }
+                note = "Couldn't load " + queue[index].track.title + ", moving on"
+                android.util.Log.i("WavySet", "skipping " + queue[index].track.title + ", its audio would not load")
+                index++
+            }
+            if (!loaded) {
+                playing = false
+                note = "Can't reach the music service. Check the connection and start the set again"
+                android.util.Log.i("WavySet", "no song in the set could be loaded")
+                return@launch
+            }
+            nowPlaying = queue[index]
+            nextUp = queue.getOrNull(index + 1)
             ticker?.cancel()
             ticker = launch { run(ctx) }
             scope.launch { cueNext(ctx) }
         }
     }
 
-    private suspend fun load(ctx: Context, p: ExoPlayer?, cueIn: Cue) {
-        if (p == null) return
+    private suspend fun load(ctx: Context, p: ExoPlayer?, cueIn: Cue): Boolean {
+        if (p == null) return false
         appCtx = ctx.applicationContext
         // a cue that arrives without its hook gets it now, so the screen never had to wait for thirty analyses
         val cue = if (cueIn.exitMs <= cueIn.entryMs) {
             val (a, b) = try { Hook.range(ctx, cueIn.track) } catch (e: Exception) { 0L to 0L }
             cueIn.copy(entryMs = a, exitMs = b)
         } else cueIn
-        val url = streamUrl(ctx, cue.track) ?: return
+        val url = streamUrl(ctx, cue.track) ?: return false
         withContext(Dispatchers.Main) {
             p.setMediaItem(MediaItem.fromUri(url))
             p.prepare()
@@ -122,20 +141,24 @@ object SetDeck {
             p.playWhenReady = true
             android.util.Log.i("WavySet", "load " + cue.track.title + " entry=" + cue.entryMs + " exit=" + cue.exitMs)
         }
+        return true
     }
 
     private var appCtx: Context? = null
 
-    private suspend fun cueNext(ctx: Context) {
+    private suspend fun cueNext(ctx: Context): Boolean {
         appCtx = ctx.applicationContext
-        var n = queue.getOrNull(index + 1) ?: return
-        val p = idle() ?: return
+        var n = queue.getOrNull(index + 1) ?: return false
+        val p = idle() ?: return false
         if (n.exitMs <= n.entryMs) {
             val (a, b) = try { Hook.range(ctx, n.track) } catch (e: Exception) { 0L to 0L }
             n = n.copy(entryMs = a, exitMs = b)
             queue = queue.toMutableList().also { it[index + 1] = n }
         }
-        val url = streamUrl(ctx, n.track) ?: return
+        val url = streamUrl(ctx, n.track) ?: run {
+            note = "Next song's audio isn't loading, holding this one"
+            return false
+        }
         withContext(Dispatchers.Main) {
             p.setMediaItem(MediaItem.fromUri(url))
             p.prepare()
@@ -145,10 +168,13 @@ object SetDeck {
             readyB = n
             android.util.Log.i("WavySet", "cued " + n.track.title + " at " + n.entryMs + "ms (deck " + (if (liveIsA) "B" else "A") + ")")
         }
+        if (note.startsWith("Next song's audio")) note = ""
+        return true
     }
 
     /** The heartbeat: when the live deck reaches its cut point, hand over to the deck that is already playing. */
     private suspend fun run(ctx: Context) {
+        var stall = 0
         while (scope.isActive && playing) {
             val cur = nowPlaying ?: break
             val p = live() ?: break
@@ -159,9 +185,13 @@ object SetDeck {
                 val n = readyB
                 if (n == null) {
                     android.util.Log.i("WavySet", "next not ready, riding " + cur.track.title + " a little longer")
+                    // try again every third tick: the next song may simply have been slow to resolve
+                    stall++
+                    if (stall % 15 == 0) scope.launch { cueNext(ctx) }
                     delay(1_000)
                     continue
                 }
+                stall = 0
                 crossfade(n)
                 index++
                 if (index + 1 >= queue.size) {
@@ -222,7 +252,7 @@ object SetDeck {
         ticker?.cancel()
         try { deckA?.release() } catch (e: Exception) { }
         try { deckB?.release() } catch (e: Exception) { }
-        deckA = null; deckB = null; nowPlaying = null; nextUp = null; readyB = null
+        deckA = null; deckB = null; nowPlaying = null; nextUp = null; readyB = null; note = ""
         android.util.Log.i("WavySet", "stopped")
     }
 }
