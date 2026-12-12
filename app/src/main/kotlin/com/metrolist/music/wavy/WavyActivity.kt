@@ -104,6 +104,20 @@ class WavyActivity : ComponentActivity() {
                     } catch (e: Exception) { android.util.Log.e(tag, "failed: " + (e.message ?: "?")) }
                 }
             }
+            // CI only: fill the remix editor with real songs so the Export button can be exercised without hand-driving a menu
+            if (route == "demo_remix" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    try {
+                        val want = i.getStringExtra("demo_remix_songs")?.split("|")?.filter { it.isNotBlank() }
+                            ?: listOf("Kesariya Arijit Singh", "Tum Hi Ho Arijit Singh")
+                        val tracks = com.metrolist.music.wavy.AiTools.resolve(want)
+                        android.util.Log.i("WavyRemix", "seed resolved=" + tracks.size + " [" + tracks.joinToString(", ") { it.title } + "]")
+                        tracks.forEach { com.metrolist.music.wavy.RemixDraft.add(it) }
+                        android.util.Log.i("WavyRemix", "seed draft=" + com.metrolist.music.wavy.RemixDraft.songs.size)
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { WidgetRoute.value.value = "remix" }
+                    } catch (e: Exception) { android.util.Log.e("WavyRemix", "seed failed: " + (e.message ?: "?")) }
+                }
+            }
             // CI demo sign-in: only when nobody is signed in, with the demo account's own credentials passed in the intent
             if (route == "demo_login" && !Api.signedIn && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {   // only honoured when the CI emulator set this system flag over adb; no app or user on a real phone can set it
                 val em = i.getStringExtra("demo_email").orEmpty(); val pw = i.getStringExtra("demo_pass").orEmpty()

@@ -20,6 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -245,7 +247,13 @@ fun RemixScreen(pc: PlayerConnection?, onBack: () -> Unit) {
                     }
                 }.padding(horizontal = 16.dp, vertical = 10.dp), style = ts(14, FontWeight.Medium))
                 Text("Play mix", Modifier.clip(RoundedCornerShape(50)).background(if (songs.isEmpty()) Color(0x22FFFFFF) else W.Pink).clickable(enabled = songs.isNotEmpty()) { play() }.padding(horizontal = 16.dp, vertical = 10.dp), style = ts(14, FontWeight.SemiBold))
-                if (songs.isNotEmpty()) Text("Export", Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50), 0.8f).clickable {
+                if (songs.isNotEmpty()) Text("Export", Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50), 0.8f).onGloballyPositioned { l ->
+                    // CI only: publish the button's own centre so the demo can tap the real control instead of guessing a spot
+                    if (android.provider.Settings.Global.getString(ctx.contentResolver, "wavy_ci_demo") == "1") {
+                        val b = l.boundsInWindow()
+                        android.util.Log.i("WavyRemix", "export center=" + (b.left + b.width / 2).toInt() + "," + (b.top + b.height / 2).toInt())
+                    }
+                }.clickable {
                     busy = "Rendering the remix..."
                     scope.launch {
                         val tracks = songs.map { Track(it.id, it.title, it.artist, it.cover, it.dur, null, null) }

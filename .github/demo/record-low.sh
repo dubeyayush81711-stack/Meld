@@ -133,24 +133,22 @@ sleep 150
 adb logcat -d | grep -a -E "ANR in|FATAL" | tail -5 >> dumps-low/idle.txt
 adb shell "ls /data/anr/ 2>/dev/null | wc -l" >> dumps-low/idle.txt
 
-# ---- remix: add the playing song from its 3-dot menu, open the editor, export the mix ----
+# ---- remix: seed two real songs, open the editor, tap Export exactly where the button reports itself, read the file ----
 : > dumps-low/remix.txt
-# never press back from the editor: it leaves the app. Restart it so it lands on Home, then use its own screens.
 adb shell am force-stop $P; sleep 2
-adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 16
-adb shell input tap 640 168; sleep 6; snap remix_player
-m=$(python3 .github/demo/ui.py findmin 'Song options') && adb shell input tap $m; sleep 6
-for try in 1 2 3 4; do
-  if python3 .github/demo/ui.py find 'Add to remix' >/dev/null 2>&1; then break; fi
-  adb shell input swipe $SWX 1300 $SWX 700 300; sleep 2
-done
-tapt 'Add to remix' >/dev/null 2>&1; sleep 4; snap remix_menu
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix >/dev/null 2>&1; sleep 9; snap remix_added
-tapt '^Export$' >/dev/null 2>&1; sleep 150; snap remix_exported
-{ echo "== the app's own log line for the saved file"
-  adb logcat -d | grep -a "WavyRemix" | tail -3
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_remix >/dev/null 2>&1
+sleep 45; snap remix_seeded
+adb logcat -d | grep -a "WavyRemix" > dumps-low/remix.txt
+XY=$(grep -a "export center=" dumps-low/remix.txt | tail -1 | sed 's/.*export center=//')
+if [ -n "$XY" ]; then
+  adb shell input tap ${XY%,*} ${XY#*,}; sleep 180; snap remix_exported
+fi
+{ echo "== the app's own log lines: seeding, then the saved file"
+  adb logcat -d | grep -a "WavyRemix" | tail -10
   echo "== share sheet"
   adb shell dumpsys activity activities | grep -a -m2 -E "ResolverActivity|mResumedActivity"
+  echo "== rendered files on disk"
+  adb shell ls -l /sdcard/Android/data/$P/cache 2>/dev/null | tail -6
 } >> dumps-low/remix.txt
 
 # ---- mini player: one tap must open the full player, and it must draw promptly ----
