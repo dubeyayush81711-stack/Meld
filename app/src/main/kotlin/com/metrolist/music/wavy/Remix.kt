@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -226,7 +227,8 @@ fun RemixScreen(pc: PlayerConnection?, onBack: () -> Unit) {
     }
 
     SPage("Remix", onBack) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        // a reading-width column: full width on a phone, capped on a tablet so the editor does not stretch across the screen
+        Column(Modifier.fillMaxWidth().widthIn(max = 760.dp).align(Alignment.CenterHorizontally).padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.text.BasicTextField(name, { name = it.take(40) }, Modifier.weight(1f).glass(RoundedCornerShape(12.dp), 0.8f).padding(horizontal = 12.dp, vertical = 10.dp), singleLine = true, textStyle = ts(15), cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink))
                 Text("Save", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable(enabled = songs.isNotEmpty()) { MixStore.save(toMix()); saved = MixStore.names(); android.widget.Toast.makeText(ctx, "Saved", android.widget.Toast.LENGTH_SHORT).show() }.padding(horizontal = 16.dp, vertical = 10.dp), style = ts(14, FontWeight.SemiBold))
