@@ -744,6 +744,8 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
 
     var spImport by remember { mutableStateOf(false) }
     if (spImport) SpotifyImportDialog(onClose = { spImport = false; newDlg = false }, onDone = { reloadN++ })
+    var ytImport by remember { mutableStateOf(false) }
+    if (ytImport) YtImportDialog(onClose = { ytImport = false; newDlg = false }, onDone = { reloadN++ })
     if (newDlg || renameFor != null) {
         val editing = renameFor
         var nm by remember(editing) { mutableStateOf(editing?.second ?: "") }
@@ -756,6 +758,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         decorationBox = { inner -> if (nm.isEmpty()) Text("Playlist name", style = ts(16, color = Color(0x99FFFFFF))); inner() })
                 }
                 if (editing == null) Text("Import from Spotify", Modifier.padding(top = 14.dp).clip(RoundedCornerShape(50)).clickable { spImport = true }.padding(vertical = 6.dp), style = ts(14, FontWeight.Medium, W.Pink))
+                if (editing == null) Text("Import from YouTube", Modifier.padding(top = 2.dp).clip(RoundedCornerShape(50)).clickable { ytImport = true }.padding(vertical = 6.dp), style = ts(14, FontWeight.Medium, W.Pink))
                 Row(Modifier.padding(top = 18.dp).fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Text("Cancel", Modifier.clip(RoundedCornerShape(50)).clickable(onClick = close).padding(horizontal = 16.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium, Color(0xFFCFC8D9)))
                     Text(if (editing == null) "Create" else "Save", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(if (nm.isBlank()) Color(0x33FFFFFF) else W.Pink).clickable(enabled = nm.isNotBlank()) {
