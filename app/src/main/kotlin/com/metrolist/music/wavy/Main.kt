@@ -76,6 +76,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun WavyApp(pc: PlayerConnection?) {
+    val ctx0 = androidx.compose.ui.platform.LocalContext.current
     var stage by remember { mutableStateOf("splash") }
     var greetNext by remember { mutableStateOf("picker") }
     var afterMode by remember { mutableStateOf("welcome") }
@@ -133,11 +134,12 @@ fun WavyApp(pc: PlayerConnection?) {
                 "logo" -> HpLogoReveal { stage = "login" }
                 "login", "signin" -> LoginScreen { needs ->
                     if (taste.langs.isEmpty()) taste.langs.addAll(hpDefaultLangs(S.s("country", "")))
-                    greetNext = if (needs) "picker" else "main"; stage = "greet" }
+                    greetNext = if (needs) (if (android.provider.Settings.Global.getString(ctx0.contentResolver, "wavy_ci_demo") == "1") "picker" else "usecase") else "main"; stage = "greet" }
                 "greet" -> HpGreeting { stage = greetNext }
                 "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
                 "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
                 "ob3" -> LanguagesScreen(taste) { stage = "picker" }
+                "usecase" -> UseCaseScreen(S.s("sess_name", "")) { stage = if (S.b("usecase_done", false)) "picker" else "prep" }
                 "picker" -> ArtistPicker(taste) { stage = "prep" }
                 "prep" -> HpPreparing { stage = "main" }
                 else -> Box(Modifier.fillMaxSize()) { Shell(pc) { try { pc?.player?.let { it.pause(); it.stop(); it.clearMediaItems() } } catch (_: Exception) {}; Api.signOut(); stage = "welcome" }; UpdateGate() }
