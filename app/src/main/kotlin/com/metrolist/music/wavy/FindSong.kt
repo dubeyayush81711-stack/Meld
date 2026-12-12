@@ -210,5 +210,8 @@ object FindSong {
     @Volatile internal var ciFile: File? = null
 
     /** Bumped when [ciFile] is set, so the screen restarts its attempt instead of reading a value that arrived late. */
-    internal var ciTick by androidx.compose.runtime.mutableIntStateOf(0)
+    private val ciTickState = androidx.compose.runtime.mutableIntStateOf(0)
+    internal var ciTick: Int
+        get() = ciTickState.intValue
+        set(v) { ciTickState.intValue = v }
 }
