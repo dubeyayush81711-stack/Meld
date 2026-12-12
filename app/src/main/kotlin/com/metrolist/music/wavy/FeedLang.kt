@@ -159,5 +159,11 @@ suspend fun Feed.withLanguageCharts(): Feed {
     val extra = ArrayList<Section>()
     if (newOnes.isNotEmpty()) extra.add(Section("new_releases", "trending", "New releases", "Fresh in your languages", newOnes.firstOrNull()?.cover, newOnes, emptyList(), emptyList()))
     if (allTime.isNotEmpty()) extra.add(Section("all_time_hits", "trending", "All-time hits", "The ones everyone knows", allTime.firstOrNull()?.cover, allTime, emptyList(), emptyList()))
-    return copy(sections = listOf(daily, regional) + extra + sections.filter { it.type != "made_for_you" && it.type != "trending" })
+    // every shelf, not only the chart rows, must speak the listener's languages: a personal mix or an album row that
+    // slipped in an English or Punjabi song for a Hindi-only listener is exactly what he kept reporting (Ayush, Dec 12).
+    // A song whose language cannot be read from its text is kept: a wrong guess must never empty a shelf.
+    val clean = (listOf(daily, regional) + extra + sections.filter { it.type != "made_for_you" && it.type != "trending" })
+        .map { sec -> if (sec.tracks.isEmpty()) sec else sec.copy(tracks = LangGuard.filter(sec.tracks)) }
+        .filter { it.tracks.size >= 3 || it.type == "made_for_you" }
+    return copy(sections = clean)
 }

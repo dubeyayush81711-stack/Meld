@@ -102,6 +102,7 @@ fun QualityRow() {
     }
 }
 
+@Composable
 fun DisplaySettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
     var confirm by remember { mutableStateOf(false) }
     val sel = Theming.cur().id; val font = Theming.fontKey()
