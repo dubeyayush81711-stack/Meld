@@ -54,6 +54,21 @@ adb root >/dev/null 2>&1; sleep 2
 adb shell ls -la /data/anr > dumps-low/anr_list.txt 2>/dev/null
 adb shell "cat /data/anr/traces.txt 2>/dev/null | tail -400" > dumps-low/anr_traces.txt 2>/dev/null
 adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.txt 2>/dev/null
+# ---- quality presets: same phone, same screen, same three swipes, three profiles ----
+: > dumps-low/quality.txt
+for t in 0 1 2; do
+  adb shell settings put global wavy_tier $t
+  adb shell am force-stop $P; sleep 2
+  adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 16
+  adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1
+  for k in 1 2 3; do adb shell input swipe 640 1200 640 700 300; sleep 1; done
+  sleep 3
+  { echo "== tier $t"; adb logcat -d | grep -a "WavyPerf" | tail -1
+    adb shell dumpsys gfxinfo $P | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile"
+  } >> dumps-low/quality.txt
+done
+adb shell settings delete global wavy_tier
+
 # ---- what the cache and the memory actually cost on this profile ----
 { echo "== cache on disk (KB)"
   adb root >/dev/null 2>&1; sleep 1
