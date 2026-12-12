@@ -328,19 +328,19 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             // opens on what was already there instead of rebuilding itself (Ayush, Dec 11: "touch kiya to 2-5 second")
             if (tab == 0) homeSeen = true
             if (tab == 1) searchSeen = true
-            if (homeSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 0) 1f else 0f }) {
+            // An inactive tab stays composed (so it never refetches) and swallows its own touches. It used to do that
+            // with a full-screen Box drawn ON TOP of the other tabs, which ate every tap and swipe on Home and Search
+            // (found on device, Dec 12: "touch dead on search and home only"). Now the block sits inside the tab itself.
+            if (homeSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 0) 1f else 0f }.then(if (tab != 0) Modifier.pointerInput(Unit) { androidx.compose.ui.input.pointer.awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } } else Modifier)) {
                 HomeScreen(pc, onSearch = { tab = 1 }, onSignOut = onSignOut, onProfile = { page = "editprofile" }, onParty = { page = "party" }, onSettings = { page = "set:hub" }, onUpdates = { page = "updates" }, onPlaylist = { id, n -> page = "pl:$id:$n" })
-                if (tab != 0) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
             }
-            if (searchSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 1) 1f else 0f }) {
+            if (searchSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 1) 1f else 0f }.then(if (tab != 1) Modifier.pointerInput(Unit) { androidx.compose.ui.input.pointer.awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } } else Modifier)) {
                 SearchScreen(pc, onLang = { l -> page = "lang:" + l.lang + ":" + l.title }, onProfile = { page = "editprofile" }, initial = "")
-                if (tab != 1) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
             }
             // the Music feed stays alive once opened, so coming back resumes the same song and page
             if (tab == 2) musicSeen = true
-            if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }) {
+            if (musicSeen) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (tab == 2) 1f else 0f }.then(if (tab != 2) Modifier.pointerInput(Unit) { androidx.compose.ui.input.pointer.awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } } else Modifier)) {
                 MusicFeed(pc, onSearch = { tab = 1 }, active = tab == 2)
-                if (tab != 2) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
             }
             AnimatedContent(tab, transitionSpec = { (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { w -> if (targetState > initialState) w / 7 else -w / 7 }) togetherWith (fadeOut(tween(140)) + slideOutHorizontally(tween(260)) { w -> if (targetState > initialState) -w / 7 else w / 7 }) }, label = "tab") { t ->
                 when (t) {
