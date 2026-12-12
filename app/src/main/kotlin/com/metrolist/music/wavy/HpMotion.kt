@@ -1,9 +1,9 @@
-import androidx.compose.foundation.background
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 
 package com.metrolist.music.wavy
 
 import androidx.compose.animation.*
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
