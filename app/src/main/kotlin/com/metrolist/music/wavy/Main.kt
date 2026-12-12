@@ -108,6 +108,7 @@ fun WavyApp(pc: PlayerConnection?) {
     LaunchedEffect(LangPick.forceOpen) { if (LangPick.forceOpen) { LangPick.forceOpen = false; stage = "langpick" } }
     LaunchedEffect(KindPick.forceOpen) { if (KindPick.forceOpen) { KindPick.forceOpen = false; stage = "kindpick" } }
     LaunchedEffect(NightPick.forceOpen) { if (NightPick.forceOpen) { NightPick.forceOpen = false; stage = "nightpick" } }
+    LaunchedEffect(CrowdPick.forceOpen) { if (CrowdPick.forceOpen) { CrowdPick.forceOpen = false; stage = "crowdpick" } }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
     LaunchedEffect(stage) { if (stage == "main" || stage.startsWith("ob") || stage == "picker") try { SettingsSync.sync(); YtAuth.restore(); SpAuth.restore() } catch (_: Exception) { } }
     // one-time notice: crash and error reports are on by default so problems get fixed; one tap turns them off
@@ -138,15 +139,16 @@ fun WavyApp(pc: PlayerConnection?) {
                 "logo" -> HpLogoReveal { stage = "login" }
                 "login", "signin" -> LoginScreen { needs ->
                     if (taste.langs.isEmpty()) taste.langs.addAll(hpDefaultLangs(S.s("country", "")))
-                    greetNext = if (needs) (if (android.provider.Settings.Global.getString(ctx0.contentResolver, "wavy_ci_demo") == "1") "picker" else "usecase") else "main"; stage = "greet" }
+                    greetNext = if (needs) (if (android.provider.Settings.Global.getString(ctx0.contentResolver, "wavy_ci_demo") == "1") "picker" else Onb.resume()) else "main"; stage = "greet" }
                 "greet" -> HpGreeting { stage = greetNext }
                 "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
                 "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
                 "ob3" -> LanguagesScreen(taste) { stage = "picker" }
-                "usecase" -> UseCaseScreen(S.s("sess_name", "")) { stage = "langpick" }
-                "langpick" -> LangPickerScreen { stage = "kindpick" }
-                "kindpick" -> KindPickerScreen(onBack = { stage = "langpick" }, onDone = { stage = "nightpick" })
-                "nightpick" -> NightPickerScreen(onBack = { stage = "kindpick" }, onDone = { stage = "picker" })
+                "usecase" -> UseCaseScreen(S.s("sess_name", "")) { Onb.save("langpick"); stage = "langpick" }
+                "langpick" -> LangPickerScreen { Onb.save("kindpick"); stage = "kindpick" }
+                "kindpick" -> KindPickerScreen(onBack = { stage = "langpick" }, onDone = { Onb.save("nightpick"); stage = "nightpick" })
+                "nightpick" -> NightPickerScreen(onBack = { stage = "kindpick" }, onDone = { Onb.save("crowdpick"); stage = "crowdpick" })
+                "crowdpick" -> CrowdPickerScreen(onBack = { stage = "nightpick" }, onDone = { Onb.finish(); stage = "picker" })
                 "picker" -> ArtistPicker(taste) { stage = "prep" }
                 "prep" -> HpPreparing { stage = "main" }
                 else -> Box(Modifier.fillMaxSize()) { Shell(pc) { try { pc?.player?.let { it.pause(); it.stop(); it.clearMediaItems() } } catch (_: Exception) {}; Api.signOut(); stage = "welcome" }; UpdateGate() }
