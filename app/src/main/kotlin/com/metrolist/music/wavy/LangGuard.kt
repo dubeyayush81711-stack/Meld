@@ -64,8 +64,7 @@ object LangGuard {
      * Nothing picked and nothing played yet (a fresh install): the phone's own language decides, so an Indian phone
      * opens on Hindi charts instead of global English ones. As soon as there is real history, the guess above wins.
      */
-    private fun localeLangs(): Set<String> {
-        val loc = java.util.Locale.getDefault()
+    fun localeLangs(loc: java.util.Locale = java.util.Locale.getDefault()): Set<String> {
         val l = when (loc.language.lowercase()) {
             "hi" -> "hindi"; "pa" -> "punjabi"; "ta" -> "tamil"; "te" -> "telugu"; "kn" -> "kannada"
             "ml" -> "malayalam"; "bn" -> "bengali"; "gu" -> "gujarati"; "mr" -> "marathi"

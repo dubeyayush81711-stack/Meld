@@ -37,4 +37,13 @@ class LanguageGuardTest {
         LangGuard.rememberChart("hindi", listOf(b))
         assertEquals("hindi", LangGuard.lang(b))
     }
+
+    // A fresh install has no history and no pick: the phone's own language decides, so an Indian phone opens Hindi.
+    @Test fun freshInstallFollowsThePhone() {
+        assertEquals(setOf("hindi"), LangGuard.localeLangs(java.util.Locale("en", "IN")))
+        assertEquals(setOf("hindi"), LangGuard.localeLangs(java.util.Locale("hi", "IN")))
+        assertEquals(setOf("punjabi"), LangGuard.localeLangs(java.util.Locale("pa", "IN")))
+        assertEquals(setOf("tamil"), LangGuard.localeLangs(java.util.Locale("ta", "IN")))
+        assertEquals(emptySet<String>(), LangGuard.localeLangs(java.util.Locale("en", "US")))
+    }
 }
