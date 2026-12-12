@@ -150,11 +150,10 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
     var nextTok by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var showMic by remember { mutableStateOf(false) }
-    var showFind by remember { mutableStateOf(false) }
-    val askRec = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) showFind = true }
+    val askRec = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> if (ok) FindPage.open = true }
     fun findSong() {
         if (!FindSong.available) return
-        if (FindSong.canRecord(ctxS)) showFind = true else askRec.launch(android.Manifest.permission.RECORD_AUDIO)
+        if (FindSong.canRecord(ctxS)) FindPage.open = true else askRec.launch(android.Manifest.permission.RECORD_AUDIO)
     }
     var vscores by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
     LaunchedEffect(summary, typed) {
@@ -178,7 +177,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
         } catch (e: Exception) { err = "Voice input is not available on this phone." }
     }
     fun go(text: String) { val t = text.trim(); if (t.length < 1) return; q = t; filter = "All"; submitted = t; saveHistory(ctxS, t); hist = loadHistory(ctxS) }
-    if (showFind) FindSongOverlay({ showFind = false }) { m -> showFind = false; go((m.title + " " + m.artist).trim()) }
+
     val kbc = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(submitted, filter) {
         val sq = submitted ?: return@LaunchedEffect

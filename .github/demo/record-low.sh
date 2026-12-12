@@ -65,8 +65,14 @@ for i in 1 2 3 4 5 6; do
   [ "$(md5sum dumps-low/inp_a.png | cut -d' ' -f1)" != "$(md5sum dumps-low/inp_b.png | cut -d' ' -f1)" ] && resp=$((resp+1))
 done
 { echo "input_pairs=$tries responded=$resp"
-  tapdiff 640 1000 home_card | tee -a dumps-low/input.txt
-  adb logcat -d | grep -a -E "Input dispatching timed out|Application is not responding|Skipped [0-9]+ frames" | tail -8
+  tapdiff 640 600 home_card | tee -a dumps-low/input.txt
+  tapdiff 640 750 home_row2 | tee -a dumps-low/input.txt
+    tapt '^Profile$' >/dev/null 2>&1; tapt '^Settings$' >/dev/null 2>&1; sleep 3
+  tapt '^Diagnostics$' >/dev/null 2>&1; sleep 3
+  adb shell uiautomator dump /sdcard/dg.xml >/dev/null 2>&1
+  echo "== diagnostics page text"
+  adb shell cat /sdcard/dg.xml 2>/dev/null | grep -o 'text="[^"]*"' | head -20
+adb logcat -d | grep -a -E "Input dispatching timed out|Application is not responding|Skipped [0-9]+ frames" | tail -8
 } >> dumps-low/input.txt
 
 # ---- idle: no touch for two and a half minutes; a quiet app draws almost nothing ----
