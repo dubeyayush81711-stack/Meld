@@ -40,12 +40,20 @@ object SetDeck {
     private var readyB: Cue? = null
     private var playFull = false
 
-    var playing by androidx.compose.runtime.mutableStateOf(false)
-        private set
-    var nowPlaying by androidx.compose.runtime.mutableStateOf<Cue?>(null)
-        private set
-    var nextUp by androidx.compose.runtime.mutableStateOf<Cue?>(null)
-        private set
+    // plain state without delegates: this object is not a composable, so it does not import the delegate helpers
+    private val playingState = androidx.compose.runtime.mutableStateOf(false)
+    private val nowState = androidx.compose.runtime.mutableStateOf<Cue?>(null)
+    private val nextState = androidx.compose.runtime.mutableStateOf<Cue?>(null)
+
+    var playing: Boolean
+        get() = playingState.value
+        private set(v) { playingState.value = v }
+    var nowPlaying: Cue?
+        get() = nowState.value
+        private set(v) { nowState.value = v }
+    var nextUp: Cue?
+        get() = nextState.value
+        private set(v) { nextState.value = v }
 
     private fun live(): ExoPlayer? = if (liveIsA) deckA else deckB
     private fun idle(): ExoPlayer? = if (liveIsA) deckB else deckA
