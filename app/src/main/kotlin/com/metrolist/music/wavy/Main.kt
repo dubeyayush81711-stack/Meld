@@ -173,6 +173,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     DisposableEffect(Unit) { SavedPlaylistNav.open = { sp, yt -> savedPlaylist = sp; savedFromYt = yt; page = "saved_playlist" }; onDispose { SavedPlaylistNav.open = null } }
     // A YouTube playlist link opened from outside the app lands here once the app is up.
     LaunchedEffect(YtLink.open.value) { val id = YtLink.open.value ?: return@LaunchedEffect; YtLink.open.value = null; savedPlaylist = SavedPlaylist(id, "YouTube playlist", null, null); savedFromYt = false; page = "saved_playlist" }
+    var djMixRoute by remember { mutableStateOf(false) }
     val widgetRoute by WidgetRoute.value
     val widgetCtx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(widgetRoute, pc) {
@@ -182,6 +183,9 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             "party" -> page = "party"
             "recent" -> page = "recent"
             "settings" -> page = "set:hub"
+            // demo/deep-link routes for the two new screens, so a screenshot run can open them directly
+            "remix" -> { page = null; djMixRoute = true }
+            "identify" -> { page = null; FindPage.open = true }
             else -> if (widgetRoute?.startsWith("wplay:") == true) {
                 val wid = widgetRoute!!.removePrefix("wplay:")
                 val t = WavyMusicWidgets.lookup(widgetCtx, wid) ?: Recent.list.firstOrNull { it.id == wid }
@@ -450,7 +454,7 @@ if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Mo
         SideEffect { PartyState.foreground = (page == "party") }
         if (PartyState.active && page != "party") { Box(Modifier.size(0.dp)) { PartyScreen(pc) { page = null } } }
         PartyChooser(pc)
-        if (djMixOpen) RemixScreen(pc) { djMixOpen = false }
+        if (djMixOpen || djMixRoute) RemixScreen(pc) { djMixOpen = false; djMixRoute = false }
         CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.active && CanBlur) haze else null)) { SheetHost.content?.invoke() }
         StrobeOverlay()
         }

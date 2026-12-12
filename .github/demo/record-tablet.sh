@@ -88,6 +88,20 @@ tapq '^Create playlist$' >/dev/null; sleep 3; snap tab_pl_3_dialog
 if c=$(python3 .github/demo/ui.py edit 0); then set -- $c; tap $1 $2; sleep 1; adb shell input text 'API30%sTest'; sleep 2; fi
 snap tab_pl_4_typed
 tapq '^Create$' >/dev/null; sleep 5; snap tab_pl_5_created
+# the two new screens, in both rotations
+adb shell input keyevent 4; sleep 2
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix; sleep 8; snap tab_remix_land
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route identify; sleep 8; snap tab_identify_land
+adb shell input keyevent 4; sleep 2
+rot 1
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix; sleep 8; snap tab_remix_port
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route identify; sleep 8; snap tab_identify_port
+adb shell input keyevent 4; sleep 2
+# playlist detail pane on the wide rotation (the iPad-style list + detail)
+rot 0; sleep 3
+tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 5
+tapq '^Favourites$' >/dev/null && { sleep 6; snap tab_md_playlist; adb shell input keyevent 4; sleep 2; }
+rot 1
 # open the player from the mini player pill (Play all opens a party sheet instead), then use its 3-dot
 if c=$(python3 .github/demo/ui.py pill x); then set -- $c; tap $1 $2; sleep 6; fi
 snap tab_pl_6_player
