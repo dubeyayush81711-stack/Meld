@@ -49,9 +49,13 @@ adb shell "cat /data/anr/traces.txt 2>/dev/null | tail -400" > dumps-low/anr_tra
 adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.txt 2>/dev/null
 # ---- mini player: one tap must open the full player, and it must draw promptly ----
 : > dumps-low/mini.txt
-# make sure something is playing, so the mini player exists
-adb shell input tap 640 900; sleep 5
+# make sure something is playing and the app is in front, so the mini player exists
+in_app(){ adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; }
+if ! in_app; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
+adb shell input tap 640 900; sleep 6
 adb shell input keyevent 4; sleep 3
+if ! in_app; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; adb shell input tap 640 900; sleep 6; adb shell input keyevent 4; sleep 3; fi
+echo "in_app_before_mini=$(in_app && echo yes || echo no)" >> dumps-low/mini.txt
 mp=$(python3 .github/demo/ui.py pill 2>/dev/null)
 # fallback: the mini player sits just above the system nav bar, centred
 if [ -z "$mp" ]; then mp="$SWX 1640"; fi
@@ -60,7 +64,7 @@ if [ -n "$mp" ]; then
   T0=$(adb shell date +%s%3N | tr -d '\r')
   adb shell input tap $mp
   opened=no
-  for i in 1 2 3 4 5; do sleep 0.4; if python3 .github/demo/ui.py find '^Queue$' >/dev/null 2>&1 || python3 .github/demo/ui.py find '^Lyrics$' >/dev/null 2>&1; then opened=yes; break; fi; done
+  for i in 1 2 3; do sleep 0.5; if python3 .github/demo/ui.py find '^Queue$' >/dev/null 2>&1 || python3 .github/demo/ui.py find '^Lyrics$' >/dev/null 2>&1; then opened=yes; break; fi; done
   T1=$(adb shell date +%s%3N | tr -d '\r')
   snap mini_player_open
   { echo "mini_tap_at=$mp opened=$opened open_ms=$((T1-T0))"
