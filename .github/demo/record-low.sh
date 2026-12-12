@@ -52,7 +52,12 @@ adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.
 if ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
 adb shell input tap 640 900; sleep 6
 m=$(python3 .github/demo/ui.py findmin 'Song options') && adb shell input tap $m; sleep 5
-tapt '^Remix$' >/dev/null 2>&1; sleep 4; snap remix_sheet
+# Remix sits further down the sheet: scroll the sheet, then tap it
+for try in 1 2 3 4; do
+  if python3 .github/demo/ui.py find '^Remix' >/dev/null 2>&1; then break; fi
+  adb shell input swipe $SWX 1300 $SWX 700 300; sleep 2
+done
+tapt '^Remix' >/dev/null 2>&1; sleep 5; snap remix_sheet
 tapt 'Favourites' >/dev/null 2>&1; sleep 90; snap remix_prepared
 tapt 'Save remix as a file and share' >/dev/null 2>&1; sleep 60; snap remix_saved
 { echo "== files"; adb shell ls -l /sdcard/Android/data/com.wavy.app/files/Music/remixes/ 2>&1
