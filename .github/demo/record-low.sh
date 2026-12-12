@@ -49,7 +49,12 @@ adb shell "cat /data/anr/traces.txt 2>/dev/null | tail -400" > dumps-low/anr_tra
 adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.txt 2>/dev/null
 # ---- mini player: one tap must open the full player, and it must draw promptly ----
 : > dumps-low/mini.txt
+# make sure something is playing, so the mini player exists
+adb shell input tap 640 900; sleep 5
+adb shell input keyevent 4; sleep 3
 mp=$(python3 .github/demo/ui.py pill 2>/dev/null)
+# fallback: the mini player sits just above the system nav bar, centred
+if [ -z "$mp" ]; then mp="$SWX 1640"; fi
 if [ -n "$mp" ]; then
   adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1
   T0=$(adb shell date +%s%3N | tr -d '\r')
