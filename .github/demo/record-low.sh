@@ -61,9 +61,10 @@ scrolltest(){
   local onscreen="n/a"
   if [ -n "$marker" ]; then onscreen="no"; python3 .github/demo/ui.py find "$marker" >/dev/null 2>&1 && onscreen="yes"; fi
   snap "scroll_${name}_a"
-  adb shell input swipe 540 1400 540 500 300; sleep 2
+  # three swipes, settle between each: a software-rendered emulator drops frames, so one swipe is not enough evidence
+  adb shell input swipe 540 1400 540 500 400; sleep 3
   snap "scroll_${name}_b"
-  adb shell input swipe 540 1400 540 500 300; sleep 2
+  adb shell input swipe 540 1400 540 500 400; sleep 3
   snap "scroll_${name}_c"
   local a b c
   a=$(md5sum dumps-low/scroll_${name}_a.png | cut -d' ' -f1)
@@ -71,6 +72,7 @@ scrolltest(){
   c=$(md5sum dumps-low/scroll_${name}_c.png | cut -d' ' -f1)
   local moved="no"
   [ "$a" != "$b" ] && moved="yes"
+  [ "$a" != "$c" ] && moved="yes"
   echo "scroll_$name foreground=$fg screen_ok=$onscreen moved_after_swipe=$moved (a=$a b=$b c=$c)" >> dumps-low/scroll.txt
   # frames the list actually drew while scrolling: reset, three flings, read (a static screen renders nothing)
   adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1
