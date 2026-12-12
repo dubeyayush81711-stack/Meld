@@ -47,6 +47,21 @@ adb root >/dev/null 2>&1; sleep 2
 adb shell ls -la /data/anr > dumps-low/anr_list.txt 2>/dev/null
 adb shell "cat /data/anr/traces.txt 2>/dev/null | tail -400" > dumps-low/anr_traces.txt 2>/dev/null
 adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.txt 2>/dev/null
+# ---- mini player: one tap must open the full player, and it must draw promptly ----
+: > dumps-low/mini.txt
+mp=$(python3 .github/demo/ui.py pill 2>/dev/null)
+if [ -n "$mp" ]; then
+  adb shell dumpsys gfxinfo $P reset >/dev/null 2>&1
+  T0=$(adb shell date +%s%3N | tr -d '\r')
+  adb shell input tap $mp
+  opened=no
+  for i in 1 2 3 4 5; do sleep 0.4; if python3 .github/demo/ui.py find '^Queue$' >/dev/null 2>&1 || python3 .github/demo/ui.py find '^Lyrics$' >/dev/null 2>&1; then opened=yes; break; fi; done
+  T1=$(adb shell date +%s%3N | tr -d '\r')
+  snap mini_player_open
+  { echo "mini_tap_at=$mp opened=$opened open_ms=$((T1-T0))"
+    adb shell dumpsys gfxinfo $P | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile"; } >> dumps-low/mini.txt
+else echo "mini_pill=not_found" >> dumps-low/mini.txt; fi
+
 # ---- scroll probe: does each list actually move? (Ayush: "scroll hi nahi ho raha") ----
 # A swipe that moves the list changes the pixels; a swipe the app swallows leaves the screen identical.
 scrolltest(){
