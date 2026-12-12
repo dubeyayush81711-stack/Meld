@@ -87,6 +87,10 @@ tapq '^Home$' >/dev/null 2>&1; sleep 6
 tapt '^Library$' >/dev/null 2>&1; sleep 7; scrolltest library 'Playlists'
 # Settings has no label in the nav rail; the app's own widget route opens it deterministically
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 7
+# the node tree: is there a scrollable node on the page at all, and where are its bounds?
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > dumps-low/settings_tree.xml 2>/dev/null
+grep -o 'scrollable="[a-z]*"' dumps-low/settings_tree.xml | sort | uniq -c > dumps-low/settings_scrollable.txt 2>/dev/null
+grep -o 'bounds="[^"]*"[^>]*scrollable="true"' dumps-low/settings_tree.xml >> dumps-low/settings_scrollable.txt 2>/dev/null
 scrolltest settings 'Playback'
 # where do drags die? three start points on the same page: low (mini player zone), middle, and a slow short drag
 dragprobe(){ local tag="$1"; shift; snap "dp_${tag}_a"; "$@" >/dev/null 2>&1; sleep 2; snap "dp_${tag}_b"
