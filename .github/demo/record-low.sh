@@ -153,8 +153,14 @@ if [ -s /tmp/fp_test.wav ]; then
   adb push /tmp/fp_test.wav /sdcard/wavy_id.wav >/dev/null 2>&1
   adb shell am force-stop $P; sleep 2
   adb logcat -c
+  # the recognition service misses in bursts, so the same clip is tried twice before the run calls it a miss
   adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file /sdcard/wavy_id.wav >/dev/null 2>&1
   sleep 45; snap identify_result
+  if ! adb logcat -d | grep -aq "ci result=[A-Za-z0-9]"; then
+    adb shell am force-stop $P; sleep 2
+    adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file /sdcard/wavy_id.wav >/dev/null 2>&1
+    sleep 45; snap identify_result_2
+  fi
   { echo "== which provider served it, and what came back"
     adb logcat -d | grep -aE "WavyFind|WavyNet|WavyGw" | tail -20
   } >> dumps-low/identify.txt
