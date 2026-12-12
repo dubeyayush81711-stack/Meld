@@ -53,8 +53,9 @@ adb shell "cat /data/anr/anr_* 2>/dev/null | tail -400" >> dumps-low/anr_traces.
 in_app(){ adb shell dumpsys activity activities | grep -q "mResumedActivity.*com.wavy.app"; }
 if ! in_app; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; fi
 adb shell input tap 640 900; sleep 6
-adb shell input keyevent 4; sleep 3
-if ! in_app; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; adb shell input tap 640 900; sleep 6; adb shell input keyevent 4; sleep 3; fi
+# close the player with its own chevron, not a back press: back can leave the app entirely
+adb shell input tap 312 168; sleep 4
+if ! in_app; then adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; adb shell input tap 640 900; sleep 6; adb shell input tap 312 168; sleep 4; fi
 echo "in_app_before_mini=$(in_app && echo yes || echo no)" >> dumps-low/mini.txt
 mp=$(python3 .github/demo/ui.py pill 2>/dev/null)
 # fallback: the mini player sits just above the system nav bar, centred
