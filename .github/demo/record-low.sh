@@ -133,6 +133,20 @@ sleep 150
 adb logcat -d | grep -a -E "ANR in|FATAL" | tail -5 >> dumps-low/idle.txt
 adb shell "ls /data/anr/ 2>/dev/null | wc -l" >> dumps-low/idle.txt
 
+# ---- onboarding: every step of the new flow, photographed on the low phone ----
+: > dumps-low/onboarding.txt
+for r in usecase langpick kindpick nightpick crowdpick; do
+  adb shell am force-stop $P; sleep 2
+  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route $r >/dev/null 2>&1
+  sleep 14
+  snap onb_$r
+  { echo "== $r"; adb logcat -d | grep -aE "WavyLang|WavyHook" | tail -3; } >> dumps-low/onboarding.txt
+done
+# the language step's selected state: tap the first card, then the wedding pill
+adb shell am force-stop $P; sleep 2
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route langpick >/dev/null 2>&1
+sleep 12; adb shell input tap 320 700; sleep 2; snap onb_langpick_selected
+
 # ---- identify: a real recording goes through the whole recognition path and must come back as a track on screen ----
 : > dumps-low/identify.txt
 if [ -s /tmp/fp_test.wav ]; then
