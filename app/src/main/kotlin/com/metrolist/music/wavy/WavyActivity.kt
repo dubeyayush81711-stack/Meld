@@ -104,6 +104,10 @@ class WavyActivity : ComponentActivity() {
                     } catch (e: Exception) { android.util.Log.e(tag, "failed: " + (e.message ?: "?")) }
                 }
             }
+            // CI only: open the night-stage step for its screenshots
+            if (route == "nightpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.metrolist.music.wavy.NightPick.forceOpen = true
+            }
             // CI only: open the kind step for its screenshots
             if (route == "kindpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.metrolist.music.wavy.KindPick.forceOpen = true
