@@ -47,6 +47,10 @@ object SetDeck {
     private val FADE_MS = DeckClock.FADE_MS
     private val PRELOAD_MS = DeckClock.PRELOAD_MS
     private const val TICK_MS = 200L
+    /** Extra audio kept past the cut so the outgoing deck can be faded out while the next one comes in. */
+    private val BLEND_TAIL = FADE_MS + 600L
+    /** While a blend is running the deck that is fading out must not be reloaded. */
+    @Volatile private var blendUntil = 0L
 
     /** Set by the app: plays the set on the normal player when neither deck can fetch audio, so a set never dies silent. */
     @Volatile var onFallback: ((List<Track>) -> Unit)? = null
@@ -249,7 +253,10 @@ object SetDeck {
         val uri: String? = if (engine) null else (cue.localUri ?: streamUrl(ctx, cue.track) ?: return false)
         source = when { engine -> "app"; cue.localUri != null -> "file"; else -> "stream" }
         val start = cue.entryMs.coerceAtLeast(0L)
-        val end = if (cue.exitMs > start) cue.exitMs else C.TIME_UNSET
+        // the clip runs a little past the cut, so the outgoing deck still has audio to fade out while the next one
+        // comes in. Without the tail the clip ends exactly at the cut and the blend fades silence (Ayush, Dec 14:
+        // "pehla gaana poora band ho jata hai, fir dusara aarha")
+        val end = if (cue.exitMs > start) cue.exitMs + BLEND_TAIL else C.TIME_UNSET
         val base1 = if (engine) cue.track.toMeta().toMediaItem() else MediaItem.fromUri(Uri.parse(uri ?: return false))
         val item1 = base1.buildUpon()
             .setClippingConfiguration(
@@ -266,7 +273,7 @@ object SetDeck {
             p.volume = 1f
             p.playWhenReady = true
             offsetMs = start
-            liveExitMs = if (end != C.TIME_UNSET) end else 0L
+            liveExitMs = if (cue.exitMs > start) cue.exitMs else 0L
             android.util.Log.i("WavySet", "load " + cue.track.title + " in=" + start + " out=" + end + " src=" + source)
         }
         return true
@@ -277,6 +284,11 @@ object SetDeck {
     /** Loads the next song on the idle deck and parks it on its own hook, volume down. */
     private suspend fun cueNext(ctx: Context): Boolean {
         appCtx = ctx.applicationContext
+        val wait = blendUntil - android.os.SystemClock.uptimeMillis()
+        if (wait > 0L) {
+            android.util.Log.i("WavySet", "cue waits " + wait + "ms for the blend to finish")
+            kotlinx.coroutines.delay(wait)
+        }
         val n0 = queue.getOrNull(index + 1) ?: return false
         val p = idle() ?: return false
         val n = resolved(ctx, n0)
@@ -288,7 +300,7 @@ object SetDeck {
             return false
         })
         source = when { engine -> "app"; n.localUri != null -> "file"; else -> "stream" }
-        val end = if (n.exitMs > n.entryMs) n.exitMs else C.TIME_UNSET
+        val end = if (n.exitMs > n.entryMs) n.exitMs + BLEND_TAIL else C.TIME_UNSET
         val base2 = if (engine) n.track.toMeta().toMediaItem() else MediaItem.fromUri(Uri.parse(uri ?: return false))
         val item2 = base2.buildUpon()
             .setClippingConfiguration(
@@ -358,25 +370,15 @@ object SetDeck {
                     val n = readyB
                     android.util.Log.i("WavySet", "cut reached with next ready=" + (n != null) + " at " + (offsetMs + rel) + "ms (cut was " + exitAbs + ")")
                     if (n != null) { crossfade(n); index++; cueNext(ctx) } else {
-                        index++
-                        var joined = false
-                        while (index < queue.size && !joined) {
-                            val c = resolved(ctx, queue[index])
-                            if (prepare(ctx, live(), c)) {
-                                queue = queue.toMutableList().also { it[index] = c }
-                                nowPlaying = c
-                                joined = true
-                            } else index++
-                        }
-                        if (!joined) {
-                            playing = false
-                            note = "The set stopped: no song's audio would load"
-                            android.util.Log.i("WavySet", "set stopped, nothing else would load")
-                        } else {
-                            note = "The next song was slow, joined it late"
-                            nextUp = queue.getOrNull(index + 1)
-                            cueNext(ctx)
-                        }
+                        // the next deck is not ready: the song that is playing keeps going. It loops its hook rather
+                        // than going silent, and the cue is retried until it lands (Ayush, Dec 14)
+                        note = "Next song is still loading, holding this one"
+                        android.util.Log.i("WavySet", "cut with nothing ready, looping the hook of " + cur.track.title)
+                        try { p.seekTo(0); p.playWhenReady = true; p.play() } catch (e: Exception) { }
+                        offsetMs = cur.entryMs
+                        val ok = cueNext(ctx)
+                        if (ok) note = ""
+                        android.util.Log.i("WavySet", "retry cue after a held cut ok=" + ok)
                     }
                 }
                 DeckClock.Step.WAIT -> Unit
@@ -399,18 +401,28 @@ object SetDeck {
         nowPlaying = next
         nextUp = queue.getOrNull(index + 2)
         countdown = 0
-        try { to?.play() } catch (e: Exception) { }
         scope.launch {
-            val steps = 26
+            // the next deck must be running before the ramp starts, otherwise the fade is silence into silence
+            try { to?.playWhenReady = true; to?.play() } catch (e: Exception) { }
+            val ready = try { to?.playbackState } catch (e: Exception) { -1 }
+            android.util.Log.i("WavySet", "blend start from.vol=" + (try { from?.volume } catch (e: Exception) { -1f }) +
+                " to.state=" + ready + " to.playing=" + (try { to?.isPlaying } catch (e: Exception) { false }))
+            if (to == null || from == null) return@launch
+            // equal-power ramp in 40 ms steps: A down and B up over the same window, so the room never goes quiet
+            blendUntil = android.os.SystemClock.uptimeMillis() + FADE_MS + 200L
+            val steps = (FADE_MS / 40L).toInt().coerceAtLeast(8)
             for (i in 0..steps) {
                 val (a, b) = DeckClock.gain(i.toFloat() / steps)
                 try {
-                    from?.volume = a
-                    to?.volume = b
+                    from.volume = a
+                    to.volume = b
                 } catch (e: Exception) { }
-                delay(FADE_MS / steps)
+                delay(40L)
             }
-            try { from?.stop(); from?.clearMediaItems() } catch (e: Exception) { }
+            try { to.volume = 1f } catch (e: Exception) { }
+            try { from.stop(); from.clearMediaItems() } catch (e: Exception) { }
+            blendUntil = 0L
+            android.util.Log.i("WavySet", "blend done, old deck stopped")
         }
     }
 
