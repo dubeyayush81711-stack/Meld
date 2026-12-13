@@ -32,20 +32,20 @@ done
 sleep 6; for i in 1 2 3; do tapq 'Keep on' && break; sleep 2; done; sleep 2
 rot 0; sleep 3; tapq '^Allow$'; sleep 2
 for i in 1 2 3; do tapq '^Later$' && { sleep 3; break; }; sleep 2; done
-# ---- the drawer (Hooks sits under Listen together) and the profile card, in landscape
-tapq '^Home$' || true; sleep 2
-snap final_land_home
-c=$(python3 .github/demo/ui.py find 'View profile' 2>/dev/null); [ -n "$c" ] && { tap $c; sleep 4; snap final_drawer; adb shell input keyevent 4; sleep 2; }
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route profile >/dev/null 2>&1
-sleep 6; snap final_profile_land
+# ---- the drawer (Build a set sits under Listen together) and the profile card, in landscape
+tapq '^Home$' || true; sleep 3
+c=$(python3 .github/demo/ui.py find '^D$' 2>/dev/null) || c=$(python3 .github/demo/ui.py find 'View profile' 2>/dev/null)
+[ -n "$c" ] && { tap $c; sleep 5; snap final_drawer; }
+c=$(python3 .github/demo/ui.py find 'View profile' 2>/dev/null)
+[ -n "$c" ] && { tap $c; sleep 6; snap final_profile_land; adb shell input keyevent 4; sleep 3; }
+[ -z "$c" ] && { adb shell input keyevent 4; sleep 2; }
 # ---- portrait: the bottom bar instead of the rail
 rot 1; sleep 4; snap final_portrait_home
-# ---- the Music feed: swipe deep and let the log show each appended page
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route music >/dev/null 2>&1
-sleep 10; snap final_music_1
+rot 0; sleep 3
+# ---- the Music feed: open it from the navigation, then swipe deep and let the log show each appended page
+tapq '^Music$' || true; sleep 8; snap final_music_1
 d=$(dims); W=${d%x*}; H=${d#*x}
-for i in $(seq 1 30); do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 260; sleep 1.4; done
-sleep 4; snap final_music_deep
-adb logcat -d | grep -a "WavyFeed" | tail -30 > dumps-final/feed_pages.txt
+for i in $(seq 1 40); do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 220; sleep 1.2; done
+sleep 5; snap final_music_deep
+adb logcat -d | grep -a "WavyFeed" | tail -40 > dumps-final/feed_pages.txt
 grep -c 'page got=' dumps-final/feed_pages.txt | sed 's/^/pages logged: /' >> dumps-final/feed_pages.txt
-ls -la dumps-final | head -20
