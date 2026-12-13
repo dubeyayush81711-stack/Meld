@@ -1,4 +1,4 @@
-package com.metrolist.music.db
+package com.wavy.music.db
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -148,7 +148,7 @@ class DatabaseMigrationLadderTest {
     }
 
     /** Resolves repo-relative paths regardless of which directory gradle picks as cwd. */
-    private fun locateSchemasDir(): File = findUp("schemas/com.metrolist.music.db.InternalDatabase")
+    private fun locateSchemasDir(): File = findUp("schemas/com.wavy.music.db.InternalDatabase")
 
     private fun locateDatabaseSource(): File =
         findUp("src/main/kotlin/com/metrolist/music/db/MusicDatabase.kt")

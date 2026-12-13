@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -14,13 +14,13 @@ import com.metrolist.innertube.models.ArtistItem
 import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.innertube.models.filterYoutubeShorts
 import com.metrolist.innertube.utils.completed
-import com.metrolist.music.constants.HideYoutubeShortsKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.PodcastEntity
-import com.metrolist.music.ui.utils.resize
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
-import com.metrolist.music.utils.reportException
+import com.wavy.music.constants.HideYoutubeShortsKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.PodcastEntity
+import com.wavy.music.ui.utils.resize
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
+import com.wavy.music.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers

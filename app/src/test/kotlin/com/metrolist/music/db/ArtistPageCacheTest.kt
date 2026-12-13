@@ -3,17 +3,17 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.db
+package com.wavy.music.db
 
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.metrolist.music.db.entities.AlbumArtistMap
-import com.metrolist.music.db.entities.AlbumEntity
-import com.metrolist.music.db.entities.ArtistEntity
-import com.metrolist.music.db.entities.SongAlbumMap
-import com.metrolist.music.db.entities.SongArtistMap
-import com.metrolist.music.db.entities.SongEntity
+import com.wavy.music.db.entities.AlbumArtistMap
+import com.wavy.music.db.entities.AlbumEntity
+import com.wavy.music.db.entities.ArtistEntity
+import com.wavy.music.db.entities.SongAlbumMap
+import com.wavy.music.db.entities.SongArtistMap
+import com.wavy.music.db.entities.SongEntity
 import java.time.LocalDateTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

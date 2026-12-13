@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.Manifest
 import android.content.ComponentName
@@ -21,18 +21,18 @@ import androidx.compose.runtime.setValue
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.playback.MusicService
-import com.metrolist.music.playback.MusicService.MusicBinder
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.playback.MusicService
+import com.wavy.music.playback.MusicService.MusicBinder
+import com.wavy.music.playback.PlayerConnection
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class WavyActivity : ComponentActivity() {
     @Inject lateinit var database: MusicDatabase
-    @Inject lateinit var downloadUtil: com.metrolist.music.playback.DownloadUtil
-    @Inject lateinit var eqRepo: com.metrolist.music.eq.data.EQProfileRepository
+    @Inject lateinit var downloadUtil: com.wavy.music.playback.DownloadUtil
+    @Inject lateinit var eqRepo: com.wavy.music.eq.data.EQProfileRepository
 
     private var connection: PlayerConnection? = null
     private var pc by mutableStateOf<PlayerConnection?>(null)
@@ -69,13 +69,13 @@ class WavyActivity : ComponentActivity() {
         try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY) } catch (_: Exception) {}
         // ask for the screen's highest refresh rate at the current resolution; phones that top out at 60 or 90 Hz simply keep that
         // the fastest mode the screen offers on a phone that can drive it; a lite phone keeps the default mode so it stays cool (Ayush, Dec 11)
-        if (!com.metrolist.music.wavy.PerfProfile.lite) try { val d = if (android.os.Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay; val cur = d?.mode; val best = d?.supportedModes?.filter { cur != null && it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }?.maxByOrNull { it.refreshRate }; if (best != null) window.attributes = window.attributes.also { it.preferredDisplayModeId = best.modeId } } catch (_: Exception) {}
+        if (!com.wavy.music.wavy.PerfProfile.lite) try { val d = if (android.os.Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay; val cur = d?.mode; val best = d?.supportedModes?.filter { cur != null && it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }?.maxByOrNull { it.refreshRate }; if (best != null) window.attributes = window.attributes.also { it.preferredDisplayModeId = best.modeId } } catch (_: Exception) {}
         enableEdgeToEdge()
         // landscape phones with a camera cutout: draw into the cutout strip instead of leaving a black bar (the app already pads its content by the cutout inset)
         if (android.os.Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         Api.init(this); S.init(this); ErrorLog.init(this); handleLink(intent)
         WDl.util = downloadUtil; WDl.db = database; WEqRepo.repo = eqRepo
-        setContent { val d = androidx.compose.ui.platform.LocalDensity.current; androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1f))) { androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme(primary = com.metrolist.music.wavy.Theming.cur().accent, surface = Color(0xFF131313), background = Color(0xFF0B0B0D), surfaceVariant = Color(0xFF1C1C1C), surfaceContainer = Color(0xFF181818), surfaceContainerHigh = Color(0xFF1C1C1C), surfaceContainerHighest = Color(0xFF222222), surfaceContainerLow = Color(0xFF131313), surfaceContainerLowest = Color(0xFF0B0B0D), onSurface = Color.White, onSurfaceVariant = Color(0xFFB9B2C4), onBackground = Color.White, outline = Color(0x33FFFFFF), outlineVariant = Color(0x22FFFFFF)), shapes = androidx.compose.material3.Shapes(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), small = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp), extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp))) { WavyApp(pc) } } }
+        setContent { val d = androidx.compose.ui.platform.LocalDensity.current; androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1f))) { androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme(primary = com.wavy.music.wavy.Theming.cur().accent, surface = Color(0xFF131313), background = Color(0xFF0B0B0D), surfaceVariant = Color(0xFF1C1C1C), surfaceContainer = Color(0xFF181818), surfaceContainerHigh = Color(0xFF1C1C1C), surfaceContainerHighest = Color(0xFF222222), surfaceContainerLow = Color(0xFF131313), surfaceContainerLowest = Color(0xFF0B0B0D), onSurface = Color.White, onSurfaceVariant = Color(0xFFB9B2C4), onBackground = Color.White, outline = Color(0x33FFFFFF), outlineVariant = Color(0x22FFFFFF)), shapes = androidx.compose.material3.Shapes(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), small = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp), extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp))) { WavyApp(pc) } } }
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); handleLink(intent) }
@@ -92,57 +92,57 @@ class WavyActivity : ComponentActivity() {
                     try {
                         val f = java.io.File(path)
                         android.util.Log.i(tag, "file exists=" + f.exists() + " bytes=" + f.length())
-                        val pcm = com.metrolist.music.wavy.DjMix.decodePcm(f, 8)
+                        val pcm = com.wavy.music.wavy.DjMix.decodePcm(f, 8)
                         android.util.Log.i(tag, "decoded samples=" + (pcm?.first?.size ?: -1) + " rate=" + (pcm?.second ?: -1))
                         if (pcm != null) {
-                            val p16 = com.metrolist.music.wavy.Fingerprint.toPcm16(pcm.first)
-                            val fp = com.metrolist.music.wavy.Fingerprint.of(p16, pcm.second)
+                            val p16 = com.wavy.music.wavy.Fingerprint.toPcm16(pcm.first)
+                            val fp = com.wavy.music.wavy.Fingerprint.of(p16, pcm.second)
                             android.util.Log.i(tag, "fingerprint=" + (fp ?: "null") + " len=" + (fp?.length ?: 0))
-                            android.util.Log.i(tag, "acoustid " + (com.metrolist.music.wavy.FindSong.rawLookup(fp ?: "", (pcm.first.size / pcm.second)) ?: "null"))
-                            android.util.Log.i(tag, "match=" + com.metrolist.music.wavy.FindSong.ciMatch(fp ?: "", (pcm.first.size / pcm.second)))
+                            android.util.Log.i(tag, "acoustid " + (com.wavy.music.wavy.FindSong.rawLookup(fp ?: "", (pcm.first.size / pcm.second)) ?: "null"))
+                            android.util.Log.i(tag, "match=" + com.wavy.music.wavy.FindSong.ciMatch(fp ?: "", (pcm.first.size / pcm.second)))
                         }
                     } catch (e: Exception) { android.util.Log.e(tag, "failed: " + (e.message ?: "?")) }
                 }
             }
             // CI only: start a real set of three songs so the deck handover can be read from the log
             if (route == "demo_set" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.CiRoute.pending = "set"
-                com.metrolist.music.wavy.SetPlan.autoStart = true
+                com.wavy.music.wavy.CiRoute.pending = "set"
+                com.wavy.music.wavy.SetPlan.autoStart = true
                 android.util.Log.i("WavySet", "ci set requested")
             }
             // CI only: time the two-deck cut on a silent file, since a build machine cannot fetch a song
             if (route == "demo_deck" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.CiRoute.pending = "main"
-                com.metrolist.music.wavy.DeckProof.run(this)
+                com.wavy.music.wavy.CiRoute.pending = "main"
+                com.wavy.music.wavy.DeckProof.run(this)
             }
             // CI only: stop the deck proof, so the memory after a release can be measured too
             if (route == "demo_deck_stop" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.SetDeck.stop()
+                com.wavy.music.wavy.SetDeck.stop()
                 android.util.Log.i("WavySet", "deck proof stopped on request")
             }
             // CI only: open the set screen for its screenshots
             if (route == "set" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.SetPlan.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "set"
+                com.wavy.music.wavy.SetPlan.forceOpen = true; com.wavy.music.wavy.CiRoute.pending = "set"
             }
             // CI only: open the crowd-size step for its screenshots
             if (route == "crowdpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.CrowdPick.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "crowdpick"
+                com.wavy.music.wavy.CrowdPick.forceOpen = true; com.wavy.music.wavy.CiRoute.pending = "crowdpick"
             }
             // CI only: open the night-stage step for its screenshots
             if (route == "nightpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.NightPick.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "nightpick"
+                com.wavy.music.wavy.NightPick.forceOpen = true; com.wavy.music.wavy.CiRoute.pending = "nightpick"
             }
             // CI only: open the kind step for its screenshots
             if (route == "kindpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.KindPick.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "kindpick"
+                com.wavy.music.wavy.KindPick.forceOpen = true; com.wavy.music.wavy.CiRoute.pending = "kindpick"
             }
             // CI only: open the language step for its screenshots
             if (route == "langpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.LangPick.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "langpick"
+                com.wavy.music.wavy.LangPick.forceOpen = true; com.wavy.music.wavy.CiRoute.pending = "langpick"
             }
             // CI only: open the one-time what-is-Wavy-for screen for its screenshots
             if (route == "usecase" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
-                com.metrolist.music.wavy.UseCase.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "usecase"
+                com.wavy.music.wavy.UseCase.forceOpen = true; com.wavy.music.wavy.CiRoute.pending = "usecase"
             }
             // CI only: recognise a file pushed over adb through the same screen the microphone feeds (the emulator has no mic)
             if (route == "demo_identify" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
@@ -151,14 +151,14 @@ class WavyActivity : ComponentActivity() {
                 val path = i.getStringExtra("wavy_id_file") ?: "/sdcard/wavy_id.wav"
                 val f = java.io.File(path)
                 android.util.Log.i("WavyFind", "ci file queued: " + path + " exists=" + f.exists() + " bytes=" + f.length())
-                com.metrolist.music.wavy.FindPage.open = true
+                com.wavy.music.wavy.FindPage.open = true
                 lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                    val m = try { com.metrolist.music.wavy.FindSong.identifyFile(f) { } } catch (e: Exception) {
+                    val m = try { com.wavy.music.wavy.FindSong.identifyFile(f) { } } catch (e: Exception) {
                         android.util.Log.i("WavyFind", "ci identify failed: " + (e.message ?: "?")); null
                     }
                     android.util.Log.i("WavyFind", "ci result=" + (m?.let { it.title + " | " + it.artist } ?: "none"))
-                    com.metrolist.music.wavy.FindSong.ciResult = m
-                    com.metrolist.music.wavy.FindSong.ciTick++
+                    com.wavy.music.wavy.FindSong.ciResult = m
+                    com.wavy.music.wavy.FindSong.ciTick++
                 }
             }
             // CI demo sign-in: only when nobody is signed in, with the demo account's own credentials passed in the intent

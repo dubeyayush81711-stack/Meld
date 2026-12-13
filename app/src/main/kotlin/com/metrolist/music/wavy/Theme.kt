@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.shadow
@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import com.metrolist.music.R
+import com.wavy.music.R
 
 const val WAVY_BUILD = "t-616"
 const val WAVY_VERSION = "0.1"

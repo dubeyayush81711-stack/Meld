@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.playback
+package com.wavy.music.playback
 
 import android.content.ContentResolver
 import android.content.Context
@@ -32,7 +32,7 @@ import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.filterExplicit
 import com.metrolist.innertube.models.filterVideoSongs
 import com.metrolist.innertube.utils.completed
-import com.metrolist.music.R
+import com.wavy.music.R
 import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.SpotifyMapper
 import com.metrolist.spotify.models.SpotifyPlaylist
@@ -42,23 +42,23 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.constants.MediaSessionConstants
-import com.metrolist.music.constants.SongSortType
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.PlaylistEntity
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.extensions.toggleRepeatMode
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.utils.SpotifyTokenManager
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.ArtistNameAliases
-import com.metrolist.music.utils.get
-import com.metrolist.music.utils.getArtistSeparator
-import com.metrolist.music.utils.joinToArtistString
-import com.metrolist.music.utils.reportException
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.constants.HideVideoSongsKey
+import com.wavy.music.constants.MediaSessionConstants
+import com.wavy.music.constants.SongSortType
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.PlaylistEntity
+import com.wavy.music.db.entities.Song
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.extensions.toggleRepeatMode
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.utils.SpotifyTokenManager
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.ArtistNameAliases
+import com.wavy.music.utils.get
+import com.wavy.music.utils.getArtistSeparator
+import com.wavy.music.utils.joinToArtistString
+import com.wavy.music.utils.reportException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -70,15 +70,15 @@ import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import javax.inject.Inject
-import com.metrolist.music.constants.AndroidAutoSearchLocalLimitKey
-import com.metrolist.music.constants.AndroidAutoSectionsOrderKey
-import com.metrolist.music.constants.AndroidAutoYouTubePlaylistsKey
-import com.metrolist.music.constants.AutoRadioQueueKey
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.ui.screens.settings.AndroidAutoSection
-import com.metrolist.music.ui.screens.settings.deserializeSections
-import com.metrolist.music.ui.screens.settings.serializeSections
+import com.wavy.music.constants.AndroidAutoSearchLocalLimitKey
+import com.wavy.music.constants.AndroidAutoSectionsOrderKey
+import com.wavy.music.constants.AndroidAutoYouTubePlaylistsKey
+import com.wavy.music.constants.AutoRadioQueueKey
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.ui.screens.settings.AndroidAutoSection
+import com.wavy.music.ui.screens.settings.deserializeSections
+import com.wavy.music.ui.screens.settings.serializeSections
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CoroutineScope
 

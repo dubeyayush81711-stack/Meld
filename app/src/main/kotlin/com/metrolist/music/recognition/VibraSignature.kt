@@ -1,4 +1,4 @@
-package com.metrolist.music.recognition
+package com.wavy.music.recognition
 
 /**
  * Audio fingerprint generator for Shazam-compatible signatures.

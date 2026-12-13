@@ -1,6 +1,6 @@
-package com.metrolist.music.playback
+package com.wavy.music.playback
 
-import com.metrolist.music.db.entities.Song
+import com.wavy.music.db.entities.Song
 
 object VoiceSearchMatcher {
     const val STRONG_MATCH_THRESHOLD = 0.60

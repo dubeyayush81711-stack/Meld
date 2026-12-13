@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.settings
+package com.wavy.music.ui.screens.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -35,7 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import com.metrolist.music.utils.reportException
+import com.wavy.music.utils.reportException
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,26 +52,26 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.utils.parseCookieString
-import com.metrolist.music.BuildConfig
-import com.metrolist.music.R
-import com.metrolist.music.constants.AccountChannelHandleKey
-import com.metrolist.music.constants.AccountEmailKey
-import com.metrolist.music.constants.AccountNameKey
-import com.metrolist.music.constants.DataSyncIdKey
-import com.metrolist.music.constants.InnerTubeAuthUserKey
-import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.constants.UseLoginForBrowse
-import com.metrolist.music.constants.VisitorDataKey
-import com.metrolist.music.constants.YtmSyncKey
-import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.InfoLabel
-import com.metrolist.music.ui.component.Material3SettingsGroup
-import com.metrolist.music.ui.component.Material3SettingsItem
-import com.metrolist.music.ui.component.TextFieldDialog
-import com.metrolist.music.utils.Updater
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.AccountSettingsViewModel
-import com.metrolist.music.viewmodels.HomeViewModel
+import com.wavy.music.BuildConfig
+import com.wavy.music.R
+import com.wavy.music.constants.AccountChannelHandleKey
+import com.wavy.music.constants.AccountEmailKey
+import com.wavy.music.constants.AccountNameKey
+import com.wavy.music.constants.DataSyncIdKey
+import com.wavy.music.constants.InnerTubeAuthUserKey
+import com.wavy.music.constants.InnerTubeCookieKey
+import com.wavy.music.constants.UseLoginForBrowse
+import com.wavy.music.constants.VisitorDataKey
+import com.wavy.music.constants.YtmSyncKey
+import com.wavy.music.ui.component.DefaultDialog
+import com.wavy.music.ui.component.InfoLabel
+import com.wavy.music.ui.component.Material3SettingsGroup
+import com.wavy.music.ui.component.Material3SettingsItem
+import com.wavy.music.ui.component.TextFieldDialog
+import com.wavy.music.utils.Updater
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.AccountSettingsViewModel
+import com.wavy.music.viewmodels.HomeViewModel
 
 @Composable
 fun AccountSettings(

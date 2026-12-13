@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.content.Context
 import android.net.Uri
@@ -9,7 +9,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import com.metrolist.music.extensions.toMediaItem
+import com.wavy.music.extensions.toMediaItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -181,9 +181,9 @@ object SetDeck {
     private suspend fun streamUrl(ctx: Context, t: Track): String? = withContext(Dispatchers.IO) {
         try {
             val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-            val data = com.metrolist.music.utils.InnerTubeXPlayer.playerResponseForPlayback(
+            val data = com.wavy.music.utils.InnerTubeXPlayer.playerResponseForPlayback(
                 t.id,
-                audioQuality = com.metrolist.music.constants.AudioQuality.AUTO,
+                audioQuality = com.wavy.music.constants.AudioQuality.AUTO,
                 connectivityManager = cm,
                 contentHints = com.metrolist.innertubex.extraction.ContentHints(isExplicit = false, isUploaded = false),
                 allowBoundedRange = false,

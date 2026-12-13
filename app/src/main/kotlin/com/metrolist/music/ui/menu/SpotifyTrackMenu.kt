@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.menu
+package com.wavy.music.ui.menu
 
 import android.widget.Toast
 import androidx.compose.foundation.basicMarquee
@@ -42,21 +42,21 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.ArtistItem
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.EnableQobuzKey
-import com.metrolist.music.constants.ListItemHeight
-import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.constants.ThumbnailCornerRadius
-import com.metrolist.music.playback.SpotifyYouTubeMapper
-import com.metrolist.music.ui.component.ListDialog
-import com.metrolist.music.ui.component.Material3MenuGroup
-import com.metrolist.music.ui.component.Material3MenuItemData
-import com.metrolist.music.ui.component.YouTubeMatchDialog
-import com.metrolist.music.utils.joinByBullet
-import com.metrolist.music.utils.makeTimeString
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.EnableQobuzKey
+import com.wavy.music.constants.ListItemHeight
+import com.wavy.music.constants.ListThumbnailSize
+import com.wavy.music.constants.ThumbnailCornerRadius
+import com.wavy.music.playback.SpotifyYouTubeMapper
+import com.wavy.music.ui.component.ListDialog
+import com.wavy.music.ui.component.Material3MenuGroup
+import com.wavy.music.ui.component.Material3MenuItemData
+import com.wavy.music.ui.component.YouTubeMatchDialog
+import com.wavy.music.utils.joinByBullet
+import com.wavy.music.utils.makeTimeString
+import com.wavy.music.utils.rememberPreference
 import com.metrolist.spotify.SpotifyMapper
 import com.metrolist.spotify.models.SpotifyTrack
 import kotlinx.coroutines.Dispatchers
@@ -149,7 +149,7 @@ fun SpotifyTrackMenu(
         }
     }
 
-    val currentMatch by produceState<com.metrolist.music.db.entities.SpotifyMatchEntity?>(
+    val currentMatch by produceState<com.wavy.music.db.entities.SpotifyMatchEntity?>(
         initialValue = null,
         track.id,
     ) {

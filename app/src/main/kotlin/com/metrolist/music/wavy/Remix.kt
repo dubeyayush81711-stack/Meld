@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.content.Context
 import android.media.MediaCodec
@@ -28,8 +28,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.playback.PlayerConnection
-import com.metrolist.music.playback.queues.ListQueue
+import com.wavy.music.playback.PlayerConnection
+import com.wavy.music.playback.queues.ListQueue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,9 +56,9 @@ object RemixAudio {
         if (out.exists() && out.length() > 512 * 1024) return@withContext out
         try {
             val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-            val data = com.metrolist.music.utils.InnerTubeXPlayer.playerResponseForPlayback(
+            val data = com.wavy.music.utils.InnerTubeXPlayer.playerResponseForPlayback(
                 track.id,
-                audioQuality = com.metrolist.music.constants.AudioQuality.AUTO,
+                audioQuality = com.wavy.music.constants.AudioQuality.AUTO,
                 connectivityManager = cm,
                 contentHints = com.metrolist.innertubex.extraction.ContentHints(isExplicit = false, isUploaded = false),
                 allowBoundedRange = false,

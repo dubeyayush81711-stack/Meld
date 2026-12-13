@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -15,8 +15,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.constants.*
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.constants.*
+import com.wavy.music.utils.rememberPreference
 
 /** Lyrics timing offset in ms. Positive = lyrics appear later (for Bluetooth audio that arrives late). Read by every lyrics view. */
 object LyricOff { val ms: Long get() = S.s("lyric_off_ms", "0").toLongOrNull()?.coerceIn(-2000L, 2000L) ?: 0L }

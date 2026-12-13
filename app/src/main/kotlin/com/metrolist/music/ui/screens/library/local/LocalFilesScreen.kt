@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.library.local
+package com.wavy.music.ui.screens.library.local
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -48,25 +48,25 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.CONTENT_TYPE_HEADER
-import com.metrolist.music.constants.CONTENT_TYPE_SONG
-import com.metrolist.music.constants.SongSortDescendingKey
-import com.metrolist.music.constants.SongSortType
-import com.metrolist.music.constants.SongSortTypeKey
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.ui.component.DraggableScrollbar
-import com.metrolist.music.ui.component.HideOnScrollFAB
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.SortHeader
-import com.metrolist.music.ui.menu.SongMenu
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.LocalFilesViewModel
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.CONTENT_TYPE_HEADER
+import com.wavy.music.constants.CONTENT_TYPE_SONG
+import com.wavy.music.constants.SongSortDescendingKey
+import com.wavy.music.constants.SongSortType
+import com.wavy.music.constants.SongSortTypeKey
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.ui.component.DraggableScrollbar
+import com.wavy.music.ui.component.HideOnScrollFAB
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.SongListItem
+import com.wavy.music.ui.component.SortHeader
+import com.wavy.music.ui.menu.SongMenu
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.LocalFilesViewModel
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable

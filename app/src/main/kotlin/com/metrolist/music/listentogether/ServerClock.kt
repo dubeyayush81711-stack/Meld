@@ -1,4 +1,4 @@
-package com.metrolist.music.listentogether
+package com.wavy.music.listentogether
 
 import kotlin.math.max
 

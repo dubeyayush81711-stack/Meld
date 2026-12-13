@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.library
+package com.wavy.music.ui.screens.library
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
@@ -49,36 +49,36 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.AlbumFilter
-import com.metrolist.music.constants.AlbumFilterKey
-import com.metrolist.music.constants.AlbumSortDescendingKey
-import com.metrolist.music.constants.AlbumSortType
-import com.metrolist.music.constants.AlbumSortTypeKey
-import com.metrolist.music.constants.AlbumViewTypeKey
-import com.metrolist.music.constants.CONTENT_TYPE_ALBUM
-import com.metrolist.music.constants.CONTENT_TYPE_HEADER
-import com.metrolist.music.constants.GridItemSize
-import com.metrolist.music.constants.GridItemsSizeKey
-import com.metrolist.music.constants.GridThumbnailHeight
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.constants.LibraryViewType
-import com.metrolist.music.constants.YtmSyncKey
-import com.metrolist.music.extensions.matchesNormalizedQuery
-import com.metrolist.music.extensions.normalizeForSearch
-import com.metrolist.music.ui.component.ChipsRow
-import com.metrolist.music.ui.component.EmptyPlaceholder
-import com.metrolist.music.ui.component.LibrarySearchEmptyPlaceholder
-import com.metrolist.music.ui.component.LibrarySearchHeader
-import com.metrolist.music.ui.component.LibraryAlbumGridItem
-import com.metrolist.music.ui.component.LibraryAlbumListItem
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.SortHeader
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.LibraryAlbumsViewModel
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.AlbumFilter
+import com.wavy.music.constants.AlbumFilterKey
+import com.wavy.music.constants.AlbumSortDescendingKey
+import com.wavy.music.constants.AlbumSortType
+import com.wavy.music.constants.AlbumSortTypeKey
+import com.wavy.music.constants.AlbumViewTypeKey
+import com.wavy.music.constants.CONTENT_TYPE_ALBUM
+import com.wavy.music.constants.CONTENT_TYPE_HEADER
+import com.wavy.music.constants.GridItemSize
+import com.wavy.music.constants.GridItemsSizeKey
+import com.wavy.music.constants.GridThumbnailHeight
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.constants.LibraryViewType
+import com.wavy.music.constants.YtmSyncKey
+import com.wavy.music.extensions.matchesNormalizedQuery
+import com.wavy.music.extensions.normalizeForSearch
+import com.wavy.music.ui.component.ChipsRow
+import com.wavy.music.ui.component.EmptyPlaceholder
+import com.wavy.music.ui.component.LibrarySearchEmptyPlaceholder
+import com.wavy.music.ui.component.LibrarySearchHeader
+import com.wavy.music.ui.component.LibraryAlbumGridItem
+import com.wavy.music.ui.component.LibraryAlbumListItem
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.SortHeader
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.LibraryAlbumsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

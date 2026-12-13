@@ -1,4 +1,4 @@
-package com.metrolist.music.recognition
+package com.wavy.music.recognition
 
 import android.util.Base64
 import timber.log.Timber

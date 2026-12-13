@@ -7,7 +7,7 @@
  *
  * Persisted in DataStore as a JSON map { mediaId: { trackId, label, hires, bitDepth, samplingRateKhz } }.
  */
-package com.metrolist.music.qobuz
+package com.wavy.music.qobuz
 
 import org.json.JSONObject
 

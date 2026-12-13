@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.menu
+package com.wavy.music.ui.menu
 
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -55,30 +55,30 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadService
 import com.metrolist.innertube.YouTube
-import com.metrolist.music.LocalNavController
+import com.wavy.music.LocalNavController
 import com.metrolist.innertube.models.AlbumItem
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalArtistNameAliases
-import com.metrolist.music.LocalDownloadUtil
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.ListItemHeight
-import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.SpeedDialItem
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.ExoDownloadService
-import com.metrolist.music.playback.queues.YouTubeAlbumRadio
-import com.metrolist.music.ui.component.ListDialog
-import com.metrolist.music.ui.component.Material3MenuGroup
-import com.metrolist.music.ui.component.Material3MenuItemData
-import com.metrolist.music.ui.component.NewAction
-import com.metrolist.music.ui.component.NewActionGrid
-import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.YouTubeListItem
-import com.metrolist.music.utils.ArtistNameAliases
-import com.metrolist.music.utils.reportException
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalArtistNameAliases
+import com.wavy.music.LocalDownloadUtil
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.ListItemHeight
+import com.wavy.music.constants.ListThumbnailSize
+import com.wavy.music.db.entities.Song
+import com.wavy.music.db.entities.SpeedDialItem
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.ExoDownloadService
+import com.wavy.music.playback.queues.YouTubeAlbumRadio
+import com.wavy.music.ui.component.ListDialog
+import com.wavy.music.ui.component.Material3MenuGroup
+import com.wavy.music.ui.component.Material3MenuItemData
+import com.wavy.music.ui.component.NewAction
+import com.wavy.music.ui.component.NewActionGrid
+import com.wavy.music.ui.component.SongListItem
+import com.wavy.music.ui.component.YouTubeListItem
+import com.wavy.music.utils.ArtistNameAliases
+import com.wavy.music.utils.reportException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.navigation.NavController

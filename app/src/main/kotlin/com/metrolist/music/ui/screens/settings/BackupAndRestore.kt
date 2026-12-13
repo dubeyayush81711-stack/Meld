@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.settings
+package com.wavy.music.ui.screens.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,22 +50,22 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.R
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.Material3SettingsGroup
-import com.metrolist.music.ui.component.Material3SettingsItem
-import com.metrolist.music.ui.menu.AddToPlaylistDialogOnline
-import com.metrolist.music.ui.menu.CsvColumnMappingDialog
-import com.metrolist.music.ui.menu.CsvImportProgressDialog
-import com.metrolist.music.ui.menu.LoadingScreen
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.viewmodels.BackupPreviewInfo
-import com.metrolist.music.viewmodels.BackupRestoreViewModel
-import com.metrolist.music.viewmodels.ConvertedSongLog
-import com.metrolist.music.viewmodels.CsvImportState
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.R
+import com.wavy.music.db.entities.Song
+import com.wavy.music.ui.component.DefaultDialog
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.Material3SettingsGroup
+import com.wavy.music.ui.component.Material3SettingsItem
+import com.wavy.music.ui.menu.AddToPlaylistDialogOnline
+import com.wavy.music.ui.menu.CsvColumnMappingDialog
+import com.wavy.music.ui.menu.CsvImportProgressDialog
+import com.wavy.music.ui.menu.LoadingScreen
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.viewmodels.BackupPreviewInfo
+import com.wavy.music.viewmodels.BackupRestoreViewModel
+import com.wavy.music.viewmodels.ConvertedSongLog
+import com.wavy.music.viewmodels.CsvImportState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime

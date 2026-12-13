@@ -16,7 +16,7 @@
  * Reference: https://github.com/sonic-liberation/spotube-plugin-spotify
  */
 
-package com.metrolist.music.ui.screens
+package com.wavy.music.ui.screens
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -33,7 +33,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import com.metrolist.music.utils.BrokenLogin
+import com.wavy.music.utils.BrokenLogin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,16 +66,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.datastore.preferences.core.edit
 import androidx.navigation.NavController
-import com.metrolist.music.R
-import com.metrolist.music.constants.SpotifyAccessTokenKey
-import com.metrolist.music.constants.SpotifySpDcKey
-import com.metrolist.music.constants.SpotifySpKeyKey
-import com.metrolist.music.constants.SpotifyTokenExpiryKey
-import com.metrolist.music.constants.SpotifyUserIdKey
-import com.metrolist.music.constants.SpotifyUsernameKey
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.dataStore
+import com.wavy.music.R
+import com.wavy.music.constants.SpotifyAccessTokenKey
+import com.wavy.music.constants.SpotifySpDcKey
+import com.wavy.music.constants.SpotifySpKeyKey
+import com.wavy.music.constants.SpotifyTokenExpiryKey
+import com.wavy.music.constants.SpotifyUserIdKey
+import com.wavy.music.constants.SpotifyUsernameKey
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.utils.dataStore
 import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.SpotifyAuth
 import kotlinx.coroutines.CancellationException

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.playback
+package com.wavy.music.playback
 
 import androidx.core.net.toUri
 import androidx.media3.common.C

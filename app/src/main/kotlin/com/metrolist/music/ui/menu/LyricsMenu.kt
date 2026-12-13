@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.menu
+package com.wavy.music.ui.menu
 
 import android.app.SearchManager
 import android.content.ClipData
@@ -61,34 +61,34 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.R
-import com.metrolist.music.db.entities.LyricsEntity
-import com.metrolist.music.db.entities.SongEntity
-import com.metrolist.music.lyrics.LyricsTranslationHelper
-import com.metrolist.music.lyrics.LyricsUtils
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.ListDialog
-import com.metrolist.music.ui.component.Material3MenuGroup
-import com.metrolist.music.ui.component.Material3MenuItemData
-import com.metrolist.music.ui.component.NewAction
-import com.metrolist.music.ui.component.NewActionGrid
-import com.metrolist.music.ui.component.TextFieldDialog
-import com.metrolist.music.viewmodels.LyricsMenuViewModel
-import com.metrolist.music.constants.OpenRouterApiKey
-import com.metrolist.music.constants.DeeplApiKey
-import com.metrolist.music.constants.AiProviderKey
-import com.metrolist.music.constants.TranslateLanguageKey
-import com.metrolist.music.constants.TranslateModeKey
-import com.metrolist.music.constants.RespectAgentPositioningKey
-import com.metrolist.music.constants.ShowIntervalIndicatorKey
-import com.metrolist.music.constants.OpenRouterBaseUrlKey
-import com.metrolist.music.constants.OpenRouterDefaultBaseUrl
-import com.metrolist.music.constants.OpenRouterDefaultModel
-import com.metrolist.music.constants.OpenRouterModelKey
-import com.metrolist.music.constants.DeeplFormalityKey
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.LocalDatabase
+import com.wavy.music.R
+import com.wavy.music.db.entities.LyricsEntity
+import com.wavy.music.db.entities.SongEntity
+import com.wavy.music.lyrics.LyricsTranslationHelper
+import com.wavy.music.lyrics.LyricsUtils
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.ui.component.DefaultDialog
+import com.wavy.music.ui.component.ListDialog
+import com.wavy.music.ui.component.Material3MenuGroup
+import com.wavy.music.ui.component.Material3MenuItemData
+import com.wavy.music.ui.component.NewAction
+import com.wavy.music.ui.component.NewActionGrid
+import com.wavy.music.ui.component.TextFieldDialog
+import com.wavy.music.viewmodels.LyricsMenuViewModel
+import com.wavy.music.constants.OpenRouterApiKey
+import com.wavy.music.constants.DeeplApiKey
+import com.wavy.music.constants.AiProviderKey
+import com.wavy.music.constants.TranslateLanguageKey
+import com.wavy.music.constants.TranslateModeKey
+import com.wavy.music.constants.RespectAgentPositioningKey
+import com.wavy.music.constants.ShowIntervalIndicatorKey
+import com.wavy.music.constants.OpenRouterBaseUrlKey
+import com.wavy.music.constants.OpenRouterDefaultBaseUrl
+import com.wavy.music.constants.OpenRouterDefaultModel
+import com.wavy.music.constants.OpenRouterModelKey
+import com.wavy.music.constants.DeeplFormalityKey
+import com.wavy.music.utils.rememberPreference
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

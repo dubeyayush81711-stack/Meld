@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens
+package com.wavy.music.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -56,31 +56,31 @@ import androidx.compose.ui.util.fastForEachReversed
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.metrolist.innertube.utils.parseCookieString
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.HistorySource
-import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.extensions.metadata
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.ui.component.ChipsRow
-import com.metrolist.music.ui.component.HideOnScrollFAB
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.NavigationTitle
-import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.YouTubeListItem
-import com.metrolist.music.ui.menu.SelectionMediaMetadataMenu
-import com.metrolist.music.ui.menu.SongMenu
-import com.metrolist.music.ui.menu.YouTubeSongMenu
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.DateAgo
-import com.metrolist.music.viewmodels.HistoryViewModel
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.HistorySource
+import com.wavy.music.constants.InnerTubeCookieKey
+import com.wavy.music.extensions.metadata
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.ui.component.ChipsRow
+import com.wavy.music.ui.component.HideOnScrollFAB
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.NavigationTitle
+import com.wavy.music.ui.component.SongListItem
+import com.wavy.music.ui.component.YouTubeListItem
+import com.wavy.music.ui.menu.SelectionMediaMetadataMenu
+import com.wavy.music.ui.menu.SongMenu
+import com.wavy.music.ui.menu.YouTubeSongMenu
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.DateAgo
+import com.wavy.music.viewmodels.HistoryViewModel
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.focus.focusRequester
 

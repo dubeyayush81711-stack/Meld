@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.utils
+package com.wavy.music.ui.utils
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -41,20 +41,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.MediaInfo
-import com.metrolist.music.LocalArtistNameAliases
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.LoudnessLevel
-import com.metrolist.music.constants.LoudnessLevelKey
-import com.metrolist.music.db.entities.FormatEntity
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.ui.component.Material3SettingsGroup
-import com.metrolist.music.ui.component.Material3SettingsItem
-import com.metrolist.music.ui.component.shimmer.ShimmerHost
-import com.metrolist.music.ui.component.shimmer.TextPlaceholder
-import com.metrolist.music.utils.ArtistNameAliases
-import com.metrolist.music.utils.rememberEnumPreference
+import com.wavy.music.LocalArtistNameAliases
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.LoudnessLevel
+import com.wavy.music.constants.LoudnessLevelKey
+import com.wavy.music.db.entities.FormatEntity
+import com.wavy.music.db.entities.Song
+import com.wavy.music.ui.component.Material3SettingsGroup
+import com.wavy.music.ui.component.Material3SettingsItem
+import com.wavy.music.ui.component.shimmer.ShimmerHost
+import com.wavy.music.ui.component.shimmer.TextPlaceholder
+import com.wavy.music.utils.ArtistNameAliases
+import com.wavy.music.utils.rememberEnumPreference
 import androidx.compose.ui.platform.LocalLocale
 
 @Composable

@@ -1,4 +1,4 @@
-package com.metrolist.music.ui.screens.settings
+package com.wavy.music.ui.screens.settings
 
 import android.content.res.Configuration
 import android.os.Build
@@ -71,16 +71,16 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicColorScheme
-import com.metrolist.music.R
-import com.metrolist.music.constants.DarkModeKey
-import com.metrolist.music.constants.DynamicThemeKey
-import com.metrolist.music.constants.PureBlackKey
-import com.metrolist.music.constants.PureBlackMiniPlayerKey
-import com.metrolist.music.constants.SelectedThemeColorKey
-import com.metrolist.music.ui.theme.DefaultThemeColor
-import com.metrolist.music.ui.theme.MetrolistTheme
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.R
+import com.wavy.music.constants.DarkModeKey
+import com.wavy.music.constants.DynamicThemeKey
+import com.wavy.music.constants.PureBlackKey
+import com.wavy.music.constants.PureBlackMiniPlayerKey
+import com.wavy.music.constants.SelectedThemeColorKey
+import com.wavy.music.ui.theme.DefaultThemeColor
+import com.wavy.music.ui.theme.MetrolistTheme
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
 import androidx.compose.animation.core.spring
 
 data class ThemePalette(

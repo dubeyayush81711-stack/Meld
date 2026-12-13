@@ -3,9 +3,9 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.qobuz
+package com.wavy.music.qobuz
 
-import com.metrolist.music.constants.QobuzAudioQuality
+import com.wavy.music.constants.QobuzAudioQuality
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request

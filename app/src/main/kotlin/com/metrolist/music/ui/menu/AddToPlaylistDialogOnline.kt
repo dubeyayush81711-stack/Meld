@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.menu
+package com.wavy.music.ui.menu
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -36,28 +36,28 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.R
-import com.metrolist.music.constants.AddToPlaylistPosition
-import com.metrolist.music.constants.AddToPlaylistPositionKey
-import com.metrolist.music.constants.AddToPlaylistSortDescendingKey
-import com.metrolist.music.constants.AddToPlaylistSortTypeKey
-import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.constants.PlaylistSortType
-import com.metrolist.music.db.entities.Playlist
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.models.ItemsPage
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.ui.component.CreatePlaylistDialog
-import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.ListDialog
-import com.metrolist.music.ui.component.ListItem
-import com.metrolist.music.ui.component.PlaylistListItem
-import com.metrolist.music.ui.component.SortHeader
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.utils.reportException
-import com.metrolist.music.viewmodels.PlaylistsViewModel
+import com.wavy.music.LocalDatabase
+import com.wavy.music.R
+import com.wavy.music.constants.AddToPlaylistPosition
+import com.wavy.music.constants.AddToPlaylistPositionKey
+import com.wavy.music.constants.AddToPlaylistSortDescendingKey
+import com.wavy.music.constants.AddToPlaylistSortTypeKey
+import com.wavy.music.constants.ListThumbnailSize
+import com.wavy.music.constants.PlaylistSortType
+import com.wavy.music.db.entities.Playlist
+import com.wavy.music.db.entities.Song
+import com.wavy.music.models.ItemsPage
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.ui.component.CreatePlaylistDialog
+import com.wavy.music.ui.component.DefaultDialog
+import com.wavy.music.ui.component.ListDialog
+import com.wavy.music.ui.component.ListItem
+import com.wavy.music.ui.component.PlaylistListItem
+import com.wavy.music.ui.component.SortHeader
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.utils.reportException
+import com.wavy.music.viewmodels.PlaylistsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

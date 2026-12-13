@@ -1,4 +1,4 @@
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi

@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -23,8 +23,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.R
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.R
+import com.wavy.music.playback.PlayerConnection
 import kotlinx.coroutines.launch
 
 private fun hpSection(f: Feed): Section? =
@@ -97,7 +97,7 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
                             Box(Modifier.fillMaxSize().graphicsLayer { alpha = (0.45f * kotlin.math.abs(k - pos.value)).coerceAtMost(0.45f) }.background(Color.Black))
                             Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - kotlin.math.abs(k - pos.value) * 2f).coerceIn(0f, 1f) }) {
                                 if (curMeta?.id == t.id) Row(Modifier.align(Alignment.TopEnd).padding(16.dp).glass(RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    if (isPlaying) com.metrolist.music.ui.component.PlayingIndicator(color = Color.White, bars = 3, barWidth = 3.dp, cornerRadius = 2.dp, modifier = Modifier.height(12.dp))
+                                    if (isPlaying) com.wavy.music.ui.component.PlayingIndicator(color = Color.White, bars = 3, barWidth = 3.dp, cornerRadius = 2.dp, modifier = Modifier.height(12.dp))
                                     else Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White))
                                     Text(if (isPlaying) "Playing" else "Paused", Modifier.padding(start = 7.dp), style = ts(10, FontWeight.Bold).copy(letterSpacing = 1.sp))
                                 }

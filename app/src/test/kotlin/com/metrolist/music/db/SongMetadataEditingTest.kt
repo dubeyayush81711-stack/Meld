@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.db
+package com.wavy.music.db
 
 import android.content.Context
 import androidx.room.Room
@@ -13,11 +13,11 @@ import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.Artist
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.pages.AlbumPage
-import com.metrolist.music.db.entities.AlbumEntity
-import com.metrolist.music.db.entities.ArtistEntity
-import com.metrolist.music.db.entities.SongArtistMap
-import com.metrolist.music.db.entities.SongEntity
-import com.metrolist.music.models.MediaMetadata
+import com.wavy.music.db.entities.AlbumEntity
+import com.wavy.music.db.entities.ArtistEntity
+import com.wavy.music.db.entities.SongArtistMap
+import com.wavy.music.db.entities.SongEntity
+import com.wavy.music.models.MediaMetadata
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After

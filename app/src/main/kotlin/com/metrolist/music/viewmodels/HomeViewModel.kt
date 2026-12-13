@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -24,25 +24,25 @@ import com.metrolist.innertube.models.filterYoutubeShorts
 import com.metrolist.innertube.pages.ExplorePage
 import com.metrolist.innertube.pages.HomePage
 import com.metrolist.innertube.utils.completed
-import com.metrolist.music.constants.EnableSpotifyKey
-import com.metrolist.music.constants.SpotifyHomeOnlyKey
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.constants.HideYoutubeShortsKey
-import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.constants.QuickPicks
-import com.metrolist.music.constants.QuickPicksKey
-import com.metrolist.music.constants.ShowWrappedCardKey
-import com.metrolist.music.constants.SpotifyAccessTokenKey
-import com.metrolist.music.utils.SpotifyTokenManager
-import com.metrolist.music.constants.SpotifyTokenExpiryKey
-import com.metrolist.music.constants.UseSpotifyHomeKey
-import com.metrolist.music.constants.WrappedSeenKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.Album
-import com.metrolist.music.db.entities.LocalItem
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.SpeedDialItem
+import com.wavy.music.constants.EnableSpotifyKey
+import com.wavy.music.constants.SpotifyHomeOnlyKey
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.constants.HideVideoSongsKey
+import com.wavy.music.constants.HideYoutubeShortsKey
+import com.wavy.music.constants.InnerTubeCookieKey
+import com.wavy.music.constants.QuickPicks
+import com.wavy.music.constants.QuickPicksKey
+import com.wavy.music.constants.ShowWrappedCardKey
+import com.wavy.music.constants.SpotifyAccessTokenKey
+import com.wavy.music.utils.SpotifyTokenManager
+import com.wavy.music.constants.SpotifyTokenExpiryKey
+import com.wavy.music.constants.UseSpotifyHomeKey
+import com.wavy.music.constants.WrappedSeenKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.Album
+import com.wavy.music.db.entities.LocalItem
+import com.wavy.music.db.entities.Song
+import com.wavy.music.db.entities.SpeedDialItem
 import com.metrolist.spotify.models.SpotifyAlbum
 import com.metrolist.spotify.models.SpotifyArtist
 import com.metrolist.spotify.models.SpotifyHomeFeedItem
@@ -51,20 +51,20 @@ import com.metrolist.spotify.models.SpotifyImage
 import com.metrolist.spotify.models.SpotifyPlaylist
 import com.metrolist.spotify.models.SpotifyPlaylistOwner
 import com.metrolist.spotify.models.SpotifyPlaylistTracksRef
-import com.metrolist.music.extensions.filterVideoSongs
-import com.metrolist.music.extensions.toEnum
-import com.metrolist.music.models.SectionType
-import com.metrolist.music.models.SimilarRecommendation
-import com.metrolist.music.models.SpotifyHomeSection
-import com.metrolist.music.ui.screens.wrapped.WrappedAudioService
-import com.metrolist.music.ui.screens.wrapped.WrappedManager
-import com.metrolist.music.utils.NetworkConnectivityObserver
-import com.metrolist.music.utils.SyncUtils
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.safeDataStoreEdit
-import com.metrolist.music.utils.get
-import com.metrolist.music.playback.SpotifyProfileCache
-import com.metrolist.music.utils.reportException
+import com.wavy.music.extensions.filterVideoSongs
+import com.wavy.music.extensions.toEnum
+import com.wavy.music.models.SectionType
+import com.wavy.music.models.SimilarRecommendation
+import com.wavy.music.models.SpotifyHomeSection
+import com.wavy.music.ui.screens.wrapped.WrappedAudioService
+import com.wavy.music.ui.screens.wrapped.WrappedManager
+import com.wavy.music.utils.NetworkConnectivityObserver
+import com.wavy.music.utils.SyncUtils
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.safeDataStoreEdit
+import com.wavy.music.utils.get
+import com.wavy.music.playback.SpotifyProfileCache
+import com.wavy.music.utils.reportException
 import com.metrolist.spotify.Spotify
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -85,7 +85,7 @@ import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.serialization.json.Json
-import com.metrolist.music.constants.AccountNameKey
+import com.wavy.music.constants.AccountNameKey
 
 data class DailyDiscoverItem(
     val seed: Song,
@@ -179,7 +179,7 @@ class HomeViewModel @Inject constructor(
                                     thumbnail = item.thumbnailUrl ?: "",
                                 )
 
-                            is com.metrolist.music.db.entities.Artist ->
+                            is com.wavy.music.db.entities.Artist ->
                                 ArtistItem(
                                     id = item.id,
                                     title = item.title,
@@ -243,7 +243,7 @@ class HomeViewModel @Inject constructor(
                             year = item.album.year,
                             thumbnail = item.thumbnailUrl ?: ""
                         ))
-                        is com.metrolist.music.db.entities.Artist -> otherSources.add(ArtistItem(
+                        is com.wavy.music.db.entities.Artist -> otherSources.add(ArtistItem(
                             id = item.id,
                             title = item.title,
                             thumbnail = item.thumbnailUrl,

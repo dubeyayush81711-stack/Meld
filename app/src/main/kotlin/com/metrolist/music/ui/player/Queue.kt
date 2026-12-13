@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.player
+package com.wavy.music.ui.player
 
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
@@ -99,33 +99,33 @@ import androidx.datastore.preferences.core.edit
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
-import com.metrolist.music.LocalNavController
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.ListItemHeight
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.QueueEditLockKey
-import com.metrolist.music.constants.UseNewPlayerDesignKey
-import com.metrolist.music.extensions.metadata
-import com.metrolist.music.extensions.move
-import com.metrolist.music.extensions.toggleRepeatMode
-import com.metrolist.music.listentogether.RoomRole
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.ui.component.ActionPromptDialog
-import com.metrolist.music.ui.component.BottomSheet
-import com.metrolist.music.ui.component.BottomSheetState
-import com.metrolist.music.ui.component.LocalBottomSheetPageState
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.MediaMetadataListItem
-import com.metrolist.music.ui.menu.PlayerMenu
-import com.metrolist.music.ui.menu.QueueMenu
-import com.metrolist.music.ui.menu.SelectionMediaMetadataMenu
-import com.metrolist.music.ui.utils.ShowMediaInfo
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.makeTimeString
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.utils.safeDataStoreEdit
+import com.wavy.music.LocalNavController
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.ListItemHeight
+import com.wavy.music.constants.PlayerBackgroundStyle
+import com.wavy.music.constants.QueueEditLockKey
+import com.wavy.music.constants.UseNewPlayerDesignKey
+import com.wavy.music.extensions.metadata
+import com.wavy.music.extensions.move
+import com.wavy.music.extensions.toggleRepeatMode
+import com.wavy.music.listentogether.RoomRole
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.ui.component.ActionPromptDialog
+import com.wavy.music.ui.component.BottomSheet
+import com.wavy.music.ui.component.BottomSheetState
+import com.wavy.music.ui.component.LocalBottomSheetPageState
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.MediaMetadataListItem
+import com.wavy.music.ui.menu.PlayerMenu
+import com.wavy.music.ui.menu.QueueMenu
+import com.wavy.music.ui.menu.SelectionMediaMetadataMenu
+import com.wavy.music.ui.utils.ShowMediaInfo
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.makeTimeString
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.utils.safeDataStoreEdit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -133,11 +133,11 @@ import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.roundToInt
-import com.metrolist.music.constants.SleepTimerDefaultKey
+import com.wavy.music.constants.SleepTimerDefaultKey
 import android.widget.Toast
 import androidx.compose.runtime.derivedStateOf
-import com.metrolist.music.constants.SleepTimerFadeOutKey
-import com.metrolist.music.constants.SleepTimerStopAfterCurrentSongKey
+import com.wavy.music.constants.SleepTimerFadeOutKey
+import com.wavy.music.constants.SleepTimerStopAfterCurrentSongKey
 import androidx.compose.material3.Button
 import androidx.navigation.NavController
 
@@ -169,7 +169,7 @@ fun Queue(
 
     // Listen Together state (reactive)
     val listenTogetherManager = LocalListenTogetherManager.current
-    val listenTogetherRoleState = listenTogetherManager?.role?.collectAsStateWithLifecycle(initialValue = com.metrolist.music.listentogether.RoomRole.NONE)
+    val listenTogetherRoleState = listenTogetherManager?.role?.collectAsStateWithLifecycle(initialValue = com.wavy.music.listentogether.RoomRole.NONE)
     val isListenTogetherGuest = listenTogetherRoleState?.value == RoomRole.GUEST
 
     val playerConnection = LocalPlayerConnection.current ?: return

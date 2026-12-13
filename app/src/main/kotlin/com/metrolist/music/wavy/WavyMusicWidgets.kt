@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -18,9 +18,9 @@ import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.metrolist.music.R
-import com.metrolist.music.playback.MusicService
-import com.metrolist.music.widget.MusicWidgetReceiver
+import com.wavy.music.R
+import com.wavy.music.playback.MusicService
+import com.wavy.music.widget.MusicWidgetReceiver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

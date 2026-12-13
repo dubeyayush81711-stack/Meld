@@ -1,4 +1,4 @@
-package com.metrolist.music.eq.data
+package com.wavy.music.eq.data
 
 import timber.log.Timber
 import java.io.File

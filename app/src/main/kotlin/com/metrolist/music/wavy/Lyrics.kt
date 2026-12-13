@@ -1,10 +1,10 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.content.Context
-import com.metrolist.music.lyrics.LyricsProvider
-import com.metrolist.music.lyrics.LyricsProviderRegistry
-import com.metrolist.music.lyrics.LyricsUtils
+import com.wavy.music.lyrics.LyricsProvider
+import com.wavy.music.lyrics.LyricsProviderRegistry
+import com.wavy.music.lyrics.LyricsUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext

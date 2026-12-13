@@ -3,23 +3,23 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.metrolist.music.App
-import com.metrolist.music.constants.AccountChannelHandleKey
-import com.metrolist.music.constants.AccountEmailKey
-import com.metrolist.music.constants.AccountNameKey
-import com.metrolist.music.constants.DataSyncIdKey
-import com.metrolist.music.constants.InnerTubeAuthUserKey
-import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.constants.VisitorDataKey
-import com.metrolist.music.utils.SyncUtils
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.safeDataStoreEdit
+import com.wavy.music.App
+import com.wavy.music.constants.AccountChannelHandleKey
+import com.wavy.music.constants.AccountEmailKey
+import com.wavy.music.constants.AccountNameKey
+import com.wavy.music.constants.DataSyncIdKey
+import com.wavy.music.constants.InnerTubeAuthUserKey
+import com.wavy.music.constants.InnerTubeCookieKey
+import com.wavy.music.constants.VisitorDataKey
+import com.wavy.music.utils.SyncUtils
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.safeDataStoreEdit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

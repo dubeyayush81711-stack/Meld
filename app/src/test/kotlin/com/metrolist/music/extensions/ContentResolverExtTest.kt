@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.extensions
+package com.wavy.music.extensions
 
 import android.content.ContentProvider
 import android.content.ContentValues

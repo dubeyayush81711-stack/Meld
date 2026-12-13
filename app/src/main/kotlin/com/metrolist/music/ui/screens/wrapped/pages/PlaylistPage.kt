@@ -1,4 +1,4 @@
-package com.metrolist.music.ui.screens.wrapped.pages
+package com.wavy.music.ui.screens.wrapped.pages
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -36,14 +36,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.metrolist.music.R
-import com.metrolist.music.ui.screens.wrapped.LocalWrappedManager
-import com.metrolist.music.ui.screens.wrapped.PlaylistCreationState
-import com.metrolist.music.ui.screens.wrapped.WrappedConstants
-import com.metrolist.music.ui.screens.wrapped.components.AnimatedBackground
-import com.metrolist.music.ui.screens.wrapped.components.AutoResizingText
-import com.metrolist.music.ui.screens.wrapped.components.ShapeType
-import com.metrolist.music.ui.theme.bbh_bartle
+import com.wavy.music.R
+import com.wavy.music.ui.screens.wrapped.LocalWrappedManager
+import com.wavy.music.ui.screens.wrapped.PlaylistCreationState
+import com.wavy.music.ui.screens.wrapped.WrappedConstants
+import com.wavy.music.ui.screens.wrapped.components.AnimatedBackground
+import com.wavy.music.ui.screens.wrapped.components.AutoResizingText
+import com.wavy.music.ui.screens.wrapped.components.ShapeType
+import com.wavy.music.ui.theme.bbh_bartle
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 

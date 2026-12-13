@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -18,12 +18,12 @@ import com.metrolist.innertube.models.YTItem
 import com.metrolist.innertube.models.filterExplicit
 import com.metrolist.innertube.models.filterVideoSongs
 import com.metrolist.innertube.utils.YouTubeUrlParser
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.SearchHistory
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.constants.HideVideoSongsKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.SearchHistory
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -93,7 +93,7 @@ class OnlineSearchSuggestionViewModel
                                                         history.none { it.query == suggestionQuery }
                                                     }.orEmpty(),
                                             items =
-                                                com.metrolist.music.wavy.rankTyped(
+                                                com.wavy.music.wavy.rankTyped(
                                                     query,
                                                     ((result?.recommendedItems.orEmpty()) + extraSongs)
                                                         .distinctBy { it.id }

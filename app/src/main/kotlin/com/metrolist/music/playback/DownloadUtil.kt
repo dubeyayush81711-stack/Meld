@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.playback
+package com.wavy.music.playback
 
 import android.content.Context
 import android.net.ConnectivityManager
@@ -26,19 +26,19 @@ import coil3.request.ImageRequest
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertubex.extraction.ContentHints
-import com.metrolist.music.constants.AudioQuality
-import com.metrolist.music.constants.DownloadAudioQualityKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.AlbumEntity
-import com.metrolist.music.db.entities.FormatEntity
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.SongEntity
-import com.metrolist.music.di.DownloadCache
-import com.metrolist.music.di.PlayerCache
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.utils.InnerTubeXPlayer
-import com.metrolist.music.utils.enumPreference
+import com.wavy.music.constants.AudioQuality
+import com.wavy.music.constants.DownloadAudioQualityKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.AlbumEntity
+import com.wavy.music.db.entities.FormatEntity
+import com.wavy.music.db.entities.Song
+import com.wavy.music.db.entities.SongEntity
+import com.wavy.music.di.DownloadCache
+import com.wavy.music.di.PlayerCache
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.utils.InnerTubeXPlayer
+import com.wavy.music.utils.enumPreference
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope

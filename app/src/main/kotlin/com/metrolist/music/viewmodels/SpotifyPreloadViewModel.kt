@@ -6,12 +6,12 @@
  * and liked songs, then resolves each track to YouTube and caches in the local DB.
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.playback.SpotifyYouTubeMapper
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.playback.SpotifyYouTubeMapper
 import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.models.SpotifyTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -65,7 +65,7 @@ class SpotifyPreloadViewModel @Inject constructor(
 
         _state.value = SpotifyPreloadState.FetchingPlaylists
 
-        if (!com.metrolist.music.utils.SpotifyTokenManager.ensureAuthenticated()) {
+        if (!com.wavy.music.utils.SpotifyTokenManager.ensureAuthenticated()) {
             _state.value = SpotifyPreloadState.Error("Authentication failed")
             return@withContext
         }

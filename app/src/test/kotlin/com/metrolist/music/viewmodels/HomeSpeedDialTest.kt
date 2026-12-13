@@ -1,4 +1,4 @@
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import com.metrolist.innertube.models.SongItem
 import org.junit.Assert.assertEquals

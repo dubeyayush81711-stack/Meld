@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.component
+package com.wavy.music.ui.component
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -84,43 +84,43 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.AiProviderKey
-import com.metrolist.music.constants.AiSystemPromptKey
-import com.metrolist.music.constants.DeeplApiKey
-import com.metrolist.music.constants.DeeplFormalityKey
-import com.metrolist.music.constants.LyricsClickKey
-import com.metrolist.music.constants.LyricsRomanizeAsMainKey
-import com.metrolist.music.constants.LyricsRomanizeCyrillicByLineKey
-import com.metrolist.music.constants.LyricsRomanizeList
-import com.metrolist.music.constants.LyricsTextPositionKey
-import com.metrolist.music.constants.OpenRouterApiKey
-import com.metrolist.music.constants.OpenRouterBaseUrlKey
-import com.metrolist.music.constants.OpenRouterDefaultBaseUrl
-import com.metrolist.music.constants.OpenRouterDefaultModel
-import com.metrolist.music.constants.OpenRouterModelKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
-import com.metrolist.music.constants.RespectAgentPositioningKey
-import com.metrolist.music.constants.ShowIntervalIndicatorKey
-import com.metrolist.music.constants.TranslateLanguageKey
-import com.metrolist.music.constants.TranslateModeKey
-import com.metrolist.music.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
-import com.metrolist.music.lyrics.LyricsTranslationHelper
-import com.metrolist.music.lyrics.LyricsUtils.findActiveLineIndices
-import com.metrolist.music.lyrics.lyricsTextLooksSynced
-import com.metrolist.music.ui.component.shimmer.ShimmerHost
-import com.metrolist.music.ui.component.shimmer.TextPlaceholder
-import com.metrolist.music.ui.screens.settings.LyricsPosition
-import com.metrolist.music.ui.screens.settings.defaultList
-import com.metrolist.music.ui.utils.fadingEdge
-import com.metrolist.music.utils.ComposeToImage
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.LyricsViewModel
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.AiProviderKey
+import com.wavy.music.constants.AiSystemPromptKey
+import com.wavy.music.constants.DeeplApiKey
+import com.wavy.music.constants.DeeplFormalityKey
+import com.wavy.music.constants.LyricsClickKey
+import com.wavy.music.constants.LyricsRomanizeAsMainKey
+import com.wavy.music.constants.LyricsRomanizeCyrillicByLineKey
+import com.wavy.music.constants.LyricsRomanizeList
+import com.wavy.music.constants.LyricsTextPositionKey
+import com.wavy.music.constants.OpenRouterApiKey
+import com.wavy.music.constants.OpenRouterBaseUrlKey
+import com.wavy.music.constants.OpenRouterDefaultBaseUrl
+import com.wavy.music.constants.OpenRouterDefaultModel
+import com.wavy.music.constants.OpenRouterModelKey
+import com.wavy.music.constants.PlayerBackgroundStyle
+import com.wavy.music.constants.PlayerBackgroundStyleKey
+import com.wavy.music.constants.RespectAgentPositioningKey
+import com.wavy.music.constants.ShowIntervalIndicatorKey
+import com.wavy.music.constants.TranslateLanguageKey
+import com.wavy.music.constants.TranslateModeKey
+import com.wavy.music.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
+import com.wavy.music.lyrics.LyricsTranslationHelper
+import com.wavy.music.lyrics.LyricsUtils.findActiveLineIndices
+import com.wavy.music.lyrics.lyricsTextLooksSynced
+import com.wavy.music.ui.component.shimmer.ShimmerHost
+import com.wavy.music.ui.component.shimmer.TextPlaceholder
+import com.wavy.music.ui.screens.settings.LyricsPosition
+import com.wavy.music.ui.screens.settings.defaultList
+import com.wavy.music.ui.utils.fadingEdge
+import com.wavy.music.utils.ComposeToImage
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.LyricsViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
@@ -183,7 +183,7 @@ fun ExperimentalLyrics(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
     val translationStatus by LyricsTranslationHelper.status.collectAsStateWithLifecycle()
     val currentLyricsEntity by playerConnection.currentLyrics.collectAsStateWithLifecycle(initialValue = null)
-    var lastValidLyricsEntity by remember { mutableStateOf<com.metrolist.music.db.entities.LyricsEntity?>(null) }
+    var lastValidLyricsEntity by remember { mutableStateOf<com.wavy.music.db.entities.LyricsEntity?>(null) }
     
     LaunchedEffect(currentLyricsEntity) {
         if (currentLyricsEntity != null) {

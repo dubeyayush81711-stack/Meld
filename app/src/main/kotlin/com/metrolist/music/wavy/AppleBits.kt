@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.content.Context
 import android.media.AudioManager
@@ -33,7 +33,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.R
+import com.wavy.music.R
 import kotlinx.coroutines.delay
 
 /** Apple Music style thin bar with a small dot. Used for song progress and for volume. Tap to jump, drag to scrub. onDrag(null) means the finger lifted. */

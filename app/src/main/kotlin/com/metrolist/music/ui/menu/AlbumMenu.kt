@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.menu
+package com.wavy.music.ui.menu
 
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -63,33 +63,33 @@ import androidx.media3.exoplayer.offline.Download.STATE_QUEUED
 import androidx.media3.exoplayer.offline.Download.STATE_STOPPED
 import androidx.media3.exoplayer.offline.DownloadService
 import coil3.compose.AsyncImage
-import com.metrolist.music.LocalNavController
+import com.wavy.music.LocalNavController
 import com.metrolist.innertube.YouTube
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalDownloadUtil
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.ListItemHeight
-import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.db.entities.Album
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.SpeedDialItem
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.ExoDownloadService
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.ui.component.AlbumListItem
-import com.metrolist.music.ui.component.ListDialog
-import com.metrolist.music.ui.component.ListItem
-import com.metrolist.music.ui.component.Material3MenuGroup
-import com.metrolist.music.ui.component.Material3MenuItemData
-import com.metrolist.music.ui.component.NewAction
-import com.metrolist.music.ui.component.NewActionGrid
-import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.menu.ExportDialog
-import com.metrolist.music.utils.PlaylistExporter
-import com.metrolist.music.utils.getExportFileUri
-import com.metrolist.music.utils.saveToPublicDocuments
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalDownloadUtil
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.ListItemHeight
+import com.wavy.music.constants.ListThumbnailSize
+import com.wavy.music.db.entities.Album
+import com.wavy.music.db.entities.Song
+import com.wavy.music.db.entities.SpeedDialItem
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.ExoDownloadService
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.ui.component.AlbumListItem
+import com.wavy.music.ui.component.ListDialog
+import com.wavy.music.ui.component.ListItem
+import com.wavy.music.ui.component.Material3MenuGroup
+import com.wavy.music.ui.component.Material3MenuItemData
+import com.wavy.music.ui.component.NewAction
+import com.wavy.music.ui.component.NewActionGrid
+import com.wavy.music.ui.component.SongListItem
+import com.wavy.music.ui.menu.ExportDialog
+import com.wavy.music.utils.PlaylistExporter
+import com.wavy.music.utils.getExportFileUri
+import com.wavy.music.utils.saveToPublicDocuments
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.navigation.NavController
@@ -572,9 +572,9 @@ fun AlbumMenu(
                     onShare = { format ->
                         val playlistSongs =
                             songs.map { s ->
-                                com.metrolist.music.db.entities.PlaylistSong(
+                                com.wavy.music.db.entities.PlaylistSong(
                                     map =
-                                        com.metrolist.music.db.entities.PlaylistSongMap(
+                                        com.wavy.music.db.entities.PlaylistSongMap(
                                             songId = s.id,
                                             playlistId = album.id,
                                             position = 0,
@@ -607,9 +607,9 @@ fun AlbumMenu(
                     onSave = { format ->
                         val playlistSongs =
                             songs.map { s ->
-                                com.metrolist.music.db.entities.PlaylistSong(
+                                com.wavy.music.db.entities.PlaylistSong(
                                     map =
-                                        com.metrolist.music.db.entities.PlaylistSongMap(
+                                        com.wavy.music.db.entities.PlaylistSongMap(
                                             songId = s.id,
                                             playlistId = album.id,
                                             position = 0,

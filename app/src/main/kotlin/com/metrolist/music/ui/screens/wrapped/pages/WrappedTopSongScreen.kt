@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.wrapped.pages
+package com.wavy.music.ui.screens.wrapped.pages
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -38,9 +38,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import com.metrolist.music.R
-import com.metrolist.music.db.entities.SongWithStats
-import com.metrolist.music.ui.screens.wrapped.components.AnimatedDecorativeElement
+import com.wavy.music.R
+import com.wavy.music.db.entities.SongWithStats
+import com.wavy.music.ui.screens.wrapped.components.AnimatedDecorativeElement
 import kotlin.random.Random
 
 @Composable

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.settings
+package com.wavy.music.ui.screens.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -42,20 +42,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.R
-import com.metrolist.music.constants.AndroidAutoSearchLocalLimitKey
-import com.metrolist.music.constants.AndroidAutoSectionsOrderKey
-import com.metrolist.music.constants.AndroidAutoTargetPlaylistKey
-import com.metrolist.music.constants.AndroidAutoYouTubePlaylistsKey
-import com.metrolist.music.constants.MediaSessionConstants
-import com.metrolist.music.constants.SpotifyAccessTokenKey
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.Material3SettingsGroup
-import com.metrolist.music.ui.component.Material3SettingsItem
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.R
+import com.wavy.music.constants.AndroidAutoSearchLocalLimitKey
+import com.wavy.music.constants.AndroidAutoSectionsOrderKey
+import com.wavy.music.constants.AndroidAutoTargetPlaylistKey
+import com.wavy.music.constants.AndroidAutoYouTubePlaylistsKey
+import com.wavy.music.constants.MediaSessionConstants
+import com.wavy.music.constants.SpotifyAccessTokenKey
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.Material3SettingsGroup
+import com.wavy.music.ui.component.Material3SettingsItem
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.utils.rememberPreference
 import kotlinx.coroutines.flow.map
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState

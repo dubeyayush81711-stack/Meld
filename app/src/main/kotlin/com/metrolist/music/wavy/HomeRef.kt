@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloat
@@ -48,9 +48,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.R
+import com.wavy.music.R
 import org.json.JSONObject
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.playback.PlayerConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -317,7 +317,7 @@ fun LibTiles(favId: Long?, onPlaylist: (Long, String) -> Unit, setChip: (String)
 /** Friends listening now: people you follow who turned sharing on. Real rows from the now_playing table (RLS: only people you follow), last 10 minutes. */
 object NowPlaying {
     private val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
-    suspend fun publish(m: com.metrolist.music.models.MediaMetadata?) {
+    suspend fun publish(m: com.wavy.music.models.MediaMetadata?) {
         val uid = Api.uid ?: return; val md = m ?: return
         try {
             Api.post("now_playing", JSONObject().put("user_id", uid).put("track_id", md.id.take(32)).put("title", md.title.take(200))

@@ -3,10 +3,10 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.playback.queues
+package com.wavy.music.playback.queues
 
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.playback.SpotifyYouTubeMapper
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.playback.SpotifyYouTubeMapper
 import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.models.SpotifyTrack
 

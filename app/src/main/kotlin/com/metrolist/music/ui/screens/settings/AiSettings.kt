@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.settings
+package com.wavy.music.ui.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,24 +42,24 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.R
-import com.metrolist.music.constants.AiProviderKey
-import com.metrolist.music.constants.AiSystemPromptKey
-import com.metrolist.music.constants.DEFAULT_AI_SYSTEM_PROMPT
-import com.metrolist.music.constants.DeeplApiKey
-import com.metrolist.music.constants.DeeplFormalityKey
-import com.metrolist.music.constants.LanguageCodeToName
-import com.metrolist.music.constants.OpenRouterApiKey
-import com.metrolist.music.constants.OpenRouterBaseUrlKey
-import com.metrolist.music.constants.OpenRouterModelKey
-import com.metrolist.music.constants.TranslateLanguageKey
-import com.metrolist.music.constants.TranslateModeKey
-import com.metrolist.music.ui.component.EnumDialog
-import com.metrolist.music.ui.component.Material3SettingsGroup
-import com.metrolist.music.ui.component.Material3SettingsItem
-import com.metrolist.music.ui.component.TextFieldDialog
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.R
+import com.wavy.music.constants.AiProviderKey
+import com.wavy.music.constants.AiSystemPromptKey
+import com.wavy.music.constants.DEFAULT_AI_SYSTEM_PROMPT
+import com.wavy.music.constants.DeeplApiKey
+import com.wavy.music.constants.DeeplFormalityKey
+import com.wavy.music.constants.LanguageCodeToName
+import com.wavy.music.constants.OpenRouterApiKey
+import com.wavy.music.constants.OpenRouterBaseUrlKey
+import com.wavy.music.constants.OpenRouterModelKey
+import com.wavy.music.constants.TranslateLanguageKey
+import com.wavy.music.constants.TranslateModeKey
+import com.wavy.music.ui.component.EnumDialog
+import com.wavy.music.ui.component.Material3SettingsGroup
+import com.wavy.music.ui.component.Material3SettingsItem
+import com.wavy.music.ui.component.TextFieldDialog
+import com.wavy.music.utils.rememberPreference
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

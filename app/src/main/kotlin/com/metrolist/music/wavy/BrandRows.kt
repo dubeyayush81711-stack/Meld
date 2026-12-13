@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.R
+import com.wavy.music.R
 
 // Spotify and YouTube names and marks appear only on their own connect/sign-in surfaces (Ayush, Dec 7 1:18 AM exception).
 val SpotifyGreen = Color(0xFF1ED760)

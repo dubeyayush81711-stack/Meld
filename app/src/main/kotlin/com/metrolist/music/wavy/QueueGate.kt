@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.media3.common.MediaItem
-import com.metrolist.music.extensions.metadata
+import com.wavy.music.extensions.metadata
 
 /**
  * Quality gate for songs the player adds on its own (radio pages, autoplay).

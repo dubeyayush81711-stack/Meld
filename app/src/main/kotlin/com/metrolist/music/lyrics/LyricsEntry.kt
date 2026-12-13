@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.lyrics
+package com.wavy.music.lyrics
 
 import kotlinx.coroutines.flow.MutableStateFlow
 

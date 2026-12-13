@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.playlist
+package com.wavy.music.ui.screens.playlist
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -71,30 +71,30 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import com.metrolist.music.LocalDownloadUtil
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.constants.SongSortDescendingKey
-import com.metrolist.music.constants.SongSortType
-import com.metrolist.music.constants.SongSortTypeKey
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.ui.component.DraggableScrollbar
-import com.metrolist.music.ui.component.EmptyPlaceholder
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.SortHeader
-import com.metrolist.music.ui.menu.CachePlaylistMenu
-import com.metrolist.music.ui.menu.SelectionSongMenu
-import com.metrolist.music.ui.menu.SongMenu
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.CachePlaylistViewModel
+import com.wavy.music.LocalDownloadUtil
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.constants.SongSortDescendingKey
+import com.wavy.music.constants.SongSortType
+import com.wavy.music.constants.SongSortTypeKey
+import com.wavy.music.db.entities.Song
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.ui.component.DraggableScrollbar
+import com.wavy.music.ui.component.EmptyPlaceholder
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.SongListItem
+import com.wavy.music.ui.component.SortHeader
+import com.wavy.music.ui.menu.CachePlaylistMenu
+import com.wavy.music.ui.menu.SelectionSongMenu
+import com.wavy.music.ui.menu.SongMenu
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.CachePlaylistViewModel
 import java.time.LocalDateTime
 import androidx.compose.ui.focus.focusRequester
 
@@ -471,7 +471,7 @@ fun CachePlaylistScreen(
 private fun CachePlaylistHeader(
     songs: List<Song>,
     context: android.content.Context,
-    menuState: com.metrolist.music.ui.component.MenuState,
+    menuState: com.wavy.music.ui.component.MenuState,
     modifier: Modifier = Modifier
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return

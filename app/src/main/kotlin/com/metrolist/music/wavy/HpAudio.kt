@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.playback.PlayerConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
@@ -126,7 +126,7 @@ fun HpBookShelf(books: List<Pod>, onOpen: (Pod) -> Unit) {
         }
         listOf(-1 to Alignment.CenterStart, 1 to Alignment.CenterEnd).forEach { (d, al) ->
             Box(Modifier.align(al).padding(horizontal = 4.dp).size(40.dp).glass(androidx.compose.foundation.shape.CircleShape).clickable { sc.launch { st.animateScrollToPage((cur + d).coerceIn(0, books.size - 1), animationSpec = hpTween(420)) } }, contentAlignment = Alignment.Center) {
-                androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.metrolist.music.R.drawable.expand_more), null, Modifier.size(22.dp).graphicsLayer { rotationZ = if (d < 0) 90f else -90f }, tint = Color.White) }
+                androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.wavy.music.R.drawable.expand_more), null, Modifier.size(22.dp).graphicsLayer { rotationZ = if (d < 0) 90f else -90f }, tint = Color.White) }
         }
     }
     Text("Tap any book to open  \u00B7  Slide to browse", Modifier.fillMaxWidth(), style = ts(11, color = Color(0x80FFFFFF)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)

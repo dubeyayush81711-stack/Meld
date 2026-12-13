@@ -3,9 +3,9 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.utils
+package com.wavy.music.utils
 
-import com.metrolist.music.BuildConfig
+import com.wavy.music.BuildConfig
 import timber.log.Timber
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong

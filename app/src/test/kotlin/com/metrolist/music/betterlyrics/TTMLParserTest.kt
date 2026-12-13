@@ -1,5 +1,5 @@
 
-package com.metrolist.music.betterlyrics
+package com.wavy.music.betterlyrics
 
 import org.junit.Test
 import org.junit.Assert.*

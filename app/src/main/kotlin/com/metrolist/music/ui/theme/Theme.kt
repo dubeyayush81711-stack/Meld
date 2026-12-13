@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.theme
+package com.wavy.music.ui.theme
 
 import android.graphics.Bitmap
 import android.os.Build

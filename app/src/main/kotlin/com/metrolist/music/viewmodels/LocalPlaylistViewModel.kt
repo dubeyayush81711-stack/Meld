@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -11,15 +11,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.constants.PlaylistSongSortDescendingKey
-import com.metrolist.music.constants.PlaylistSongSortType
-import com.metrolist.music.constants.PlaylistSongSortTypeKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.PlaylistSong
-import com.metrolist.music.extensions.reversed
-import com.metrolist.music.extensions.toEnum
-import com.metrolist.music.utils.dataStore
+import com.wavy.music.constants.HideVideoSongsKey
+import com.wavy.music.constants.PlaylistSongSortDescendingKey
+import com.wavy.music.constants.PlaylistSongSortType
+import com.wavy.music.constants.PlaylistSongSortTypeKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.PlaylistSong
+import com.wavy.music.extensions.reversed
+import com.wavy.music.extensions.toEnum
+import com.wavy.music.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers

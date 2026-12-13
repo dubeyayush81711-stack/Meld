@@ -3,17 +3,17 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.extensions
+package com.wavy.music.extensions
 
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.models.PersistQueue
-import com.metrolist.music.models.QueueData
-import com.metrolist.music.models.QueueType
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.playback.queues.LocalAlbumRadio
-import com.metrolist.music.playback.queues.Queue
-import com.metrolist.music.playback.queues.YouTubeAlbumRadio
-import com.metrolist.music.playback.queues.YouTubeQueue
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.models.PersistQueue
+import com.wavy.music.models.QueueData
+import com.wavy.music.models.QueueType
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.playback.queues.LocalAlbumRadio
+import com.wavy.music.playback.queues.Queue
+import com.wavy.music.playback.queues.YouTubeAlbumRadio
+import com.wavy.music.playback.queues.YouTubeQueue
 
 fun Queue.toPersistQueue(
     title: String?,

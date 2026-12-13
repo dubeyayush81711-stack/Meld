@@ -1,4 +1,4 @@
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 import org.junit.Assert.*
 import org.junit.Test
 class DoubleShakeDetectorTest {

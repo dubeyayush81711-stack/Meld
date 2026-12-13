@@ -1,11 +1,11 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.drawBehind
-import com.metrolist.music.extensions.toMediaItem
+import com.wavy.music.extensions.toMediaItem
 import android.widget.Toast
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -60,8 +60,8 @@ import coil3.request.ImageRequest
 import androidx.compose.ui.graphics.compositeOver
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.metrolist.music.R
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.R
+import com.wavy.music.playback.PlayerConnection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -667,7 +667,7 @@ object MusicRefresh { var n by androidx.compose.runtime.mutableIntStateOf(0) }
 object SleepTimer {
     /** Uses the player service's own sleep timer, so it survives this screen closing and fades the music out. */
     var chosen = 0
-    fun set(pc: com.metrolist.music.playback.PlayerConnection?, min: Int) {
+    fun set(pc: com.wavy.music.playback.PlayerConnection?, min: Int) {
         chosen = min
         try { if (min <= 0) pc?.service?.sleepTimer?.clear() else pc?.service?.sleepTimer?.start(min) } catch (e: Exception) { }
     }

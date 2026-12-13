@@ -8,20 +8,20 @@
  * (since Spotify free accounts can't stream directly).
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.metrolist.music.constants.EnableSpotifyKey
-import com.metrolist.music.constants.SpotifyAccessTokenKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.playback.SpotifyYouTubeMapper
-import com.metrolist.music.utils.dataStore
+import com.wavy.music.constants.EnableSpotifyKey
+import com.wavy.music.constants.SpotifyAccessTokenKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.playback.SpotifyYouTubeMapper
+import com.wavy.music.utils.dataStore
 import com.metrolist.spotify.Spotify
-import com.metrolist.music.utils.SpotifyTokenManager
+import com.wavy.music.utils.SpotifyTokenManager
 import com.metrolist.spotify.models.SpotifyLibraryFolder
 import com.metrolist.spotify.models.SpotifyLibraryItem
 import com.metrolist.spotify.models.SpotifyPlaylist

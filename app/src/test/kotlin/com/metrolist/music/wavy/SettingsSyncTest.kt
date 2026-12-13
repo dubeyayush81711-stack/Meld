@@ -1,6 +1,6 @@
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
-import com.metrolist.music.wavy.SettingsRules.Plan
+import com.wavy.music.wavy.SettingsRules.Plan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

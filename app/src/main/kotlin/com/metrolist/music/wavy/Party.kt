@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.drawBehind
@@ -54,9 +54,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.widget.Toast
 import coil3.compose.AsyncImage
-import com.metrolist.music.R
+import com.wavy.music.R
 import kotlinx.coroutines.delay
-import com.metrolist.music.extensions.toMediaItem
+import com.wavy.music.extensions.toMediaItem
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -70,7 +70,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.unit.*
 import androidx.compose.material3.*
 import android.content.Intent
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.playback.PlayerConnection
 
 val PARTY_THEMES = listOf("Wavy" to Color(0xFF0B0B0D), "Ocean" to Color(0xFF0B2A4A), "Forest" to Color(0xFF0E3A2A), "Sunset" to Color(0xFF4A1E0B), "Midnight" to Color(0xFF14142E))
 fun partyTheme(key: String): Color = PARTY_THEMES.firstOrNull { it.first == S.s("party_theme_$key", "Wavy") }?.second ?: PARTY_THEMES[0].second

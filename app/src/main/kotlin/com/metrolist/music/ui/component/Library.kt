@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.component
+package com.wavy.music.ui.component
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -14,16 +14,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.music.LocalNavController
+import com.wavy.music.LocalNavController
 import com.metrolist.innertube.models.WatchEndpoint
-import com.metrolist.music.R
-import com.metrolist.music.db.entities.Album
-import com.metrolist.music.db.entities.Artist
-import com.metrolist.music.db.entities.Playlist
-import com.metrolist.music.ui.menu.AlbumMenu
-import com.metrolist.music.ui.menu.ArtistMenu
-import com.metrolist.music.ui.menu.PlaylistMenu
-import com.metrolist.music.ui.menu.YouTubePlaylistMenu
+import com.wavy.music.R
+import com.wavy.music.db.entities.Album
+import com.wavy.music.db.entities.Artist
+import com.wavy.music.db.entities.Playlist
+import com.wavy.music.ui.menu.AlbumMenu
+import com.wavy.music.ui.menu.ArtistMenu
+import com.wavy.music.ui.menu.PlaylistMenu
+import com.wavy.music.ui.menu.YouTubePlaylistMenu
 import kotlinx.coroutines.CoroutineScope
 import androidx.navigation.NavController
 

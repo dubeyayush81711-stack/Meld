@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.activity.compose.BackHandler
 import android.os.StatFs
@@ -29,12 +29,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.R
-import com.metrolist.music.constants.*
+import com.wavy.music.R
+import com.wavy.music.constants.*
 import androidx.compose.ui.text.style.TextOverflow
-import com.metrolist.music.playback.PlayerConnection
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.playback.PlayerConnection
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
 
 @Composable
 fun SPage(title: String, onBack: () -> Unit, scroll: ScrollState? = null, content: @Composable ColumnScope.() -> Unit) {

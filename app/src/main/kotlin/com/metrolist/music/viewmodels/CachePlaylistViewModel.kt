@@ -3,21 +3,21 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadata
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.di.PlayerCache
-import com.metrolist.music.extensions.filterExplicit
-import com.metrolist.music.extensions.filterVideoSongs
-import com.metrolist.music.utils.dataStore
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.constants.HideVideoSongsKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.Song
+import com.wavy.music.di.PlayerCache
+import com.wavy.music.extensions.filterExplicit
+import com.wavy.music.extensions.filterVideoSongs
+import com.wavy.music.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers

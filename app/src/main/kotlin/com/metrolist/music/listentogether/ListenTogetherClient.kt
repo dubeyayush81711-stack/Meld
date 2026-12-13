@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.listentogether
+package com.wavy.music.listentogether
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -24,19 +24,19 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.google.protobuf.MessageLite
-import com.metrolist.music.R
-import com.metrolist.music.constants.ListenTogetherAutoApprovalKey
-import com.metrolist.music.constants.ListenTogetherAutoApproveSuggestionsKey
-import com.metrolist.music.constants.ListenTogetherIsHostKey
-import com.metrolist.music.constants.ListenTogetherRoomCodeKey
-import com.metrolist.music.constants.ListenTogetherServerUrlKey
-import com.metrolist.music.constants.ListenTogetherSessionTimestampKey
-import com.metrolist.music.constants.ListenTogetherSessionTokenKey
-import com.metrolist.music.constants.ListenTogetherUserIdKey
-import com.metrolist.music.utils.NetworkConnectivityObserver
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
-import com.metrolist.music.utils.safeDataStoreEdit
+import com.wavy.music.R
+import com.wavy.music.constants.ListenTogetherAutoApprovalKey
+import com.wavy.music.constants.ListenTogetherAutoApproveSuggestionsKey
+import com.wavy.music.constants.ListenTogetherIsHostKey
+import com.wavy.music.constants.ListenTogetherRoomCodeKey
+import com.wavy.music.constants.ListenTogetherServerUrlKey
+import com.wavy.music.constants.ListenTogetherSessionTimestampKey
+import com.wavy.music.constants.ListenTogetherSessionTokenKey
+import com.wavy.music.constants.ListenTogetherUserIdKey
+import com.wavy.music.utils.NetworkConnectivityObserver
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
+import com.wavy.music.utils.safeDataStoreEdit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -241,10 +241,10 @@ class ListenTogetherClient
 
             // Notification constants
             private const val NOTIFICATION_CHANNEL_ID = "listen_together_channel"
-            const val ACTION_APPROVE_JOIN = "com.metrolist.music.LISTEN_TOGETHER_APPROVE_JOIN"
-            const val ACTION_REJECT_JOIN = "com.metrolist.music.LISTEN_TOGETHER_REJECT_JOIN"
-            const val ACTION_APPROVE_SUGGESTION = "com.metrolist.music.LISTEN_TOGETHER_APPROVE_SUGGESTION"
-            const val ACTION_REJECT_SUGGESTION = "com.metrolist.music.LISTEN_TOGETHER_REJECT_SUGGESTION"
+            const val ACTION_APPROVE_JOIN = "com.wavy.music.LISTEN_TOGETHER_APPROVE_JOIN"
+            const val ACTION_REJECT_JOIN = "com.wavy.music.LISTEN_TOGETHER_REJECT_JOIN"
+            const val ACTION_APPROVE_SUGGESTION = "com.wavy.music.LISTEN_TOGETHER_APPROVE_SUGGESTION"
+            const val ACTION_REJECT_SUGGESTION = "com.wavy.music.LISTEN_TOGETHER_REJECT_SUGGESTION"
             const val EXTRA_USER_ID = "extra_user_id"
             const val EXTRA_SUGGESTION_ID = "extra_suggestion_id"
             const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
@@ -497,7 +497,7 @@ class ListenTogetherClient
          */
         private fun loadBlockedUsernames() {
             try {
-                val blockedJson = context.dataStore.get(com.metrolist.music.constants.ListenTogetherBlockedUsersKey, "")
+                val blockedJson = context.dataStore.get(com.wavy.music.constants.ListenTogetherBlockedUsersKey, "")
                 val blockedList =
                     if (blockedJson.isNotEmpty()) {
                         json.decodeFromString<List<String>>(blockedJson)
@@ -518,7 +518,7 @@ class ListenTogetherClient
             try {
                 val blockedJson = json.encodeToString(_blockedUsernames.value.toList())
                 context.safeDataStoreEdit { preferences ->
-                    preferences[com.metrolist.music.constants.ListenTogetherBlockedUsersKey] = blockedJson
+                    preferences[com.wavy.music.constants.ListenTogetherBlockedUsersKey] = blockedJson
                 }
             } catch (e: Exception) {
                 log(LogLevel.ERROR, "Failed to save blocked usernames", e.message)

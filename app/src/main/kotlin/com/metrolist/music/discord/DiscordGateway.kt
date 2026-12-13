@@ -1,4 +1,4 @@
-package com.metrolist.music.discord
+package com.wavy.music.discord
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

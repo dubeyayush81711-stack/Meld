@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.library
+package com.wavy.music.ui.screens.library
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -13,16 +13,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.metrolist.music.LocalNavController
-import com.metrolist.music.R
-import com.metrolist.music.constants.AlbumViewTypeKey
-import com.metrolist.music.constants.ChipSortTypeKey
-import com.metrolist.music.constants.LibraryFilter
-import com.metrolist.music.constants.LibraryViewType
-import com.metrolist.music.constants.PlaylistViewTypeKey
-import com.metrolist.music.ui.component.ChipsRow
-import com.metrolist.music.ui.screens.library.local.LocalFilesScreen
-import com.metrolist.music.utils.rememberEnumPreference
+import com.wavy.music.LocalNavController
+import com.wavy.music.R
+import com.wavy.music.constants.AlbumViewTypeKey
+import com.wavy.music.constants.ChipSortTypeKey
+import com.wavy.music.constants.LibraryFilter
+import com.wavy.music.constants.LibraryViewType
+import com.wavy.music.constants.PlaylistViewTypeKey
+import com.wavy.music.ui.component.ChipsRow
+import com.wavy.music.ui.screens.library.local.LocalFilesScreen
+import com.wavy.music.utils.rememberEnumPreference
 import androidx.navigation.NavController
 
 @Composable

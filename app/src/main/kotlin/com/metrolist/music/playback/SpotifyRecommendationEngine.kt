@@ -3,10 +3,10 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.playback
+package com.wavy.music.playback
 
 import android.content.Context
-import com.metrolist.music.db.MusicDatabase
+import com.wavy.music.db.MusicDatabase
 import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.models.SpotifyArtist
 import com.metrolist.spotify.models.SpotifyTrack

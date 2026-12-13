@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -22,8 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.metrolist.music.R
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.R
+import com.wavy.music.playback.PlayerConnection
 import kotlinx.coroutines.delay
 
 /** Dynamic-Island-style pill below the status bar. Tap to spring-expand into a compact player. */

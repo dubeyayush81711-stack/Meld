@@ -3,10 +3,10 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.utils
+package com.wavy.music.ui.utils
 
 import androidx.navigation.NavController
-import com.metrolist.music.ui.screens.Screens
+import com.wavy.music.ui.screens.Screens
 
 fun NavController.backToMain() {
     val mainRoutes = Screens.MainScreens.map { it.route }

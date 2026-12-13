@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music
+package com.wavy.music
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -133,90 +133,90 @@ import coil3.toBitmap
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint
-import com.metrolist.music.constants.AppBarHeight
-import com.metrolist.music.constants.AppLanguageKey
-import com.metrolist.music.constants.CheckForUpdatesKey
-import com.metrolist.music.constants.DarkModeKey
-import com.metrolist.music.constants.DefaultOpenTabKey
-import com.metrolist.music.constants.DismissedKmpUpdateKey
-import com.metrolist.music.constants.DismissedStandaloneUpdateKey
-import com.metrolist.music.constants.DensityScaleKey
-import com.metrolist.music.constants.DisableScreenshotKey
-import com.metrolist.music.constants.DynamicThemeKey
-import com.metrolist.music.constants.EnableHighRefreshRateKey
-import com.metrolist.music.constants.EnableLandscapeScalingKey
-import com.metrolist.music.constants.ExperimentalLyricsKey
-import com.metrolist.music.constants.LastSeenVersionKey
-import com.metrolist.music.constants.ListenTogetherInTopBarKey
-import com.metrolist.music.constants.ListenTogetherUsernameKey
-import com.metrolist.music.constants.LyricsProviderOrderKey
-import com.metrolist.music.constants.SpotifyAccessTokenKey
-import com.metrolist.music.constants.MiniPlayerBottomSpacing
-import com.metrolist.music.constants.MiniPlayerHeight
-import com.metrolist.music.constants.NavigationBarAnimationSpec
-import com.metrolist.music.constants.NavigationBarHeight
-import com.metrolist.music.constants.PauseListenHistoryKey
-import com.metrolist.music.constants.PauseSearchHistoryKey
-import com.metrolist.music.constants.PreferredLyricsProvider
-import com.metrolist.music.constants.PreferredLyricsProviderKey
-import com.metrolist.music.constants.PureBlackKey
-import com.metrolist.music.constants.SYSTEM_DEFAULT
-import com.metrolist.music.constants.SelectedThemeColorKey
-import com.metrolist.music.constants.SimpMusicMigrationDoneKey
-import com.metrolist.music.constants.SlimNavBarHeight
-import com.metrolist.music.constants.SlimNavBarKey
-import com.metrolist.music.constants.StopMusicOnTaskClearKey
-import com.metrolist.music.constants.UpdateNotificationsEnabledKey
-import com.metrolist.music.constants.UseNewMiniPlayerDesignKey
-import com.metrolist.music.constants.VideoThumbnailMigrationDoneKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.SearchHistory
-import com.metrolist.music.extensions.toEnum
-import com.metrolist.music.lyrics.LyricsProviderRegistry
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.playback.DownloadUtil
-import com.metrolist.music.playback.MusicService
-import com.metrolist.music.playback.MusicService.MusicBinder
-import com.metrolist.music.playback.PlayerConnection
-import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.ui.component.AccountSettingsDialog
-import com.metrolist.music.ui.component.AppNavigationBar
-import com.metrolist.music.ui.component.AppNavigationRail
-import com.metrolist.music.ui.component.BottomSheetMenu
-import com.metrolist.music.ui.component.BottomSheetPage
-import com.metrolist.music.ui.component.LocalBottomSheetPageState
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.rememberBottomSheetState
-import com.metrolist.music.ui.component.shimmer.ShimmerTheme
-import com.metrolist.music.ui.menu.YouTubeSongMenu
-import com.metrolist.music.ui.player.BottomSheetPlayer
-import com.metrolist.music.ui.screens.Screens
-import com.metrolist.music.ui.screens.navigationBuilder
-import com.metrolist.music.ui.screens.settings.ChangelogScreen
-import com.metrolist.music.ui.screens.settings.DarkMode
-import com.metrolist.music.ui.screens.settings.NavigationTab
-import com.metrolist.music.ui.theme.ColorSaver
-import com.metrolist.music.ui.theme.DefaultThemeColor
-import com.metrolist.music.ui.theme.MetrolistTheme
-import com.metrolist.music.ui.theme.extractThemeColor
-import com.metrolist.music.ui.utils.appBarScrollBehavior
-import com.metrolist.music.ui.utils.resetHeightOffset
-import com.metrolist.music.utils.ReleaseInfo
-import com.metrolist.music.utils.SearchRoutes
-import com.metrolist.music.utils.SyncUtils
-import com.metrolist.music.utils.ArtistNameAliases
-import com.metrolist.music.utils.Updater
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.safeDataStoreEdit
-import com.metrolist.music.utils.get
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.utils.reportException
+import com.wavy.music.constants.AppBarHeight
+import com.wavy.music.constants.AppLanguageKey
+import com.wavy.music.constants.CheckForUpdatesKey
+import com.wavy.music.constants.DarkModeKey
+import com.wavy.music.constants.DefaultOpenTabKey
+import com.wavy.music.constants.DismissedKmpUpdateKey
+import com.wavy.music.constants.DismissedStandaloneUpdateKey
+import com.wavy.music.constants.DensityScaleKey
+import com.wavy.music.constants.DisableScreenshotKey
+import com.wavy.music.constants.DynamicThemeKey
+import com.wavy.music.constants.EnableHighRefreshRateKey
+import com.wavy.music.constants.EnableLandscapeScalingKey
+import com.wavy.music.constants.ExperimentalLyricsKey
+import com.wavy.music.constants.LastSeenVersionKey
+import com.wavy.music.constants.ListenTogetherInTopBarKey
+import com.wavy.music.constants.ListenTogetherUsernameKey
+import com.wavy.music.constants.LyricsProviderOrderKey
+import com.wavy.music.constants.SpotifyAccessTokenKey
+import com.wavy.music.constants.MiniPlayerBottomSpacing
+import com.wavy.music.constants.MiniPlayerHeight
+import com.wavy.music.constants.NavigationBarAnimationSpec
+import com.wavy.music.constants.NavigationBarHeight
+import com.wavy.music.constants.PauseListenHistoryKey
+import com.wavy.music.constants.PauseSearchHistoryKey
+import com.wavy.music.constants.PreferredLyricsProvider
+import com.wavy.music.constants.PreferredLyricsProviderKey
+import com.wavy.music.constants.PureBlackKey
+import com.wavy.music.constants.SYSTEM_DEFAULT
+import com.wavy.music.constants.SelectedThemeColorKey
+import com.wavy.music.constants.SimpMusicMigrationDoneKey
+import com.wavy.music.constants.SlimNavBarHeight
+import com.wavy.music.constants.SlimNavBarKey
+import com.wavy.music.constants.StopMusicOnTaskClearKey
+import com.wavy.music.constants.UpdateNotificationsEnabledKey
+import com.wavy.music.constants.UseNewMiniPlayerDesignKey
+import com.wavy.music.constants.VideoThumbnailMigrationDoneKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.SearchHistory
+import com.wavy.music.extensions.toEnum
+import com.wavy.music.lyrics.LyricsProviderRegistry
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.playback.DownloadUtil
+import com.wavy.music.playback.MusicService
+import com.wavy.music.playback.MusicService.MusicBinder
+import com.wavy.music.playback.PlayerConnection
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.ui.component.AccountSettingsDialog
+import com.wavy.music.ui.component.AppNavigationBar
+import com.wavy.music.ui.component.AppNavigationRail
+import com.wavy.music.ui.component.BottomSheetMenu
+import com.wavy.music.ui.component.BottomSheetPage
+import com.wavy.music.ui.component.LocalBottomSheetPageState
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.rememberBottomSheetState
+import com.wavy.music.ui.component.shimmer.ShimmerTheme
+import com.wavy.music.ui.menu.YouTubeSongMenu
+import com.wavy.music.ui.player.BottomSheetPlayer
+import com.wavy.music.ui.screens.Screens
+import com.wavy.music.ui.screens.navigationBuilder
+import com.wavy.music.ui.screens.settings.ChangelogScreen
+import com.wavy.music.ui.screens.settings.DarkMode
+import com.wavy.music.ui.screens.settings.NavigationTab
+import com.wavy.music.ui.theme.ColorSaver
+import com.wavy.music.ui.theme.DefaultThemeColor
+import com.wavy.music.ui.theme.MetrolistTheme
+import com.wavy.music.ui.theme.extractThemeColor
+import com.wavy.music.ui.utils.appBarScrollBehavior
+import com.wavy.music.ui.utils.resetHeightOffset
+import com.wavy.music.utils.ReleaseInfo
+import com.wavy.music.utils.SearchRoutes
+import com.wavy.music.utils.SyncUtils
+import com.wavy.music.utils.ArtistNameAliases
+import com.wavy.music.utils.Updater
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.safeDataStoreEdit
+import com.wavy.music.utils.get
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.utils.reportException
 import com.metrolist.spotify.Spotify
 
-import com.metrolist.music.utils.setAppLocale
-import com.metrolist.music.viewmodels.HomeViewModel
-import com.metrolist.music.widget.PlaylistWidgetReceiver
+import com.wavy.music.utils.setAppLocale
+import com.wavy.music.viewmodels.HomeViewModel
+import com.wavy.music.widget.PlaylistWidgetReceiver
 import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -243,17 +243,17 @@ class MainActivity : FragmentActivity() {
     /** Meld's old UI is gone. Every old entry point lands here and is forwarded to Wavy. */
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        val i = Intent(intent).setClass(this, com.metrolist.music.wavy.WavyActivity::class.java)
+        val i = Intent(intent).setClass(this, com.wavy.music.wavy.WavyActivity::class.java)
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         startActivity(i)
         finish()
     }
 
     companion object {
-        private const val ACTION_SEARCH = "com.metrolist.music.action.SEARCH"
-        private const val ACTION_LIBRARY = "com.metrolist.music.action.LIBRARY"
-        const val ACTION_RECOGNITION = "com.metrolist.music.action.RECOGNITION"
-        const val ACTION_OPEN_WIDGET_TARGET = "com.metrolist.music.action.OPEN_WIDGET_TARGET"
+        private const val ACTION_SEARCH = "com.wavy.music.action.SEARCH"
+        private const val ACTION_LIBRARY = "com.wavy.music.action.LIBRARY"
+        const val ACTION_RECOGNITION = "com.wavy.music.action.RECOGNITION"
+        const val ACTION_OPEN_WIDGET_TARGET = "com.wavy.music.action.OPEN_WIDGET_TARGET"
         const val EXTRA_AUTO_START_RECOGNITION = "auto_start_recognition"
         const val EXTRA_WIDGET_TARGET_TYPE = "widget_target_type"
         const val EXTRA_WIDGET_TARGET_ID = "widget_target_id"
@@ -266,7 +266,7 @@ val LocalPlayerConnection = staticCompositionLocalOf<PlayerConnection?> { error(
 val LocalPlayerAwareWindowInsets = compositionLocalOf<WindowInsets> { error("No WindowInsets provided") }
 val LocalDownloadUtil = staticCompositionLocalOf<DownloadUtil> { error("No DownloadUtil provided") }
 val LocalSyncUtils = staticCompositionLocalOf<SyncUtils> { error("No SyncUtils provided") }
-val LocalListenTogetherManager = staticCompositionLocalOf<com.metrolist.music.listentogether.ListenTogetherManager?> { null }
+val LocalListenTogetherManager = staticCompositionLocalOf<com.wavy.music.listentogether.ListenTogetherManager?> { null }
 val LocalChangelogState = staticCompositionLocalOf<MutableState<Boolean>> { error("No LocalChangelogState provided") }
 val LocalArtistNameAliases = staticCompositionLocalOf<Map<String, String>> { emptyMap() }
 val LocalIsPlayerExpanded = compositionLocalOf { false }

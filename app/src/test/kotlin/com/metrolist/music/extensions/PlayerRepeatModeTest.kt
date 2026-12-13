@@ -1,4 +1,4 @@
-package com.metrolist.music.extensions
+package com.wavy.music.extensions
 
 import androidx.media3.common.Player
 import androidx.media3.common.Player.REPEAT_MODE_ALL

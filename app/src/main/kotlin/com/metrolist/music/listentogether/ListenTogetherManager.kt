@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.listentogether
+package com.wavy.music.listentogether
 
 import android.content.Context
 import android.os.SystemClock
@@ -12,19 +12,19 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.WatchEndpoint
-import com.metrolist.music.constants.ListenTogetherSyncVolumeKey
-import com.metrolist.music.extensions.currentMetadata
-import com.metrolist.music.extensions.metadata
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.models.MediaMetadata.Album
-import com.metrolist.music.models.MediaMetadata.Artist
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.playback.PlayerConnection
-import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.getArtistSeparator
-import com.metrolist.music.utils.joinToArtistString
+import com.wavy.music.constants.ListenTogetherSyncVolumeKey
+import com.wavy.music.extensions.currentMetadata
+import com.wavy.music.extensions.metadata
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.models.MediaMetadata.Album
+import com.wavy.music.models.MediaMetadata.Artist
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.playback.PlayerConnection
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.getArtistSeparator
+import com.wavy.music.utils.joinToArtistString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

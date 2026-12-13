@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.db
+package com.wavy.music.db
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -22,31 +22,31 @@ import androidx.room.migration.Migration
 import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
-import com.metrolist.music.db.daos.SpeedDialDao
-import com.metrolist.music.db.entities.AlbumArtistMap
-import com.metrolist.music.db.entities.AlbumEntity
-import com.metrolist.music.db.entities.ArtistEntity
-import com.metrolist.music.db.entities.Event
-import com.metrolist.music.db.entities.FormatEntity
-import com.metrolist.music.db.entities.LyricsEntity
-import com.metrolist.music.db.entities.PlayCountEntity
-import com.metrolist.music.db.entities.PlaylistEntity
-import com.metrolist.music.db.entities.PlaylistSongMap
-import com.metrolist.music.db.entities.PlaylistSongMapPreview
-import com.metrolist.music.db.entities.PodcastEntity
-import com.metrolist.music.db.entities.RecognitionHistory
-import com.metrolist.music.db.entities.RelatedSongMap
-import com.metrolist.music.db.entities.SearchHistory
-import com.metrolist.music.db.entities.SetVideoIdEntity
-import com.metrolist.music.db.entities.SongAlbumMap
-import com.metrolist.music.db.entities.SongArtistMap
-import com.metrolist.music.db.entities.SongEntity
-import com.metrolist.music.db.entities.QobuzMatchEntity
-import com.metrolist.music.db.entities.SpotifyMatchEntity
-import com.metrolist.music.db.entities.SortedSongAlbumMap
-import com.metrolist.music.db.entities.SortedSongArtistMap
-import com.metrolist.music.db.entities.SpeedDialItem
-import com.metrolist.music.extensions.toSQLiteQuery
+import com.wavy.music.db.daos.SpeedDialDao
+import com.wavy.music.db.entities.AlbumArtistMap
+import com.wavy.music.db.entities.AlbumEntity
+import com.wavy.music.db.entities.ArtistEntity
+import com.wavy.music.db.entities.Event
+import com.wavy.music.db.entities.FormatEntity
+import com.wavy.music.db.entities.LyricsEntity
+import com.wavy.music.db.entities.PlayCountEntity
+import com.wavy.music.db.entities.PlaylistEntity
+import com.wavy.music.db.entities.PlaylistSongMap
+import com.wavy.music.db.entities.PlaylistSongMapPreview
+import com.wavy.music.db.entities.PodcastEntity
+import com.wavy.music.db.entities.RecognitionHistory
+import com.wavy.music.db.entities.RelatedSongMap
+import com.wavy.music.db.entities.SearchHistory
+import com.wavy.music.db.entities.SetVideoIdEntity
+import com.wavy.music.db.entities.SongAlbumMap
+import com.wavy.music.db.entities.SongArtistMap
+import com.wavy.music.db.entities.SongEntity
+import com.wavy.music.db.entities.QobuzMatchEntity
+import com.wavy.music.db.entities.SpotifyMatchEntity
+import com.wavy.music.db.entities.SortedSongAlbumMap
+import com.wavy.music.db.entities.SortedSongArtistMap
+import com.wavy.music.db.entities.SpeedDialItem
+import com.wavy.music.extensions.toSQLiteQuery
 import timber.log.Timber
 import java.io.File
 import java.text.SimpleDateFormat

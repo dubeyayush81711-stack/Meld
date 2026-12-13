@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.library
+package com.wavy.music.ui.screens.library
 
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -61,37 +61,37 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import coil3.compose.AsyncImage
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.LocalSyncUtils
-import com.metrolist.music.R
-import com.metrolist.music.constants.CONTENT_TYPE_HEADER
-import com.metrolist.music.constants.CONTENT_TYPE_SONG
-import com.metrolist.music.constants.PodcastFilter
-import com.metrolist.music.constants.PodcastFilterKey
-import com.metrolist.music.constants.SongSortDescendingKey
-import com.metrolist.music.constants.SongSortType
-import com.metrolist.music.constants.SongSortTypeKey
-import com.metrolist.music.constants.ThumbnailCornerRadius
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.PodcastEntity
-import com.metrolist.music.db.entities.SpeedDialItem
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.ui.component.ChipsRow
-import com.metrolist.music.ui.component.HideOnScrollFAB
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.Material3MenuGroup
-import com.metrolist.music.ui.component.Material3MenuItemData
-import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.SortHeader
-import com.metrolist.music.ui.menu.SongMenu
-import com.metrolist.music.utils.joinByBullet
-import com.metrolist.music.utils.makeTimeString
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.LibraryPodcastsViewModel
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.LocalSyncUtils
+import com.wavy.music.R
+import com.wavy.music.constants.CONTENT_TYPE_HEADER
+import com.wavy.music.constants.CONTENT_TYPE_SONG
+import com.wavy.music.constants.PodcastFilter
+import com.wavy.music.constants.PodcastFilterKey
+import com.wavy.music.constants.SongSortDescendingKey
+import com.wavy.music.constants.SongSortType
+import com.wavy.music.constants.SongSortTypeKey
+import com.wavy.music.constants.ThumbnailCornerRadius
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.PodcastEntity
+import com.wavy.music.db.entities.SpeedDialItem
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.ui.component.ChipsRow
+import com.wavy.music.ui.component.HideOnScrollFAB
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.Material3MenuGroup
+import com.wavy.music.ui.component.Material3MenuItemData
+import com.wavy.music.ui.component.SongListItem
+import com.wavy.music.ui.component.SortHeader
+import com.wavy.music.ui.menu.SongMenu
+import com.wavy.music.utils.joinByBullet
+import com.wavy.music.utils.makeTimeString
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.LibraryPodcastsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 

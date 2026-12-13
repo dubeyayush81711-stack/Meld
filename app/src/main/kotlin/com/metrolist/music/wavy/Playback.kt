@@ -1,11 +1,11 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.playback.PlayerConnection
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.playback.queues.Queue
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.playback.PlayerConnection
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.playback.queues.Queue
 import androidx.media3.common.MediaItem
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.WatchEndpoint

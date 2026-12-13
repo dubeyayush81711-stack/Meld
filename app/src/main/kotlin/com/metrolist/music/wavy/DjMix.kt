@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.datastore.preferences.core.edit
-import com.metrolist.music.utils.dataStore
+import com.wavy.music.utils.dataStore
 
 import android.content.Context
 import android.media.MediaCodec
@@ -18,7 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
-import com.metrolist.music.extensions.toMediaItem
+import com.wavy.music.extensions.toMediaItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,9 +87,9 @@ object DjMix {
         if (out.exists() && out.length() > 256 * 1024) return@withContext out
         try {
             val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-            val data0 = try { com.metrolist.music.utils.InnerTubeXPlayer.playerResponseForPlayback(
+            val data0 = try { com.wavy.music.utils.InnerTubeXPlayer.playerResponseForPlayback(
                 track.id,
-                audioQuality = com.metrolist.music.constants.AudioQuality.AUTO,
+                audioQuality = com.wavy.music.constants.AudioQuality.AUTO,
                 connectivityManager = cm,
                 contentHints = com.metrolist.innertubex.extraction.ContentHints(isExplicit = false, isUploaded = false),
                 allowBoundedRange = false,
@@ -294,7 +294,7 @@ object DjMix {
  * songs are ready, and it says when a song will use a plain blend instead of a beat-matched one.
  */
 @androidx.compose.runtime.Composable
-fun DjMixSheet(pc: com.metrolist.music.playback.PlayerConnection?, onClose: () -> Unit) {
+fun DjMixSheet(pc: com.wavy.music.playback.PlayerConnection?, onClose: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var playlists by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<Pair<Long, String>>?>(null) }
@@ -344,9 +344,9 @@ fun DjMixSheet(pc: com.metrolist.music.playback.PlayerConnection?, onClose: () -
                                     try { pc.player.shuffleModeEnabled = false } catch (e: Exception) { }
                                     // a remix is defined by its blends, so the mix turns crossfade on for itself
                                     try {
-                                        ctx.dataStore.edit { it[com.metrolist.music.constants.CrossfadeEnabledKey] = true; it[com.metrolist.music.constants.CrossfadeDurationKey] = S.f("remix_blend", 5f) }
+                                        ctx.dataStore.edit { it[com.wavy.music.constants.CrossfadeEnabledKey] = true; it[com.wavy.music.constants.CrossfadeDurationKey] = S.f("remix_blend", 5f) }
                                     } catch (e: Exception) { }
-                                    pc.playQueue(com.metrolist.music.playback.queues.ListQueue("Remix", DjMix.setQueue("Remix", take, infos), 0))
+                                    pc.playQueue(com.wavy.music.playback.queues.ListQueue("Remix", DjMix.setQueue("Remix", take, infos), 0))
                                     android.widget.Toast.makeText(ctx, "Remix started. $matched of ${take.size} songs are cut at their hook; the rest play with a plain blend.", android.widget.Toast.LENGTH_LONG).show()
                                     close()
                                 } else {

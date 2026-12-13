@@ -1,11 +1,11 @@
-package com.metrolist.music.ui.screens.equalizer.wizard
+package com.wavy.music.ui.screens.equalizer.wizard
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.metrolist.music.eq.data.EQProfileRepository
-import com.metrolist.music.eq.data.GitHubAutoEqSearch
-import com.metrolist.music.eq.data.SavedEQProfile
+import com.wavy.music.eq.data.EQProfileRepository
+import com.wavy.music.eq.data.GitHubAutoEqSearch
+import com.wavy.music.eq.data.SavedEQProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.player
+package com.wavy.music.ui.player
 
 import androidx.activity.compose.BackHandler
 import android.content.ClipData
@@ -126,64 +126,64 @@ import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_ENDED
 import androidx.navigation.NavController
 import androidx.palette.graphics.Palette
-import com.metrolist.music.LocalNavController
+import com.wavy.music.LocalNavController
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalDownloadUtil
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.CropAlbumArtKey
-import com.metrolist.music.constants.DarkModeKey
-import com.metrolist.music.constants.HidePlayerThumbnailKey
-import com.metrolist.music.constants.HideStatusBarOnFullscreenKey
-import com.metrolist.music.constants.KeepScreenOn
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
-import com.metrolist.music.constants.PlayerButtonsStyle
-import com.metrolist.music.constants.PlayerButtonsStyleKey
-import com.metrolist.music.constants.PlayerHorizontalPadding
-import com.metrolist.music.constants.QueuePeekHeight
-import com.metrolist.music.constants.SimilarContent
-import com.metrolist.music.constants.SleepTimerDefaultKey
-import com.metrolist.music.constants.SleepTimerFadeOutKey
-import com.metrolist.music.constants.SleepTimerStopAfterCurrentSongKey
-import com.metrolist.music.constants.SliderStyle
-import com.metrolist.music.constants.SliderStyleKey
-import com.metrolist.music.constants.SquigglySliderKey
-import com.metrolist.music.constants.ThumbnailCornerRadius
-import com.metrolist.music.constants.UseNewPlayerDesignKey
-import com.metrolist.music.db.entities.LyricsEntity
-import com.metrolist.music.extensions.metadata
-import com.metrolist.music.extensions.togglePlayPause
-import com.metrolist.music.extensions.toggleRepeatMode
-import com.metrolist.music.listentogether.RoomRole
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.ui.component.BottomSheet
-import com.metrolist.music.ui.component.BottomSheetState
-import com.metrolist.music.ui.component.LocalBottomSheetPageState
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.Lyrics
-import com.metrolist.music.ui.component.PlayerSliderTrack
-import com.metrolist.music.ui.component.ResizableIconButton
-import com.metrolist.music.ui.component.SquigglySlider
-import com.metrolist.music.ui.component.WavySlider
-import com.metrolist.music.ui.component.rememberBottomSheetState
-import com.metrolist.music.ui.menu.PlayerMenu
-import com.metrolist.music.ui.screens.settings.DarkMode
-import com.metrolist.music.ui.theme.PlayerColorExtractor
-import com.metrolist.music.ui.theme.PlayerSliderColors
-import com.metrolist.music.ui.utils.ShowMediaInfo
-import com.metrolist.music.ui.utils.ShowOffsetDialog
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.makeTimeString
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.utils.safeDataStoreEdit
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalDownloadUtil
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.CropAlbumArtKey
+import com.wavy.music.constants.DarkModeKey
+import com.wavy.music.constants.HidePlayerThumbnailKey
+import com.wavy.music.constants.HideStatusBarOnFullscreenKey
+import com.wavy.music.constants.KeepScreenOn
+import com.wavy.music.constants.PlayerBackgroundStyle
+import com.wavy.music.constants.PlayerBackgroundStyleKey
+import com.wavy.music.constants.PlayerButtonsStyle
+import com.wavy.music.constants.PlayerButtonsStyleKey
+import com.wavy.music.constants.PlayerHorizontalPadding
+import com.wavy.music.constants.QueuePeekHeight
+import com.wavy.music.constants.SimilarContent
+import com.wavy.music.constants.SleepTimerDefaultKey
+import com.wavy.music.constants.SleepTimerFadeOutKey
+import com.wavy.music.constants.SleepTimerStopAfterCurrentSongKey
+import com.wavy.music.constants.SliderStyle
+import com.wavy.music.constants.SliderStyleKey
+import com.wavy.music.constants.SquigglySliderKey
+import com.wavy.music.constants.ThumbnailCornerRadius
+import com.wavy.music.constants.UseNewPlayerDesignKey
+import com.wavy.music.db.entities.LyricsEntity
+import com.wavy.music.extensions.metadata
+import com.wavy.music.extensions.togglePlayPause
+import com.wavy.music.extensions.toggleRepeatMode
+import com.wavy.music.listentogether.RoomRole
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.ui.component.BottomSheet
+import com.wavy.music.ui.component.BottomSheetState
+import com.wavy.music.ui.component.LocalBottomSheetPageState
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.Lyrics
+import com.wavy.music.ui.component.PlayerSliderTrack
+import com.wavy.music.ui.component.ResizableIconButton
+import com.wavy.music.ui.component.SquigglySlider
+import com.wavy.music.ui.component.WavySlider
+import com.wavy.music.ui.component.rememberBottomSheetState
+import com.wavy.music.ui.menu.PlayerMenu
+import com.wavy.music.ui.screens.settings.DarkMode
+import com.wavy.music.ui.theme.PlayerColorExtractor
+import com.wavy.music.ui.theme.PlayerSliderColors
+import com.wavy.music.ui.utils.ShowMediaInfo
+import com.wavy.music.ui.utils.ShowOffsetDialog
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.makeTimeString
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.utils.safeDataStoreEdit
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -193,7 +193,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.roundToInt
-import com.metrolist.music.ui.component.Icon as MIcon
+import com.wavy.music.ui.component.Icon as MIcon
 import androidx.compose.ui.focus.focusRequester
 
 
@@ -910,7 +910,7 @@ fun BottomSheetPlayer(
                                         .background(Brush.verticalGradient(colorStops = gradientColorStops))
                                         .background(Color.Black.copy(alpha = 0.2f)),
                                 )
-                                if (isPlaying && com.metrolist.music.wavy.S.b("reel_glow", false)) com.metrolist.music.wavy.ReelGlow(colors[0])
+                                if (isPlaying && com.wavy.music.wavy.S.b("reel_glow", false)) com.wavy.music.wavy.ReelGlow(colors[0])
                             }
                         }
                     }
@@ -1202,7 +1202,7 @@ fun BottomSheetPlayer(
                                 FilledIconButton(
                                     onClick = {
                                         menuState.show {
-                                            com.metrolist.music.ui.menu.LyricsMenu(
+                                            com.wavy.music.ui.menu.LyricsMenu(
                                                 lyricsProvider = { currentLyrics },
                                                 songProvider = { currentSong?.song },
                                                 mediaMetadataProvider = { mediaMetadata },
@@ -1328,7 +1328,7 @@ fun BottomSheetPlayer(
                                         .background(textButtonColor)
                                         .clickable {
                                             menuState.show {
-                                                com.metrolist.music.ui.menu.LyricsMenu(
+                                                com.wavy.music.ui.menu.LyricsMenu(
                                                     lyricsProvider = { currentLyrics },
                                                     songProvider = { currentSong?.song },
                                                     mediaMetadataProvider = { mediaMetadata },
@@ -2038,7 +2038,7 @@ fun InlineLyricsView(
                     val entryPoint =
                         EntryPointAccessors.fromApplication(
                             context.applicationContext,
-                            com.metrolist.music.di.LyricsHelperEntryPoint::class.java,
+                            com.wavy.music.di.LyricsHelperEntryPoint::class.java,
                         )
                     val lyricsHelper = entryPoint.lyricsHelper()
                     val fetchedLyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
@@ -2078,7 +2078,7 @@ fun InlineLyricsView(
                 val entryPoint =
                     EntryPointAccessors.fromApplication(
                         context.applicationContext,
-                        com.metrolist.music.di.LyricsHelperEntryPoint::class.java,
+                        com.wavy.music.di.LyricsHelperEntryPoint::class.java,
                     )
                 val lyricsHelper = entryPoint.lyricsHelper()
                 val fetched = lyricsHelper.getLyrics(nextMetadata)

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.di
+package com.wavy.music.di
 
 import android.content.Context
 import androidx.media3.database.DatabaseProvider
@@ -12,14 +12,14 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
-import com.metrolist.music.constants.MaxSongCacheSizeKey
-import com.metrolist.music.db.InternalDatabase
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.listentogether.ListenTogetherClient
-import com.metrolist.music.listentogether.ListenTogetherManager
-import com.metrolist.music.utils.CrashReporter
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
+import com.wavy.music.constants.MaxSongCacheSizeKey
+import com.wavy.music.db.InternalDatabase
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.listentogether.ListenTogetherClient
+import com.wavy.music.listentogether.ListenTogetherManager
+import com.wavy.music.utils.CrashReporter
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.settings.integrations
+package com.wavy.music.ui.screens.settings.integrations
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,12 +34,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.R
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.viewmodels.SpotifyPreloadState
-import com.metrolist.music.viewmodels.SpotifyPreloadViewModel
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.R
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.viewmodels.SpotifyPreloadState
+import com.wavy.music.viewmodels.SpotifyPreloadViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

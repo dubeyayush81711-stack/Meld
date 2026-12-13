@@ -3,7 +3,7 @@
  * can see which proxy is up before playback fails on them. Designed to be
  * triggered on-demand from the settings UI — no internal polling.
  */
-package com.metrolist.music.qobuz
+package com.wavy.music.qobuz
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

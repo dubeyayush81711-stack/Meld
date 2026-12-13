@@ -1,4 +1,4 @@
-package com.metrolist.music.db.entities
+package com.wavy.music.db.entities
 
 import org.junit.Assert.assertTrue
 import org.junit.Test

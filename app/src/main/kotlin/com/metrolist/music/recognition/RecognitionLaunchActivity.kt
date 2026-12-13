@@ -1,4 +1,4 @@
-package com.metrolist.music.recognition
+package com.wavy.music.recognition
 
 import android.Manifest
 import android.app.Activity
@@ -7,7 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.core.content.ContextCompat
-import com.metrolist.music.MainActivity
+import com.wavy.music.MainActivity
 
 class RecognitionLaunchActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,7 +36,7 @@ class RecognitionLaunchActivity : Activity() {
 
     private fun openRecognitionPermissionFlow() {
         val intent =
-            Intent(this, com.metrolist.music.wavy.WavyActivity::class.java).apply {
+            Intent(this, com.wavy.music.wavy.WavyActivity::class.java).apply {
                 action = MainActivity.ACTION_RECOGNITION
                 putExtra(MainActivity.EXTRA_AUTO_START_RECOGNITION, true)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP

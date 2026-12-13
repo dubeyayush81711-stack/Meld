@@ -1,4 +1,4 @@
-package com.metrolist.music.discord
+package com.wavy.music.discord
 
 data class DiscordActivity(
     val activityType: Int = 2,

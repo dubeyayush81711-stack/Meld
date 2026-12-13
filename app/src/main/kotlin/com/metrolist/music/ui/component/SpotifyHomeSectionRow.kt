@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.component
+package com.wavy.music.ui.component
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -41,16 +41,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
-import com.metrolist.music.R
-import com.metrolist.music.constants.GridThumbnailHeight
-import com.metrolist.music.constants.ListItemHeight
-import com.metrolist.music.constants.ThumbnailCornerRadius
-import com.metrolist.music.models.SectionType
-import com.metrolist.music.models.SpotifyHomeSection
-import com.metrolist.music.utils.toAlbumItem
-import com.metrolist.music.utils.toArtistItem
-import com.metrolist.music.utils.toPlaylistItem
-import com.metrolist.music.utils.toSongItem
+import com.wavy.music.R
+import com.wavy.music.constants.GridThumbnailHeight
+import com.wavy.music.constants.ListItemHeight
+import com.wavy.music.constants.ThumbnailCornerRadius
+import com.wavy.music.models.SectionType
+import com.wavy.music.models.SpotifyHomeSection
+import com.wavy.music.utils.toAlbumItem
+import com.wavy.music.utils.toArtistItem
+import com.wavy.music.utils.toPlaylistItem
+import com.wavy.music.utils.toSongItem
 import com.metrolist.spotify.SpotifyMapper
 import com.metrolist.spotify.models.SpotifyAlbum
 import com.metrolist.spotify.models.SpotifyArtist

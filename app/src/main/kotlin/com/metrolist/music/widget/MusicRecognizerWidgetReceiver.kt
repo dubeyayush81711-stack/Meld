@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.widget
+package com.wavy.music.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -16,24 +16,24 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
-import com.metrolist.music.MainActivity
-import com.metrolist.music.R
-import com.metrolist.music.recognition.MusicRecognitionService
-import com.metrolist.music.recognition.RecognitionForegroundService
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.ALBUM_ART_CACHE_FILE
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.PREF_ARTIST_NAME
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.PREF_COVER_ART_PATH
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.PREF_ERROR_MESSAGE
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.PREF_PULSE_FRAME
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.PREF_SONG_TITLE
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.PREF_STATE
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.PREFS_NAME
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.STATE_ERROR
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.STATE_IDLE
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.STATE_LISTENING
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.STATE_NO_MATCH
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.STATE_PROCESSING
-import com.metrolist.music.recognition.RecognitionForegroundService.Companion.STATE_SUCCESS
+import com.wavy.music.MainActivity
+import com.wavy.music.R
+import com.wavy.music.recognition.MusicRecognitionService
+import com.wavy.music.recognition.RecognitionForegroundService
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.ALBUM_ART_CACHE_FILE
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.PREF_ARTIST_NAME
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.PREF_COVER_ART_PATH
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.PREF_ERROR_MESSAGE
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.PREF_PULSE_FRAME
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.PREF_SONG_TITLE
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.PREF_STATE
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.PREFS_NAME
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.STATE_ERROR
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.STATE_IDLE
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.STATE_LISTENING
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.STATE_NO_MATCH
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.STATE_PROCESSING
+import com.wavy.music.recognition.RecognitionForegroundService.Companion.STATE_SUCCESS
 import java.io.File
 
 /**
@@ -114,7 +114,7 @@ class MusicRecognizerWidgetReceiver : AppWidgetProvider() {
         // No mic permission → open the app so the user can grant it
         if (!MusicRecognitionService.hasRecordPermission(context)) {
             context.startActivity(
-                Intent(context, com.metrolist.music.wavy.WavyActivity::class.java).apply {
+                Intent(context, com.wavy.music.wavy.WavyActivity::class.java).apply {
                     action = MainActivity.ACTION_RECOGNITION
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 }
@@ -326,7 +326,7 @@ class MusicRecognizerWidgetReceiver : AppWidgetProvider() {
     private fun getInfoAreaIntent(context: Context): PendingIntent =
         PendingIntent.getActivity(
             context, 21,
-            Intent(context, com.metrolist.music.wavy.WavyActivity::class.java).apply {
+            Intent(context, com.wavy.music.wavy.WavyActivity::class.java).apply {
                 action = MainActivity.ACTION_RECOGNITION
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             },
@@ -334,8 +334,8 @@ class MusicRecognizerWidgetReceiver : AppWidgetProvider() {
         )
 
     companion object {
-        const val ACTION_START_RECOGNITION = "com.metrolist.music.widget.recognizer.TAP_MIC"
-        const val ACTION_UPDATE_WIDGET = "com.metrolist.music.widget.recognizer.UPDATE"
-        const val ACTION_RESET_STATE = "com.metrolist.music.widget.recognizer.RESET"
+        const val ACTION_START_RECOGNITION = "com.wavy.music.widget.recognizer.TAP_MIC"
+        const val ACTION_UPDATE_WIDGET = "com.wavy.music.widget.recognizer.UPDATE"
+        const val ACTION_RESET_STATE = "com.wavy.music.widget.recognizer.RESET"
     }
 }

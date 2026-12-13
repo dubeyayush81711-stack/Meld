@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -11,7 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.painterResource
-import com.metrolist.music.R
+import com.wavy.music.R
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,7 +100,7 @@ private val ACT_RE = Regex("\\[\\[act:([^:\\]]+):?([^\\]]*)\\]\\]")
 private val AI_ROUTES = setOf("set:hub", "set:content", "set:display", "set:playback", "set:dj", "set:data", "set:backup", "set:accounts", "set:about", "set:sound", "set:eq", "party", "recent", "wrapped", "updates")
 private val AI_TOGGLES = setOf("reel_video", "datasaver_on", "recs_personal", "ultron_speak", "fx_bass_boost", "fx_voice", "fx_enhance", "fx_surround", "fx_spatial", "smart_dl", "pocket", "pause_unplug", "auto_resume", "stop_after_song", "share_now", "gym_mode")
 
-suspend fun aiExec(pc: com.metrolist.music.playback.PlayerConnection?, tag: String, arg: String, onRoute: (String) -> Unit): String? = when (tag.lowercase()) {
+suspend fun aiExec(pc: com.wavy.music.playback.PlayerConnection?, tag: String, arg: String, onRoute: (String) -> Unit): String? = when (tag.lowercase()) {
     "play" -> {
         if (arg.isBlank()) null
         else {
@@ -120,7 +120,7 @@ suspend fun aiExec(pc: com.metrolist.music.playback.PlayerConnection?, tag: Stri
 
 /** Chat screen used by both the Wavy agent and the support helper. History is saved per user on the server (own rows only). */
 @Composable
-fun AiChatScreen(task: String, title: String, hello: String, pc: com.metrolist.music.playback.PlayerConnection? = null, onRoute: (String) -> Unit = {}, onBack: () -> Unit) {
+fun AiChatScreen(task: String, title: String, hello: String, pc: com.wavy.music.playback.PlayerConnection? = null, onRoute: (String) -> Unit = {}, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var msgs by remember { mutableStateOf(listOf("assistant" to hello)) }

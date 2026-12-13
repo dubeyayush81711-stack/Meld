@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.widget
+package com.wavy.music.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -23,9 +23,9 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.toBitmap
-import com.metrolist.music.MainActivity
-import com.metrolist.music.R
-import com.metrolist.music.db.MusicDatabase
+import com.wavy.music.MainActivity
+import com.wavy.music.R
+import com.wavy.music.db.MusicDatabase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -76,7 +76,7 @@ class MetrolistWidgetManager @Inject constructor(
         currentPosition: Long = 0,
         songId: String? = null
     ) {
-        runCatching { com.metrolist.music.wavy.WavyMusicWidgets.onState(context, songId, title, artist, artworkUri, isPlaying) }
+        runCatching { com.wavy.music.wavy.WavyMusicWidgets.onState(context, songId, title, artist, artworkUri, isPlaying) }
         renderMutex.withLock {
             // Every bail-out below must stay *local* to this block. `withLock` is inline, so a
             // bare `return` here leaves updateWidgets entirely and silently skips the playlist
@@ -395,7 +395,7 @@ class MetrolistWidgetManager @Inject constructor(
         PendingIntent.getActivity(
             context,
             0,
-            Intent(context, com.metrolist.music.wavy.WavyActivity::class.java),
+            Intent(context, com.wavy.music.wavy.WavyActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }

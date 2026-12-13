@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.db
+package com.wavy.music.db
 
 import android.app.Application
 import androidx.room.migration.Migration

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.component
+package com.wavy.music.ui.component
 
 import android.content.Context
 import android.content.Intent
@@ -75,11 +75,11 @@ import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.metrolist.music.R
-import com.metrolist.music.lyrics.LyricsTranslationHelper
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.ui.screens.settings.LyricsPosition
-import com.metrolist.music.utils.ComposeToImage
+import com.wavy.music.R
+import com.wavy.music.lyrics.LyricsTranslationHelper
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.ui.screens.settings.LyricsPosition
+import com.wavy.music.utils.ComposeToImage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

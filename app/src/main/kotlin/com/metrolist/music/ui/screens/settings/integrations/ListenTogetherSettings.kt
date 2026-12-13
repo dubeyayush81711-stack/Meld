@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.settings.integrations
+package com.wavy.music.ui.screens.settings.integrations
 
 import android.widget.Toast
 import androidx.compose.animation.animateContentSize
@@ -73,27 +73,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.R
-import com.metrolist.music.constants.ListenTogetherAutoApprovalKey
-import com.metrolist.music.constants.ListenTogetherAutoApproveSuggestionsKey
-import com.metrolist.music.constants.ListenTogetherServerUrlKey
-import com.metrolist.music.constants.ListenTogetherSyncVolumeKey
-import com.metrolist.music.constants.ListenTogetherUsernameKey
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.listentogether.ConnectionState
-import com.metrolist.music.listentogether.ListenTogetherEvent
-import com.metrolist.music.listentogether.ListenTogetherServer
-import com.metrolist.music.listentogether.ListenTogetherServers
-import com.metrolist.music.listentogether.LogEntry
-import com.metrolist.music.listentogether.LogLevel
-import com.metrolist.music.listentogether.RoomRole
-import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.IntegrationCard
-import com.metrolist.music.ui.component.IntegrationCardItem
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.R
+import com.wavy.music.constants.ListenTogetherAutoApprovalKey
+import com.wavy.music.constants.ListenTogetherAutoApproveSuggestionsKey
+import com.wavy.music.constants.ListenTogetherServerUrlKey
+import com.wavy.music.constants.ListenTogetherSyncVolumeKey
+import com.wavy.music.constants.ListenTogetherUsernameKey
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.listentogether.ConnectionState
+import com.wavy.music.listentogether.ListenTogetherEvent
+import com.wavy.music.listentogether.ListenTogetherServer
+import com.wavy.music.listentogether.ListenTogetherServers
+import com.wavy.music.listentogether.LogEntry
+import com.wavy.music.listentogether.LogLevel
+import com.wavy.music.listentogether.RoomRole
+import com.wavy.music.ui.component.DefaultDialog
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.IntegrationCard
+import com.wavy.music.ui.component.IntegrationCardItem
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.utils.rememberPreference
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.animation.core.spring
 

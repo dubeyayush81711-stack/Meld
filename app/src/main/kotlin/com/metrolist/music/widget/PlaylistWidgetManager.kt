@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.widget
+package com.wavy.music.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -25,11 +25,11 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.toBitmap
-import com.metrolist.music.MainActivity
-import com.metrolist.music.R
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.Playlist
-import com.metrolist.music.di.ApplicationScope
+import com.wavy.music.MainActivity
+import com.wavy.music.R
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.Playlist
+import com.wavy.music.di.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -607,7 +607,7 @@ class PlaylistWidgetManager @Inject constructor(
     }
 
     private fun getOpenAppIntent(): PendingIntent {
-        val intent = Intent(context, com.metrolist.music.wavy.WavyActivity::class.java)
+        val intent = Intent(context, com.wavy.music.wavy.WavyActivity::class.java)
         return PendingIntent.getActivity(
             context,
             500,
@@ -617,7 +617,7 @@ class PlaylistWidgetManager @Inject constructor(
     }
 
     private fun getOpenTargetIntent(item: QuickPick): PendingIntent {
-        val intent = Intent(context, com.metrolist.music.wavy.WavyActivity::class.java).apply {
+        val intent = Intent(context, com.wavy.music.wavy.WavyActivity::class.java).apply {
             action = MainActivity.ACTION_OPEN_WIDGET_TARGET
             putExtra(MainActivity.EXTRA_WIDGET_TARGET_TYPE, item.targetType)
             putExtra(MainActivity.EXTRA_WIDGET_TARGET_ID, item.targetId)

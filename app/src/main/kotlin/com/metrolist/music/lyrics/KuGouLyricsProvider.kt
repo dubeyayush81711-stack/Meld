@@ -3,13 +3,13 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.lyrics
+package com.wavy.music.lyrics
 
 import android.content.Context
 import com.metrolist.kugou.KuGou
-import com.metrolist.music.constants.EnableKugouKey
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
+import com.wavy.music.constants.EnableKugouKey
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
 
 object KuGouLyricsProvider : LyricsProvider {
     override val name = "Kugou"

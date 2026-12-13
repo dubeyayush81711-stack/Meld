@@ -1,4 +1,4 @@
-package com.metrolist.music.utils
+package com.wavy.music.utils
 
 import android.content.Context
 import android.net.ConnectivityManager
@@ -23,8 +23,8 @@ import com.metrolist.innertubex.extraction.YtConfigParser
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.extraction.strategy.PoTokenProviderKind
-import com.metrolist.music.constants.AudioQuality
-import com.metrolist.music.utils.potoken.PoTokenGenerator
+import com.wavy.music.constants.AudioQuality
+import com.wavy.music.utils.potoken.PoTokenGenerator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -103,8 +103,8 @@ object InnerTubeXPlayer {
 
     /** Backup stream finder (NewPipe Extractor). Only when the user turned it on in Settings > Playback. */
     private suspend fun newPipeBackup(videoId: String): Result<PlaybackData>? {
-        if (!com.metrolist.music.wavy.S.b("newpipe_backup", false)) return null
-        val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.metrolist.music.wavy.NewPipeFallback.find(videoId) } ?: return null
+        if (!com.wavy.music.wavy.S.b("newpipe_backup", false)) return null
+        val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.wavy.music.wavy.NewPipeFallback.find(videoId) } ?: return null
         return Result.success(PlaybackData(null, null, null, f.format, f.url, f.expiresInSeconds, "NewPipe", emptyMap(), false, 0L, false))
     }
 

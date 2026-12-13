@@ -1,4 +1,4 @@
-package com.metrolist.music.utils.potoken
+package com.wavy.music.utils.potoken
 
 import android.content.Context
 import android.os.Handler
@@ -12,7 +12,7 @@ import android.webkit.WebViewClient
 import androidx.annotation.MainThread
 import androidx.collection.ArrayMap
 import com.metrolist.innertube.YouTube
-import com.metrolist.music.BuildConfig
+import com.wavy.music.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers

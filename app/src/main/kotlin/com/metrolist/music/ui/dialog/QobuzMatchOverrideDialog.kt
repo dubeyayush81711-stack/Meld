@@ -2,9 +2,9 @@
  * Dialog that lets the user pin a specific Qobuz track to a given mediaId
  * when the auto-matcher picks the wrong one. Fires a Qobuz multi-backend
  * search on open, shows the top candidates, and persists the user's choice
- * via [com.metrolist.music.playback.MusicService.setQobuzMatchOverride].
+ * via [com.wavy.music.playback.MusicService.setQobuzMatchOverride].
  */
-package com.metrolist.music.ui.dialog
+package com.wavy.music.ui.dialog
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,10 +32,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.qobuz.QobuzAudioProvider
-import com.metrolist.music.qobuz.QobuzMatchOverride
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.qobuz.QobuzAudioProvider
+import com.wavy.music.qobuz.QobuzMatchOverride
 
 @Composable
 fun QobuzMatchOverrideDialog(

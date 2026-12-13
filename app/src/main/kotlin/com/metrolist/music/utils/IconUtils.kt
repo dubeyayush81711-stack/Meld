@@ -1,4 +1,4 @@
-package com.metrolist.music.utils
+package com.wavy.music.utils
 
 import android.content.ComponentName
 import android.content.Context
@@ -7,8 +7,8 @@ import android.content.pm.PackageManager
 object IconUtils {
     fun setIcon(context: Context, enabled: Boolean) {
         val pm = context.packageManager
-        val dynamic = ComponentName(context, "com.metrolist.music.MainActivityAlias")
-        val static = ComponentName(context, "com.metrolist.music.MainActivityStatic")
+        val dynamic = ComponentName(context, "com.wavy.music.MainActivityAlias")
+        val static = ComponentName(context, "com.wavy.music.MainActivityStatic")
 
         pm.setComponentEnabledSetting(
             dynamic,

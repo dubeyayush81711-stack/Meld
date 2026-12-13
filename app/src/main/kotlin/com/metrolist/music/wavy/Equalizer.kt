@@ -1,4 +1,4 @@
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.content.Context
 import android.media.AudioManager
@@ -31,8 +31,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.R
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.R
+import com.wavy.music.playback.PlayerConnection
 import kotlin.math.roundToInt
 
 /** Reference 10-band gain curves in dB; interpolated onto however many bands the device actually has. */

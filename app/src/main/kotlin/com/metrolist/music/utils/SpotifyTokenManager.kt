@@ -1,12 +1,12 @@
-package com.metrolist.music.utils
+package com.wavy.music.utils
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import com.metrolist.music.constants.SpotifyAccessTokenKey
-import com.metrolist.music.constants.SpotifySpDcKey
-import com.metrolist.music.constants.SpotifySpKeyKey
-import com.metrolist.music.constants.SpotifyTokenExpiryKey
+import com.wavy.music.constants.SpotifyAccessTokenKey
+import com.wavy.music.constants.SpotifySpDcKey
+import com.wavy.music.constants.SpotifySpKeyKey
+import com.wavy.music.constants.SpotifyTokenExpiryKey
 import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.SpotifyAuth
 import kotlinx.coroutines.flow.MutableStateFlow

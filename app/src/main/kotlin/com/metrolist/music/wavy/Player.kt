@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -66,8 +66,8 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.metrolist.music.R
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.R
+import com.wavy.music.playback.PlayerConnection
 import kotlinx.coroutines.delay
 
 fun fmt(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
@@ -374,7 +374,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     }
                     Icon(painterResource(R.drawable.wi_dots), "Player options", Modifier.size(40.dp).glass(CircleShape).clickable { showOpts = true }.padding(9.dp), tint = Color.White)
                 }
-                var autoQ by com.metrolist.music.utils.rememberPreference(com.metrolist.music.constants.AutoLoadMoreKey, true)
+                var autoQ by com.wavy.music.utils.rememberPreference(com.wavy.music.constants.AutoLoadMoreKey, true)
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Playing Next", Modifier.weight(1f), style = ts(22, FontWeight.Bold))
                     var shufQ by remember { mutableStateOf(p.shuffleModeEnabled) }
@@ -492,7 +492,7 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
     val idx by pc.currentMediaItemIndex.collectAsState()
     val p = pc.player
     var items by remember { mutableStateOf((0 until p.mediaItemCount).map { p.getMediaItemAt(it) }) }
-    fun durOf(m: androidx.media3.common.MediaItem): Int = (m.localConfiguration?.tag as? com.metrolist.music.models.MediaMetadata)?.duration?.takeIf { it > 0 } ?: 0
+    fun durOf(m: androidx.media3.common.MediaItem): Int = (m.localConfiguration?.tag as? com.wavy.music.models.MediaMetadata)?.duration?.takeIf { it > 0 } ?: 0
     val total = items.sumOf { durOf(it) }
     var locked by remember { mutableStateOf(S.b("queue_locked")) }
     val hapS = androidx.compose.ui.platform.LocalHapticFeedback.current

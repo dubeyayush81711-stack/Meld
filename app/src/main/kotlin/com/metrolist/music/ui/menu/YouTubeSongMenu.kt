@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.menu
+package com.wavy.music.ui.menu
 
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -55,36 +55,36 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadService
 import coil3.compose.AsyncImage
 import com.metrolist.innertube.YouTube
-import com.metrolist.music.LocalNavController
+import com.wavy.music.LocalNavController
 import com.metrolist.innertube.models.SongItem
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalArtistNameAliases
-import com.metrolist.music.LocalDownloadUtil
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.LocalSyncUtils
-import com.metrolist.music.R
-import com.metrolist.music.constants.ListItemHeight
-import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.constants.ThumbnailCornerRadius
-import com.metrolist.music.db.entities.SpeedDialItem
-import com.metrolist.music.db.entities.SongEntity
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.playback.ExoDownloadService
-import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.ui.component.ListDialog
-import com.metrolist.music.ui.component.LocalBottomSheetPageState
-import com.metrolist.music.ui.component.Material3MenuGroup
-import com.metrolist.music.ui.component.Material3MenuItemData
-import com.metrolist.music.ui.component.NewAction
-import com.metrolist.music.ui.component.NewActionGrid
-import com.metrolist.music.ui.utils.ShowMediaInfo
-import com.metrolist.music.ui.utils.resize
-import com.metrolist.music.utils.ArtistNameAliases
-import com.metrolist.music.utils.joinByBullet
-import com.metrolist.music.utils.makeTimeString
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalArtistNameAliases
+import com.wavy.music.LocalDownloadUtil
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.LocalSyncUtils
+import com.wavy.music.R
+import com.wavy.music.constants.ListItemHeight
+import com.wavy.music.constants.ListThumbnailSize
+import com.wavy.music.constants.ThumbnailCornerRadius
+import com.wavy.music.db.entities.SpeedDialItem
+import com.wavy.music.db.entities.SongEntity
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.playback.ExoDownloadService
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.ui.component.ListDialog
+import com.wavy.music.ui.component.LocalBottomSheetPageState
+import com.wavy.music.ui.component.Material3MenuGroup
+import com.wavy.music.ui.component.Material3MenuItemData
+import com.wavy.music.ui.component.NewAction
+import com.wavy.music.ui.component.NewActionGrid
+import com.wavy.music.ui.utils.ShowMediaInfo
+import com.wavy.music.ui.utils.resize
+import com.wavy.music.utils.ArtistNameAliases
+import com.wavy.music.utils.joinByBullet
+import com.wavy.music.utils.makeTimeString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -129,7 +129,7 @@ fun YouTubeSongMenu(
 
     var showAddToSpotifyPlaylist by rememberSaveable { mutableStateOf(false) }
     val spotifyMapper = remember {
-        com.metrolist.music.playback.SpotifyYouTubeMapper(database)
+        com.wavy.music.playback.SpotifyYouTubeMapper(database)
     }
 
     AddToSpotifyPlaylistFlow(
@@ -142,11 +142,11 @@ fun YouTubeSongMenu(
         onDismiss = { showAddToSpotifyPlaylist = false },
     )
 
-    if (showChoosePlaylistDialog && com.metrolist.music.wavy.Api.signedIn) {
-        com.metrolist.music.wavy.AddToPlaylistDialog(song.id) { showChoosePlaylistDialog = false }
+    if (showChoosePlaylistDialog && com.wavy.music.wavy.Api.signedIn) {
+        com.wavy.music.wavy.AddToPlaylistDialog(song.id) { showChoosePlaylistDialog = false }
     }
     AddToPlaylistDialog(
-        isVisible = showChoosePlaylistDialog && !com.metrolist.music.wavy.Api.signedIn,
+        isVisible = showChoosePlaylistDialog && !com.wavy.music.wavy.Api.signedIn,
         onGetSong = {
             database.withTransaction {
                 insert(song.toMediaMetadata())
@@ -401,7 +401,7 @@ fun YouTubeSongMenu(
                             },
                             onClick = {
                                 val durationMs = if (song.duration != null && song.duration!! > 0) song.duration!! * 1000L else 180000L
-                                val trackInfo = com.metrolist.music.listentogether.TrackInfo(
+                                val trackInfo = com.wavy.music.listentogether.TrackInfo(
                                     id = song.id,
                                     title = song.title,
                                     artist = artists.joinToString(", ") { it.name },

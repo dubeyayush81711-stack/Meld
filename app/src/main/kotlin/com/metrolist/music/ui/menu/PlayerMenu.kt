@@ -3,11 +3,11 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.menu
+package com.wavy.music.ui.menu
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
-import com.metrolist.music.utils.dataStore
+import com.wavy.music.utils.dataStore
 import android.content.Intent
 import android.media.audiofx.AudioEffect
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -80,31 +80,31 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadService
 import com.metrolist.innertube.YouTube
-import com.metrolist.music.LocalNavController
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalDownloadUtil
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.ListItemHeight
-import com.metrolist.music.constants.VarispeedKey
-import com.metrolist.music.listentogether.ConnectionState
-import com.metrolist.music.listentogether.ListenTogetherEvent
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.ExoDownloadService
-import com.metrolist.music.playback.SpotifyYouTubeMapper
-import com.metrolist.music.ui.component.YouTubeMatchDialog
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.SpeedDialItem
-import com.metrolist.music.ui.component.BottomSheetState
-import com.metrolist.music.ui.component.ListDialog
-import com.metrolist.music.ui.component.Material3MenuGroup
-import com.metrolist.music.ui.component.Material3MenuItemData
-import com.metrolist.music.ui.component.NewAction
-import com.metrolist.music.ui.component.NewActionGrid
-import com.metrolist.music.ui.component.VolumeSlider
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.LocalNavController
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalDownloadUtil
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.ListItemHeight
+import com.wavy.music.constants.VarispeedKey
+import com.wavy.music.listentogether.ConnectionState
+import com.wavy.music.listentogether.ListenTogetherEvent
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.ExoDownloadService
+import com.wavy.music.playback.SpotifyYouTubeMapper
+import com.wavy.music.ui.component.YouTubeMatchDialog
+import com.wavy.music.db.entities.Song
+import com.wavy.music.db.entities.SpeedDialItem
+import com.wavy.music.ui.component.BottomSheetState
+import com.wavy.music.ui.component.ListDialog
+import com.wavy.music.ui.component.Material3MenuGroup
+import com.wavy.music.ui.component.Material3MenuItemData
+import com.wavy.music.ui.component.NewAction
+import com.wavy.music.ui.component.NewActionGrid
+import com.wavy.music.ui.component.VolumeSlider
+import com.wavy.music.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.math.log2
@@ -141,8 +141,8 @@ fun PlayerMenu(
     val castDeviceName by castHandler?.castDeviceName?.collectAsStateWithLifecycle() ?: remember { mutableStateOf<String?>(null) }
 
     val varispeedMode by rememberPreference(VarispeedKey, defaultValue = false)
-    val qobuzEnabled by rememberPreference(com.metrolist.music.constants.EnableQobuzKey, defaultValue = false)
-    val crossfadeOn by rememberPreference(com.metrolist.music.constants.CrossfadeEnabledKey, defaultValue = false)
+    val qobuzEnabled by rememberPreference(com.wavy.music.constants.EnableQobuzKey, defaultValue = false)
+    val crossfadeOn by rememberPreference(com.wavy.music.constants.CrossfadeEnabledKey, defaultValue = false)
 
     val librarySong by database.song(mediaMetadata.id).collectAsStateWithLifecycle(initialValue = null)
     val coroutineScope = rememberCoroutineScope()
@@ -178,7 +178,7 @@ fun PlayerMenu(
     var showAddToSpotifyPlaylist by rememberSaveable { mutableStateOf(false) }
     val spotifyMapper = remember { SpotifyYouTubeMapper(database) }
 
-    val resolvedSpotifyMatch by produceState<com.metrolist.music.db.entities.SpotifyMatchEntity?>(
+    val resolvedSpotifyMatch by produceState<com.wavy.music.db.entities.SpotifyMatchEntity?>(
         initialValue = null,
         mediaMetadata.id,
     ) {
@@ -199,7 +199,7 @@ fun PlayerMenu(
     )
 
     if (showQobuzMatchDialog) {
-        com.metrolist.music.ui.dialog.QobuzMatchOverrideDialog(
+        com.wavy.music.ui.dialog.QobuzMatchOverrideDialog(
             mediaId = mediaMetadata.id,
             title = mediaMetadata.title,
             artists = mediaMetadata.artists.map { it.name },
@@ -243,8 +243,8 @@ fun PlayerMenu(
     }
 
     val listenTogetherManager = LocalListenTogetherManager.current
-    val listenTogetherRoleState = listenTogetherManager?.role?.collectAsStateWithLifecycle(initialValue = com.metrolist.music.listentogether.RoomRole.NONE)
-    val isListenTogetherGuest = listenTogetherRoleState?.value == com.metrolist.music.listentogether.RoomRole.GUEST
+    val listenTogetherRoleState = listenTogetherManager?.role?.collectAsStateWithLifecycle(initialValue = com.wavy.music.listentogether.RoomRole.NONE)
+    val isListenTogetherGuest = listenTogetherRoleState?.value == com.wavy.music.listentogether.RoomRole.GUEST
     val pendingSuggestions by listenTogetherManager?.pendingSuggestions?.collectAsStateWithLifecycle(initialValue = emptyList())
         ?: remember { mutableStateOf(emptyList()) }
 
@@ -252,11 +252,11 @@ fun PlayerMenu(
         ActivityResultContracts.StartActivityForResult()
     ) { }
 
-    if (showChoosePlaylistDialog && com.metrolist.music.wavy.Api.signedIn) {
-        com.metrolist.music.wavy.AddToPlaylistDialog(mediaMetadata.id) { showChoosePlaylistDialog = false }
+    if (showChoosePlaylistDialog && com.wavy.music.wavy.Api.signedIn) {
+        com.wavy.music.wavy.AddToPlaylistDialog(mediaMetadata.id) { showChoosePlaylistDialog = false }
     }
     AddToPlaylistDialog(
-        isVisible = showChoosePlaylistDialog && !com.metrolist.music.wavy.Api.signedIn,
+        isVisible = showChoosePlaylistDialog && !com.wavy.music.wavy.Api.signedIn,
         onGetSong = {
             database.withTransaction {
                 insert(mediaMetadata)
@@ -827,7 +827,7 @@ fun PlayerMenu(
                                 icon = { Icon(painter = painterResource(R.drawable.equalizer), contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onClick = {
                                     onDismiss()
-                                    com.metrolist.music.wavy.SoundFxNav.open?.invoke()
+                                    com.wavy.music.wavy.SoundFxNav.open?.invoke()
                                 },
                             ),
                         )
@@ -835,12 +835,12 @@ fun PlayerMenu(
                         // things people switch while listening live here, not in Settings (Ayush, Dec 11)
                         add(
                             Material3MenuItemData(
-                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_night")) "Night mode: on" else "Night mode: off") },
+                                title = { Text(if (com.wavy.music.wavy.S.b("fx_night")) "Night mode: on" else "Night mode: off") },
                                 description = { Text("Evens out loud and quiet parts") },
                                 icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onClick = {
-                                    val on = !com.metrolist.music.wavy.S.b("fx_night")
-                                    com.metrolist.music.wavy.S.put("fx_night", on)
+                                    val on = !com.wavy.music.wavy.S.b("fx_night")
+                                    com.wavy.music.wavy.S.put("fx_night", on)
                                     Toast.makeText(context, if (on) "Night mode on" else "Night mode off", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 },
@@ -848,12 +848,12 @@ fun PlayerMenu(
                         )
                         add(
                             Material3MenuItemData(
-                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_bass_boost")) "Bass boost: on" else "Bass boost: off") },
+                                title = { Text(if (com.wavy.music.wavy.S.b("fx_bass_boost")) "Bass boost: on" else "Bass boost: off") },
                                 description = { Text("Punchier low end on any earphone or speaker") },
                                 icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onClick = {
-                                    val on = !com.metrolist.music.wavy.S.b("fx_bass_boost")
-                                    com.metrolist.music.wavy.S.put("fx_bass_boost", on)
+                                    val on = !com.wavy.music.wavy.S.b("fx_bass_boost")
+                                    com.wavy.music.wavy.S.put("fx_bass_boost", on)
                                     Toast.makeText(context, if (on) "Bass boost on" else "Bass boost off", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 },
@@ -866,7 +866,7 @@ fun PlayerMenu(
                                 icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onClick = {
                                     val on = !crossfadeOn
-                                    coroutineScope.launch { try { context.dataStore.edit { it[com.metrolist.music.constants.CrossfadeEnabledKey] = on } } catch (_: Exception) { } }
+                                    coroutineScope.launch { try { context.dataStore.edit { it[com.wavy.music.constants.CrossfadeEnabledKey] = on } } catch (_: Exception) { } }
                                     Toast.makeText(context, if (on) "Crossfade on" else "Crossfade off", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 },
@@ -876,7 +876,7 @@ fun PlayerMenu(
                         // 8D audio quick switch, same state as Settings > Pro audio > 8D audio (Ayush, Dec 11)
                         add(
                             Material3MenuItemData(
-                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_8d")) "8D audio: on" else "8D audio: off") },
+                                title = { Text(if (com.wavy.music.wavy.S.b("fx_8d")) "8D audio: on" else "8D audio: off") },
                                 description = { Text("Circles the sound around your head. Full controls in Settings > Pro audio") },
                                 icon = {
                                     Icon(
@@ -886,8 +886,8 @@ fun PlayerMenu(
                                     )
                                 },
                                 onClick = {
-                                    val on = !com.metrolist.music.wavy.S.b("fx_8d")
-                                    com.metrolist.music.wavy.S.put("fx_8d", on)
+                                    val on = !com.wavy.music.wavy.S.b("fx_8d")
+                                    com.wavy.music.wavy.S.put("fx_8d", on)
                                     Toast.makeText(context, if (on) "8D audio on" else "8D audio off", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 },
@@ -902,7 +902,7 @@ fun PlayerMenu(
                                 icon = { Icon(painter = painterResource(R.drawable.equalizer), contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onClick = {
                                     onDismiss()
-                                    com.metrolist.music.wavy.SoundFxNav.open?.invoke()
+                                    com.wavy.music.wavy.SoundFxNav.open?.invoke()
                                 },
                             ),
                         )
@@ -910,12 +910,12 @@ fun PlayerMenu(
                         // things people switch while listening live here, not in Settings (Ayush, Dec 11)
                         add(
                             Material3MenuItemData(
-                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_night")) "Night mode: on" else "Night mode: off") },
+                                title = { Text(if (com.wavy.music.wavy.S.b("fx_night")) "Night mode: on" else "Night mode: off") },
                                 description = { Text("Evens out loud and quiet parts") },
                                 icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onClick = {
-                                    val on = !com.metrolist.music.wavy.S.b("fx_night")
-                                    com.metrolist.music.wavy.S.put("fx_night", on)
+                                    val on = !com.wavy.music.wavy.S.b("fx_night")
+                                    com.wavy.music.wavy.S.put("fx_night", on)
                                     Toast.makeText(context, if (on) "Night mode on" else "Night mode off", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 },
@@ -923,12 +923,12 @@ fun PlayerMenu(
                         )
                         add(
                             Material3MenuItemData(
-                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_bass_boost")) "Bass boost: on" else "Bass boost: off") },
+                                title = { Text(if (com.wavy.music.wavy.S.b("fx_bass_boost")) "Bass boost: on" else "Bass boost: off") },
                                 description = { Text("Punchier low end on any earphone or speaker") },
                                 icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onClick = {
-                                    val on = !com.metrolist.music.wavy.S.b("fx_bass_boost")
-                                    com.metrolist.music.wavy.S.put("fx_bass_boost", on)
+                                    val on = !com.wavy.music.wavy.S.b("fx_bass_boost")
+                                    com.wavy.music.wavy.S.put("fx_bass_boost", on)
                                     Toast.makeText(context, if (on) "Bass boost on" else "Bass boost off", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 },
@@ -941,7 +941,7 @@ fun PlayerMenu(
                                 icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onClick = {
                                     val on = !crossfadeOn
-                                    coroutineScope.launch { try { context.dataStore.edit { it[com.metrolist.music.constants.CrossfadeEnabledKey] = on } } catch (_: Exception) { } }
+                                    coroutineScope.launch { try { context.dataStore.edit { it[com.wavy.music.constants.CrossfadeEnabledKey] = on } } catch (_: Exception) { } }
                                     Toast.makeText(context, if (on) "Crossfade on" else "Crossfade off", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 },
@@ -951,7 +951,7 @@ fun PlayerMenu(
                         // 3D audio quick switch, same state as Settings > Pro audio > 3D audio
                         add(
                             Material3MenuItemData(
-                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_spatial")) "3D audio: on" else "3D audio: off") },
+                                title = { Text(if (com.wavy.music.wavy.S.b("fx_spatial")) "3D audio: on" else "3D audio: off") },
                                 description = { Text("Wider sound from around you. Full controls in Settings > Pro audio") },
                                 icon = {
                                     Icon(
@@ -961,8 +961,8 @@ fun PlayerMenu(
                                     )
                                 },
                                 onClick = {
-                                    val on = !com.metrolist.music.wavy.S.b("fx_spatial")
-                                    com.metrolist.music.wavy.S.put("fx_spatial", on)
+                                    val on = !com.wavy.music.wavy.S.b("fx_spatial")
+                                    com.wavy.music.wavy.S.put("fx_spatial", on)
                                     Toast.makeText(context, if (on) "3D audio on" else "3D audio off", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 },
@@ -1024,7 +1024,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
         playerConnection.player.playbackParameters =
             PlaybackParameters(tempo, 2f.pow(transposeValue.toFloat() / 12))
     }
-    val listenTogetherManager = com.metrolist.music.LocalListenTogetherManager.current
+    val listenTogetherManager = com.wavy.music.LocalListenTogetherManager.current
     val isInRoom = listenTogetherManager?.isInRoom ?: false
 
     AlertDialog(
@@ -1091,7 +1091,7 @@ fun SpeedDialog(onDismiss: () -> Unit) {
         playerConnection.player.playbackParameters =
             PlaybackParameters(speed, speed)
     }
-    val listenTogetherManager = com.metrolist.music.LocalListenTogetherManager.current
+    val listenTogetherManager = com.wavy.music.LocalListenTogetherManager.current
 
     AlertDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -1195,7 +1195,7 @@ fun ListenTogetherDialog(
     if (!visible) return
 
     val context = LocalContext.current
-    val listenTogetherManager = com.metrolist.music.LocalListenTogetherManager.current
+    val listenTogetherManager = com.wavy.music.LocalListenTogetherManager.current
     val joiningRoomTemplate = stringResource(R.string.joining_room)
 
     // Handle case where manager is not available
@@ -1252,7 +1252,7 @@ fun ListenTogetherDialog(
     val pendingSuggestions by listenTogetherManager.pendingSuggestions.collectAsStateWithLifecycle()
 
     // Load saved username
-    var savedUsername by rememberPreference(com.metrolist.music.constants.ListenTogetherUsernameKey, "")
+    var savedUsername by rememberPreference(com.wavy.music.constants.ListenTogetherUsernameKey, "")
     var roomCodeInput by rememberSaveable { mutableStateOf("") }
     var usernameInput by rememberSaveable { mutableStateOf(savedUsername) }
 

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens
+package com.wavy.music.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -72,31 +72,31 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalDownloadUtil
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.db.entities.Album
-import com.metrolist.music.playback.queues.LocalAlbumRadio
-import com.metrolist.music.ui.component.ClickableArtistText
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.NavigationTitle
-import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.YouTubeGridItem
-import com.metrolist.music.ui.menu.AlbumMenu
-import com.metrolist.music.ui.menu.SelectionSongMenu
-import com.metrolist.music.ui.menu.SongMenu
-import com.metrolist.music.ui.menu.YouTubeAlbumMenu
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.ui.utils.resize
-import com.metrolist.music.utils.makeTimeString
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.AlbumViewModel
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalDownloadUtil
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.constants.HideVideoSongsKey
+import com.wavy.music.db.entities.Album
+import com.wavy.music.playback.queues.LocalAlbumRadio
+import com.wavy.music.ui.component.ClickableArtistText
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.NavigationTitle
+import com.wavy.music.ui.component.SongListItem
+import com.wavy.music.ui.component.YouTubeGridItem
+import com.wavy.music.ui.menu.AlbumMenu
+import com.wavy.music.ui.menu.SelectionSongMenu
+import com.wavy.music.ui.menu.SongMenu
+import com.wavy.music.ui.menu.YouTubeAlbumMenu
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.ui.utils.resize
+import com.wavy.music.utils.makeTimeString
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.AlbumViewModel
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable

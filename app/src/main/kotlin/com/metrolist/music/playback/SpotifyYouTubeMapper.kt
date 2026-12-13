@@ -3,16 +3,16 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.playback
+package com.wavy.music.playback
 
 import android.util.LruCache
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.pages.SearchSummaryPage
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.SpotifyMatchEntity
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.MediaMetadata
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.SpotifyMatchEntity
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.models.MediaMetadata
 import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.SpotifyMapper
 import com.metrolist.spotify.models.SpotifyTrack

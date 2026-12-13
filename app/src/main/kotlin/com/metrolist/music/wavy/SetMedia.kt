@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.app.PendingIntent
 import android.content.Intent
@@ -136,7 +136,7 @@ class SetMediaService : MediaSessionService() {
         // the notification taps back into the app
         val open = PendingIntent.getActivity(
             this, 0,
-            Intent(this, Class.forName("com.metrolist.music.MainActivity")).apply { addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP) },
+            Intent(this, Class.forName("com.wavy.music.MainActivity")).apply { addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP) },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         session?.setSessionActivity(open)
@@ -167,7 +167,7 @@ class SetMediaService : MediaSessionService() {
     }
 
     companion object {
-        const val ACTION_STOP = "com.metrolist.music.wavy.STOP_SET"
+        const val ACTION_STOP = "com.wavy.music.wavy.STOP_SET"
 
         /** Starts the controls, but only when the phone will actually show them. */
         fun start(ctx: android.content.Context) {

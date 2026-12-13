@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.library
+package com.wavy.music.ui.screens.library
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -39,16 +39,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.R
-import com.metrolist.music.constants.CONTENT_TYPE_PLAYLIST
-import com.metrolist.music.db.entities.Playlist
-import com.metrolist.music.db.entities.PlaylistEntity
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.PlaylistListItem
-import com.metrolist.music.ui.component.SpotifyFolderListItem
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.viewmodels.SpotifyViewModel
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.R
+import com.wavy.music.constants.CONTENT_TYPE_PLAYLIST
+import com.wavy.music.db.entities.Playlist
+import com.wavy.music.db.entities.PlaylistEntity
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.PlaylistListItem
+import com.wavy.music.ui.component.SpotifyFolderListItem
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.viewmodels.SpotifyViewModel
 import com.metrolist.spotify.SpotifyMapper
 import com.metrolist.spotify.models.SpotifyLibraryItem
 import java.net.URLEncoder

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.playback
+package com.wavy.music.playback
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -92,7 +92,7 @@ object SponsorBlockManager {
             client.get("/api/skipSegments/$hashPrefix") {
                 // Request all categories we ever care about so we can cache once
                 // and re-filter locally if the user changes the selection.
-                com.metrolist.music.constants.SPONSORBLOCK_ALL_CATEGORIES.forEach {
+                com.wavy.music.constants.SPONSORBLOCK_ALL_CATEGORIES.forEach {
                     parameter("category", it)
                 }
                 parameter("actionType", "skip")

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.search
+package com.wavy.music.ui.screens.search
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -53,30 +53,30 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.metrolist.music.LocalNavController
+import com.wavy.music.LocalNavController
 import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.ArtistItem
 import com.metrolist.innertube.models.EpisodeItem
 import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.innertube.models.PodcastItem
 import com.metrolist.innertube.models.SongItem
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.AutoRadioQueueKey
-import com.metrolist.music.constants.SuggestionItemHeight
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.YouTubeListItem
-import com.metrolist.music.ui.menu.YouTubeAlbumMenu
-import com.metrolist.music.ui.menu.YouTubeArtistMenu
-import com.metrolist.music.ui.menu.YouTubePlaylistMenu
-import com.metrolist.music.ui.menu.YouTubeSongMenu
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.OnlineSearchSuggestionViewModel
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.AutoRadioQueueKey
+import com.wavy.music.constants.SuggestionItemHeight
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.YouTubeListItem
+import com.wavy.music.ui.menu.YouTubeAlbumMenu
+import com.wavy.music.ui.menu.YouTubeArtistMenu
+import com.wavy.music.ui.menu.YouTubePlaylistMenu
+import com.wavy.music.ui.menu.YouTubeSongMenu
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.OnlineSearchSuggestionViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce

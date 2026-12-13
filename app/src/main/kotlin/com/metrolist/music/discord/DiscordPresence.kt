@@ -1,4 +1,4 @@
-package com.metrolist.music.discord
+package com.wavy.music.discord
 
 import org.json.JSONArray
 import org.json.JSONObject

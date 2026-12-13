@@ -3,13 +3,13 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.db
+package com.wavy.music.db
 
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.metrolist.music.db.entities.Event
-import com.metrolist.music.db.entities.SongEntity
+import com.wavy.music.db.entities.Event
+import com.wavy.music.db.entities.SongEntity
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime

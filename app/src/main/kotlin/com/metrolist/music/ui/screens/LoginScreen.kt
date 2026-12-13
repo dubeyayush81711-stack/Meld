@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens
+package com.wavy.music.ui.screens
 
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -63,19 +63,19 @@ import coil3.compose.AsyncImage
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.YouTubeAccount
 import com.metrolist.innertube.utils.parseCookieString
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.R
-import com.metrolist.music.constants.AccountChannelHandleKey
-import com.metrolist.music.constants.AccountEmailKey
-import com.metrolist.music.constants.AccountNameKey
-import com.metrolist.music.constants.DataSyncIdKey
-import com.metrolist.music.constants.InnerTubeAuthUserKey
-import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.constants.VisitorDataKey
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.reportException
-import com.metrolist.music.utils.safeDataStoreEdit
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.R
+import com.wavy.music.constants.AccountChannelHandleKey
+import com.wavy.music.constants.AccountEmailKey
+import com.wavy.music.constants.AccountNameKey
+import com.wavy.music.constants.DataSyncIdKey
+import com.wavy.music.constants.InnerTubeAuthUserKey
+import com.wavy.music.constants.InnerTubeCookieKey
+import com.wavy.music.constants.VisitorDataKey
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.utils.reportException
+import com.wavy.music.utils.safeDataStoreEdit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

@@ -3,12 +3,12 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.lyrics
+package com.wavy.music.lyrics
 
 import android.content.Context
-import com.metrolist.music.constants.EnableMusixmatchKey
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
+import com.wavy.music.constants.EnableMusixmatchKey
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout

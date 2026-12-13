@@ -1,6 +1,6 @@
-package com.metrolist.music.listentogether
+package com.wavy.music.listentogether
 
-import com.metrolist.music.listentogether.proto.Listentogether
+import com.wavy.music.listentogether.proto.Listentogether
 
 object MessageTypes {
     const val CREATE_ROOM = "create_room"

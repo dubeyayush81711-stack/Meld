@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -21,24 +21,24 @@ import com.metrolist.innertube.models.filterVideoSongs
 import com.metrolist.innertube.models.filterYoutubeShorts
 import com.metrolist.innertube.pages.SearchSummary
 import com.metrolist.innertube.pages.SearchSummaryPage
-import com.metrolist.music.constants.EnableSpotifyKey
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.constants.HideYoutubeShortsKey
-import com.metrolist.music.constants.SpotifyAccessTokenKey
-import com.metrolist.music.utils.SpotifyTokenManager
-import com.metrolist.music.constants.UseSpotifySearchKey
-import com.metrolist.music.models.ItemsPage
-import com.metrolist.music.utils.SearchRoutes
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
-import com.metrolist.music.utils.reportException
-import com.metrolist.music.utils.toAlbumItem
-import com.metrolist.music.utils.toArtistItem
-import com.metrolist.music.utils.toPlaylistItem
-import com.metrolist.music.utils.toSongItem
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.playback.SpotifyYouTubeMapper
+import com.wavy.music.constants.EnableSpotifyKey
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.constants.HideVideoSongsKey
+import com.wavy.music.constants.HideYoutubeShortsKey
+import com.wavy.music.constants.SpotifyAccessTokenKey
+import com.wavy.music.utils.SpotifyTokenManager
+import com.wavy.music.constants.UseSpotifySearchKey
+import com.wavy.music.models.ItemsPage
+import com.wavy.music.utils.SearchRoutes
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
+import com.wavy.music.utils.reportException
+import com.wavy.music.utils.toAlbumItem
+import com.wavy.music.utils.toArtistItem
+import com.wavy.music.utils.toPlaylistItem
+import com.wavy.music.utils.toSongItem
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.playback.SpotifyYouTubeMapper
 import com.metrolist.spotify.Spotify
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext

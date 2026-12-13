@@ -1,4 +1,4 @@
-package com.metrolist.music.ui.screens.settings
+package com.wavy.music.ui.screens.settings
 
 import android.app.AlarmManager
 import android.content.ActivityNotFoundException
@@ -51,15 +51,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.R
-import com.metrolist.music.db.entities.Playlist
-import com.metrolist.music.playback.alarm.MusicAlarmEntry
-import com.metrolist.music.playback.alarm.MusicAlarmScheduler
-import com.metrolist.music.playback.alarm.MusicAlarmStore
-import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.Material3SettingsGroup
-import com.metrolist.music.ui.component.Material3SettingsItem
+import com.wavy.music.LocalDatabase
+import com.wavy.music.R
+import com.wavy.music.db.entities.Playlist
+import com.wavy.music.playback.alarm.MusicAlarmEntry
+import com.wavy.music.playback.alarm.MusicAlarmScheduler
+import com.wavy.music.playback.alarm.MusicAlarmStore
+import com.wavy.music.ui.component.DefaultDialog
+import com.wavy.music.ui.component.Material3SettingsGroup
+import com.wavy.music.ui.component.Material3SettingsItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex

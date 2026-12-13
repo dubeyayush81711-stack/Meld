@@ -3,9 +3,9 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.api
+package com.wavy.music.api
 
-import com.metrolist.music.constants.OpenRouterDefaultBaseUrl
+import com.wavy.music.constants.OpenRouterDefaultBaseUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow

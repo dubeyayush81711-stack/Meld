@@ -1,6 +1,6 @@
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
-import com.metrolist.music.wavy.PartySyncMath.Action
+import com.wavy.music.wavy.PartySyncMath.Action
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

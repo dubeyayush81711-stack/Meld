@@ -1,4 +1,4 @@
-package com.metrolist.music.discord
+package com.wavy.music.discord
 
 import android.app.Activity
 import android.content.Context
@@ -741,5 +741,5 @@ object DiscordRpcManager {
 }
 
 private object BuildConfigProvider {
-    val appId: String = com.metrolist.music.BuildConfig.DISCORD_APP_ID.toString()
+    val appId: String = com.wavy.music.BuildConfig.DISCORD_APP_ID.toString()
 }

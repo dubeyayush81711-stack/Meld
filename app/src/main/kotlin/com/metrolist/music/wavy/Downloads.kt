@@ -1,12 +1,12 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.content.Context
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadService
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.playback.DownloadUtil
-import com.metrolist.music.playback.ExoDownloadService
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.playback.DownloadUtil
+import com.wavy.music.playback.ExoDownloadService
 
 /** Offline songs. Uses the engine's download manager (audio saved in app storage). */
 object WDl {

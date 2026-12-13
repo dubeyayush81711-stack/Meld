@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import android.content.Intent
@@ -15,7 +15,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import com.metrolist.innertube.utils.parseCookieString
 import com.metrolist.innertube.utils.sha1
-import com.metrolist.music.R
+import com.wavy.music.R
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -24,25 +24,25 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import com.metrolist.music.constants.DataSyncIdKey
-import com.metrolist.music.constants.InnerTubeAuthUserKey
-import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.constants.VisitorDataKey
-import com.metrolist.music.db.InternalDatabase
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.ArtistEntity
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.SongEntity
-import com.metrolist.music.extensions.div
-import com.metrolist.music.extensions.tryOrNull
-import com.metrolist.music.extensions.zipInputStream
-import com.metrolist.music.extensions.zipOutputStream
-import com.metrolist.music.playback.MusicService
-import com.metrolist.music.playback.MusicService.Companion.PERSISTENT_AUTOMIX_FILE
-import com.metrolist.music.playback.MusicService.Companion.PERSISTENT_PLAYER_STATE_FILE
-import com.metrolist.music.playback.MusicService.Companion.PERSISTENT_QUEUE_FILE
-import com.metrolist.music.utils.reportException
-import com.metrolist.music.utils.ArtistNameAliases
+import com.wavy.music.constants.DataSyncIdKey
+import com.wavy.music.constants.InnerTubeAuthUserKey
+import com.wavy.music.constants.InnerTubeCookieKey
+import com.wavy.music.constants.VisitorDataKey
+import com.wavy.music.db.InternalDatabase
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.ArtistEntity
+import com.wavy.music.db.entities.Song
+import com.wavy.music.db.entities.SongEntity
+import com.wavy.music.extensions.div
+import com.wavy.music.extensions.tryOrNull
+import com.wavy.music.extensions.zipInputStream
+import com.wavy.music.extensions.zipOutputStream
+import com.wavy.music.playback.MusicService
+import com.wavy.music.playback.MusicService.Companion.PERSISTENT_AUTOMIX_FILE
+import com.wavy.music.playback.MusicService.Companion.PERSISTENT_PLAYER_STATE_FILE
+import com.wavy.music.playback.MusicService.Companion.PERSISTENT_QUEUE_FILE
+import com.wavy.music.utils.reportException
+import com.wavy.music.utils.ArtistNameAliases
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -52,7 +52,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
 import javax.inject.Inject
-import com.metrolist.music.utils.dataStore
+import com.wavy.music.utils.dataStore
 
 data class BackupPreviewInfo(
     val hasAuthData: Boolean = false,

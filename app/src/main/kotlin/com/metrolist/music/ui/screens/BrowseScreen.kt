@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens
+package com.wavy.music.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -27,23 +27,23 @@ import androidx.navigation.NavController
 import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.ArtistItem
 import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.GridItemSize
-import com.metrolist.music.constants.GridItemsSizeKey
-import com.metrolist.music.constants.GridThumbnailHeight
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.YouTubeGridItem
-import com.metrolist.music.ui.component.shimmer.GridItemPlaceHolder
-import com.metrolist.music.ui.component.shimmer.ShimmerHost
-import com.metrolist.music.ui.menu.YouTubeAlbumMenu
-import com.metrolist.music.ui.menu.YouTubeArtistMenu
-import com.metrolist.music.ui.menu.YouTubePlaylistMenu
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.viewmodels.BrowseViewModel
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.GridItemSize
+import com.wavy.music.constants.GridItemsSizeKey
+import com.wavy.music.constants.GridThumbnailHeight
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.YouTubeGridItem
+import com.wavy.music.ui.component.shimmer.GridItemPlaceHolder
+import com.wavy.music.ui.component.shimmer.ShimmerHost
+import com.wavy.music.ui.menu.YouTubeAlbumMenu
+import com.wavy.music.ui.menu.YouTubeArtistMenu
+import com.wavy.music.ui.menu.YouTubePlaylistMenu
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.viewmodels.BrowseViewModel
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable

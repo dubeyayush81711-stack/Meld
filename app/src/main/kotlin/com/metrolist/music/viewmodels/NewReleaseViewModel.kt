@@ -3,22 +3,22 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.metrolist.innertube.YouTube
-import com.metrolist.music.constants.EnableSpotifyKey
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.models.NewReleaseItem
-import com.metrolist.music.models.ReleaseSource
-import com.metrolist.music.playback.SpotifyProfileCache
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
-import com.metrolist.music.utils.reportException
-import com.metrolist.music.utils.toAlbumItem
+import com.wavy.music.constants.EnableSpotifyKey
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.models.NewReleaseItem
+import com.wavy.music.models.ReleaseSource
+import com.wavy.music.playback.SpotifyProfileCache
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
+import com.wavy.music.utils.reportException
+import com.wavy.music.utils.toAlbumItem
 import com.metrolist.spotify.Spotify
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext

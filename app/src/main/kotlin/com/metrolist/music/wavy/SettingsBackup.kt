@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.content.Context
 import android.net.Uri
@@ -19,10 +19,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.metrolist.lastfm.LastFM
-import com.metrolist.music.BuildConfig
-import com.metrolist.music.constants.*
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.BackupRestoreViewModel
+import com.wavy.music.BuildConfig
+import com.wavy.music.constants.*
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.BackupRestoreViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
@@ -101,8 +101,8 @@ fun ScrobbleSettings(onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
     var dlg by remember { mutableStateOf(false) }
-    var ownKey by rememberPreference(com.metrolist.music.constants.LastFMOwnApiKey, "")
-    var ownSecret by rememberPreference(com.metrolist.music.constants.LastFMOwnSecretKey, "")
+    var ownKey by rememberPreference(com.wavy.music.constants.LastFMOwnApiKey, "")
+    var ownSecret by rememberPreference(com.wavy.music.constants.LastFMOwnSecretKey, "")
     var keyOk by remember { mutableStateOf(LastFM.isInitialized()) }
     var kIn by remember { mutableStateOf("") }
     var sIn by remember { mutableStateOf("") }
@@ -172,12 +172,12 @@ fun AlarmPage(onBack: () -> Unit) {
     val db = hiltViewModel<BackupRestoreViewModel>().database
     val scope = rememberCoroutineScope()
     val playlists by db.playlistsByNameAsc().collectAsState(initial = emptyList())
-    var alarms by remember { mutableStateOf<List<com.metrolist.music.playback.alarm.MusicAlarmEntry>>(emptyList()) }
+    var alarms by remember { mutableStateOf<List<com.wavy.music.playback.alarm.MusicAlarmEntry>>(emptyList()) }
     var pickFor by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { alarms = withContext(Dispatchers.IO) { com.metrolist.music.playback.alarm.MusicAlarmStore.load(ctx) } }
-    fun commit(n: List<com.metrolist.music.playback.alarm.MusicAlarmEntry>) {
+    LaunchedEffect(Unit) { alarms = withContext(Dispatchers.IO) { com.wavy.music.playback.alarm.MusicAlarmStore.load(ctx) } }
+    fun commit(n: List<com.wavy.music.playback.alarm.MusicAlarmEntry>) {
         alarms = n
-        scope.launch(Dispatchers.IO) { com.metrolist.music.playback.alarm.MusicAlarmScheduler.scheduleAll(ctx, n); com.metrolist.music.playback.alarm.MusicAlarmStore.load(ctx).let { alarms = it } }
+        scope.launch(Dispatchers.IO) { com.wavy.music.playback.alarm.MusicAlarmScheduler.scheduleAll(ctx, n); com.wavy.music.playback.alarm.MusicAlarmStore.load(ctx).let { alarms = it } }
     }
     SPage("Music alarm", onBack) {
         SNote("Wake up to your own playlist. Each alarm plays the playlist you pick at its time. Pick a playlist first, then switch the alarm on.")
@@ -203,7 +203,7 @@ fun AlarmPage(onBack: () -> Unit) {
             SNav("Delete this alarm", "") { commit(alarms.filterNot { it.id == a.id }) }
         }
         SDivider()
-        SNav("Add an alarm", "") { commit(alarms + com.metrolist.music.playback.alarm.MusicAlarmStore.createEmpty().copy(enabled = false, playlistId = "")) }
+        SNav("Add an alarm", "") { commit(alarms + com.wavy.music.playback.alarm.MusicAlarmStore.createEmpty().copy(enabled = false, playlistId = "")) }
     }
     pickFor?.let { id ->
         androidx.compose.ui.window.Dialog(onDismissRequest = { pickFor = null }) {

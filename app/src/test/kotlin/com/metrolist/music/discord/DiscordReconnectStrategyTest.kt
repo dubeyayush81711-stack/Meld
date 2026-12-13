@@ -1,4 +1,4 @@
-package com.metrolist.music.discord
+package com.wavy.music.discord
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

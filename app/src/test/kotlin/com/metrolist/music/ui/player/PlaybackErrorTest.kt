@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.player
+package com.wavy.music.ui.player
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

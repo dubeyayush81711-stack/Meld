@@ -1,4 +1,4 @@
-package com.metrolist.music.discord
+package com.wavy.music.discord
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -6,10 +6,10 @@ import android.content.Intent
 import android.util.Base64
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
-import com.metrolist.music.BuildConfig
-import com.metrolist.music.discord.DiscordDefaults.DISCORD_OAUTH_AUTHORIZE
-import com.metrolist.music.discord.DiscordDefaults.DISCORD_OAUTH_TOKEN
-import com.metrolist.music.discord.DiscordDefaults.DISCORD_SCOPES
+import com.wavy.music.BuildConfig
+import com.wavy.music.discord.DiscordDefaults.DISCORD_OAUTH_AUTHORIZE
+import com.wavy.music.discord.DiscordDefaults.DISCORD_OAUTH_TOKEN
+import com.wavy.music.discord.DiscordDefaults.DISCORD_SCOPES
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout

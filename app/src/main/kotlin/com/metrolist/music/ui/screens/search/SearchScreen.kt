@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.search
+package com.wavy.music.ui.screens.search
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -50,23 +50,23 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.SavedStateHandle
-import com.metrolist.music.LocalNavController
+import com.wavy.music.LocalNavController
 import com.metrolist.innertube.models.WatchEndpoint
 import com.metrolist.innertube.utils.YouTubeUrlParser
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalIsPlayerExpanded
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.PauseSearchHistoryKey
-import com.metrolist.music.constants.SearchSource
-import com.metrolist.music.constants.SearchSourceKey
-import com.metrolist.music.db.entities.SearchHistory
-import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.ui.component.HideOnScrollFAB
-import com.metrolist.music.utils.SearchRoutes
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalIsPlayerExpanded
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.PauseSearchHistoryKey
+import com.wavy.music.constants.SearchSource
+import com.wavy.music.constants.SearchSourceKey
+import com.wavy.music.db.entities.SearchHistory
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.ui.component.HideOnScrollFAB
+import com.wavy.music.utils.SearchRoutes
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.ui.focus.focusRequester

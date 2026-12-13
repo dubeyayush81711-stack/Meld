@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 // Uses the NewPipe Extractor library (GPL-3.0, TeamNewPipe) as a backup way to find a playable audio stream.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import com.metrolist.innertube.models.response.PlayerResponse
 import okhttp3.OkHttpClient

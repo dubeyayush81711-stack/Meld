@@ -4,7 +4,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.utils
+package com.wavy.music.utils
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
@@ -17,21 +17,21 @@ import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.utils.completed
 import com.metrolist.innertube.utils.parseCookieString
 import com.metrolist.lastfm.LastFM
-import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.constants.LastFMUseSendLikes
-import com.metrolist.music.constants.LastFullSyncKey
-import com.metrolist.music.constants.SYNC_COOLDOWN
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.ArtistEntity
-import com.metrolist.music.db.entities.PlaylistEntity
-import com.metrolist.music.db.entities.PlaylistSongMap
-import com.metrolist.music.db.entities.PodcastEntity
-import com.metrolist.music.db.entities.SetVideoIdEntity
-import com.metrolist.music.db.entities.SongEntity
-import com.metrolist.music.extensions.collectLatest
-import com.metrolist.music.extensions.isInternetConnected
-import com.metrolist.music.extensions.isSyncEnabled
-import com.metrolist.music.models.toMediaMetadata
+import com.wavy.music.constants.InnerTubeCookieKey
+import com.wavy.music.constants.LastFMUseSendLikes
+import com.wavy.music.constants.LastFullSyncKey
+import com.wavy.music.constants.SYNC_COOLDOWN
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.ArtistEntity
+import com.wavy.music.db.entities.PlaylistEntity
+import com.wavy.music.db.entities.PlaylistSongMap
+import com.wavy.music.db.entities.PodcastEntity
+import com.wavy.music.db.entities.SetVideoIdEntity
+import com.wavy.music.db.entities.SongEntity
+import com.wavy.music.extensions.collectLatest
+import com.wavy.music.extensions.isInternetConnected
+import com.wavy.music.extensions.isSyncEnabled
+import com.wavy.music.models.toMediaMetadata
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -129,7 +129,7 @@ class SyncUtils @Inject constructor(
 
     private var lastfmSendLikes = false
     private var spotifySyncLikes = false
-    private val spotifyMapper by lazy { com.metrolist.music.playback.SpotifyYouTubeMapper(database) }
+    private val spotifyMapper by lazy { com.wavy.music.playback.SpotifyYouTubeMapper(database) }
     private val playlistsBeingModified = ConcurrentHashMap<String, AtomicInteger>()
     // Tracks songs currently being added to YouTube — browseId → set of songIds
     private val pendingYouTubeAdds = ConcurrentHashMap<String, MutableSet<String>>()
@@ -162,7 +162,7 @@ class SyncUtils @Inject constructor(
             }
 
         context.dataStore.data
-            .map { it[com.metrolist.music.constants.SpotifySyncLikesKey] ?: false }
+            .map { it[com.wavy.music.constants.SpotifySyncLikesKey] ?: false }
             .distinctUntilChanged()
             .collectLatest(syncScope) {
                 spotifySyncLikes = it
@@ -1128,7 +1128,7 @@ class SyncUtils @Inject constructor(
         updateState { copy(currentOperation = "Syncing Spotify followed artists") }
 
         try {
-            val followedArtists = com.metrolist.music.playback.SpotifyProfileCache
+            val followedArtists = com.wavy.music.playback.SpotifyProfileCache
                 .getFollowedArtists(context, database, limit = 500)
 
             if (followedArtists.isEmpty()) {
@@ -1265,7 +1265,7 @@ class SyncUtils @Inject constructor(
             //    we don't flood YouTube search with hundreds of concurrent calls.
             data class Resolved(
                 val track: com.metrolist.spotify.models.SpotifyTrack,
-                val metadata: com.metrolist.music.models.MediaMetadata,
+                val metadata: com.wavy.music.models.MediaMetadata,
             )
 
             val sem = Semaphore(4)

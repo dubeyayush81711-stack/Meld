@@ -1,4 +1,4 @@
-package com.metrolist.music.utils
+package com.wavy.music.utils
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider

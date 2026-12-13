@@ -3,11 +3,11 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.playback.queues
+package com.wavy.music.playback.queues
 
 import androidx.media3.common.MediaItem
-import com.metrolist.music.extensions.metadata
-import com.metrolist.music.models.MediaMetadata
+import com.wavy.music.extensions.metadata
+import com.wavy.music.models.MediaMetadata
 
 interface Queue {
     val preloadItem: MediaMetadata?

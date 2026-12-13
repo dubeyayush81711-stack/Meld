@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.component
+package com.wavy.music.ui.component
 
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
@@ -44,7 +44,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
-import com.metrolist.music.R
+import com.wavy.music.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

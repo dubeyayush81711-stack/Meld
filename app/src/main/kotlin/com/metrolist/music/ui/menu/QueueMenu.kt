@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.menu
+package com.wavy.music.ui.menu
 
 import android.content.Intent
 import android.content.res.Configuration
@@ -54,27 +54,27 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadService
 import coil3.compose.AsyncImage
-import com.metrolist.music.LocalNavController
+import com.wavy.music.LocalNavController
 import com.metrolist.innertube.YouTube
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalDownloadUtil
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.LocalSyncUtils
-import com.metrolist.music.R
-import com.metrolist.music.constants.ListItemHeight
-import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.playback.ExoDownloadService
-import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.ui.component.BottomSheetState
-import com.metrolist.music.ui.component.ListDialog
-import com.metrolist.music.ui.component.Material3MenuGroup
-import com.metrolist.music.ui.component.Material3MenuItemData
-import com.metrolist.music.ui.component.MediaMetadataListItem
-import com.metrolist.music.ui.component.NewAction
-import com.metrolist.music.ui.component.NewActionGrid
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalDownloadUtil
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.LocalSyncUtils
+import com.wavy.music.R
+import com.wavy.music.constants.ListItemHeight
+import com.wavy.music.constants.ListThumbnailSize
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.playback.ExoDownloadService
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.ui.component.BottomSheetState
+import com.wavy.music.ui.component.ListDialog
+import com.wavy.music.ui.component.Material3MenuGroup
+import com.wavy.music.ui.component.Material3MenuItemData
+import com.wavy.music.ui.component.MediaMetadataListItem
+import com.wavy.music.ui.component.NewAction
+import com.wavy.music.ui.component.NewActionGrid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
@@ -115,11 +115,11 @@ fun QueueMenu(
         mutableStateOf(false)
     }
 
-    if (showChoosePlaylistDialog && com.metrolist.music.wavy.Api.signedIn) {
-        com.metrolist.music.wavy.AddToPlaylistDialog(mediaMetadata.id) { showChoosePlaylistDialog = false }
+    if (showChoosePlaylistDialog && com.wavy.music.wavy.Api.signedIn) {
+        com.wavy.music.wavy.AddToPlaylistDialog(mediaMetadata.id) { showChoosePlaylistDialog = false }
     }
     AddToPlaylistDialog(
-        isVisible = showChoosePlaylistDialog && !com.metrolist.music.wavy.Api.signedIn,
+        isVisible = showChoosePlaylistDialog && !com.wavy.music.wavy.Api.signedIn,
         onGetSong = {
             database.withTransaction {
                 insert(mediaMetadata)

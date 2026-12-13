@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
@@ -22,10 +22,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.metrolist.music.playback.PlayerConnection
-import com.metrolist.music.ui.screens.USER_AGENT_DESKTOP
-import com.metrolist.music.ui.screens.applyLoginLayoutFix
-import com.metrolist.music.utils.BrokenLogin
+import com.wavy.music.playback.PlayerConnection
+import com.wavy.music.ui.screens.USER_AGENT_DESKTOP
+import com.wavy.music.ui.screens.applyLoginLayoutFix
+import com.wavy.music.utils.BrokenLogin
 import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.SpotifyAuth
 import com.metrolist.spotify.SpotifyMapper

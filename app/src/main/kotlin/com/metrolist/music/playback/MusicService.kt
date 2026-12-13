@@ -5,7 +5,7 @@
 
 @file:Suppress("DEPRECATION")
 
-package com.metrolist.music.playback
+package com.wavy.music.playback
 
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
@@ -24,8 +24,8 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.audiofx.AudioEffect
-import com.metrolist.music.playback.audio.VolumeNormalizationAudioProcessor
-import com.metrolist.music.utils.safeDataStoreEdit
+import com.wavy.music.playback.audio.VolumeNormalizationAudioProcessor
+import com.wavy.music.utils.safeDataStoreEdit
 import android.net.ConnectivityManager
 import android.os.Binder
 import android.os.Build
@@ -100,152 +100,152 @@ import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint
 import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.lastfm.LastFM
-import com.metrolist.music.MainActivity
-import com.metrolist.music.R
-import com.metrolist.music.constants.CrossfadeDjKey
-import com.metrolist.music.constants.AddToPlaylistPosition
-import com.metrolist.music.constants.AddToPlaylistPositionKey
-import com.metrolist.music.constants.AndroidAutoTargetPlaylistKey
-import com.metrolist.music.constants.AudioFocusEnabledKey
-import com.metrolist.music.constants.AudioNormalizationKey
-import com.metrolist.music.constants.AudioOffload
-import com.metrolist.music.constants.AudioQualityKey
-import com.metrolist.music.constants.EnableQobuzKey
-import com.metrolist.music.constants.QobuzAudioQuality
-import com.metrolist.music.constants.QobuzAudioQualityKey
-import com.metrolist.music.constants.QobuzBackend
-import com.metrolist.music.constants.QobuzBackendKey
-import com.metrolist.music.constants.QobuzCountryKey
-import com.metrolist.music.constants.QobuzJumoEndpointKey
-import com.metrolist.music.constants.QobuzKennyEndpointKey
-import com.metrolist.music.constants.QobuzMatchOverridesKey
-import com.metrolist.music.constants.QobuzSquidEndpointKey
-import com.metrolist.music.constants.QobuzTryptEndpointKey
-import com.metrolist.music.qobuz.QobuzAudioProvider
-import com.metrolist.music.qobuz.QobuzMatchOverride
-import com.metrolist.music.qobuz.QobuzMatchOverrides
+import com.wavy.music.MainActivity
+import com.wavy.music.R
+import com.wavy.music.constants.CrossfadeDjKey
+import com.wavy.music.constants.AddToPlaylistPosition
+import com.wavy.music.constants.AddToPlaylistPositionKey
+import com.wavy.music.constants.AndroidAutoTargetPlaylistKey
+import com.wavy.music.constants.AudioFocusEnabledKey
+import com.wavy.music.constants.AudioNormalizationKey
+import com.wavy.music.constants.AudioOffload
+import com.wavy.music.constants.AudioQualityKey
+import com.wavy.music.constants.EnableQobuzKey
+import com.wavy.music.constants.QobuzAudioQuality
+import com.wavy.music.constants.QobuzAudioQualityKey
+import com.wavy.music.constants.QobuzBackend
+import com.wavy.music.constants.QobuzBackendKey
+import com.wavy.music.constants.QobuzCountryKey
+import com.wavy.music.constants.QobuzJumoEndpointKey
+import com.wavy.music.constants.QobuzKennyEndpointKey
+import com.wavy.music.constants.QobuzMatchOverridesKey
+import com.wavy.music.constants.QobuzSquidEndpointKey
+import com.wavy.music.constants.QobuzTryptEndpointKey
+import com.wavy.music.qobuz.QobuzAudioProvider
+import com.wavy.music.qobuz.QobuzMatchOverride
+import com.wavy.music.qobuz.QobuzMatchOverrides
 import com.metrolist.spotify.models.SpotifyTrack
-import com.metrolist.music.constants.AutoDownloadOnLikeKey
-import com.metrolist.music.constants.AutoLoadMoreKey
-import com.metrolist.music.constants.AutoSkipNextOnErrorKey
-import com.metrolist.music.constants.AutoplayKey
-import com.metrolist.music.constants.CrossfadeDurationKey
-import com.metrolist.music.constants.CrossfadeEnabledKey
-import com.metrolist.music.constants.CrossfadeGaplessKey
-import com.metrolist.music.constants.DisableLoadMoreWhenRepeatAllKey
-import com.metrolist.music.constants.DiscordActivityNameKey
-import com.metrolist.music.constants.DiscordActivityTypeKey
-import com.metrolist.music.constants.DiscordAdvancedModeKey
-import com.metrolist.music.constants.DiscordButton1EnabledKey
-import com.metrolist.music.constants.DiscordButton1LabelKey
-import com.metrolist.music.constants.DiscordButton1UrlKey
-import com.metrolist.music.constants.DiscordButton2EnabledKey
-import com.metrolist.music.constants.DiscordButton2LabelKey
-import com.metrolist.music.constants.DiscordButton2UrlKey
-import com.metrolist.music.constants.DiscordDetailsTemplateKey
-import com.metrolist.music.constants.DiscordStateTemplateKey
-import com.metrolist.music.constants.DiscordUserStatusKey
-import com.metrolist.music.constants.EnableDiscordRPCKey
-import com.metrolist.music.discord.DiscordActivity
-import com.metrolist.music.discord.DiscordDefaults
-import com.metrolist.music.discord.DiscordRpcManager
-import com.metrolist.music.discord.DiscordActivityBuilder
-import com.metrolist.music.discord.DiscordTemplateRenderer
-import com.metrolist.music.discord.PresenceStatus
-import com.metrolist.music.constants.EnableLastFMScrobblingKey
-import com.metrolist.music.constants.EnableSongCacheKey
-import com.metrolist.music.constants.PreCacheOnlyWifiKey
-import com.metrolist.music.constants.PreCacheTracksKey
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.constants.HistoryDuration
-import com.metrolist.music.constants.LastFMUseNowPlaying
-import com.metrolist.music.constants.MediaSessionConstants
-import com.metrolist.music.constants.MediaSessionConstants.CommandAddToTargetPlaylist
-import com.metrolist.music.constants.MediaSessionConstants.CommandToggleLike
-import com.metrolist.music.constants.MediaSessionConstants.CommandToggleRepeatMode
-import com.metrolist.music.constants.MediaSessionConstants.CommandToggleShuffle
-import com.metrolist.music.constants.MediaSessionConstants.CommandToggleStartRadio
-import com.metrolist.music.constants.PauseListenHistoryKey
-import com.metrolist.music.constants.PauseOnMute
-import com.metrolist.music.constants.SPONSORBLOCK_DEFAULT_CATEGORIES
-import com.metrolist.music.constants.SponsorBlockCategoriesKey
-import com.metrolist.music.constants.SponsorBlockEnabledKey
-import com.metrolist.music.constants.SponsorBlockShowToastKey
-import com.metrolist.music.constants.PersistentQueueKey
-import com.metrolist.music.constants.PersistentShuffleAcrossQueuesKey
-import com.metrolist.music.constants.PlayerVolumeKey
-import com.metrolist.music.constants.PreventDuplicateTracksInQueueKey
-import com.metrolist.music.constants.RememberShuffleAndRepeatKey
-import com.metrolist.music.constants.RepeatModeKey
-import com.metrolist.music.constants.ResumeOnBluetoothConnectKey
-import com.metrolist.music.constants.PauseAtZeroVolumeKey
-import com.metrolist.music.constants.ScrobbleDelayPercentKey
-import com.metrolist.music.constants.ScrobbleDelaySecondsKey
-import com.metrolist.music.constants.ScrobbleMinSongDurationKey
-import com.metrolist.music.constants.ShowLyricsKey
-import com.metrolist.music.constants.ShuffleModeKey
-import com.metrolist.music.constants.ShufflePlaylistFirstKey
-import com.metrolist.music.constants.StopMusicOnTaskClearKey
-import com.metrolist.music.constants.SimilarContent
-import com.metrolist.music.constants.SkipSilenceInstantKey
-import com.metrolist.music.constants.SkipSilenceKey
-import com.metrolist.music.constants.StopMusicOnTaskClearKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.Event
-import com.metrolist.music.db.entities.FormatEntity
-import com.metrolist.music.db.entities.LyricsEntity
-import com.metrolist.music.db.entities.PlaylistEntity
-import com.metrolist.music.db.entities.QobuzMatchEntity
-import com.metrolist.music.db.entities.RelatedSongMap
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.di.DownloadCache
-import com.metrolist.music.di.PlayerCache
-import com.metrolist.music.eq.EqualizerService
-import com.metrolist.music.eq.audio.CustomEqualizerAudioProcessor
-import com.metrolist.music.eq.data.EQProfileRepository
-import com.metrolist.music.extensions.SilentHandler
-import com.metrolist.music.extensions.collect
-import com.metrolist.music.extensions.collectLatest
-import com.metrolist.music.extensions.currentMetadata
-import com.metrolist.music.extensions.findNextMediaItemById
-import com.metrolist.music.extensions.mediaItems
-import com.metrolist.music.extensions.metadata
-import com.metrolist.music.extensions.setOffloadEnabled
-import com.metrolist.music.extensions.toEnum
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.extensions.toPersistQueue
-import com.metrolist.music.extensions.toQueue
-import com.metrolist.music.lyrics.LyricsHelper
-import com.metrolist.music.models.PersistPlayerState
-import com.metrolist.music.models.PersistQueue
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.playback.alarm.MusicAlarmScheduler
-import com.metrolist.music.playback.alarm.MusicAlarmStore
-import com.metrolist.music.playback.audio.SilenceDetectorAudioProcessor
-import com.metrolist.music.playback.queues.EmptyQueue
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.playback.queues.Queue
-import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.playback.queues.YouTubePlaylistQueue
-import com.metrolist.music.playback.queues.filterExplicit
-import com.metrolist.music.playback.queues.filterVideoSongs
-import com.metrolist.music.constants.LoudnessLevel
-import com.metrolist.music.constants.LoudnessLevelKey
-import com.metrolist.music.utils.CoilBitmapLoader
-import com.metrolist.music.utils.NetworkConnectivityObserver
-import com.metrolist.music.utils.ScrobbleManager
-import com.metrolist.music.utils.SyncUtils
-import com.metrolist.music.utils.getArtistSeparator
-import com.metrolist.music.utils.joinToArtistString
-import com.metrolist.music.utils.InnerTubeXPlayer
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
-import com.metrolist.music.utils.reportException
-import com.metrolist.music.widget.MetrolistWidgetManager
-import com.metrolist.music.widget.MusicWidgetReceiver
-import com.metrolist.music.widget.PlaylistWidgetReceiver
-import com.metrolist.music.ui.utils.resize
+import com.wavy.music.constants.AutoDownloadOnLikeKey
+import com.wavy.music.constants.AutoLoadMoreKey
+import com.wavy.music.constants.AutoSkipNextOnErrorKey
+import com.wavy.music.constants.AutoplayKey
+import com.wavy.music.constants.CrossfadeDurationKey
+import com.wavy.music.constants.CrossfadeEnabledKey
+import com.wavy.music.constants.CrossfadeGaplessKey
+import com.wavy.music.constants.DisableLoadMoreWhenRepeatAllKey
+import com.wavy.music.constants.DiscordActivityNameKey
+import com.wavy.music.constants.DiscordActivityTypeKey
+import com.wavy.music.constants.DiscordAdvancedModeKey
+import com.wavy.music.constants.DiscordButton1EnabledKey
+import com.wavy.music.constants.DiscordButton1LabelKey
+import com.wavy.music.constants.DiscordButton1UrlKey
+import com.wavy.music.constants.DiscordButton2EnabledKey
+import com.wavy.music.constants.DiscordButton2LabelKey
+import com.wavy.music.constants.DiscordButton2UrlKey
+import com.wavy.music.constants.DiscordDetailsTemplateKey
+import com.wavy.music.constants.DiscordStateTemplateKey
+import com.wavy.music.constants.DiscordUserStatusKey
+import com.wavy.music.constants.EnableDiscordRPCKey
+import com.wavy.music.discord.DiscordActivity
+import com.wavy.music.discord.DiscordDefaults
+import com.wavy.music.discord.DiscordRpcManager
+import com.wavy.music.discord.DiscordActivityBuilder
+import com.wavy.music.discord.DiscordTemplateRenderer
+import com.wavy.music.discord.PresenceStatus
+import com.wavy.music.constants.EnableLastFMScrobblingKey
+import com.wavy.music.constants.EnableSongCacheKey
+import com.wavy.music.constants.PreCacheOnlyWifiKey
+import com.wavy.music.constants.PreCacheTracksKey
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.constants.HideVideoSongsKey
+import com.wavy.music.constants.HistoryDuration
+import com.wavy.music.constants.LastFMUseNowPlaying
+import com.wavy.music.constants.MediaSessionConstants
+import com.wavy.music.constants.MediaSessionConstants.CommandAddToTargetPlaylist
+import com.wavy.music.constants.MediaSessionConstants.CommandToggleLike
+import com.wavy.music.constants.MediaSessionConstants.CommandToggleRepeatMode
+import com.wavy.music.constants.MediaSessionConstants.CommandToggleShuffle
+import com.wavy.music.constants.MediaSessionConstants.CommandToggleStartRadio
+import com.wavy.music.constants.PauseListenHistoryKey
+import com.wavy.music.constants.PauseOnMute
+import com.wavy.music.constants.SPONSORBLOCK_DEFAULT_CATEGORIES
+import com.wavy.music.constants.SponsorBlockCategoriesKey
+import com.wavy.music.constants.SponsorBlockEnabledKey
+import com.wavy.music.constants.SponsorBlockShowToastKey
+import com.wavy.music.constants.PersistentQueueKey
+import com.wavy.music.constants.PersistentShuffleAcrossQueuesKey
+import com.wavy.music.constants.PlayerVolumeKey
+import com.wavy.music.constants.PreventDuplicateTracksInQueueKey
+import com.wavy.music.constants.RememberShuffleAndRepeatKey
+import com.wavy.music.constants.RepeatModeKey
+import com.wavy.music.constants.ResumeOnBluetoothConnectKey
+import com.wavy.music.constants.PauseAtZeroVolumeKey
+import com.wavy.music.constants.ScrobbleDelayPercentKey
+import com.wavy.music.constants.ScrobbleDelaySecondsKey
+import com.wavy.music.constants.ScrobbleMinSongDurationKey
+import com.wavy.music.constants.ShowLyricsKey
+import com.wavy.music.constants.ShuffleModeKey
+import com.wavy.music.constants.ShufflePlaylistFirstKey
+import com.wavy.music.constants.StopMusicOnTaskClearKey
+import com.wavy.music.constants.SimilarContent
+import com.wavy.music.constants.SkipSilenceInstantKey
+import com.wavy.music.constants.SkipSilenceKey
+import com.wavy.music.constants.StopMusicOnTaskClearKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.Event
+import com.wavy.music.db.entities.FormatEntity
+import com.wavy.music.db.entities.LyricsEntity
+import com.wavy.music.db.entities.PlaylistEntity
+import com.wavy.music.db.entities.QobuzMatchEntity
+import com.wavy.music.db.entities.RelatedSongMap
+import com.wavy.music.db.entities.Song
+import com.wavy.music.di.DownloadCache
+import com.wavy.music.di.PlayerCache
+import com.wavy.music.eq.EqualizerService
+import com.wavy.music.eq.audio.CustomEqualizerAudioProcessor
+import com.wavy.music.eq.data.EQProfileRepository
+import com.wavy.music.extensions.SilentHandler
+import com.wavy.music.extensions.collect
+import com.wavy.music.extensions.collectLatest
+import com.wavy.music.extensions.currentMetadata
+import com.wavy.music.extensions.findNextMediaItemById
+import com.wavy.music.extensions.mediaItems
+import com.wavy.music.extensions.metadata
+import com.wavy.music.extensions.setOffloadEnabled
+import com.wavy.music.extensions.toEnum
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.extensions.toPersistQueue
+import com.wavy.music.extensions.toQueue
+import com.wavy.music.lyrics.LyricsHelper
+import com.wavy.music.models.PersistPlayerState
+import com.wavy.music.models.PersistQueue
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.playback.alarm.MusicAlarmScheduler
+import com.wavy.music.playback.alarm.MusicAlarmStore
+import com.wavy.music.playback.audio.SilenceDetectorAudioProcessor
+import com.wavy.music.playback.queues.EmptyQueue
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.playback.queues.Queue
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.playback.queues.YouTubePlaylistQueue
+import com.wavy.music.playback.queues.filterExplicit
+import com.wavy.music.playback.queues.filterVideoSongs
+import com.wavy.music.constants.LoudnessLevel
+import com.wavy.music.constants.LoudnessLevelKey
+import com.wavy.music.utils.CoilBitmapLoader
+import com.wavy.music.utils.NetworkConnectivityObserver
+import com.wavy.music.utils.ScrobbleManager
+import com.wavy.music.utils.SyncUtils
+import com.wavy.music.utils.getArtistSeparator
+import com.wavy.music.utils.joinToArtistString
+import com.wavy.music.utils.InnerTubeXPlayer
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
+import com.wavy.music.utils.reportException
+import com.wavy.music.widget.MetrolistWidgetManager
+import com.wavy.music.widget.MusicWidgetReceiver
+import com.wavy.music.widget.PlaylistWidgetReceiver
+import com.wavy.music.ui.utils.resize
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlin.coroutines.coroutineContext
@@ -286,10 +286,10 @@ import javax.inject.Inject
 import kotlin.random.Random
 import java.util.Collections
 import androidx.media3.datasource.cache.CacheWriter
-import com.metrolist.music.constants.AudioTrackPlaybackParamsKey
-import com.metrolist.music.utils.Fix403
+import com.wavy.music.constants.AudioTrackPlaybackParamsKey
+import com.wavy.music.utils.Fix403
 import androidx.datastore.preferences.core.edit
-import com.metrolist.music.extensions.tryOrNull
+import com.wavy.music.extensions.tryOrNull
 
 private const val INSTANT_SILENCE_SKIP_STEP_MS = 15_000L
 private const val INSTANT_SILENCE_SKIP_SETTLE_MS = 350L
@@ -333,7 +333,7 @@ class MusicService :
     lateinit var widgetManager: MetrolistWidgetManager
 
     @Inject
-    lateinit var listenTogetherManager: com.metrolist.music.listentogether.ListenTogetherManager
+    lateinit var listenTogetherManager: com.wavy.music.listentogether.ListenTogetherManager
 
     private lateinit var audioManager: AudioManager
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -383,12 +383,12 @@ class MusicService :
     private val isNetworkConnected = MutableStateFlow(false)
     val currentStreamClient = MutableStateFlow<String?>(null)
 
-    private lateinit var audioQuality: com.metrolist.music.constants.AudioQuality
+    private lateinit var audioQuality: com.wavy.music.constants.AudioQuality
 
     private var currentQueue: Queue = EmptyQueue
     var queueTitle: String? = null
 
-    val currentMediaMetadata = MutableStateFlow<com.metrolist.music.models.MediaMetadata?>(null)
+    val currentMediaMetadata = MutableStateFlow<com.wavy.music.models.MediaMetadata?>(null)
     private val currentSong =
         currentMediaMetadata
             .flatMapLatest { mediaMetadata ->
@@ -463,7 +463,7 @@ class MusicService :
     val playerFlow = _playerFlow.asStateFlow()
 
     private val playerSilenceProcessors = HashMap<Player, SilenceDetectorAudioProcessor>()
-    private val playerDjProcessors = HashMap<Player, com.metrolist.music.wavy.DjFilterAudioProcessor>()
+    private val playerDjProcessors = HashMap<Player, com.wavy.music.wavy.DjFilterAudioProcessor>()
 
     private val instantSilenceSkipEnabled = MutableStateFlow(false)
 
@@ -684,14 +684,14 @@ class MusicService :
     }
 
     /** Wi-Fi and mobile data have separate streaming-quality picks; the plain key stays as the fallback for older settings. */
-    private fun qualityFrom(prefs: Preferences): com.metrolist.music.constants.AudioQuality {
-        fun decode(v: String?) = if (v == "VERY_HIGH") com.metrolist.music.constants.AudioQuality.HIGH
-            else com.metrolist.music.constants.AudioQuality.entries.find { it.name == v }
+    private fun qualityFrom(prefs: Preferences): com.wavy.music.constants.AudioQuality {
+        fun decode(v: String?) = if (v == "VERY_HIGH") com.wavy.music.constants.AudioQuality.HIGH
+            else com.wavy.music.constants.AudioQuality.entries.find { it.name == v }
         val caps = try { connectivityManager.activeNetwork?.let { connectivityManager.getNetworkCapabilities(it) } } catch (_: Exception) { null }
         val isWifi = caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true || caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) == true
-        return decode(if (isWifi) prefs[com.metrolist.music.constants.AudioQualityWifiKey] else prefs[com.metrolist.music.constants.AudioQualityMobileKey])
+        return decode(if (isWifi) prefs[com.wavy.music.constants.AudioQualityWifiKey] else prefs[com.wavy.music.constants.AudioQualityMobileKey])
             ?: decode(prefs[AudioQualityKey])
-            ?: com.metrolist.music.constants.AudioQuality.HIGH
+            ?: com.wavy.music.constants.AudioQuality.HIGH
     }
 
     override fun onCreate() {
@@ -801,7 +801,7 @@ class MusicService :
                     PendingIntent.getActivity(
                         this,
                         0,
-                        Intent(this, com.metrolist.music.wavy.WavyActivity::class.java),
+                        Intent(this, com.wavy.music.wavy.WavyActivity::class.java),
                         PendingIntent.FLAG_IMMUTABLE,
                     ),
                 ).setBitmapLoader(CoilBitmapLoader(this, scope))
@@ -839,7 +839,7 @@ class MusicService :
         contentResolver.registerContentObserver(android.provider.Settings.System.getUriFor("volume_music"), false, zeroVolumeObserver)
 
         audioQuality = qualityFrom(startupPrefs!!)
-        if (startupPrefs!![com.metrolist.music.constants.PersistentShuffleKey] == true) player.shuffleModeEnabled = true
+        if (startupPrefs!![com.wavy.music.constants.PersistentShuffleKey] == true) player.shuffleModeEnabled = true
         playerVolume = MutableStateFlow((startupPrefs!![PlayerVolumeKey] ?: 1f).coerceIn(0f, 1f))
 
         initializeCast()
@@ -1101,7 +1101,7 @@ class MusicService :
         combine(
             currentFormat,
             dataStore.data
-                .map { (it[AudioNormalizationKey] ?: false) && !com.metrolist.music.wavy.S.b("fx_original", true) }
+                .map { (it[AudioNormalizationKey] ?: false) && !com.wavy.music.wavy.S.b("fx_original", true) }
                 .distinctUntilChanged(),
             dataStore.data
                 .map { prefs -> prefs[LoudnessLevelKey].toEnum(LoudnessLevel.BALANCED) }
@@ -1470,7 +1470,7 @@ class MusicService :
         val eqProcessor = CustomEqualizerAudioProcessor()
 
         val silenceProcessor = SilenceDetectorAudioProcessor { handleLongSilenceDetected() }
-        val djProcessor = com.metrolist.music.wavy.DjFilterAudioProcessor()
+        val djProcessor = com.wavy.music.wavy.DjFilterAudioProcessor()
 
         // Set initial state — use pre-read prefs when available, otherwise fall back to DataStore
         val useAudioTrackPlaybackParams = if (prefs != null) {
@@ -1499,7 +1499,7 @@ class MusicService :
                     // Start playback once ~750ms is buffered so first audio is audible a touch sooner.
                     // After a stall wait for 5s of audio before resuming (media3's default is 2s), so a slow
                     // or weak connection gives one longer pause instead of repeated stop-and-go pieces.
-                    com.metrolist.music.wavy.PartyAwareLoadControl(),
+                    com.wavy.music.wavy.PartyAwareLoadControl(),
                 )
                 .setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -1521,8 +1521,8 @@ class MusicService :
         playerDjProcessors[player] = djProcessor
         playerEqualizerProcessors[player] = eqProcessor
         equalizerService.addAudioProcessor(eqProcessor)
-        com.metrolist.music.wavy.WavyFx.registerEqProcessor(eqProcessor)
-        com.metrolist.music.wavy.WavyFx.registerDjProcessor(djProcessor)
+        com.wavy.music.wavy.WavyFx.registerEqProcessor(eqProcessor)
+        com.wavy.music.wavy.WavyFx.registerDjProcessor(djProcessor)
 
         if (prefs != null) {
             val offload = prefs[AudioOffload] ?: false
@@ -2166,13 +2166,13 @@ class MusicService :
                                     automixItems.value =
                                         secondResult.items.map { song ->
                                             song.toMediaItem()
-                                        }.let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.seedLanguage(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
+                                        }.let { com.wavy.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.wavy.music.wavy.LangGuard.seedLanguage(com.wavy.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
                                 }.onFailure {
                                     if (firstResult.items.isNotEmpty()) {
                                         automixItems.value =
                                             firstResult.items.map { song ->
                                                 song.toMediaItem()
-                                            }.let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.seedLanguage(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
+                                            }.let { com.wavy.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.wavy.music.wavy.LangGuard.seedLanguage(com.wavy.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
                                     }
                                 }
                         }.onFailure {
@@ -2189,7 +2189,7 @@ class MusicService :
                                             radioResult.items
                                                 .filter { it.id != currentSong.id }
                                                 .map { it.toMediaItem() }
-                                                .let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.seedLanguage(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
+                                                .let { com.wavy.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.wavy.music.wavy.LangGuard.seedLanguage(com.wavy.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
                                         if (filteredItems.isNotEmpty()) {
                                             automixItems.value = filteredItems
                                         }
@@ -2204,7 +2204,7 @@ class MusicService :
                                                         relatedPage.songs
                                                             .filter { it.id != currentSong.id }
                                                             .map { it.toMediaItem() }
-                                                            .let { com.metrolist.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.seedLanguage(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
+                                                            .let { com.wavy.music.wavy.QueueGate.filter(it, language = player.currentMetadata?.let { m -> com.wavy.music.wavy.LangGuard.seedLanguage(com.wavy.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
                                                     if (relatedItems.isNotEmpty()) {
                                                         automixItems.value = relatedItems
                                                     }
@@ -2515,7 +2515,7 @@ class MusicService :
         }
     }
 
-    private suspend fun toggleEpisodeSaveForLater(songEntity: com.metrolist.music.db.entities.SongEntity) {
+    private suspend fun toggleEpisodeSaveForLater(songEntity: com.wavy.music.db.entities.SongEntity) {
         val isCurrentlySaved = songEntity.inLibrary != null
         val shouldBeSaved = !isCurrentlySaved
 
@@ -2545,7 +2545,7 @@ class MusicService :
 
     private fun seedLoudnessCacheFromPrefs() {
         val prefs = startupPrefs!!
-        normalizationEnabledCached = (prefs[AudioNormalizationKey] ?: false) && !com.metrolist.music.wavy.S.b("fx_original", true)
+        normalizationEnabledCached = (prefs[AudioNormalizationKey] ?: false) && !com.wavy.music.wavy.S.b("fx_original", true)
         loudnessLevelCached = prefs[LoudnessLevelKey].toEnum(LoudnessLevel.BALANCED)
 
         Timber.tag(TAG).d(
@@ -2886,7 +2886,7 @@ class MusicService :
                             .nextPage()
                             .filterExplicit(cachedHideExplicit)
                             .filterVideoSongs(cachedHideVideoSongs)
-                            .let { com.metrolist.music.wavy.QueueGate.filter(it, heardIds, player.currentMetadata?.let { m -> com.metrolist.music.wavy.LangGuard.seedLanguage(com.metrolist.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
+                            .let { com.wavy.music.wavy.QueueGate.filter(it, heardIds, player.currentMetadata?.let { m -> com.wavy.music.wavy.LangGuard.seedLanguage(com.wavy.music.wavy.Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, null, null)) }) }
                     }
                 if (player.playbackState != STATE_IDLE && mediaItems.isNotEmpty()) {
                     player.addMediaItems(mediaItems)
@@ -3165,7 +3165,7 @@ class MusicService :
 
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
         updateNotification()
-        scope.launch(SilentHandler) { safeDataStoreEdit { it[com.metrolist.music.constants.PersistentShuffleKey] = shuffleModeEnabled } }
+        scope.launch(SilentHandler) { safeDataStoreEdit { it[com.wavy.music.constants.PersistentShuffleKey] = shuffleModeEnabled } }
         if (shuffleModeEnabled) {
             if (player.mediaItemCount == 0) return
 
@@ -4993,7 +4993,7 @@ class MusicService :
         eqProcessor: CustomEqualizerAudioProcessor,
         silenceProcessor: SilenceDetectorAudioProcessor,
         useAudioTrackPlaybackParams: Boolean,
-        djProcessor: com.metrolist.music.wavy.DjFilterAudioProcessor,
+        djProcessor: com.wavy.music.wavy.DjFilterAudioProcessor,
     ) = object : DefaultRenderersFactory(this) {
         override fun buildAudioRenderers(
             context: Context,
@@ -5053,7 +5053,7 @@ class MusicService :
                         normalizationProcessor,
                         eqProcessor,
                         djProcessor,
-                        com.metrolist.music.wavy.WavySpatialProcessor(),
+                        com.wavy.music.wavy.WavySpatialProcessor(),
                         silenceProcessor,
                     ),
                     SilenceSkippingAudioProcessor(2_000_000, 20_000, 256),
@@ -5229,7 +5229,7 @@ class MusicService :
             PendingIntent.getActivity(
                 this,
                 0,
-                Intent(this, com.metrolist.music.wavy.WavyActivity::class.java),
+                Intent(this, com.wavy.music.wavy.WavyActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE,
             )
         return NotificationCompat
@@ -5477,7 +5477,7 @@ class MusicService :
     }
 
     private fun openPlaylistWidgetTarget(source: Intent) {
-        val activityIntent = Intent(this, com.metrolist.music.wavy.WavyActivity::class.java).apply {
+        val activityIntent = Intent(this, com.wavy.music.wavy.WavyActivity::class.java).apply {
             action = MainActivity.ACTION_OPEN_WIDGET_TARGET
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(
@@ -5913,7 +5913,7 @@ class MusicService :
      * Initialize Google Cast support
      */
     private fun initializeCast() {
-        if (dataStore.get(com.metrolist.music.constants.EnableGoogleCastKey, true)) {
+        if (dataStore.get(com.wavy.music.constants.EnableGoogleCastKey, true)) {
             try {
                 castConnectionHandler = CastConnectionHandler(this, scope, this)
                 castConnectionHandler?.initialize()
@@ -6215,13 +6215,13 @@ class MusicService :
     private fun releaseExoPlayer(player: ExoPlayer) {
         playerNormalizationProcessors.remove(player)
         playerSilenceProcessors.remove(player)
-        playerDjProcessors.remove(player)?.let { com.metrolist.music.wavy.WavyFx.unregisterDjProcessor(it) }
-        playerEqualizerProcessors.remove(player)?.let { equalizerService.removeAudioProcessor(it); com.metrolist.music.wavy.WavyFx.unregisterEqProcessor(it) }
+        playerDjProcessors.remove(player)?.let { com.wavy.music.wavy.WavyFx.unregisterDjProcessor(it) }
+        playerEqualizerProcessors.remove(player)?.let { equalizerService.removeAudioProcessor(it); com.wavy.music.wavy.WavyFx.unregisterEqProcessor(it) }
         player.release()
     }
 
     companion object {
-        const val ACTION_ALARM_TRIGGER = "com.metrolist.music.action.ALARM_TRIGGER"
+        const val ACTION_ALARM_TRIGGER = "com.wavy.music.action.ALARM_TRIGGER"
         const val EXTRA_ALARM_ID = "extra_alarm_id"
         const val EXTRA_ALARM_PLAYLIST_ID = "extra_alarm_playlist_id"
         const val EXTRA_ALARM_RANDOM_SONG = "extra_alarm_random_song"

@@ -3,13 +3,13 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.lyrics
+package com.wavy.music.lyrics
 
 import android.content.Context
 import com.metrolist.lrclib.LrcLib
-import com.metrolist.music.constants.EnableLrcLibKey
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
+import com.wavy.music.constants.EnableLrcLibKey
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
 
 object LrcLibLyricsProvider : LyricsProvider {
     override val name = "LrcLib"

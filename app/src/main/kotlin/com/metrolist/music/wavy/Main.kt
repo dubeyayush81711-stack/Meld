@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import com.kyant.backdrop.backdrops.layerBackdrop
 import androidx.compose.ui.graphics.graphicsLayer
@@ -60,9 +60,9 @@ import androidx.compose.ui.geometry.Offset
 import coil3.compose.AsyncImage
 import coil3.toBitmap
 import coil3.request.allowHardware
-import com.metrolist.music.R
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.R
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.PlayerConnection
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -229,7 +229,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     var musicSeen by remember { mutableStateOf(false) }
     var musicReel by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<String?>(null) }
-    run { val c = androidx.compose.ui.platform.LocalContext.current; val bvm: com.metrolist.music.viewmodels.BackupRestoreViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(); LaunchedEffect(Unit) { kotlinx.coroutines.delay(25000); AutoBackup.maybeRun(c, bvm) } }
+    run { val c = androidx.compose.ui.platform.LocalContext.current; val bvm: com.wavy.music.viewmodels.BackupRestoreViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(); LaunchedEffect(Unit) { kotlinx.coroutines.delay(25000); AutoBackup.maybeRun(c, bvm) } }
     var savedPlaylist by remember { mutableStateOf<SavedPlaylist?>(null) }
     var savedFromYt by remember { mutableStateOf(false) }
     var spList by remember { mutableStateOf<SpList?>(null) }
@@ -270,10 +270,10 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     LaunchedEffect(Unit) { if (android.os.Build.VERSION.SDK_INT >= 31 && ctx.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) btLauncher.launch(android.Manifest.permission.BLUETOOTH_CONNECT) }
     LaunchedEffect(pc) { if (pc != null) WavyFx.attach(ctx, pc) }
     // when neither deck can fetch audio, the set goes to the app's own player instead of dying silent
-    LaunchedEffect(pc) { com.metrolist.music.wavy.SetDeck.onFallback = if (pc == null) null else { list -> playTracks(pc, list, 0, "Tonight's set") } }
+    LaunchedEffect(pc) { com.wavy.music.wavy.SetDeck.onFallback = if (pc == null) null else { list -> playTracks(pc, list, 0, "Tonight's set") } }
     // the decks play through the app player's own data source, so a song that plays in the app plays in a set
-    LaunchedEffect(pc) { com.metrolist.music.wavy.SetDeck.dsfProvider = if (pc == null) null else ({ pc.service.wavyDsf }) }
-    LaunchedEffect(pc) { com.metrolist.music.wavy.SetDeck.onTakeOver = if (pc == null) null else ({ try { pc.player.pause() } catch (e: Exception) { } }) }
+    LaunchedEffect(pc) { com.wavy.music.wavy.SetDeck.dsfProvider = if (pc == null) null else ({ pc.service.wavyDsf }) }
+    LaunchedEffect(pc) { com.wavy.music.wavy.SetDeck.onTakeOver = if (pc == null) null else ({ try { pc.player.pause() } catch (e: Exception) { } }) }
     // count a play after 15 s of listening so Favourites and recommendations learn
     LaunchedEffect(meta?.id) {
         val id = meta?.id ?: return@LaunchedEffect
@@ -1104,7 +1104,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
     val scope = rememberCoroutineScope()
     if (pick) AddToPlaylistDialog(t.id) { pick = false }
     if (cutOpen) RingtoneCutter(t, pc) { cutOpen = false }
-    val current by (pc?.mediaMetadata ?: kotlinx.coroutines.flow.MutableStateFlow<com.metrolist.music.models.MediaMetadata?>(null)).collectAsState()
+    val current by (pc?.mediaMetadata ?: kotlinx.coroutines.flow.MutableStateFlow<com.wavy.music.models.MediaMetadata?>(null)).collectAsState()
     val isCurrent = current?.id == t.id
     // Behavior settings: horizontal swipe actions on song rows. Off by default per direction.
     val swipeR = S.s("beh_swipe_right", "queue"); val swipeL = S.s("beh_swipe_left", "off")

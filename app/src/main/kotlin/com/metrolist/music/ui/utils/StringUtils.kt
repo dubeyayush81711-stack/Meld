@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.utils
+package com.wavy.music.ui.utils
 
 import java.text.DecimalFormat
 

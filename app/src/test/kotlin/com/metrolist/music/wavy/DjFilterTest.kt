@@ -1,4 +1,4 @@
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import kotlin.math.PI
 import kotlin.math.sin

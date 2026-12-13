@@ -3,13 +3,13 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.utils
+package com.wavy.music.utils
 
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
-import com.metrolist.music.BuildConfig
-import com.metrolist.music.constants.CrashReportingEnabledKey
+import com.wavy.music.BuildConfig
+import com.wavy.music.constants.CrashReportingEnabledKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

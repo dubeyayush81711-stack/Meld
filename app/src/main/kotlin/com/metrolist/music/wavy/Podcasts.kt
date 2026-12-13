@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -20,8 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.PlayerConnection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -150,7 +150,7 @@ fun playEpisodes(pc: PlayerConnection?, pod: Pod, eps0: List<Ep>, index: Int) {
         val id = "local:pod" + epKey(e)
         Track(id, e.title, pod.name, pod.art, e.dur, null, pod.name).toMeta().toMediaItem().buildUpon().setUri(e.url).build()
     }
-    pc.playQueue(com.metrolist.music.playback.queues.ListQueue(title = pod.name, items = items, startIndex = index.coerceIn(0, items.size - 1)))
+    pc.playQueue(com.wavy.music.playback.queues.ListQueue(title = pod.name, items = items, startIndex = index.coerceIn(0, items.size - 1)))
 }
 
 /** Episode lists on the phone too, so a show's episodes open at once (refreshed in the background after 30 minutes). */

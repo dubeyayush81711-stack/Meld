@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import kotlinx.coroutines.launch
 import android.content.Intent
@@ -28,8 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.exoplayer.offline.Download
-import com.metrolist.music.R
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.R
+import com.wavy.music.playback.PlayerConnection
 
 /** In-app audio effects (Android AudioEffect API). Honest limit: vendor effects like vivo DeepField cannot be driven by an app. */
 object WEq {
@@ -268,7 +268,7 @@ private fun EqSheet(pc: PlayerConnection, onClose: () -> Unit) {
 /** Song credits from the track's own metadata only: performers (tappable to their pages), album, writers when the
  *  data carries them, and length. Nothing is invented - a field that is missing simply does not appear. */
 @Composable
-private fun SongCreditsDialog(m: com.metrolist.music.models.MediaMetadata, onClose: () -> Unit) {
+private fun SongCreditsDialog(m: com.wavy.music.models.MediaMetadata, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
         Column(Modifier.padding(24.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(GlassSheet).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(26.dp)).clickable(enabled = false) {}.padding(22.dp)) {
             Text("Credits", style = ts(22, FontWeight.SemiBold))

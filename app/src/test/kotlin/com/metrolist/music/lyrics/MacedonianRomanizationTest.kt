@@ -1,8 +1,8 @@
-package com.metrolist.music.lyrics
+package com.wavy.music.lyrics
 
-import com.metrolist.music.lyrics.LyricsUtils.isMacedonian
-import com.metrolist.music.lyrics.LyricsUtils.romanize
-import com.metrolist.music.lyrics.LyricsUtils.romanizeCyrillic
+import com.wavy.music.lyrics.LyricsUtils.isMacedonian
+import com.wavy.music.lyrics.LyricsUtils.romanize
+import com.wavy.music.lyrics.LyricsUtils.romanizeCyrillic
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

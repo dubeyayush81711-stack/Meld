@@ -1,4 +1,4 @@
-package com.metrolist.music.listentogether
+package com.wavy.music.listentogether
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

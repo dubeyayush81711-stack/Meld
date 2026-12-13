@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateListOf
@@ -12,19 +12,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.Artist
-import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.constants.LastMonthlyMostPlaylistSyncKey
-import com.metrolist.music.constants.LastWeeklyMostPlaylistSyncKey
-import com.metrolist.music.constants.ShowMostStatsPlaylistsKey
-import com.metrolist.music.constants.StatPeriod
-import com.metrolist.music.constants.statToPeriod
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.PlaylistEntity
-import com.metrolist.music.ui.screens.OptionStats
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.safeDataStoreEdit
-import com.metrolist.music.utils.reportException
-import com.metrolist.music.R
+import com.wavy.music.constants.HideVideoSongsKey
+import com.wavy.music.constants.LastMonthlyMostPlaylistSyncKey
+import com.wavy.music.constants.LastWeeklyMostPlaylistSyncKey
+import com.wavy.music.constants.ShowMostStatsPlaylistsKey
+import com.wavy.music.constants.StatPeriod
+import com.wavy.music.constants.statToPeriod
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.PlaylistEntity
+import com.wavy.music.ui.screens.OptionStats
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.safeDataStoreEdit
+import com.wavy.music.utils.reportException
+import com.wavy.music.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers

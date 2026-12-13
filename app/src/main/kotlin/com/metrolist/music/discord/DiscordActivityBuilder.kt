@@ -1,6 +1,6 @@
-package com.metrolist.music.discord
+package com.wavy.music.discord
 
-import com.metrolist.music.db.entities.Song
+import com.wavy.music.db.entities.Song
 import timber.log.Timber
 
 object DiscordActivityBuilder {

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.utils
+package com.wavy.music.utils
 
 fun makeTimeString(duration: Long?): String {
     if (duration == null || duration < 0) return ""

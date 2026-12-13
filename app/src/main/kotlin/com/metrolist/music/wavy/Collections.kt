@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.material3.Text
 import androidx.compose.foundation.background
@@ -31,9 +31,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.PlayerConnection
-import com.metrolist.music.playback.queues.ListQueue
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.PlayerConnection
+import com.wavy.music.playback.queues.ListQueue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

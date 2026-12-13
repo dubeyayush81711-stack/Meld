@@ -1,4 +1,4 @@
-package com.metrolist.music.ui.screens.equalizer.wizard
+package com.wavy.music.ui.screens.equalizer.wizard
 
 import androidx.compose.animation.*
 import androidx.compose.animation.togetherWith
@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.R
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.R
 
 /**
  * EQ Wizard - Device Setup Flow

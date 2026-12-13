@@ -1,11 +1,11 @@
-package com.metrolist.music.eq.audio
+package com.wavy.music.eq.audio
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
-import com.metrolist.music.eq.data.ParametricEQ
-import com.metrolist.music.eq.data.ParametricEQBand
+import com.wavy.music.eq.data.ParametricEQ
+import com.wavy.music.eq.data.ParametricEQBand
 import timber.log.Timber
 import java.nio.ByteBuffer
 import kotlin.math.pow

@@ -5,18 +5,18 @@
 
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.metrolist.music.constants.AddToPlaylistSortDescendingKey
-import com.metrolist.music.constants.AddToPlaylistSortTypeKey
-import com.metrolist.music.constants.PlaylistSortType
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.extensions.toEnum
-import com.metrolist.music.utils.SyncUtils
-import com.metrolist.music.utils.dataStore
+import com.wavy.music.constants.AddToPlaylistSortDescendingKey
+import com.wavy.music.constants.AddToPlaylistSortTypeKey
+import com.wavy.music.constants.PlaylistSortType
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.extensions.toEnum
+import com.wavy.music.utils.SyncUtils
+import com.wavy.music.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi

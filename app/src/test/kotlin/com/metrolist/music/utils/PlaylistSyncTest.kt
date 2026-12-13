@@ -1,4 +1,4 @@
-package com.metrolist.music.utils
+package com.wavy.music.utils
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

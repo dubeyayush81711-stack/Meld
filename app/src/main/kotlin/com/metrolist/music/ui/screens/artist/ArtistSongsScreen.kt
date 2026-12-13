@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.artist
+package com.wavy.music.ui.screens.artist
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -37,26 +37,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.ArtistSongSortDescendingKey
-import com.metrolist.music.constants.ArtistSongSortType
-import com.metrolist.music.constants.ArtistSongSortTypeKey
-import com.metrolist.music.constants.CONTENT_TYPE_HEADER
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.ui.component.HideOnScrollFAB
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.SortHeader
-import com.metrolist.music.ui.menu.SongMenu
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.ArtistSongsViewModel
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.ArtistSongSortDescendingKey
+import com.wavy.music.constants.ArtistSongSortType
+import com.wavy.music.constants.ArtistSongSortTypeKey
+import com.wavy.music.constants.CONTENT_TYPE_HEADER
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.ui.component.HideOnScrollFAB
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.SongListItem
+import com.wavy.music.ui.component.SortHeader
+import com.wavy.music.ui.menu.SongMenu
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.ArtistSongsViewModel
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable

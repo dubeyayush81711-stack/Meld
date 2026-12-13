@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import android.content.Context
 import android.hardware.Sensor
@@ -27,7 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.MutableState as _MS
 import androidx.media3.common.Player
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.playback.PlayerConnection
 import kotlin.math.sqrt
 
 /** Reduce effects: no blur, no drifting backdrop, no moving wave. On by default for a smooth feel. */
@@ -315,10 +315,10 @@ object WavyFx {
                 val djDb = doubleArrayOf((S.f("dj_eq_low", 0.5f) - 0.5f) * 24.0, (S.f("dj_eq_mid", 0.5f) - 0.5f) * 24.0, (S.f("dj_eq_high", 0.5f) - 0.5f) * 24.0)
                 if (djDb.any { kotlin.math.abs(it) > 0.3 }) {
                     val peak = djDb.max()
-                    val prof = com.metrolist.music.eq.data.ParametricEQ(if (peak > 0) -minOf(peak, 6.0) else 0.0, listOf(
-                        com.metrolist.music.eq.data.ParametricEQBand(200.0, djDb[0], 0.9, com.metrolist.music.eq.data.FilterType.LSC),
-                        com.metrolist.music.eq.data.ParametricEQBand(1000.0, djDb[1], 0.8, com.metrolist.music.eq.data.FilterType.PK),
-                        com.metrolist.music.eq.data.ParametricEQBand(5000.0, djDb[2], 0.9, com.metrolist.music.eq.data.FilterType.HSC)))
+                    val prof = com.wavy.music.eq.data.ParametricEQ(if (peak > 0) -minOf(peak, 6.0) else 0.0, listOf(
+                        com.wavy.music.eq.data.ParametricEQBand(200.0, djDb[0], 0.9, com.wavy.music.eq.data.FilterType.LSC),
+                        com.wavy.music.eq.data.ParametricEQBand(1000.0, djDb[1], 0.8, com.wavy.music.eq.data.FilterType.PK),
+                        com.wavy.music.eq.data.ParametricEQBand(5000.0, djDb[2], 0.9, com.wavy.music.eq.data.FilterType.HSC)))
                     eqProcs.forEach { it.applyProfile(prof) }
                 } else run {
                 val freqs = eqFreqs(); val n = freqs.size
@@ -329,7 +329,7 @@ object WavyFx {
                     if (on) {
                         val peak = db.max()
                         // preamp never takes away more than 6 dB: a boost should not make the whole song quieter
-                        val prof = com.metrolist.music.eq.data.ParametricEQ(if (peak > 0) -minOf(peak, 6.0) else 0.0, (0 until n).take(20).map { com.metrolist.music.eq.data.ParametricEQBand(freqs[it], db[it], 1.0, com.metrolist.music.eq.data.FilterType.PK, true) })
+                        val prof = com.wavy.music.eq.data.ParametricEQ(if (peak > 0) -minOf(peak, 6.0) else 0.0, (0 until n).take(20).map { com.wavy.music.eq.data.ParametricEQBand(freqs[it], db[it], 1.0, com.wavy.music.eq.data.FilterType.PK, true) })
                         eqProcs.forEach { it.applyProfile(prof) }
                     } else eqProcs.forEach { it.disable() }
                 }
@@ -355,9 +355,9 @@ object WavyFx {
     private val STANDARD_BANDS_HZ = listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
 
     // Wavy's own EQ in the audio path itself (biquad filters inside the player): the device EQ is missing or ignored on many phones, this one always sounds.
-    private val eqProcs = java.util.concurrent.CopyOnWriteArrayList<com.metrolist.music.eq.audio.CustomEqualizerAudioProcessor>()
-    fun registerEqProcessor(p: com.metrolist.music.eq.audio.CustomEqualizerAudioProcessor) { eqProcs.addIfAbsent(p); refresh() }
-    fun unregisterEqProcessor(p: com.metrolist.music.eq.audio.CustomEqualizerAudioProcessor) { eqProcs.remove(p) }
+    private val eqProcs = java.util.concurrent.CopyOnWriteArrayList<com.wavy.music.eq.audio.CustomEqualizerAudioProcessor>()
+    fun registerEqProcessor(p: com.wavy.music.eq.audio.CustomEqualizerAudioProcessor) { eqProcs.addIfAbsent(p); refresh() }
+    fun unregisterEqProcessor(p: com.wavy.music.eq.audio.CustomEqualizerAudioProcessor) { eqProcs.remove(p) }
 
     // DJ filter-sweep knob (Settings > DJ), driven live
     private val djProcs = java.util.concurrent.CopyOnWriteArrayList<DjFilterAudioProcessor>()

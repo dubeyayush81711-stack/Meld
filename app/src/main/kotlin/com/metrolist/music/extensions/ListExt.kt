@@ -3,11 +3,11 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.extensions
+package com.wavy.music.extensions
 
-import com.metrolist.music.db.entities.Album
-import com.metrolist.music.db.entities.Playlist
-import com.metrolist.music.db.entities.Song
+import com.wavy.music.db.entities.Album
+import com.wavy.music.db.entities.Playlist
+import com.wavy.music.db.entities.Song
 
 fun <T> List<T>.reversed(reversed: Boolean) = if (reversed) asReversed() else this
 

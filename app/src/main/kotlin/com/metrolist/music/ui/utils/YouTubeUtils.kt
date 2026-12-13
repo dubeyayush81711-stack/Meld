@@ -5,7 +5,7 @@
 
 @file:Suppress("LocalVariableName")
 
-package com.metrolist.music.ui.utils
+package com.wavy.music.ui.utils
 
 import kotlin.math.roundToInt
 

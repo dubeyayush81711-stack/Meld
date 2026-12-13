@@ -1,4 +1,4 @@
-package com.metrolist.music.ui.screens.podcast
+package com.wavy.music.ui.screens.podcast
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -67,23 +67,23 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import com.metrolist.music.ui.utils.resize
+import com.wavy.music.ui.utils.resize
 import com.metrolist.innertube.models.PodcastItem
 import timber.log.Timber
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.db.entities.PodcastEntity
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.YouTubeListItem
-import com.metrolist.music.ui.menu.YouTubeSongMenu
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.viewmodels.OnlinePodcastViewModel
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.db.entities.PodcastEntity
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.YouTubeListItem
+import com.wavy.music.ui.menu.YouTubeSongMenu
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.viewmodels.OnlinePodcastViewModel
 import androidx.compose.ui.focus.focusRequester
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)

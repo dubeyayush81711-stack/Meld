@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import android.media.MediaMetadataRetriever
@@ -11,15 +11,15 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.metrolist.music.constants.SongSortDescendingKey
-import com.metrolist.music.constants.SongSortType
-import com.metrolist.music.constants.SongSortTypeKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.ArtistEntity
-import com.metrolist.music.db.entities.SongArtistMap
-import com.metrolist.music.db.entities.SongEntity
-import com.metrolist.music.extensions.toEnum
-import com.metrolist.music.utils.dataStore
+import com.wavy.music.constants.SongSortDescendingKey
+import com.wavy.music.constants.SongSortType
+import com.wavy.music.constants.SongSortTypeKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.ArtistEntity
+import com.wavy.music.db.entities.SongArtistMap
+import com.wavy.music.db.entities.SongEntity
+import com.wavy.music.extensions.toEnum
+import com.wavy.music.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers

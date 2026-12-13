@@ -1,4 +1,4 @@
-package com.metrolist.music.recognition
+package com.wavy.music.recognition
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -21,11 +21,11 @@ import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.metrolist.music.MainActivity
-import com.metrolist.music.R
-import com.metrolist.music.db.DatabaseDao
-import com.metrolist.music.db.entities.RecognitionHistory
-import com.metrolist.music.widget.MusicRecognizerWidgetReceiver
+import com.wavy.music.MainActivity
+import com.wavy.music.R
+import com.wavy.music.db.DatabaseDao
+import com.wavy.music.db.entities.RecognitionHistory
+import com.wavy.music.widget.MusicRecognizerWidgetReceiver
 import com.metrolist.shazamkit.models.RecognitionResult
 import com.metrolist.shazamkit.models.RecognitionStatus
 import dagger.hilt.EntryPoint
@@ -126,7 +126,7 @@ class RecognitionForegroundService : Service() {
                 PendingIntent.getActivity(
                     this,
                     0,
-                    Intent(this, com.metrolist.music.wavy.WavyActivity::class.java),
+                    Intent(this, com.wavy.music.wavy.WavyActivity::class.java),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
             } else {
@@ -490,7 +490,7 @@ class RecognitionForegroundService : Service() {
         PendingIntent.getActivity(
             this,
             RESULT_PENDING_INTENT_REQUEST_CODE,
-            Intent(this, com.metrolist.music.wavy.WavyActivity::class.java).apply {
+            Intent(this, com.wavy.music.wavy.WavyActivity::class.java).apply {
                 action = MainActivity.ACTION_RECOGNITION
                 putExtra(EXTRA_RECOGNITION_TRACK_ID, result.trackId)
                 putExtra(EXTRA_RECOGNITION_TITLE, result.title)
@@ -539,8 +539,8 @@ class RecognitionForegroundService : Service() {
         const val EXTRA_RECOGNITION_TITLE = "recognition_title"
         const val EXTRA_RECOGNITION_ARTIST = "recognition_artist"
 
-        const val ACTION_START_WIDGET_RECOGNITION = "com.metrolist.music.widget.recognizer.START"
-        const val ACTION_STOP_WIDGET_RECOGNITION = "com.metrolist.music.widget.recognizer.STOP"
+        const val ACTION_START_WIDGET_RECOGNITION = "com.wavy.music.widget.recognizer.START"
+        const val ACTION_STOP_WIDGET_RECOGNITION = "com.wavy.music.widget.recognizer.STOP"
         const val PREFS_NAME = "recognizer_widget_prefs"
         const val PREF_STATE = "state"
         const val PREF_SONG_TITLE = "song_title"

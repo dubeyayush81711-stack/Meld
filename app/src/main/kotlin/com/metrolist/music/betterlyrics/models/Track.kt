@@ -1,4 +1,4 @@
-package com.metrolist.music.betterlyrics.models
+package com.wavy.music.betterlyrics.models
 
 import kotlinx.serialization.Serializable
 

@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 /** Which shelf a song belongs to: this year's releases, or the ones that stay famous. */
 object NewRelease {

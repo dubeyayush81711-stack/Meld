@@ -1,6 +1,6 @@
-package com.metrolist.music.utils
+package com.wavy.music.utils
 
-import com.metrolist.music.models.MediaMetadata
+import com.wavy.music.models.MediaMetadata
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

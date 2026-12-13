@@ -5,7 +5,7 @@
  * Performance optimized MiniPlayer - prevents unnecessary recomposition
  */
 
-package com.metrolist.music.ui.player
+package com.wavy.music.ui.player
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
@@ -82,35 +82,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import coil3.compose.AsyncImage
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.CropAlbumArtKey
-import com.metrolist.music.constants.DarkModeKey
-import com.metrolist.music.constants.MiniPlayerHeight
-import com.metrolist.music.constants.PureBlackMiniPlayerKey
-import com.metrolist.music.constants.SwipeSensitivityKey
-import com.metrolist.music.constants.SwipeThumbnailKey
-import com.metrolist.music.constants.ThumbnailCornerRadius
-import com.metrolist.music.constants.UseNewMiniPlayerDesignKey
-import com.metrolist.music.db.entities.ArtistEntity
-import com.metrolist.music.listentogether.ListenTogetherManager
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.playback.CastConnectionHandler
-import com.metrolist.music.playback.PlayerConnection
-import com.metrolist.music.ui.screens.settings.DarkMode
-import com.metrolist.music.ui.utils.resize
-import com.metrolist.music.utils.joinToArtistString
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.CropAlbumArtKey
+import com.wavy.music.constants.DarkModeKey
+import com.wavy.music.constants.MiniPlayerHeight
+import com.wavy.music.constants.PureBlackMiniPlayerKey
+import com.wavy.music.constants.SwipeSensitivityKey
+import com.wavy.music.constants.SwipeThumbnailKey
+import com.wavy.music.constants.ThumbnailCornerRadius
+import com.wavy.music.constants.UseNewMiniPlayerDesignKey
+import com.wavy.music.db.entities.ArtistEntity
+import com.wavy.music.listentogether.ListenTogetherManager
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.playback.CastConnectionHandler
+import com.wavy.music.playback.PlayerConnection
+import com.wavy.music.ui.screens.settings.DarkMode
+import com.wavy.music.ui.utils.resize
+import com.wavy.music.utils.joinToArtistString
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
-import com.metrolist.music.ui.component.Icon as MIcon
+import com.wavy.music.ui.component.Icon as MIcon
 import androidx.compose.ui.draw.blur
-import com.metrolist.music.constants.MiniPlayerBackgroundStyle
-import com.metrolist.music.constants.MiniPlayerBackgroundStyleKey
+import com.wavy.music.constants.MiniPlayerBackgroundStyle
+import com.wavy.music.constants.MiniPlayerBackgroundStyleKey
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
@@ -121,7 +121,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.metrolist.music.ui.theme.PlayerColorExtractor
+import com.wavy.music.ui.theme.PlayerColorExtractor
 import androidx.compose.animation.core.spring
 
 /**

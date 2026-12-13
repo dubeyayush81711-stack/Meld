@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.playback
+package com.wavy.music.playback
 
 import android.content.Context
 import androidx.media3.common.MediaItem
@@ -16,26 +16,26 @@ import androidx.media3.common.Player.REPEAT_MODE_OFF
 import androidx.media3.common.Player.STATE_ENDED
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
-import com.metrolist.music.constants.SleepTimerCustomDaysKey
-import com.metrolist.music.constants.SleepTimerDayTimesKey
-import com.metrolist.music.constants.SleepTimerDefaultKey
-import com.metrolist.music.constants.SleepTimerEnabledKey
-import com.metrolist.music.constants.SleepTimerEndTimeKey
-import com.metrolist.music.constants.SleepTimerRepeatKey
-import com.metrolist.music.constants.SleepTimerStartTimeKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.extensions.currentMetadata
-import com.metrolist.music.extensions.getCurrentQueueIndex
-import com.metrolist.music.extensions.getQueueWindows
-import com.metrolist.music.extensions.metadata
-import com.metrolist.music.extensions.togglePlayPause
-import com.metrolist.music.extensions.withUpdatedMetadata
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.playback.MusicService.MusicBinder
-import com.metrolist.music.playback.queues.Queue
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
+import com.wavy.music.constants.SleepTimerCustomDaysKey
+import com.wavy.music.constants.SleepTimerDayTimesKey
+import com.wavy.music.constants.SleepTimerDefaultKey
+import com.wavy.music.constants.SleepTimerEnabledKey
+import com.wavy.music.constants.SleepTimerEndTimeKey
+import com.wavy.music.constants.SleepTimerRepeatKey
+import com.wavy.music.constants.SleepTimerStartTimeKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.Song
+import com.wavy.music.extensions.currentMetadata
+import com.wavy.music.extensions.getCurrentQueueIndex
+import com.wavy.music.extensions.getQueueWindows
+import com.wavy.music.extensions.metadata
+import com.wavy.music.extensions.togglePlayPause
+import com.wavy.music.extensions.withUpdatedMetadata
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.playback.MusicService.MusicBinder
+import com.wavy.music.playback.queues.Queue
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -373,8 +373,8 @@ class PlayerConnection(
                 if (player.playbackState == Player.STATE_IDLE) {
                     player.prepare()
                 }
-                com.metrolist.music.wavy.PlayGate.userPaused = false
-                try { com.metrolist.music.wavy.PlayGate.resumeDecks?.invoke() } catch (_: Exception) { }
+                com.wavy.music.wavy.PlayGate.userPaused = false
+                try { com.wavy.music.wavy.PlayGate.resumeDecks?.invoke() } catch (_: Exception) { }
                 player.playWhenReady = true
             }
         } catch (e: Exception) {
@@ -391,8 +391,8 @@ class PlayerConnection(
             if (castHandler?.isCasting?.value == true) {
                 castHandler.pause()
             } else {
-                com.metrolist.music.wavy.PlayGate.userPaused = true   // nothing (the feed, a hook skip, a deck handover) restarts it until the listener plays again
-                try { com.metrolist.music.wavy.PlayGate.pauseDecks?.invoke() } catch (_: Exception) { }   // a running set has players of its own
+                com.wavy.music.wavy.PlayGate.userPaused = true   // nothing (the feed, a hook skip, a deck handover) restarts it until the listener plays again
+                try { com.wavy.music.wavy.PlayGate.pauseDecks?.invoke() } catch (_: Exception) { }   // a running set has players of its own
                 player.playWhenReady = false
             }
         } catch (e: Exception) {
@@ -427,7 +427,7 @@ class PlayerConnection(
 
     private fun blendSkip(mid: () -> Unit) {
         val p = try { getPlayerOrNull() } catch (e: Exception) { null }
-        if (p == null || !com.metrolist.music.wavy.S.b("skip_blend", true)) { mid(); return }
+        if (p == null || !com.wavy.music.wavy.S.b("skip_blend", true)) { mid(); return }
         val base = try { p.volume } catch (e: Exception) { 1f }
         skipBlend?.cancel()
         skipBlend = blendScope.launch {

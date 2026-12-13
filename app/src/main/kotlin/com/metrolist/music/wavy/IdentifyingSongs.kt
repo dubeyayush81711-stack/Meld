@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -30,7 +30,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import com.metrolist.music.playback.PlayerConnection
+import com.wavy.music.playback.PlayerConnection
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -134,7 +134,7 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
     val listening = phase == 1
     val pulse = rememberInfiniteTransition(label = "idr")
     val k by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Restart), label = "idk")
-    val cur: com.metrolist.music.models.MediaMetadata? = pc?.mediaMetadata?.collectAsState()?.value
+    val cur: com.wavy.music.models.MediaMetadata? = pc?.mediaMetadata?.collectAsState()?.value
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         // the soft pink bloom behind the button, painted once (no per-frame work)
@@ -229,7 +229,7 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
                     tops.take(4).forEachIndexed { i, t ->
                         Row(Modifier.fillMaxWidth().clickable { playTracks(pc, tops, i, "Identified song") }.padding(horizontal = 22.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x14FFFFFF))) {
-                                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.metrolist.music.R.drawable.wavy_play), null, Modifier.padding(12.dp), alpha = 0.7f)
+                                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.wavy.music.R.drawable.wavy_play), null, Modifier.padding(12.dp), alpha = 0.7f)
                             }
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(t.title, style = ts(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -288,7 +288,7 @@ private fun ResultCard(m: FindSong.Match, top: Track?, onPlay: () -> Unit, onAdd
             }
         }
         Box(Modifier.padding(start = 8.dp).size(46.dp).clip(CircleShape).background(W.Pink).clickable(enabled = top != null, onClick = onPlay), contentAlignment = Alignment.Center) {
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.metrolist.music.R.drawable.wavy_play), null, Modifier.size(22.dp))
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.wavy.music.R.drawable.wavy_play), null, Modifier.size(22.dp))
         }
     }
 }

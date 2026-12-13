@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.player
+package com.wavy.music.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -73,24 +73,24 @@ import coil3.compose.SubcomposeAsyncImageContent
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.size.Size
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.CropAlbumArtKey
-import com.metrolist.music.constants.HidePlayerThumbnailKey
-import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
-import com.metrolist.music.constants.PlayerHorizontalPadding
-import com.metrolist.music.constants.SeekExtraSeconds
-import com.metrolist.music.constants.SwipeThumbnailKey
-import com.metrolist.music.constants.ThumbnailCornerRadius
-import com.metrolist.music.listentogether.RoomRole
-import com.metrolist.music.ui.component.CastButton
-import com.metrolist.music.ui.utils.resize
-import com.metrolist.music.ui.utils.ytVideoThumbFallback
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.CropAlbumArtKey
+import com.wavy.music.constants.HidePlayerThumbnailKey
+import com.wavy.music.constants.InnerTubeCookieKey
+import com.wavy.music.constants.PlayerBackgroundStyle
+import com.wavy.music.constants.PlayerBackgroundStyleKey
+import com.wavy.music.constants.PlayerHorizontalPadding
+import com.wavy.music.constants.SeekExtraSeconds
+import com.wavy.music.constants.SwipeThumbnailKey
+import com.wavy.music.constants.ThumbnailCornerRadius
+import com.wavy.music.listentogether.RoomRole
+import com.wavy.music.ui.component.CastButton
+import com.wavy.music.ui.utils.resize
+import com.wavy.music.ui.utils.ytVideoThumbFallback
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
 import com.metrolist.innertube.utils.parseCookieString
 import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.dp
@@ -510,7 +510,7 @@ private fun ThumbnailItem(
     textBackgroundColor: Color,
     layoutDirection: LayoutDirection,
     onSeek: (String, Boolean) -> Unit,
-    playerConnection: com.metrolist.music.playback.PlayerConnection,
+    playerConnection: com.wavy.music.playback.PlayerConnection,
     context: android.content.Context,
     isLandscape: Boolean = false,
     isListenTogetherGuest: Boolean = false,

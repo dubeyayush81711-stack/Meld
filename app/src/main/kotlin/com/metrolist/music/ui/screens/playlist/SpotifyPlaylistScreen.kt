@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.playlist
+package com.wavy.music.ui.screens.playlist
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -74,39 +74,39 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.constants.SpotifyPlaylistSortDescendingKey
-import com.metrolist.music.constants.SpotifyPlaylistSortTypeKey
-import com.metrolist.music.constants.SpotifySortType
-import com.metrolist.music.constants.ThumbnailCornerRadius
-import com.metrolist.music.playback.queues.SpotifyPlaylistQueue
-import com.metrolist.music.ui.component.DraggableScrollbar
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.ItemThumbnail
-import com.metrolist.music.ui.component.ListItem
-import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.SortHeader
-import com.metrolist.music.ui.menu.SpotifyTrackMenu
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.joinByBullet
-import com.metrolist.music.utils.makeTimeString
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.constants.SwipeToRemoveSongKey
-import com.metrolist.music.extensions.move
-import com.metrolist.music.playback.SpotifyYouTubeMapper
-import com.metrolist.music.viewmodels.SpotifyPlaylistViewModel
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.ListThumbnailSize
+import com.wavy.music.constants.SpotifyPlaylistSortDescendingKey
+import com.wavy.music.constants.SpotifyPlaylistSortTypeKey
+import com.wavy.music.constants.SpotifySortType
+import com.wavy.music.constants.ThumbnailCornerRadius
+import com.wavy.music.playback.queues.SpotifyPlaylistQueue
+import com.wavy.music.ui.component.DraggableScrollbar
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.ItemThumbnail
+import com.wavy.music.ui.component.ListItem
+import com.wavy.music.ui.component.LocalMenuState
+import com.wavy.music.ui.component.SortHeader
+import com.wavy.music.ui.menu.SpotifyTrackMenu
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.utils.joinByBullet
+import com.wavy.music.utils.makeTimeString
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.LocalDatabase
+import com.wavy.music.constants.SwipeToRemoveSongKey
+import com.wavy.music.extensions.move
+import com.wavy.music.playback.SpotifyYouTubeMapper
+import com.wavy.music.viewmodels.SpotifyPlaylistViewModel
 import com.metrolist.spotify.SpotifyMapper
 import com.metrolist.spotify.models.SpotifyPlaylistTrack
 
 import androidx.core.net.toUri
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
-import com.metrolist.music.playback.ExoDownloadService
+import com.wavy.music.playback.ExoDownloadService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -488,7 +488,7 @@ fun SpotifyPlaylistScreen(
                             },
                             trailingContent = {
                                 if (reorderEnabled) {
-                                    com.metrolist.music.ui.component.IconButton(
+                                    com.wavy.music.ui.component.IconButton(
                                         onClick = { },
                                         onLongClick = { },
                                         modifier = Modifier.draggableHandle(),

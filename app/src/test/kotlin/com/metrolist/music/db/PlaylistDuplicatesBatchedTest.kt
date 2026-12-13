@@ -3,16 +3,16 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.db
+package com.wavy.music.db
 
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.metrolist.music.db.entities.PlaylistEntity
-import com.metrolist.music.db.entities.PlaylistSongMap
-import com.metrolist.music.db.entities.SongEntity
-import com.metrolist.music.ui.menu.MAX_PLAYLIST_DUPLICATES_BATCH_SIZE
-import com.metrolist.music.ui.menu.playlistDuplicatesBatched
+import com.wavy.music.db.entities.PlaylistEntity
+import com.wavy.music.db.entities.PlaylistSongMap
+import com.wavy.music.db.entities.SongEntity
+import com.wavy.music.ui.menu.MAX_PLAYLIST_DUPLICATES_BATCH_SIZE
+import com.wavy.music.ui.menu.playlistDuplicatesBatched
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

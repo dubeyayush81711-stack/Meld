@@ -14,12 +14,12 @@
 -dontobfuscate
 
 # WebView JavaScript interfaces
--keepclassmembers class com.metrolist.music.utils.potoken.PoTokenWebView {
+-keepclassmembers class com.wavy.music.utils.potoken.PoTokenWebView {
     @android.webkit.JavascriptInterface public *;
 }
 
 # Keep PO-token utility classes
--keep class com.metrolist.music.utils.potoken.** { *; }
+-keep class com.wavy.music.utils.potoken.** { *; }
 
 # Keep coroutine continuation for WebView callbacks
 -keepclassmembers class * {
@@ -130,11 +130,11 @@
 
 ## Queue Persistence Rules
 # Keep queue-related classes to prevent serialization issues in release builds
--keep class com.metrolist.music.models.PersistQueue { *; }
--keep class com.metrolist.music.models.PersistPlayerState { *; }
--keep class com.metrolist.music.models.QueueData { *; }
--keep class com.metrolist.music.models.QueueType { *; }
--keep class com.metrolist.music.playback.queues.** { *; }
+-keep class com.wavy.music.models.PersistQueue { *; }
+-keep class com.wavy.music.models.PersistPlayerState { *; }
+-keep class com.wavy.music.models.QueueData { *; }
+-keep class com.wavy.music.models.QueueType { *; }
+-keep class com.wavy.music.playback.queues.** { *; }
 
 # Keep serialization methods for queue persistence
 -keepclassmembers class * implements java.io.Serializable {
@@ -148,7 +148,7 @@
 -keep interface com.yalantis.ucrop** { *; }
 
 ## Google Cast Rules
--keep class com.metrolist.music.cast.** { *; }
+-keep class com.wavy.music.cast.** { *; }
 -keep class com.google.android.gms.cast.** { *; }
 -keep class androidx.mediarouter.** { *; }
 
@@ -156,8 +156,8 @@
 -dontwarn com.google.re2j.**
 
 # Vibra fingerprint library
--keep class com.metrolist.music.recognition.VibraSignature { *; }
--keepclassmembers class com.metrolist.music.recognition.VibraSignature {
+-keep class com.wavy.music.recognition.VibraSignature { *; }
+-keepclassmembers class com.wavy.music.recognition.VibraSignature {
     native <methods>;
 }
 
@@ -172,8 +172,8 @@
 -dontwarn io.ktor.**
 
 ## Listen Together Protobuf
--keep class com.metrolist.music.listentogether.proto.** { *; }
--keepclassmembers class com.metrolist.music.listentogether.proto.** { *; }
+-keep class com.wavy.music.listentogether.proto.** { *; }
+-keepclassmembers class com.wavy.music.listentogether.proto.** { *; }
 
 ## Paxsenix Lyrics Provider
 -keep class com.metrolist.paxsenix.** { *; }
@@ -186,8 +186,8 @@
 }
 
 ## Discord RPC JNI
--keep class com.metrolist.music.discord.DiscordRpcManager { *; }
--keepclassmembers class com.metrolist.music.discord.DiscordRpcManager {
+-keep class com.wavy.music.discord.DiscordRpcManager { *; }
+-keepclassmembers class com.wavy.music.discord.DiscordRpcManager {
     native <methods>;
 }
 
@@ -209,11 +209,11 @@
 }
 
 ## Listen Together Protobuf classes
--keep class com.metrolist.music.listentogether.proto.** { *; }
--keepclassmembers class com.metrolist.music.listentogether.proto.** { *; }
+-keep class com.wavy.music.listentogether.proto.** { *; }
+-keepclassmembers class com.wavy.music.listentogether.proto.** { *; }
 
 # Wavy UI and Haze
--keep class com.metrolist.music.wavy.** { *; }
+-keep class com.wavy.music.wavy.** { *; }
 -dontwarn dev.chrisbanes.haze.**
 
 -keep class androidx.media3.exoplayer.scheduler.PlatformScheduler$PlatformSchedulerService { *; }

@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.viewmodels
+package com.wavy.music.viewmodels
 
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -23,21 +23,21 @@ import com.metrolist.innertube.models.filterExplicit
 import com.metrolist.innertube.models.filterVideoSongs
 import com.metrolist.innertube.models.filterYoutubeShorts
 import com.metrolist.innertube.pages.ArtistPage
-import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.constants.HideYoutubeShortsKey
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.ArtistEntity
-import com.metrolist.music.db.entities.deserializeArtistPage
-import com.metrolist.music.db.entities.serializeArtistPage
-import com.metrolist.music.db.entities.toArtistPage
-import com.metrolist.music.extensions.filterExplicit
-import com.metrolist.music.extensions.filterExplicitAlbums
-import com.metrolist.music.utils.SyncUtils
-import com.metrolist.music.utils.ArtistNameAliases
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
-import com.metrolist.music.utils.reportException
+import com.wavy.music.constants.HideExplicitKey
+import com.wavy.music.constants.HideVideoSongsKey
+import com.wavy.music.constants.HideYoutubeShortsKey
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.db.entities.ArtistEntity
+import com.wavy.music.db.entities.deserializeArtistPage
+import com.wavy.music.db.entities.serializeArtistPage
+import com.wavy.music.db.entities.toArtistPage
+import com.wavy.music.extensions.filterExplicit
+import com.wavy.music.extensions.filterExplicitAlbums
+import com.wavy.music.utils.SyncUtils
+import com.wavy.music.utils.ArtistNameAliases
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.get
+import com.wavy.music.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
-import com.metrolist.music.extensions.filterVideoSongs as filterVideoSongsLocal
+import com.wavy.music.extensions.filterVideoSongs as filterVideoSongsLocal
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel

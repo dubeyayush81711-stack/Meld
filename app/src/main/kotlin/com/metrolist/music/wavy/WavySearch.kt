@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
-package com.metrolist.music.wavy
+package com.wavy.music.wavy
 
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.YTItem
@@ -8,8 +8,8 @@ import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.AlbumItem as YAlbum
 import com.metrolist.innertube.models.ArtistItem as YArtist
 import com.metrolist.innertube.models.PlaylistItem as YPlaylist
-import com.metrolist.music.playback.PlayerConnection
-import com.metrolist.music.playback.queues.YouTubeQueue
+import com.wavy.music.playback.PlayerConnection
+import com.wavy.music.playback.queues.YouTubeQueue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.async

@@ -11,7 +11,7 @@
  * - Inset icon size: 24dp
  */
 
-package com.metrolist.music.ui.component
+package com.wavy.music.ui.component
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.height
@@ -32,7 +32,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
-import com.metrolist.music.R
+import com.wavy.music.R
 import androidx.compose.ui.unit.dp
 
 /**

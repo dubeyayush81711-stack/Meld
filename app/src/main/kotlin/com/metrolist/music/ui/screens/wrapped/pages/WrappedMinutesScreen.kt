@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.wrapped.pages
+package com.wavy.music.ui.screens.wrapped.pages
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -36,9 +36,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.metrolist.music.ui.screens.wrapped.MessagePair
-import com.metrolist.music.ui.screens.wrapped.components.AnimatedDecorativeElement
-import com.metrolist.music.ui.theme.bbh_bartle
+import com.wavy.music.ui.screens.wrapped.MessagePair
+import com.wavy.music.ui.screens.wrapped.components.AnimatedDecorativeElement
+import com.wavy.music.ui.theme.bbh_bartle
 import kotlin.random.Random
 
 @Composable

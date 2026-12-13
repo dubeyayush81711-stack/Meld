@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.menu
+package com.wavy.music.ui.menu
 
 import android.content.Intent
 import android.content.res.Configuration
@@ -44,30 +44,30 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadService
 import com.metrolist.innertube.YouTube
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalDownloadUtil
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.db.entities.Playlist
-import com.metrolist.music.db.entities.PlaylistSong
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.SpeedDialItem
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.ExoDownloadService
-import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.Material3MenuGroup
-import com.metrolist.music.ui.component.Material3MenuItemData
-import com.metrolist.music.ui.component.NewAction
-import com.metrolist.music.ui.component.NewActionGrid
-import com.metrolist.music.ui.component.PlaylistListItem
-import com.metrolist.music.ui.component.TextFieldDialog
-import com.metrolist.music.ui.menu.ExportDialog
-import com.metrolist.music.utils.PlaylistExporter
-import com.metrolist.music.utils.getExportFileUri
-import com.metrolist.music.utils.saveToPublicDocuments
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalDownloadUtil
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.db.entities.Playlist
+import com.wavy.music.db.entities.PlaylistSong
+import com.wavy.music.db.entities.Song
+import com.wavy.music.db.entities.SpeedDialItem
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.playback.ExoDownloadService
+import com.wavy.music.playback.queues.ListQueue
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.ui.component.DefaultDialog
+import com.wavy.music.ui.component.Material3MenuGroup
+import com.wavy.music.ui.component.Material3MenuItemData
+import com.wavy.music.ui.component.NewAction
+import com.wavy.music.ui.component.NewActionGrid
+import com.wavy.music.ui.component.PlaylistListItem
+import com.wavy.music.ui.component.TextFieldDialog
+import com.wavy.music.ui.menu.ExportDialog
+import com.wavy.music.utils.PlaylistExporter
+import com.wavy.music.utils.getExportFileUri
+import com.wavy.music.utils.saveToPublicDocuments
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -648,9 +648,9 @@ fun PlaylistMenu(
             onShare = { format ->
                 val playlistSongs =
                     songs.map { s ->
-                        com.metrolist.music.db.entities.PlaylistSong(
+                        com.wavy.music.db.entities.PlaylistSong(
                             map =
-                                com.metrolist.music.db.entities.PlaylistSongMap(
+                                com.wavy.music.db.entities.PlaylistSongMap(
                                     songId = s.id,
                                     playlistId = playlist.id,
                                     position = 0,
@@ -683,9 +683,9 @@ fun PlaylistMenu(
             onSave = { format ->
                 val playlistSongs =
                     songs.map { s ->
-                        com.metrolist.music.db.entities.PlaylistSong(
+                        com.wavy.music.db.entities.PlaylistSong(
                             map =
-                                com.metrolist.music.db.entities.PlaylistSongMap(
+                                com.wavy.music.db.entities.PlaylistSongMap(
                                     songId = s.id,
                                     playlistId = playlist.id,
                                     position = 0,

@@ -1,4 +1,4 @@
-package com.metrolist.music.discord
+package com.wavy.music.discord
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine

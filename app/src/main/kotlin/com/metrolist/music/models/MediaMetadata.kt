@@ -3,16 +3,16 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.models
+package com.wavy.music.models
 
 import androidx.compose.runtime.Immutable
 import com.metrolist.innertube.models.EpisodeItem
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.SongEntity
-import com.metrolist.music.ui.utils.resize
-import com.metrolist.music.utils.ArtistNameAliases
+import com.wavy.music.db.entities.Song
+import com.wavy.music.db.entities.SongEntity
+import com.wavy.music.ui.utils.resize
+import com.wavy.music.utils.ArtistNameAliases
 import java.io.Serializable
 import java.time.LocalDateTime
 

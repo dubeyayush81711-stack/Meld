@@ -1,4 +1,4 @@
-package com.metrolist.music.recognition
+package com.wavy.music.recognition
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive

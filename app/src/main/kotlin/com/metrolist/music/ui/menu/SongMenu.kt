@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.menu
+package com.wavy.music.ui.menu
 
 import android.content.Intent
 import android.content.res.Configuration
@@ -64,40 +64,40 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadService
 import coil3.compose.AsyncImage
-import com.metrolist.music.LocalNavController
+import com.wavy.music.LocalNavController
 import com.metrolist.innertube.YouTube
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalDownloadUtil
-import com.metrolist.music.LocalListenTogetherManager
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.LocalSyncUtils
-import com.metrolist.music.R
-import com.metrolist.music.constants.EnableQobuzKey
-import com.metrolist.music.constants.ListItemHeight
-import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.db.entities.ArtistEntity
-import com.metrolist.music.db.entities.Event
-import com.metrolist.music.db.entities.PlaylistSong
-import com.metrolist.music.db.entities.PodcastEntity
-import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.SpeedDialItem
-import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.playback.ExoDownloadService
-import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.ListDialog
-import com.metrolist.music.ui.component.LocalBottomSheetPageState
-import com.metrolist.music.ui.component.Material3MenuGroup
-import com.metrolist.music.ui.component.Material3MenuItemData
-import com.metrolist.music.ui.component.NewAction
-import com.metrolist.music.ui.component.NewActionGrid
-import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.TextFieldDialog
-import com.metrolist.music.ui.component.YouTubeMatchDialog
-import com.metrolist.music.ui.utils.ShowMediaInfo
-import com.metrolist.music.utils.rememberPreference
-import com.metrolist.music.viewmodels.CachePlaylistViewModel
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalDownloadUtil
+import com.wavy.music.LocalListenTogetherManager
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.LocalSyncUtils
+import com.wavy.music.R
+import com.wavy.music.constants.EnableQobuzKey
+import com.wavy.music.constants.ListItemHeight
+import com.wavy.music.constants.ListThumbnailSize
+import com.wavy.music.db.entities.ArtistEntity
+import com.wavy.music.db.entities.Event
+import com.wavy.music.db.entities.PlaylistSong
+import com.wavy.music.db.entities.PodcastEntity
+import com.wavy.music.db.entities.Song
+import com.wavy.music.db.entities.SpeedDialItem
+import com.wavy.music.extensions.toMediaItem
+import com.wavy.music.models.toMediaMetadata
+import com.wavy.music.playback.ExoDownloadService
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.ui.component.DefaultDialog
+import com.wavy.music.ui.component.ListDialog
+import com.wavy.music.ui.component.LocalBottomSheetPageState
+import com.wavy.music.ui.component.Material3MenuGroup
+import com.wavy.music.ui.component.Material3MenuItemData
+import com.wavy.music.ui.component.NewAction
+import com.wavy.music.ui.component.NewActionGrid
+import com.wavy.music.ui.component.SongListItem
+import com.wavy.music.ui.component.TextFieldDialog
+import com.wavy.music.ui.component.YouTubeMatchDialog
+import com.wavy.music.ui.utils.ShowMediaInfo
+import com.wavy.music.utils.rememberPreference
+import com.wavy.music.viewmodels.CachePlaylistViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -161,7 +161,7 @@ fun SongMenu(
     val qobuzEnabled by rememberPreference(EnableQobuzKey, defaultValue = false)
 
     // Resolve the Spotify match — either explicitly supplied or looked up via the YouTube ID
-    val resolvedSpotifyMatch by produceState<com.metrolist.music.db.entities.SpotifyMatchEntity?>(
+    val resolvedSpotifyMatch by produceState<com.wavy.music.db.entities.SpotifyMatchEntity?>(
         initialValue = null,
         song.id,
         spotifyId,
@@ -194,7 +194,7 @@ fun SongMenu(
     }
 
     if (showYouTubeMatchDialog) {
-        val mapper = remember { com.metrolist.music.playback.SpotifyYouTubeMapper(database) }
+        val mapper = remember { com.wavy.music.playback.SpotifyYouTubeMapper(database) }
         YouTubeMatchDialog(
             currentYouTubeId = resolvedSpotifyMatch?.youtubeId,
             onConfirm = { result ->
@@ -280,7 +280,7 @@ fun SongMenu(
     }
 
     var showAddToSpotifyPlaylist by rememberSaveable { mutableStateOf(false) }
-    val spotifyMapper = remember { com.metrolist.music.playback.SpotifyYouTubeMapper(database) }
+    val spotifyMapper = remember { com.wavy.music.playback.SpotifyYouTubeMapper(database) }
 
     AddToSpotifyPlaylistFlow(
         showDialog = showAddToSpotifyPlaylist,
@@ -293,11 +293,11 @@ fun SongMenu(
         onDismiss = { showAddToSpotifyPlaylist = false },
     )
 
-    if (showChoosePlaylistDialog && com.metrolist.music.wavy.Api.signedIn) {
-        com.metrolist.music.wavy.AddToPlaylistDialog(song.id) { showChoosePlaylistDialog = false }
+    if (showChoosePlaylistDialog && com.wavy.music.wavy.Api.signedIn) {
+        com.wavy.music.wavy.AddToPlaylistDialog(song.id) { showChoosePlaylistDialog = false }
     }
     AddToPlaylistDialog(
-        isVisible = showChoosePlaylistDialog && !com.metrolist.music.wavy.Api.signedIn,
+        isVisible = showChoosePlaylistDialog && !com.wavy.music.wavy.Api.signedIn,
         onGetSong = { listOf(song.id) },
         onGetSongIds = { listOf(song.id) },
         onDismiss = {
@@ -658,7 +658,7 @@ fun SongMenu(
                                 onClick = {
                                     val durationMs = if (song.song.duration > 0) song.song.duration.toLong() * 1000 else 180000L
                                     val trackInfo =
-                                        com.metrolist.music.listentogether.TrackInfo(
+                                        com.wavy.music.listentogether.TrackInfo(
                                             id = song.id,
                                             title = song.song.title,
                                             artist = song.orderedArtists.joinToString(", ") { it.name },
@@ -1200,12 +1200,12 @@ fun SongMenu(
                         // 8D and 3D quick switches from the song row too, same state as the player menu and Pro audio (Ayush, Dec 11)
                         add(
                             Material3MenuItemData(
-                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_8d")) "8D audio: on" else "8D audio: off") },
+                                title = { Text(if (com.wavy.music.wavy.S.b("fx_8d")) "8D audio: on" else "8D audio: off") },
                                 description = { Text("Circles the sound around your head. Full controls in Settings > Pro audio") },
                                 icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onClick = {
-                                    val on = !com.metrolist.music.wavy.S.b("fx_8d")
-                                    com.metrolist.music.wavy.S.put("fx_8d", on)
+                                    val on = !com.wavy.music.wavy.S.b("fx_8d")
+                                    com.wavy.music.wavy.S.put("fx_8d", on)
                                     Toast.makeText(context, if (on) "8D audio on" else "8D audio off", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 },
@@ -1213,12 +1213,12 @@ fun SongMenu(
                         )
                         add(
                             Material3MenuItemData(
-                                title = { Text(if (com.metrolist.music.wavy.S.b("fx_spatial")) "3D audio: on" else "3D audio: off") },
+                                title = { Text(if (com.wavy.music.wavy.S.b("fx_spatial")) "3D audio: on" else "3D audio: off") },
                                 description = { Text("Wider sound from around you. Full controls in Settings > Pro audio") },
                                 icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
                                 onClick = {
-                                    val on = !com.metrolist.music.wavy.S.b("fx_spatial")
-                                    com.metrolist.music.wavy.S.put("fx_spatial", on)
+                                    val on = !com.wavy.music.wavy.S.b("fx_spatial")
+                                    com.wavy.music.wavy.S.put("fx_spatial", on)
                                     Toast.makeText(context, if (on) "3D audio on" else "3D audio off", Toast.LENGTH_SHORT).show()
                                     onDismiss()
                                 },

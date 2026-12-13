@@ -1,4 +1,4 @@
-package com.metrolist.music.ui.component
+package com.wavy.music.ui.component
 
 import android.content.Context
 import android.os.Bundle
@@ -27,10 +27,10 @@ import androidx.mediarouter.app.MediaRouteControllerDialog
 import androidx.mediarouter.app.MediaRouteControllerDialogFragment
 import androidx.mediarouter.app.MediaRouteDialogFactory
 import com.google.android.gms.cast.framework.CastButtonFactory
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.R
-import com.metrolist.music.constants.EnableGoogleCastKey
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.LocalPlayerConnection
+import com.wavy.music.R
+import com.wavy.music.constants.EnableGoogleCastKey
+import com.wavy.music.utils.rememberPreference
 
 @Composable
 fun CastButton(

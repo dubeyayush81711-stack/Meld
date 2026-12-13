@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.lyrics
+package com.wavy.music.lyrics
 
 // MusixmatchLyricsProvider is deliberately absent: Musixmatch no longer issues working guest
 // tokens to its desktop API, so the provider can only fail. The file and its guards are kept so

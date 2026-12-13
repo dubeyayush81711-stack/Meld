@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music
+package com.wavy.music
 
 import android.app.ActivityManager
 import android.app.Application
@@ -34,23 +34,23 @@ import com.metrolist.kugou.KuGou
 import com.metrolist.lastfm.LastFM
 import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.SpotifyAuth
-import com.metrolist.music.BuildConfig
-import com.metrolist.music.constants.*
-import com.metrolist.music.di.ApplicationScope
-import com.metrolist.music.extensions.toEnum
-import com.metrolist.music.extensions.toInetSocketAddress
-import com.metrolist.music.utils.AnrWatchdog
-import com.metrolist.music.utils.CrashHandler
-import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.utils.ArtistNameAliases
-import com.metrolist.music.utils.CrashReporter
-import com.metrolist.music.utils.InnerTubeXPlayer
-import com.metrolist.music.utils.SpotifyHashSync
-import com.metrolist.music.utils.SpotifyTokenManager
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.installPreferencesSnapshotCollector
-import com.metrolist.music.utils.safeDataStoreEdit
-import com.metrolist.music.utils.reportException
+import com.wavy.music.BuildConfig
+import com.wavy.music.constants.*
+import com.wavy.music.di.ApplicationScope
+import com.wavy.music.extensions.toEnum
+import com.wavy.music.extensions.toInetSocketAddress
+import com.wavy.music.utils.AnrWatchdog
+import com.wavy.music.utils.CrashHandler
+import com.wavy.music.db.MusicDatabase
+import com.wavy.music.utils.ArtistNameAliases
+import com.wavy.music.utils.CrashReporter
+import com.wavy.music.utils.InnerTubeXPlayer
+import com.wavy.music.utils.SpotifyHashSync
+import com.wavy.music.utils.SpotifyTokenManager
+import com.wavy.music.utils.dataStore
+import com.wavy.music.utils.installPreferencesSnapshotCollector
+import com.wavy.music.utils.safeDataStoreEdit
+import com.wavy.music.utils.reportException
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -90,7 +90,7 @@ class App :
         if (!isMainProcess()) return
 
         // how much this phone can carry (cores, RAM, battery saver) - every Wavy tuning knob reads it
-        com.metrolist.music.wavy.Perf.init(this)
+        com.wavy.music.wavy.Perf.init(this)
 
         if (BuildConfig.DEBUG) {
             // Logs main-thread disk/network I/O and leaked resources to logcat so ANR
@@ -396,11 +396,11 @@ class App :
                 memoryCache {
                     MemoryCache
                         .Builder()
-                        .maxSizePercent(context, com.metrolist.music.wavy.Perf.memCacheFrac.toDouble())
+                        .maxSizePercent(context, com.wavy.music.wavy.Perf.memCacheFrac.toDouble())
                         .build()
                 }
                 // the user's number is a wish; this phone's tier is the limit (Ayush, Dec 12: cache must not swell on a small phone)
-                val cappedSize = minOf(cacheSize, com.metrolist.music.wavy.Perf.diskCacheCapMb)
+                val cappedSize = minOf(cacheSize, com.wavy.music.wavy.Perf.diskCacheCapMb)
                 if (cappedSize == 0) {
                     diskCachePolicy(CachePolicy.DISABLED)
                 } else {

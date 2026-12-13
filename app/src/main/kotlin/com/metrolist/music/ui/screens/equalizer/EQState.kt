@@ -1,6 +1,6 @@
-package com.metrolist.music.ui.screens.equalizer
+package com.wavy.music.ui.screens.equalizer
 
-import com.metrolist.music.eq.data.SavedEQProfile
+import com.wavy.music.eq.data.SavedEQProfile
 
 /**
  * UI State for EQ Screen

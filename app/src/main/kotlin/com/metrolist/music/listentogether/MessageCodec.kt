@@ -1,8 +1,8 @@
-package com.metrolist.music.listentogether
+package com.wavy.music.listentogether
 
 import com.google.protobuf.ByteString
 import com.google.protobuf.MessageLite
-import com.metrolist.music.listentogether.proto.Listentogether
+import com.wavy.music.listentogether.proto.Listentogether
 import timber.log.Timber
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream

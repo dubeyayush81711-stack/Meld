@@ -3,7 +3,7 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-package com.metrolist.music.ui.screens.settings.integrations
+package com.wavy.music.ui.screens.settings.integrations
 
 import android.webkit.CookieManager
 import android.widget.Toast
@@ -49,49 +49,49 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.metrolist.music.LocalDatabase
-import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.R
-import com.metrolist.music.constants.EnableQobuzKey
-import com.metrolist.music.constants.EnableSpotifyKey
-import com.metrolist.music.constants.QobuzAudioQuality
-import com.metrolist.music.constants.QobuzAudioQualityKey
-import com.metrolist.music.constants.QobuzBackend
-import com.metrolist.music.constants.QobuzBackendKey
-import com.metrolist.music.constants.QobuzCountryKey
-import com.metrolist.music.constants.QobuzJumoEndpointKey
-import com.metrolist.music.constants.QobuzKennyEndpointKey
-import com.metrolist.music.constants.QobuzSquidEndpointKey
-import com.metrolist.music.constants.QobuzTryptEndpointKey
-import com.metrolist.music.constants.SpotifyAccessTokenKey
-import com.metrolist.music.constants.SpotifySpDcKey
-import com.metrolist.music.constants.SpotifySpKeyKey
-import com.metrolist.music.constants.HideYtmLikedSongsKey
-import com.metrolist.music.constants.SpotifySyncLikesKey
-import com.metrolist.music.constants.SpotifyTokenExpiryKey
-import com.metrolist.music.constants.SpotifyUserIdKey
-import com.metrolist.music.constants.SpotifyUsernameKey
-import com.metrolist.music.constants.SpotifyHomeOnlyKey
-import com.metrolist.music.constants.UseSpotifyHomeKey
-import com.metrolist.music.constants.UseSpotifySearchKey
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.playback.SpotifyMetadataRegistry
-import com.metrolist.music.playback.SpotifyProfileCache
-import com.metrolist.music.playback.SpotifyYouTubeMapper
-import com.metrolist.music.qobuz.QobuzBackendHealthChecker
-import com.metrolist.music.ui.component.EnumDialog
-import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.ListDialog
-import com.metrolist.music.ui.component.PreferenceEntry
-import com.metrolist.music.ui.component.PreferenceGroupTitle
-import com.metrolist.music.ui.component.SwitchPreference
-import com.metrolist.music.ui.component.TextFieldDialog
+import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.R
+import com.wavy.music.constants.EnableQobuzKey
+import com.wavy.music.constants.EnableSpotifyKey
+import com.wavy.music.constants.QobuzAudioQuality
+import com.wavy.music.constants.QobuzAudioQualityKey
+import com.wavy.music.constants.QobuzBackend
+import com.wavy.music.constants.QobuzBackendKey
+import com.wavy.music.constants.QobuzCountryKey
+import com.wavy.music.constants.QobuzJumoEndpointKey
+import com.wavy.music.constants.QobuzKennyEndpointKey
+import com.wavy.music.constants.QobuzSquidEndpointKey
+import com.wavy.music.constants.QobuzTryptEndpointKey
+import com.wavy.music.constants.SpotifyAccessTokenKey
+import com.wavy.music.constants.SpotifySpDcKey
+import com.wavy.music.constants.SpotifySpKeyKey
+import com.wavy.music.constants.HideYtmLikedSongsKey
+import com.wavy.music.constants.SpotifySyncLikesKey
+import com.wavy.music.constants.SpotifyTokenExpiryKey
+import com.wavy.music.constants.SpotifyUserIdKey
+import com.wavy.music.constants.SpotifyUsernameKey
+import com.wavy.music.constants.SpotifyHomeOnlyKey
+import com.wavy.music.constants.UseSpotifyHomeKey
+import com.wavy.music.constants.UseSpotifySearchKey
+import com.wavy.music.models.MediaMetadata
+import com.wavy.music.playback.SpotifyMetadataRegistry
+import com.wavy.music.playback.SpotifyProfileCache
+import com.wavy.music.playback.SpotifyYouTubeMapper
+import com.wavy.music.qobuz.QobuzBackendHealthChecker
+import com.wavy.music.ui.component.EnumDialog
+import com.wavy.music.ui.component.IconButton
+import com.wavy.music.ui.component.ListDialog
+import com.wavy.music.ui.component.PreferenceEntry
+import com.wavy.music.ui.component.PreferenceGroupTitle
+import com.wavy.music.ui.component.SwitchPreference
+import com.wavy.music.ui.component.TextFieldDialog
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.datastore.preferences.core.Preferences
-import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
+import com.wavy.music.ui.utils.backToMain
+import com.wavy.music.utils.rememberEnumPreference
+import com.wavy.music.utils.rememberPreference
 import com.metrolist.spotify.Spotify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -608,10 +608,10 @@ private fun QobuzBackendHealthSection(currentBackend: QobuzBackend) {
     )
 
     val activeResolverBackend = when (currentBackend) {
-        QobuzBackend.MONOKENNY -> com.metrolist.music.qobuz.QobuzAudioProvider.ResolverBackend.MONOKENNY
-        QobuzBackend.JUMO -> com.metrolist.music.qobuz.QobuzAudioProvider.ResolverBackend.JUMO
-        QobuzBackend.SQUID -> com.metrolist.music.qobuz.QobuzAudioProvider.ResolverBackend.SQUID
-        QobuzBackend.TRYPT -> com.metrolist.music.qobuz.QobuzAudioProvider.ResolverBackend.TRYPT
+        QobuzBackend.MONOKENNY -> com.wavy.music.qobuz.QobuzAudioProvider.ResolverBackend.MONOKENNY
+        QobuzBackend.JUMO -> com.wavy.music.qobuz.QobuzAudioProvider.ResolverBackend.JUMO
+        QobuzBackend.SQUID -> com.wavy.music.qobuz.QobuzAudioProvider.ResolverBackend.SQUID
+        QobuzBackend.TRYPT -> com.wavy.music.qobuz.QobuzAudioProvider.ResolverBackend.TRYPT
     }
 
     if (results.isEmpty() && loading) {
@@ -674,7 +674,7 @@ internal object SpotifyLikeSyncState {
  * via [SpotifyYouTubeMapper], and marks them as liked in Room.
  */
 internal suspend fun runInitialSpotifyLikeSync(
-    database: com.metrolist.music.db.MusicDatabase,
+    database: com.wavy.music.db.MusicDatabase,
     onComplete: (Int) -> Unit,
     onError: (Throwable) -> Unit,
 ) {
