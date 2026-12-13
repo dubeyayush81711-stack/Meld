@@ -103,7 +103,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
         }
         if (SetPlan.autoStart && cues.isNotEmpty()) {
             SetPlan.autoStart = false
-            SetDeck.start(ctx, cues)
+            SetDeck.start(ctx, cues, moreSongs = { c -> SetPlan.cues(c) })
             PartyPlayerState.open = true
             android.util.Log.i("WavySet", "ci autostart with " + cues.size + " songs")
         }
@@ -307,7 +307,8 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                 }
                 .background(if (enabled) accent else accent.copy(alpha = 0.4f))
                 .clickable(enabled = enabled) {
-                    SetDeck.start(ctx, cues)
+                    // the set asks for more of the same when it runs out, so a long night never stops at a cut
+                    SetDeck.start(ctx, cues, moreSongs = { c -> SetPlan.cues(c) })
                     PartyPlayerState.open = true
                 }, contentAlignment = Alignment.Center) {
                 Text("APPROVE & PLAY", style = TextStyle(

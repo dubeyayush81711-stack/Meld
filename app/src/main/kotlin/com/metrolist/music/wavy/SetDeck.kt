@@ -73,6 +73,9 @@ object SetDeck {
     private var deckB: ExoPlayer? = null
     private var liveIsA = true
     private var queue: List<Cue> = emptyList()
+    /** Where more songs come from when the queue runs out: the same answers, minus what has already played. */
+    @Volatile private var more: (suspend (Context) -> List<Cue>)? = null
+    @Volatile private var fetchingMore = false
     private var index = 0
     private var ticker: Job? = null
     private var readyB: Cue? = null
@@ -205,7 +208,8 @@ object SetDeck {
     }
 
     /** Starts a set: deck A on the first hook, deck B cued on the second. */
-    fun start(ctx: Context, cues: List<Cue>) {
+    fun start(ctx: Context, cues: List<Cue>, moreSongs: (suspend (Context) -> List<Cue>)? = null) {
+        more = moreSongs
         PlayGate.pauseDecks = { pauseDecks() }; PlayGate.resumeDecks = { resumeLive() }
         // the phone's own media controls come up with the set, so the music can always be stopped from outside
         SetMediaService.start(ctx)
@@ -366,9 +370,7 @@ object SetDeck {
                     if (n != null) {
                         crossfade(n)
                         index++
-                        if (index + 1 >= queue.size) {
-                            android.util.Log.i("WavySet", "queue end reached, asking for more")
-                        }
+                        if (index + 1 >= queue.size) requestMore(ctx)
                         cueNext(ctx)
                     }
                 }
@@ -438,6 +440,34 @@ object SetDeck {
             try { from.stop(); from.clearMediaItems() } catch (e: Exception) { }
             blendUntil = 0L
             android.util.Log.i("WavySet", "blend done, old deck stopped")
+        }
+    }
+
+    /**
+     * The queue ran out. Ask for more songs with the same answers and keep going: a set is a night, not a list of
+     * thirty (Ayush, Dec 14). Only one fetch runs at a time, and a failure just means this song keeps playing.
+     */
+    private fun requestMore(ctx: Context) {
+        val provider = more ?: return
+        if (fetchingMore) return
+        fetchingMore = true
+        scope.launch {
+            val t0 = android.os.SystemClock.uptimeMillis()
+            val extra = try { provider(ctx) } catch (e: Exception) { emptyList() }
+            val have = queue.map { it.track.id }.toHashSet()
+            val fresh = extra.filter { it.track.id !in have }
+            if (fresh.isNotEmpty()) {
+                queue = queue + fresh
+                android.util.Log.i("WavySet", "queue extended by " + fresh.size + " in " + (android.os.SystemClock.uptimeMillis() - t0) + "ms, now " + queue.size)
+                if (nextUp == null) {
+                    nextUp = queue.getOrNull(index + 1)
+                    cueNext(ctx)
+                }
+            } else {
+                android.util.Log.i("WavySet", "no more songs came back, holding the last one")
+                note = "That is every song for these answers. Change the vibe for more."
+            }
+            fetchingMore = false
         }
     }
 
@@ -532,6 +562,7 @@ object SetDeck {
         try { deckB?.release() } catch (e: Exception) { }
         deckA = null; deckB = null; nowPlaying = null; nextUp = null; readyB = null
         PlayGate.pauseDecks = null; PlayGate.resumeDecks = null; note = ""; countdown = 0; lastError = ""
+        more = null; fetchingMore = false
         android.util.Log.i("WavySet", "stopped")
     }
 }
