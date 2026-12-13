@@ -308,6 +308,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     var genSeen by remember { mutableIntStateOf(0) }
     LaunchedEffect(pager.settledPage, pc != null, feedGen, active) {
         if (pc == null || !active || PartyState.active) return@LaunchedEffect   // inside a room only the room decides what plays
+        if (PlayGate.userPaused) return@LaunchedEffect   // the listener paused: the feed does not start it again by itself
         if (feedGen != genSeen) { genSeen = feedGen; lastDriven = -1; queueOwned = false; if (pager.settledPage != 0) { pager.scrollToPage(0); return@LaunchedEffect } }
         val cur = tracks[pager.settledPage.coerceAtMost(tracks.size - 1)]
         Played.mark(cur)
@@ -330,7 +331,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             if (waited == 8_000) { try { p.prepare(); p.play() } catch (_: Exception) { } }
         }
         // a slow connection that is still buffering is not a dead song: only skip when the player has really given up
-        if (!p.isPlaying && p.playWhenReady && p.playbackState != androidx.media3.common.Player.STATE_BUFFERING && p.hasNextMediaItem()) { try { p.seekToNext(); p.play() } catch (_: Exception) { } }
+        if (!p.isPlaying && p.playWhenReady && !PlayGate.userPaused && p.playbackState != androidx.media3.common.Player.STATE_BUFFERING && p.hasNextMediaItem()) { try { p.seekToNext(); p.play() } catch (_: Exception) { } }
     }
     val hooked = remember { HashSet<String>() }
     LaunchedEffect(pager.settledPage, meta?.id, hookPref.value, active) {

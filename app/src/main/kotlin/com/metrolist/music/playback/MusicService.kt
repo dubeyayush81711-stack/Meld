@@ -1474,13 +1474,13 @@ class MusicService :
 
         // Set initial state — use pre-read prefs when available, otherwise fall back to DataStore
         val useAudioTrackPlaybackParams = if (prefs != null) {
-            val skipSilence = prefs[SkipSilenceKey] ?: false
+            val skipSilence = prefs[SkipSilenceKey] ?: true
             val instantSkip = prefs[SkipSilenceInstantKey] ?: false
             silenceProcessor.instantModeEnabled = skipSilence && instantSkip
             prefs[AudioTrackPlaybackParamsKey] ?: true
         } else {
             runBlocking {
-                val skipSilence = dataStore.get(SkipSilenceKey, false)
+                val skipSilence = dataStore.get(SkipSilenceKey, true)
                 val instantSkip = dataStore.get(SkipSilenceInstantKey, false)
                 silenceProcessor.instantModeEnabled = skipSilence && instantSkip
                 dataStore.get(AudioTrackPlaybackParamsKey, true)
@@ -1528,14 +1528,14 @@ class MusicService :
             val offload = prefs[AudioOffload] ?: false
             val crossfade = prefs[CrossfadeEnabledKey] ?: false
             player.setOffloadEnabled(if (crossfade) false else offload)
-            player.skipSilenceEnabled = prefs[SkipSilenceKey] ?: false
+            player.skipSilenceEnabled = prefs[SkipSilenceKey] ?: true
         } else {
             player.apply {
                 runBlocking {
                     val offload = dataStore.get(AudioOffload, false)
                     val crossfade = dataStore.get(CrossfadeEnabledKey, false)
                     setOffloadEnabled(if (crossfade) false else offload)
-                    skipSilenceEnabled = dataStore.get(SkipSilenceKey, false)
+                    skipSilenceEnabled = dataStore.get(SkipSilenceKey, true)
                 }
             }
         }

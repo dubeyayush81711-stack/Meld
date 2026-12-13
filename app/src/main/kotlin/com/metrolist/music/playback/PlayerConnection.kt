@@ -373,6 +373,7 @@ class PlayerConnection(
                 if (player.playbackState == Player.STATE_IDLE) {
                     player.prepare()
                 }
+                PlayGate.userPaused = false
                 player.playWhenReady = true
             }
         } catch (e: Exception) {
@@ -389,6 +390,7 @@ class PlayerConnection(
             if (castHandler?.isCasting?.value == true) {
                 castHandler.pause()
             } else {
+                PlayGate.userPaused = true   // nothing (the feed, a hook skip, a deck handover) restarts it until the listener plays again
                 player.playWhenReady = false
             }
         } catch (e: Exception) {

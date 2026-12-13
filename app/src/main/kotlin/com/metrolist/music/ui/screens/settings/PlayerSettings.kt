@@ -118,7 +118,7 @@ fun PlayerSettings(
     )
     val (skipSilence, onSkipSilenceChange) = rememberPreference(
         SkipSilenceKey,
-        defaultValue = false
+        defaultValue = true   // on by default (Ayush, Dec 13); a listener who turns it off keeps it off, the preference is stored
     )
     val (skipSilenceInstant, onSkipSilenceInstantChange) = rememberPreference(
         SkipSilenceInstantKey,
