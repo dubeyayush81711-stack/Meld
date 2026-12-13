@@ -161,7 +161,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                     .clickable { sheet = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         (LangPick.current().take(2).joinToString(" · ").ifBlank { "Any language" }) + " · " +
-                            (KindPick.current().firstOrNull()?.substringAfter("|")?.let { it.replaceFirstChar { c -> c.uppercase() } } ?: "Any kind") +
+                            NightPick.chosen().ifBlank { "Any time of night" } +
                             " · " + CrowdPick.chosen().ifBlank { "Any crowd" } +
                             (OccasionPick.current().takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
