@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Numbers, not adjectives: cold start, jank and memory for one build, measured the same way every time.
 set -u
-PKG=com.meld.app
+PKG=com.wavy.app   # the id the APK workflow builds with (METROLIST_APPLICATION_ID)
 OUT=/tmp/perf.txt
 : > $OUT
 
@@ -13,7 +13,7 @@ echo "apk: $(md5sum wavy.apk | cut -d' ' -f1) $(stat -c%s wavy.apk) bytes" >> $O
 echo "packages: $(adb shell pm list packages | grep -c meld) matching meld" >> $OUT
 COMP=$(adb shell cmd package resolve-activity --brief $PKG | tail -1 | tr -d '\r')
 echo "launch component: $COMP" >> $OUT
-if [ -z "$COMP" ]; then COMP="$PKG/com.metrolist.music.MainActivity"; fi
+if [ -z "$COMP" ] || [ "${COMP:0:2}" = "No" ]; then COMP="$PKG/com.metrolist.music.MainActivity"; fi
 # cold start, three times, report all three and the median
 for i in 1 2 3; do
   adb shell am force-stop $PKG
