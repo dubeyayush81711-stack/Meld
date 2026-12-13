@@ -467,6 +467,19 @@ object SetDeck {
         android.util.Log.i("WavySet", "dropped from the queue: " + gone.track.title + " left=" + (queue.size - index - 1))
     }
 
+    /**
+     * Swaps the songs still to come without touching the one that is playing: change the vibe, the music keeps going.
+     */
+    fun replan(ctx: Context, rest: List<Cue>) {
+        if (rest.isEmpty()) return
+        val keep = queue.take(index + 1)
+        queue = keep + rest
+        nextUp = queue.getOrNull(index + 1)
+        readyB = null
+        scope.launch { cueNext(ctx) }
+        android.util.Log.i("WavySet", "replanned: playing=" + nowPlaying?.track?.title + " next=" + nextUp?.track?.title + " queued=" + rest.size)
+    }
+
     /** Pause or resume the live deck from the player screen. */
     fun togglePause() {
         val p = live() ?: return

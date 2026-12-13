@@ -20,9 +20,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
@@ -35,10 +37,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -52,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * The party player: two decks, the hook marked on the wave, and one line that says what the app is doing.
@@ -66,11 +74,13 @@ object PartyPlayerState {
         set(v) { openState.value = v }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun PartyPlayerScreen(onClose: () -> Unit) {
     val ctx = LocalContext.current
     val ink = Color(0xFF070707)
     val accent = Theming.cur().accent
+    val scope = rememberCoroutineScope()
     val cur = SetDeck.nowPlaying
     val next = SetDeck.nextUp
     var agentLine by remember { mutableStateOf("Cueing the next track") }
@@ -97,6 +107,15 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
         enter.animateTo(1f, tween(1500, easing = androidx.compose.animation.core.CubicBezierEasing(0.76f, 0f, 0.18f, 1f)))
     }
     val p = enter.value
+    // the changeover slab: a skewed accent band crosses the screen while the next deck takes over (spec, measured)
+    val slab = remember { Animatable(0f) }
+    LaunchedEffect(cur?.track?.id) {
+        if (lite) return@LaunchedEffect
+        slab.snapTo(0f)
+        kotlinx.coroutines.delay(420)
+        slab.animateTo(1f, tween(1050, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        slab.snapTo(0f)
+    }
     // the agent line types itself on, the way the recording shows it
     var shown by remember { mutableStateOf("") }
     LaunchedEffect(agentLine) {
@@ -109,6 +128,17 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
     // the first-song hint: it is only useful before the listener knows they can drag the hook
     var hint by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(9000); hint = false }
+    // CHANGE THE VIBE: the sheet edits the answers live and the queue is re-planned behind the song that is playing
+    var sheet by remember { mutableStateOf(false) }
+    var vNight by remember { mutableStateOf(NightPick.chosen()) }
+    var vCrowd by remember { mutableStateOf(CrowdPick.chosen()) }
+    var vLangs by remember { mutableStateOf(LangPick.current()) }
+    var vArtists by remember { mutableStateOf(ArtistPick.current()) }
+    var catalogue by remember { mutableStateOf<List<String>>(emptyList()) }
+    var replanning by remember { mutableStateOf(false) }
+    LaunchedEffect(sheet) { if (sheet && catalogue.isEmpty()) catalogue = try { artistCatalogue() } catch (e: Exception) { emptyList() } }
+    val changed = vNight != NightPick.chosen() || vCrowd != CrowdPick.chosen() || vLangs != LangPick.current() || vArtists != ArtistPick.current()
+
     val pulse = rememberInfiniteTransition(label = "pulse")
     val pulseA by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "a")
 
@@ -124,7 +154,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 26.sp, letterSpacing = 5.sp, color = accent))
                 Spacer(Modifier.width(12.dp))
                 Row(Modifier.weight(1f, fill = false).clip(RoundedCornerShape(50)).border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
-                    .clickable { onClose() }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    .clickable { sheet = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         (LangPick.current().take(2).joinToString(" · ").ifBlank { "Any language" }) + " · " +
                             (KindPick.current().firstOrNull()?.substringAfter("|")?.let { it.replaceFirstChar { c -> c.uppercase() } } ?: "Any kind") +
@@ -242,6 +272,61 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
             Text("MINIMISE", Modifier.align(Alignment.CenterHorizontally).clickable { onClose() }.padding(vertical = 6.dp),
                 style = TextStyle(fontFamily = Anton, fontSize = 13.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.45f)))
         }
+
+        if (sheet) {
+            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.72f)).clickable { sheet = false }) {
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().widthIn(max = 760.dp)
+                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Color(0xFF121012))
+                    .padding(20.dp).verticalScroll(rememberScrollState())) {
+                    Text("CHANGE THE VIBE", style = TextStyle(fontFamily = Anton, fontSize = 28.sp, letterSpacing = 2.sp, color = Color.White))
+                    Text("The song keeps playing. Whatever you change here changes what comes next.",
+                        Modifier.padding(top = 4.dp),
+                        style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.55f)))
+
+                    VibeChips("WHICH IN THE NIGHT", NightPick.OPTIONS.map { it.first }, accent, ink, { it == vNight }) { vNight = it }
+                    VibeChips("HOW MANY GUESTS", CrowdPick.OPTIONS.map { it.first }, accent, ink, { it == vCrowd }) { vCrowd = it }
+                    VibeChips("LANGUAGES", LangPick.LANGS.map { it.first }, accent, ink, { it in vLangs }) { k -> vLangs = if (k in vLangs) vLangs - k else vLangs + k }
+                    if (catalogue.isNotEmpty()) VibeChips("ARTIST (OPTIONAL)", catalogue.take(24), accent, ink, { it in vArtists }) { a -> vArtists = if (a in vArtists) vArtists - a else vArtists + a }
+
+                    val label = when {
+                        replanning -> "RE-PLANNING…"
+                        !changed -> "NO CHANGES YET"
+                        else -> "APPLY · KEEP PLAYING"
+                    }
+                    Text(label, Modifier.padding(top = 20.dp).fillMaxWidth()
+                        .clip(RoundedCornerShape(50))
+                        .background(if (changed && !replanning) accent else Color.White.copy(alpha = 0.12f))
+                        .clickable(enabled = changed && !replanning) {
+                            replanning = true
+                            scope.launch {
+                                NightPick.save(vNight)
+                                CrowdPick.save(vCrowd)
+                                LangPick.save(vLangs)
+                                ArtistPick.save(vArtists)
+                                val fresh = try { SetPlan.build(ctx) } catch (e: Exception) { emptyList() }
+                                if (fresh.isNotEmpty()) SetDeck.replan(ctx, fresh)
+                                replanning = false
+                                sheet = false
+                            }
+                        }.padding(vertical = 16.dp),
+                        style = TextStyle(fontFamily = Anton, fontSize = 20.sp, letterSpacing = 2.sp, color = if (changed && !replanning) ink else Color.White.copy(alpha = 0.5f)),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+        }
+
+        // the slab rides over everything for about a second, then it is gone
+        if (slab.value > 0.001f) {
+            Box(Modifier.matchParentSize().clipToBounds()) {
+                val w = maxWidth
+                Box(Modifier.fillMaxHeight().width(w * 0.10f).offset(x = (slab.value * (w.value * 1.35f) - w.value * 0.2f).dp)
+                    .graphicsLayer { rotationZ = -18f }.background(accent)) {
+                    Text((next?.track?.title ?: "").uppercase(), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.Center).graphicsLayer { rotationZ = 18f }.padding(6.dp),
+                        style = TextStyle(fontFamily = Anton, fontSize = 18.sp, letterSpacing = 1.sp, color = ink))
+                }
+            }
+        }
     }
 }
 
@@ -305,3 +390,21 @@ private fun Waveform(cue: SetDeck.Cue?, accent: Color, mod: Modifier, onHook: (L
 }
 
 private fun mmss2(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + (s % 60).toString().padStart(2, '0') }
+
+/** One titled row of chips inside the change-the-vibe sheet. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun VibeChips(title: String, options: List<String>, accent: Color, ink: Color, isOn: (String) -> Boolean, tap: (String) -> Unit) {
+    Text(title, Modifier.padding(top = 16.dp), style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 2.sp, color = accent))
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { o ->
+            val on = isOn(o)
+            Text(o.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clip(RoundedCornerShape(50))
+                    .background(if (on) accent else Color.Transparent)
+                    .border(2.dp, if (on) accent else Color.White.copy(alpha = 0.25f), RoundedCornerShape(50))
+                    .clickable { tap(o) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 1.sp, color = if (on) ink else Color.White.copy(alpha = 0.85f)))
+        }
+    }
+}
