@@ -109,6 +109,8 @@ fun LangPickerScreen(onDone: () -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
         val wide = maxWidth >= 600.dp
+        // landscape tablets get a third column; everything narrower stays at two
+        val threeAcross = maxWidth >= 900.dp && maxWidth > maxHeight
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
 
@@ -140,7 +142,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
             Spacer(Modifier.height(if (wide) 32.dp else 28.dp))
 
             // ---- language cards ----
-            val cols = if (maxWidth >= 900.dp && maxWidth > maxHeight) 3 else 2
+            val cols = if (threeAcross) 3 else 2
             val rows = LangPick.LANGS.chunked(cols)
             rows.forEachIndexed { r, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
