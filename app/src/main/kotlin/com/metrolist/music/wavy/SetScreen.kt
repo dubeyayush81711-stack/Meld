@@ -57,6 +57,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var cues by remember { mutableStateOf<List<SetDeck.Cue>>(emptyList()) }
     var building by remember { mutableStateOf(true) }
+    var editIdx by remember { mutableStateOf(-1) }   // the row whose hook is being edited
 
     LaunchedEffect(Unit) {
         building = true
@@ -137,8 +138,22 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
             } else
             LazyColumn(Modifier.weight(1f)) {
                 itemsIndexed(cues) { i, c ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("⋮⋮", Modifier.width(28.dp), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.35f)))
+                    var dy by remember(c.track.id) { mutableStateOf(0f) }
+                    val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 76.dp.toPx() }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).graphicsLayer { translationY = dy }
+                            .clickable { editIdx = i },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        // the handle is the drag: hold it and the row follows the finger, the list settles on release
+                        Text("⋮⋮", Modifier.width(28.dp).pointerInput(c.track.id, cues.size) {
+                            detectDragGestures(
+                                onDrag = { ch, d -> ch.consume(); dy += d.y },
+                                onDragEnd = {
+                                    val to = (i + Math.round(dy / rowPx)).coerceIn(0, cues.size - 1)
+                                    if (to != i) { cues = cues.toMutableList().also { it.add(to, it.removeAt(i)) } }
+                                    dy = 0f
+                                },
+                                onDragCancel = { dy = 0f })
+                        }, style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.35f)))
                         Text((i + 1).toString().padStart(2, '0'), Modifier.width(34.dp),
                             style = TextStyle(fontFamily = Anton, fontSize = 24.sp, color = Color.White.copy(alpha = 0.35f)))
                         Column(Modifier.weight(1f)) {
@@ -159,6 +174,36 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                     Box(Modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.1f)))
                 }
                 item { Spacer(Modifier.height(120.dp)) }
+            }
+        }
+
+        // the hook editor: the two ends of the slice and how hard the song hits, saved with the song so it is used next time
+        val editing = cues.getOrNull(editIdx)
+        if (editing != null) {
+            var a by remember(editing.track.id) { mutableStateOf(editing.entryMs / 1000f) }
+            var b by remember(editing.track.id) { mutableStateOf(editing.exitMs / 1000f) }
+            var en by remember(editing.track.id) { mutableStateOf(editing.energy) }
+            val total = (editing.track.dur.takeIf { it > 0 } ?: 210).toFloat()
+            androidx.compose.ui.window.Dialog(onDismissRequest = { editIdx = -1 }) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF141014)).padding(20.dp)) {
+                    Text(editing.track.title.uppercase(), maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = Anton, fontSize = 26.sp, color = Color.White))
+                    Text("Where this song comes in and goes out", Modifier.padding(top = 4.dp), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.55f)))
+                    Text("IN  " + mmss((a * 1000).toLong()), Modifier.padding(top = 16.dp), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
+                    androidx.compose.material3.Slider(value = a, onValueChange = { a = it.coerceAtMost(b - 3f).coerceAtLeast(0f) }, valueRange = 0f..total, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent))
+                    Text("OUT  " + mmss((b * 1000).toLong()), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
+                    androidx.compose.material3.Slider(value = b, onValueChange = { b = it.coerceAtLeast(a + 3f).coerceAtMost(total) }, valueRange = 0f..total, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent))
+                    Text("ENERGY  " + en + "/10", Modifier.padding(top = 10.dp), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White.copy(alpha = 0.75f)))
+                    androidx.compose.material3.Slider(value = en.toFloat(), onValueChange = { en = it.toInt().coerceIn(1, 10) }, valueRange = 1f..10f, steps = 8, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent))
+                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Save", Modifier.weight(1f).clip(RoundedCornerShape(50)).background(accent).clickable {
+                            val ni = (a * 1000).toLong(); val no = (b * 1000).toLong()
+                            cues = cues.mapIndexed { j, cc -> if (j == editIdx) cc.copy(entryMs = ni, exitMs = no, energy = en) else cc }
+                            try { S.put("hook_r_" + editing.track.id, ni.toString() + "," + no.toString()) } catch (e: Exception) { }
+                            editIdx = -1
+                        }.padding(vertical = 14.dp), style = TextStyle(fontFamily = Anton, fontSize = 20.sp, letterSpacing = 2.sp, color = ink), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text("Cancel", Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.1f)).clickable { editIdx = -1 }.padding(vertical = 14.dp), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
             }
         }
 
