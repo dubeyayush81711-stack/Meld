@@ -269,14 +269,16 @@ object SetDeck {
     }
 
     /** Hands one song to one deck, already clipped to its hook. Returns false when the audio could not be found. */
-    private suspend fun prepare(ctx: Context, p: ExoPlayer?, cueIn: Cue): Boolean {
+    private suspend fun prepare(ctx: Context, p: ExoPlayer?, cueIn: Cue, fresh: Boolean = false): Boolean {
         if (p == null) return false
         val cue = resolved(ctx, cueIn)
         if (dsf == null) dsf = try { dsfProvider?.invoke() } catch (e: Exception) { null }
-        // a local file (the CI proof) always plays from its path; everything else goes through the app's source
-        val engine = dsf != null && cue.localUri == null
+        // A retry has to ask the source again: the app's own factory can hand back the same signed url it already
+        // failed on, so both reloads died on the same expired link and the set skipped the song (Ayush, Dec 14:
+        // "2 song chalne ke baad song play hona band ho jate hai"). fresh=true resolves a new url instead.
+        val engine = dsf != null && cue.localUri == null && !fresh
         val uri: String? = if (engine) null else (cue.localUri ?: streamUrl(ctx, cue.track) ?: return false)
-        source = when { engine -> "app"; cue.localUri != null -> "file"; else -> "stream" }
+        source = when { engine -> "app"; cue.localUri != null -> "file"; fresh -> "fresh"; else -> "stream" }
         val start = cue.entryMs.coerceAtLeast(0L)
         // the clip runs a little past the cut, so the outgoing deck still has audio to fade out while the next one
         // comes in. Without the tail the clip ends exactly at the cut and the blend fades silence (Ayush, Dec 14:
@@ -498,7 +500,9 @@ object SetDeck {
             note = "Reloading " + cue.track.title + " (" + why + ")"
             android.util.Log.i("WavyPlay", "reload " + cue.track.title + " try=" + (tries + 1) + " why=" + why)
             scope.launch {
-                val ok = prepare(ctx, live(), cue.copy(entryMs = positionMs.coerceAtLeast(cue.entryMs), exitMs = cue.exitMs))
+                // a short, growing wait: a host that throttled the first fetch often answers the second one
+                kotlinx.coroutines.delay(500L * (tries + 1))
+                val ok = prepare(ctx, live(), cue.copy(entryMs = positionMs.coerceAtLeast(cue.entryMs), exitMs = cue.exitMs), fresh = true)
                 android.util.Log.i("WavyPlay", "reload ok=" + ok + " for " + cue.track.title)
                 if (!ok) { note = cue.track.title + " will not play, skipping"; skipNow(ctx) }
             }
