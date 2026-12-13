@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -229,24 +231,30 @@ fun RemixScreen(pc: PlayerConnection?, onBack: () -> Unit) {
     }
 
     SPage("Remix", onBack) {
-        // a reading-width column: full width on a phone, capped on a tablet so the editor does not stretch across the screen
-        Column(Modifier.fillMaxWidth().widthIn(max = 760.dp).align(Alignment.CenterHorizontally).padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxWidth().widthIn(max = 900.dp).align(Alignment.CenterHorizontally).padding(horizontal = 16.dp)) {
+            // ---- the mix: its name, and the three things you do with it ----
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.text.BasicTextField(name, { name = it.take(40) }, Modifier.weight(1f).glass(RoundedCornerShape(12.dp), 0.8f).padding(horizontal = 12.dp, vertical = 10.dp), singleLine = true, textStyle = ts(15), cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink))
                 Text("Save", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable(enabled = songs.isNotEmpty()) { MixStore.save(toMix()); saved = MixStore.names(); android.widget.Toast.makeText(ctx, "Saved", android.widget.Toast.LENGTH_SHORT).show() }.padding(horizontal = 16.dp, vertical = 10.dp), style = ts(14, FontWeight.SemiBold))
             }
-            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (songs.isEmpty()) "Add songs" else "Add songs", Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50), 0.8f).clickable {
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Add songs", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable {
                     scope.launch {
                         picker = withContext(Dispatchers.IO) {
                             try {
-                                val arr = Api.get("playlists?select=id,name&order=created_at.desc&limit=30") as? JSONArray ?: return@withContext emptyList()
-                                (0 until arr.length()).map { i -> val o = arr.getJSONObject(i); o.optLong("id") to o.optString("name") }
+                                val arr = Api.get("playlists?select=id,name,created_at,playlist_tracks(count)&order=created_at.desc&limit=40") as? JSONArray ?: return@withContext emptyList()
+                                val seen = HashSet<String>()
+                                (0 until arr.length()).mapNotNull { i ->
+                                    val o = arr.getJSONObject(i)
+                                    val n = o.optString("name").ifBlank { "Untitled" }
+                                    if (!seen.add(n.lowercase())) null
+                                    else Triple(o.optLong("id"), n, o.optJSONArray("playlist_tracks")?.optJSONObject(0)?.optInt("count", 0) ?: 0)
+                                }
                             } catch (e: Exception) { emptyList() }
                         }
                     }
-                }.padding(horizontal = 16.dp, vertical = 10.dp), style = ts(14, FontWeight.Medium))
-                Text("Play mix", Modifier.clip(RoundedCornerShape(50)).background(if (songs.isEmpty()) Color(0x22FFFFFF) else W.Pink).clickable(enabled = songs.isNotEmpty()) { play() }.padding(horizontal = 16.dp, vertical = 10.dp), style = ts(14, FontWeight.SemiBold))
+                }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(14, FontWeight.SemiBold))
+                Text("Play mix", Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50), 0.8f).clickable(enabled = songs.isNotEmpty()) { play() }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(14, FontWeight.Medium))
                 if (songs.isNotEmpty()) Text("Export", Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50), 0.8f).onGloballyPositioned { l ->
                     // CI only: publish the button's own centre so the demo can tap the real control instead of guessing a spot
                     if (android.provider.Settings.Global.getString(ctx.contentResolver, "wavy_ci_demo") == "1") {
@@ -262,73 +270,105 @@ fun RemixScreen(pc: PlayerConnection?, onBack: () -> Unit) {
                         busy = ""
                         if (f != null) { DjMix.note(f); DjMix.share(ctx, f) } else android.widget.Toast.makeText(ctx, "Could not render the remix.", android.widget.Toast.LENGTH_LONG).show()
                     }
-                }.padding(horizontal = 16.dp, vertical = 10.dp), style = ts(14, FontWeight.Medium))
+                }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(14, FontWeight.Medium))
+                Spacer(Modifier.weight(1f))
+                if (songs.isNotEmpty()) Text(songs.size.toString() + " song" + (if (songs.size == 1) "" else "s"), style = ts(12, color = Color(0xFFB9B2C4)))
             }
             if (busy.isNotBlank()) Text(busy, Modifier.padding(top = 10.dp), style = ts(13, color = W.Pink))
 
-            // saved mixes come first: the point is to open one again
+            // ---- the hook editor: one song at a time, with room for the wave and its two handles ----
+            val sel = songs.firstOrNull { it.id == openWave } ?: songs.firstOrNull()
+            if (sel != null) {
+                Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x14FFFFFF)).padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x1FFFFFFF)), contentAlignment = Alignment.Center) {
+                            Text("\u266A", style = ts(20, FontWeight.Bold, Color(0x66FFFFFF)))
+                        }
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(sel.title, style = ts(16, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(sel.artist, style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text(mmss(sel.inMs / 1000) + " - " + mmss(sel.outMs / 1000), Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FF4FA3)).padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.SemiBold, W.Pink))
+                    }
+                    // the wave, tall enough to drag a handle with a thumb
+                    WaveStrip(ctx, sel, open = true, height = 116.dp) { v -> songs = songs.map { if (it.id == sel.id) v else it } }
+                    Text("Drag either white line to set where the mix comes in and goes out.", Modifier.padding(top = 2.dp), style = ts(11, color = Color(0xFF8E8698)))
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Auto hook", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable {
+                            scope.launch {
+                                busy = "Finding the hook of " + sel.title + "..."
+                                val info = DjMix.analyzeTrack(ctx, Track(sel.id, sel.title, sel.artist, sel.cover, sel.dur, null, null))
+                                busy = ""
+                                if (info != null) songs = songs.map { if (it.id == sel.id) it.copy(inMs = info.hookStartMs, outMs = info.hookEndMs) else it }
+                                else android.widget.Toast.makeText(ctx, "Could not analyse this song.", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(12, FontWeight.Medium))
+                        Text("Preview", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable {
+                            if (pc != null) pc.playQueue(ListQueue("Remix preview", DjMix.setQueue("Remix preview", listOf(Track(sel.id, sel.title, sel.artist, sel.cover, sel.dur, null, null)), mapOf(sel.id to DjMix.Info(0.0, 0f, sel.inMs, sel.outMs))), 0))
+                        }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(12, FontWeight.Medium))
+                        Text("Remove", Modifier.clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF)).clickable { songs = songs.filter { it.id != sel.id }; openWave = null }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(12, color = Color(0xFFB9B2C4)))
+                    }
+                }
+            }
+
+            // ---- the mix, one compact row per song: tap a row to edit its hook above ----
+            if (songs.isEmpty()) {
+                Text("No songs yet. Tap Add songs, then set each song's hook on its wave.", Modifier.padding(top = 20.dp), style = ts(13, color = Color(0xFFB9B2C4)))
+            } else {
+                Text("In the mix", Modifier.padding(top = 18.dp, bottom = 4.dp), style = ts(13, FontWeight.Bold, Color(0xFFB9B2C4)))
+                Column(Modifier.fillMaxWidth()) {
+                    songs.forEachIndexed { i, s ->
+                        val on = s.id == (sel?.id ?: "")
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Color(0x1FFF4FA3) else Color(0x0DFFFFFF)).clickable { openWave = s.id }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text((i + 1).toString(), Modifier.width(22.dp), style = ts(12, FontWeight.Bold, if (on) W.Pink else Color(0xFF8E8698)))
+                            Column(Modifier.weight(1f)) {
+                                Text(s.title, style = ts(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(s.artist, style = ts(11, color = Color(0xFFB9B2C4)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Text(mmss(s.inMs / 1000) + "-" + mmss(s.outMs / 1000), style = ts(11, color = if (on) W.Pink else Color(0xFFB9B2C4)))
+                        }
+                    }
+                }
+            }
+
+            // ---- saved mixes: open one again, or delete it ----
             if (saved.isNotEmpty()) {
-                Text("Saved remixes", Modifier.padding(top = 16.dp, bottom = 4.dp), style = ts(14, FontWeight.Bold))
+                Text("Saved remixes", Modifier.padding(top = 20.dp, bottom = 4.dp), style = ts(13, FontWeight.Bold, Color(0xFFB9B2C4)))
                 saved.take(6).forEach { n ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { MixStore.load(n)?.let { m -> name = m.name; songs = m.songs } }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { MixStore.load(n)?.let { m -> name = m.name; songs = m.songs } }.padding(vertical = 9.dp, horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(n, Modifier.weight(1f), style = ts(14))
                         Text("Open", style = ts(12, FontWeight.Medium, W.Pink))
                         Text("Delete", Modifier.padding(start = 14.dp).clickable { MixStore.delete(n); saved = MixStore.names() }, style = ts(12, color = Color(0xFFB9B2C4)))
                     }
                 }
             }
-
-            if (songs.isEmpty()) Text("No songs yet. Add a playlist, then set each song's hook on its wave.", Modifier.padding(top = 18.dp), style = ts(13, color = Color(0xFFB9B2C4)))
-
-            // a plain Column, not a lazy list: the page itself scrolls, and nesting a lazy list inside it would crash
-            Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                songs.forEachIndexed { i, s ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x10FFFFFF)).padding(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${i + 1}. ${s.title}", Modifier.weight(1f), style = ts(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${mmss(s.inMs / 1000)} - ${mmss(s.outMs / 1000)}", style = ts(12, color = W.Pink))
-                        }
-                        Text(s.artist, style = ts(11, color = Color(0xFFB9B2C4)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        WaveStrip(ctx, s, open = openWave == s.id) { v -> songs = songs.map { if (it.id == s.id) v else it } }
-                        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Auto hook", Modifier.clickable {
-                                scope.launch {
-                                    busy = "Finding the hook of ${s.title}..."
-                                    val info = DjMix.analyzeTrack(ctx, Track(s.id, s.title, s.artist, s.cover, s.dur, null, null))
-                                    busy = ""
-                                    if (info != null) songs = songs.map { if (it.id == s.id) it.copy(inMs = info.hookStartMs, outMs = info.hookEndMs) else it }
-                                    else android.widget.Toast.makeText(ctx, "Could not analyse this song.", android.widget.Toast.LENGTH_SHORT).show()
-                                }
-                            }, style = ts(12, FontWeight.Medium, W.Pink))
-                            Text("Preview", Modifier.clickable {
-                                if (pc != null) pc.playQueue(ListQueue("Remix preview", DjMix.setQueue("Remix preview", listOf(Track(s.id, s.title, s.artist, s.cover, s.dur, null, null)), mapOf(s.id to DjMix.Info(0.0, 0f, s.inMs, s.outMs))), 0))
-                            }, style = ts(12, FontWeight.Medium, W.Pink))
-                            Text("Remove", Modifier.clickable { songs = songs.filter { it.id != s.id } }, style = ts(12, color = Color(0xFFB9B2C4)))
-                        }
-                    }
-                }
-            }
         }
 
-        // pick a playlist and add its songs
+        // pick a playlist and add its songs: one row per playlist, with how many songs it holds
         picker?.let { list ->
             androidx.compose.ui.window.Dialog(onDismissRequest = { picker = null }) {
-                Column(Modifier.fillMaxWidth().glassSolid(RoundedCornerShape(22.dp)).padding(18.dp)) {
+                Column(Modifier.fillMaxWidth().widthIn(max = 520.dp).glassSolid(RoundedCornerShape(22.dp)).padding(18.dp)) {
                     Text("Add songs from", style = ts(18, FontWeight.Bold))
-                    list.take(10).forEach { (id, n) ->
-                        Text(n, Modifier.fillMaxWidth().clickable {
-                            picker = null
-                            scope.launch {
-                                busy = "Adding songs..."
-                                val tracks = try { withContext(Dispatchers.IO) { loadPlaylistTracks(id) } } catch (e: Exception) { emptyList() }
-                                val add = tracks.filter { t -> songs.none { it.id == t.id } }.map { t -> MixSong(t.id, t.title, t.artist, t.cover, t.dur, 0L, (t.dur * 1000L).coerceAtMost(45_000L)) }
-                                songs = songs + add
-                                busy = ""
+                    Text("A playlist's songs come into the mix, in their own order.", Modifier.padding(top = 2.dp, bottom = 10.dp), style = ts(12, color = Color(0xFFB9B2C4)))
+                    Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+                        list.take(20).forEach { (id, n, c) ->
+                            Row(Modifier.fillMaxWidth().clickable {
+                                picker = null
+                                scope.launch {
+                                    busy = "Adding songs..."
+                                    val tracks = try { withContext(Dispatchers.IO) { loadPlaylistTracks(id) } } catch (e: Exception) { emptyList() }
+                                    val add = tracks.filter { t -> songs.none { it.id == t.id } }.map { t -> MixSong(t.id, t.title, t.artist, t.cover, t.dur, 0L, (t.dur * 1000L).coerceAtMost(45_000L)) }
+                                    songs = songs + add
+                                    busy = ""
+                                }
+                            }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(n, Modifier.weight(1f), style = ts(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(c.toString() + " songs", style = ts(12, color = Color(0xFFB9B2C4)))
                             }
-                        }.padding(vertical = 9.dp), style = ts(15))
+                        }
+                        if (list.isEmpty()) Text("No playlists yet. Make one in Library, then come back.", style = ts(13, color = Color(0xFFB9B2C4)))
                     }
-                    if (list.isEmpty()) Text("No playlists yet.", style = ts(13, color = Color(0xFFB9B2C4)))
-                    Text("Close", Modifier.padding(top = 10.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { picker = null }.padding(horizontal = 18.dp, vertical = 9.dp), style = ts(14, FontWeight.Medium))
+                    Text("Close", Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable { picker = null }.padding(horizontal = 18.dp, vertical = 9.dp), style = ts(14, FontWeight.Medium))
                 }
             }
         }
@@ -337,7 +377,7 @@ fun RemixScreen(pc: PlayerConnection?, onBack: () -> Unit) {
 
 /** The song's loudness strip with two handles: drag either one to set where the mix comes in and goes out. */
 @Composable
-private fun WaveStrip(ctx: Context, s: MixSong, open: Boolean, onChange: (MixSong) -> Unit) {
+private fun WaveStrip(ctx: Context, s: MixSong, open: Boolean, height: androidx.compose.ui.unit.Dp = 56.dp, onChange: (MixSong) -> Unit) {
     var bars by remember(s.id) { mutableStateOf(RemixAudio.cached(ctx, s.id)) }
     var loading by remember(s.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -350,7 +390,7 @@ private fun WaveStrip(ctx: Context, s: MixSong, open: Boolean, onChange: (MixSon
         }
     }
     val b = bars
-    Box(Modifier.fillMaxWidth().height(56.dp).padding(top = 6.dp)) {
+    Box(Modifier.fillMaxWidth().height(height).padding(top = 6.dp)) {
         if (b == null) {
             Text(if (loading) "Reading the wave..." else "No wave for this song - set the hook with Auto.", Modifier.align(Alignment.CenterStart), style = ts(11, color = Color(0xFF8E8698)))
         } else {

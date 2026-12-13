@@ -475,12 +475,14 @@ if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Mo
         SideEffect { PartyState.foreground = (page == "party") }
         if (PartyState.active && page != "party") { Box(Modifier.size(0.dp)) { PartyScreen(pc) { page = null } } }
         PartyChooser(pc)
-        if (djMixOpen || djMixRoute) RemixScreen(pc) { djMixOpen = false; djMixRoute = false }
         CompositionLocalProvider(LocalSheetHaze provides (if (GlassBlur.active && CanBlur) haze else null)) { SheetHost.content?.invoke() }
         StrobeOverlay()
         }
         // Identifying Songs is its own full screen too (Ayush, Dec 12: "sheet nahi, apna screen"), so it sits past the rail
         if (FindPage.open) IdentifyingSongsScreen(pc)
+        // Remix is a full screen as well: inside the shell it drew a second sidebar and a second header over the app's own
+        // (Ayush, Dec 13: "double sidebar, do back arrows"). Past the rail it has one header and one back arrow.
+        if (djMixOpen || djMixRoute) RemixScreen(pc) { djMixOpen = false; djMixRoute = false }
         // full-bleed player: sits in the outer box, past the cutout/navigation inset padding; PlayerScreen pads its own content inside the safe area
         AnimatedVisibility(full && pc != null, enter = slideInVertically(androidx.compose.animation.core.spring(0.86f, 380f)) { it } + fadeIn(tween(200)),
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))) {
