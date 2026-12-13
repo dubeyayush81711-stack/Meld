@@ -27,7 +27,9 @@ object DeckClock {
         if (!hasNext) return if (ended) Step.ENDED else Step.WAIT
         if (exitMs <= 0L) return if (ended) Step.ENDED else Step.WAIT
         return when {
-            posMs >= exitMs - FADE_MS -> if (nextReady) Step.FADE else Step.PRELOAD
+            // the song plays all the way to its cut, and the blend starts exactly there (Ayush, Dec 13): the next
+            // song enters on its own hook while this one fades out over the crossfade, never before the cut
+            posMs >= exitMs -> if (nextReady) Step.FADE else Step.PRELOAD
             posMs >= exitMs - PRELOAD_MS -> Step.PRELOAD
             else -> Step.WAIT
         }
