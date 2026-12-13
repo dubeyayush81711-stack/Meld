@@ -432,8 +432,9 @@ object SetPlan {
         val guestTracks = ArrayList<Track>()
         // asked in parallel with a ceiling each, so a slow artist never holds the whole build up
         val found = kotlinx.coroutines.coroutineScope {
+            val cs = this
             guests.take(6).map { g ->
-                kotlinx.coroutines.async {
+                cs.async {
                     val r = try { kotlinx.coroutines.withTimeoutOrNull(6_000) { Gateway.recommend(g, 6) } } catch (e: Exception) { null }
                     g to (r ?: emptyList())
                 }
