@@ -31,10 +31,11 @@ class RecPickTest {
     }
 
     @Test
-    fun aSingleArtistPoolStillReturnsWhatItHas() {
+    fun aSingleArtistPoolStopsAtThreeAndIsNotSilentlyShort() {
+        // the three-per-artist rule is a rule, not a preference: it holds even when the pool has one artist in it
         val one = (1..5).map { track("x$it", "Solo") }
         val picks = RecPick.varied(one, 20)
-        assertEquals("everything the pool had", 5, picks.size)
+        assertEquals("three from one artist", 3, picks.size)
     }
 
     @Test
