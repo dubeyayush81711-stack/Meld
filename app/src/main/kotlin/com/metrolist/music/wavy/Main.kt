@@ -179,7 +179,7 @@ fun WavyApp(pc: PlayerConnection?) {
                 // the builder's last answer starts the set by itself (Ayush, Dec 13: "and play hoga - song")
                 // the last answer lands on a summary the listener can read and change before anything is built (Ayush, Dec 13)
                 "crowdpick" -> CrowdPickerScreen(onBack = { stage = "nightpick" }, onDone = { Onb.finish(); stage = "setconfirm" })
-                "setconfirm" -> SetConfirmScreen(onEdit = { stage = "usecase" }, onClose = { stage = "main" }, onBuild = { SetPlan.autoStart = true; stage = "set" })
+                "setconfirm" -> SetConfirmScreen(onEdit = { stage = "usecase" }, onClose = { stage = "main" }, onBuild = { SetPlan.autoStart = true; stage = "set" }, onBack = { stage = "crowdpick" })
                 "set" -> SetScreen(onChange = { stage = "usecase" }, onClose = { stage = "main" })
                 "picker" -> ArtistPicker(taste) { stage = "prep" }
                 "prep" -> HpPreparing { stage = "main" }
