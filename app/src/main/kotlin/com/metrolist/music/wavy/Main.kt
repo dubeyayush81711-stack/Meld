@@ -325,6 +325,9 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     // phone in portrait) keeps the bottom bar; Medium (600-839, a tablet in portrait) and Expanded (840+) get the rail,
     // and a phone in landscape lands in Medium too, which is what the rail's compact form is for.
     val wide = cfg.screenWidthDp >= 600
+    // the rail is a landscape thing: a tablet held upright gets the bottom bar in thumb reach (Ayush, Dec 13),
+    // while a wide screen in landscape keeps the rail. Content layouts keep using `wide`.
+    val railNav = wide && cfg.screenWidthDp > cfg.screenHeightDp
     // the left rail takes over from the bottom bar on wide screens; this much room is reserved for it (rail width + its margin + a small gap)
     // Expanded (>840dp) gets the full sidebar, Medium the rail, Compact the bottom bar; the fold choice sticks
     val expanded = cfg.screenWidthDp > 840
@@ -336,7 +339,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     androidx.compose.runtime.LaunchedEffect(Unit) { Diag.start() }
     // Settings (hub and every sub-page) is a full-screen detail page: no bottom bar over its rows and no rail gutter beside it (Ayush Dec 4: "setting kholne pe navbar hat jaaye")
     val settingsPage = page?.startsWith("set:") == true
-    val railW = if (settingsPage) 0.dp else if (showSidebar) (if (flushNav) 260.dp else 252.dp) else if (wide) (if (flushNav || cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
+    val railW = if (settingsPage) 0.dp else if (showSidebar && railNav) (if (flushNav) 260.dp else 252.dp) else if (railNav) (if (flushNav || cfg.screenHeightDp < 480) 76.dp else 88.dp) else 0.dp
     val capDp = 0
     val sideGap = 0.dp
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).padding(horizontal = sideGap).trackTap()
@@ -456,12 +459,12 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         val chat = page == "agent" || page == "support"
         val authPage = page == "yt_signin" || page == "sp_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
         val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
-        val barShown = !wide && !chat && page != "party" && !authPage && !settingsPage   // the bottom bar is the phone (narrow) navigation; wide screens use the rail; settings pages get neither
+        val barShown = !railNav && !chat && page != "party" && !authPage && !settingsPage   // the bottom bar is the phone (narrow) navigation; wide screens use the rail; settings pages get neither
         LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
         if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
         // the full-screen player covers the navigation (Ayush: rail was overlapping the landscape player)
-        if (!full && !settingsPage) { if (showSidebar) WideSidebar(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onSel = { page = null; full = false; tab = it }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onCollapse = { sideOpen = false; S.put("nav_side_open", false) })
-        else if (wide) WideRail(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onExpand = if (expanded) ({ sideOpen = true; S.put("nav_side_open", true) }) else null) { page = null; full = false; tab = it } }
+        if (!full && !settingsPage) { if (showSidebar && railNav) WideSidebar(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onSel = { page = null; full = false; tab = it }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onCollapse = { sideOpen = false; S.put("nav_side_open", false) })
+        else if (railNav) WideRail(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onExpand = if (expanded) ({ sideOpen = true; S.put("nav_side_open", true) }) else null) { page = null; full = false; tab = it } }
         CompositionLocalProvider(LocalNavBackdrop provides navBd, LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { if (miniShown || barShown) Column(Modifier.align(Alignment.BottomCenter).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
