@@ -98,7 +98,10 @@ class SetMediaService : MediaSessionService() {
         attach(this)
         val p = SetDeckPlayer(this)
         player = p
-        session = MediaSession.Builder(this, p)
+        // the app's own MusicService already owns the default session id, and two sessions with the same id crash the
+        // process (Ayush's realme, Android 11). This session gets its own id, and if anything still goes wrong the set
+        // plays in the foreground without controls instead of taking the app down.
+        session = try { MediaSession.Builder(this, p).setId("wavy.set." + android.os.SystemClock.elapsedRealtime())
             .setCallback(object : MediaSession.Callback {
                 override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
                     val stop = SessionCommand("wavy.stop", Bundle.EMPTY)
@@ -126,7 +129,10 @@ class SetMediaService : MediaSessionService() {
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
             })
-            .build()
+            .build() } catch (e: Exception) {
+            android.util.Log.i("WavySet", "media session could not be created, the set runs without controls: " + (e.message ?: "?"))
+            null
+        }
         // the notification taps back into the app
         val open = PendingIntent.getActivity(
             this, 0,

@@ -70,10 +70,16 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
     var reqBusy by remember { mutableStateOf(false) }
     var reqNote by remember { mutableStateOf("") }
 
-    LaunchedEffect(Unit) {
+    var buildError by remember { mutableStateOf("") }
+    var buildTry by remember { mutableStateOf(0) }
+    LaunchedEffect(buildTry) {
         building = true
-        cues = try { SetPlan.cues(ctx) } catch (e: Exception) { emptyList() }
-        android.util.Log.i("WavySet", "set built with " + cues.size + " songs")
+        buildError = ""
+        cues = try {
+            kotlinx.coroutines.withTimeoutOrNull(75_000) { SetPlan.cues(ctx) } ?: emptyList()
+        } catch (e: Exception) { emptyList() }
+        android.util.Log.i("WavySet", "set built with " + cues.size + " songs try=" + buildTry)
+        if (cues.isEmpty()) buildError = "The set did not come together. Check the connection and try again."
         building = false
         // the list opens at once and the hooks fill in behind it, so nobody waits for thirty analyses before seeing the set
         if (cues.isNotEmpty()) {
@@ -138,6 +144,13 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                 style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
 
             Spacer(Modifier.height(16.dp))
+            if (buildError.isNotBlank()) {
+                Text(buildError, Modifier.padding(top = 12.dp),
+                    style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = accent))
+                Text("TRY AGAIN", Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).background(accent)
+                    .clickable { buildTry++ }.padding(horizontal = 20.dp, vertical = 10.dp),
+                    style = TextStyle(fontFamily = Anton, fontSize = 18.sp, letterSpacing = 2.sp, color = ink))
+            }
             // while it builds the screen shows that it is working: a spinner and skeleton rows, never an empty page
             if (building && cues.isEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
