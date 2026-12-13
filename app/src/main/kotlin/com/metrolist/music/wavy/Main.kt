@@ -111,6 +111,18 @@ fun WavyApp(pc: PlayerConnection?) {
     LaunchedEffect(NightPick.forceOpen) { if (NightPick.forceOpen) { NightPick.forceOpen = false; stage = "nightpick" } }
     LaunchedEffect(CrowdPick.forceOpen) { if (CrowdPick.forceOpen) { CrowdPick.forceOpen = false; stage = "crowdpick" } }
     LaunchedEffect(SetPlan.forceOpen) { if (SetPlan.forceOpen) { SetPlan.forceOpen = false; stage = "set" } }
+    // in the builder one back press goes one question back, keeping the answers already given (Ayush, Dec 13);
+    // the X is what leaves the whole flow
+    androidx.activity.compose.BackHandler(enabled = stage in setOf("usecase", "langpick", "kindpick", "nightpick", "crowdpick", "set")) {
+        stage = when (stage) {
+            "set" -> "crowdpick"
+            "crowdpick" -> "nightpick"
+            "nightpick" -> "kindpick"
+            "kindpick" -> "langpick"
+            "langpick" -> "usecase"
+            else -> "main"
+        }
+    }
     // the party player sits on top of whatever screen is open while the set plays
     if (PartyPlayerState.open) { PartyPlayerScreen { PartyPlayerState.open = false }; return }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
