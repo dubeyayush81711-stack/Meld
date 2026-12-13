@@ -80,7 +80,7 @@ class SetDeckPlayer(private val ctx: android.content.Context) : SimpleBasePlayer
     }
 
     override fun handleRelease(): ListenableFuture<*> {
-        SetDeck.stop()
+        // the service is going away on its own: nothing to stop, and stopping would call back into the session
         return Futures.immediateVoidFuture()
     }
 }
@@ -153,7 +153,8 @@ class SetMediaService : MediaSessionService() {
     }
 
     override fun onDestroy() {
-        session?.release()
+        detach(this)
+        try { session?.release() } catch (e: Exception) { }
         session = null
         player = null
         super.onDestroy()
@@ -182,6 +183,7 @@ class SetMediaService : MediaSessionService() {
 
         @Volatile private var INSTANCE: SetMediaService? = null
         fun attach(s: SetMediaService) { INSTANCE = s }
+        fun detach(s: SetMediaService) { if (INSTANCE === s) INSTANCE = null }
 
         fun stop(ctx: android.content.Context) {
             try { ctx.stopService(Intent(ctx, SetMediaService::class.java)) } catch (e: Exception) { }
