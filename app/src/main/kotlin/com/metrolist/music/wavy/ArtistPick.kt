@@ -71,6 +71,28 @@ object ArtistPick {
 
 /** The artists the app already has songs for, in the chosen languages: real names, never a made-up list. */
 private var catalogueCache: Pair<Long, List<String>>? = null
+private var byLangCache: Pair<Long, Map<String, List<String>>>? = null
+
+/** Artists per language, most frequent first: the guest list only offers the languages the room asked for. */
+suspend fun artistCatalogueByLang(force: Boolean = false): Map<String, List<String>> {
+    val hit = byLangCache
+    if (!force && hit != null && System.currentTimeMillis() - hit.first < 6 * 3_600_000L && hit.second.isNotEmpty()) return hit.second
+    var langs = LangPick.current().toList().ifEmpty { listOf("any") }
+    if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
+    val out = LinkedHashMap<String, List<String>>()
+    for (l in langs) {
+        val list = try { Curated.forLanguage(l, 40) } catch (e: Exception) { emptyList() }
+        val counts = LinkedHashMap<String, Int>()
+        list.forEach { t ->
+            t.artist.split(",", "&", " feat", " ft.").map { it.trim() }.filter { it.length > 1 }.forEach { a ->
+                counts[a] = (counts[a] ?: 0) + 1
+            }
+        }
+        out[l] = counts.entries.sortedByDescending { it.value }.map { it.key }
+    }
+    byLangCache = System.currentTimeMillis() to out
+    return out
+}
 
 suspend fun artistCatalogue(force: Boolean = false): List<String> {
     val hit = catalogueCache
@@ -100,11 +122,29 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
     var sel by remember { mutableStateOf(ArtistPick.current()) }
     var all by remember { mutableStateOf<List<String>>(emptyList()) }
     var q by remember { mutableStateOf("") }
+    // the languages chosen in step one decide whose names this screen offers at all
+    var inScope by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var dropped by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
         ArtistPick.load()
         sel = ArtistPick.current()
-        all = artistCatalogue()
+        val byLang = try { artistCatalogueByLang() } catch (e: Exception) { emptyMap() }
+        val chosen = LangPick.current()
+        val scope = if (chosen.isEmpty() || "any" in chosen) byLang.keys else chosen.filter { it in byLang }
+        val merged = LinkedHashMap<String, Int>()
+        scope.forEach { l -> (byLang[l] ?: emptyList()).forEachIndexed { i, a -> if (merged[a] == null) merged[a] = i } }
+        all = merged.entries.sortedBy { it.value }.map { it.key }
+        inScope = all.toSet()
+        // a name picked for a language that is no longer chosen is dropped, and the screen says so
+        val kept = sel.filter { it in inScope }.toSet()
+        if (kept.size != sel.size) {
+            val gone = sel - kept
+            sel = kept
+            ArtistPick.save(kept)
+            dropped = gone.size
+        }
+        android.util.Log.i("WavySet", "guest scope langs=" + scope.joinToString(",") + " artists=" + all.size + " dropped=" + dropped)
     }
     // the search box asks the app's own artist index, not just the chips that happen to be loaded
     var extra by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -121,10 +161,16 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
             val arr = Api.get("artists?name=ilike.*" + java.net.URLEncoder.encode(term, "UTF-8").replace("+", "%20") + "*&select=name&limit=20") as? org.json.JSONArray
             for (i in 0 until (arr?.length() ?: 0)) arr?.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let { found.add(it) }
         } catch (e: Exception) { }
-        // 2. the catalogue already in memory
+        // 2. the catalogue already in memory, which is already limited to the chosen languages
         all.filter { it.contains(term, true) }.take(10).forEach { found.add(it) }
-        // 3. YouTube's suggestions, which know names the index has not seen yet
-        try { autocomplete(term).take(8).forEach { if (it.length > 2) found.add(it) } } catch (e: Exception) { }
+        // 3. YouTube's suggestions, kept only when the name really is in the chosen languages
+        try {
+            autocomplete(term).take(8).forEach { name ->
+                if (name.length > 2 && all.any { it.equals(name, true) || it.contains(name, true) }) found.add(name)
+            }
+        } catch (e: Exception) { }
+        // index hits are kept even when the charts have not seen them yet: the set fetches an artist by name, so a
+        // name that exists but is not in the chosen language's chart still gets its songs
         extra = found.toList()
         searched = term
         searching = false
@@ -181,6 +227,8 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
             }
 
             Spacer(Modifier.height(20.dp))
+            if (dropped > 0) Text("Removed " + dropped + " artist(s) that are not in the languages you picked.",
+                Modifier.padding(bottom = 10.dp), style = TextStyle(fontFamily = Inter, fontSize = 14.sp, color = accent))
             if (q.isNotBlank() && searching) {
                 Text("Searching artists…", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
             } else if (names.isEmpty() && q.isNotBlank()) {
