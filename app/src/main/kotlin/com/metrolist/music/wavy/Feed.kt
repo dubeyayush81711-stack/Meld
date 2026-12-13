@@ -183,7 +183,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     val scope = rememberCoroutineScope()
     val playing by (pc?.isPlaying ?: remember { MutableStateFlow(false) }).collectAsState()
     val meta by (pc?.mediaMetadata ?: remember { MutableStateFlow(null) }).collectAsState()
-    var feed by remember { mutableStateOf<List<Track>>(loadFeedCache(S.s("feed_langs", "Punjabi,Haryanvi"))) }
+    var feed by remember { mutableStateOf<List<Track>>(loadFeedCache(S.s("feed_langs", "Hindi,Punjabi,Haryanvi,International,Bhojpuri,South"))) }
     var err by remember { mutableStateOf<String?>(null) }
     var seed by remember { mutableStateOf(System.currentTimeMillis().toString()) }
     var refreshN by remember { mutableIntStateOf(0) }
@@ -193,7 +193,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     var userMoved by remember { mutableStateOf(false) }
     var followed by remember { mutableStateOf<List<Track>>(emptyList()) }
     LaunchedEffect(Unit) { followed = followedSongs() }
-    var langs by remember { mutableStateOf(S.s("feed_langs", "Punjabi,Haryanvi").split(",").filter { it.isNotBlank() }) }
+    var langs by remember { mutableStateOf(S.s("feed_langs", "Hindi,Punjabi,Haryanvi,International,Bhojpuri,South").split(",").filter { it.isNotBlank() }) }
     var showLang by remember { mutableStateOf(false) }
     var feedGen by remember { mutableIntStateOf(0) }
     var reloading by remember { mutableStateOf(false) }
@@ -217,7 +217,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
                 if (got.isNotEmpty()) { if (refreshN > 0) { first = null; feedGen++; note = "Songs updated" }; feed = got; err = null; saveFeedCache(langs.joinToString(","), got); break }
                 // an empty answer is never left as a blank tab: ask once more with the two default languages, and write the reason to the error log
                 if (!fellBack && feed.isEmpty()) {
-                    fellBack = true; ask = listOf("Punjabi", "Haryanvi"); attempt = 0
+                    fellBack = true; ask = listOf("Hindi", "Punjabi", "Haryanvi", "International", "Bhojpuri", "South"); attempt = 0
                     ErrorLog.report("feed", "music tab came back empty (langs=" + langs.joinToString(",") + "), asking again with Punjabi,Haryanvi")
                     delay(400L); continue
                 }
@@ -273,10 +273,19 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             videoCandCache[next.id] = System.currentTimeMillis() to candidates
         }
     }
+    // No fixed limit (Ayush, Dec 13): when the list nears its end the next page is fetched and appended, and it keeps
+    // going for as long as the source keeps giving songs. Three empty pages in a row means the source is exhausted.
+    var emptyPages by remember { mutableIntStateOf(0) }
     LaunchedEffect(pager.settledPage, tracks.size) {
-        if (tracks.size - pager.settledPage <= 5 && !loadingMore && feed.size < 200) {
+        if (tracks.size - pager.settledPage <= 5 && !loadingMore && emptyPages < 3) {
             loadingMore = true
-            try { val more = feedPage(langs, feed.size, seed); val have = feed.map { it.id }.toSet(); feed = feed + TasteProfile.blend(mixFollowed(more, followed, HashSet(have)), TasteProfile.cached(), have).filter { it.id !in have } } catch (e: Exception) { }
+            try {
+                val more = feedPage(langs, feed.size, seed)
+                val have = feed.map { normKey(it) }.toHashSet()
+                // the same song can come back under another video id: normKey catches that, so nothing repeats
+                val add = TasteProfile.blend(mixFollowed(more, followed, HashSet(have)), TasteProfile.cached(), have).filter { have.add(normKey(it)) }
+                if (add.isEmpty()) emptyPages++ else { emptyPages = 0; feed = feed + add; saveFeedCache(langs.joinToString(","), feed) }
+            } catch (e: Exception) { emptyPages++ }
             loadingMore = false
         }
     }
@@ -678,7 +687,7 @@ internal fun loadFeedCache(langs: String): List<Track> = try {
     (0 until a.length()).map { val o = a.getJSONObject(it); Track(o.getString("i"), o.getString("t"), o.getString("a"), o.optString("c").ifBlank { null }, o.optInt("d"), o.optString("x").ifBlank { null }, o.optString("l").ifBlank { null }) }
 } catch (e: Exception) { emptyList() }
 private fun saveFeedCache(langs: String, l: List<Track>) { try {
-    val a = org.json.JSONArray(); l.take(24).forEach { a.put(org.json.JSONObject().put("i", it.id).put("t", it.title).put("a", it.artist).put("c", it.cover ?: "").put("d", it.dur).put("x", it.artistId ?: "").put("l", it.album ?: "")) }
+    val a = org.json.JSONArray(); l.take(60).forEach { a.put(org.json.JSONObject().put("i", it.id).put("t", it.title).put("a", it.artist).put("c", it.cover ?: "").put("d", it.dur).put("x", it.artistId ?: "").put("l", it.album ?: "")) }
     S.put("feed_cache_" + langs, a.toString())
 } catch (_: Exception) { } }
 
