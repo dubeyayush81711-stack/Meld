@@ -189,7 +189,6 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     DisposableEffect(Unit) { SavedPlaylistNav.open = { sp, yt -> savedPlaylist = sp; savedFromYt = yt; page = "saved_playlist" }; onDispose { SavedPlaylistNav.open = null } }
     // A YouTube playlist link opened from outside the app lands here once the app is up.
     LaunchedEffect(YtLink.open.value) { val id = YtLink.open.value ?: return@LaunchedEffect; YtLink.open.value = null; savedPlaylist = SavedPlaylist(id, "YouTube playlist", null, null); savedFromYt = false; page = "saved_playlist" }
-    var djMixRoute by remember { mutableStateOf(false) }
     val widgetRoute by WidgetRoute.value
     val widgetCtx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(widgetRoute, pc) {
@@ -199,8 +198,6 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             "party" -> page = "party"
             "recent" -> page = "recent"
             "settings" -> page = "set:hub"
-            // demo/deep-link routes for the two new screens, so a screenshot run can open them directly
-            "remix" -> { page = null; djMixRoute = true }
             "identify" -> { page = null; FindPage.open = true }
             else -> if (widgetRoute?.startsWith("wplay:") == true) {
                 val wid = widgetRoute!!.removePrefix("wplay:")
@@ -454,8 +451,6 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         }
         ReportNav.open = { page = "report" }
         SoundFxNav.open = { page = "set:fx" }
-        var djMixOpen by remember { mutableStateOf(false) }
-        DjMixNav.open = { djMixOpen = true }
         val chat = page == "agent" || page == "support"
         val authPage = page == "yt_signin" || page == "sp_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
         val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
@@ -483,9 +478,6 @@ if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Mo
         }
         // Identifying Songs is its own full screen too (Ayush, Dec 12: "sheet nahi, apna screen"), so it sits past the rail
         if (FindPage.open) IdentifyingSongsScreen(pc)
-        // Remix is a full screen as well: inside the shell it drew a second sidebar and a second header over the app's own
-        // (Ayush, Dec 13: "double sidebar, do back arrows"). Past the rail it has one header and one back arrow.
-        if (djMixOpen || djMixRoute) RemixScreen(pc) { djMixOpen = false; djMixRoute = false }
         // full-bleed player: sits in the outer box, past the cutout/navigation inset padding; PlayerScreen pads its own content inside the safe area
         AnimatedVisibility(full && pc != null, enter = slideInVertically(androidx.compose.animation.core.spring(0.86f, 380f)) { it } + fadeIn(tween(200)),
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))) {

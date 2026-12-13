@@ -94,9 +94,6 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
                 var plDlg by remember { mutableStateOf(false) }
                 if (plDlg) AddToPlaylistDialog(t.id) { plDlg = false }
                 OptRow(R.drawable.wi_add, "Add to playlist", "Put this song in one of your playlists") { plDlg = true }
-                OptRow(R.drawable.wi_music, "Add to remix", "Set its hook later in the Remix screen") {
-                    RemixDraft.add(t); Toast.makeText(ctx, "Added to the remix", Toast.LENGTH_SHORT).show()
-                }
                 OptDivider()
                 val done = dst == Download.STATE_COMPLETED
                 val busy = dst != null && dst != Download.STATE_FAILED && !done
@@ -189,7 +186,6 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
                     } catch (_: Exception) { Toast.makeText(ctx, "No system equalizer on this phone", Toast.LENGTH_SHORT).show() }
                 }
                 OptRow(R.drawable.wi_music, "Ringtone cutter", "Trim this song and save it as a ringtone") { cutOpen = true }
-                OptRow(R.drawable.wi_music, "Remix studio", "Build a continuous mix: hooks, blends, save and export") { onClose(); DjMixNav.open?.invoke() }
                 OptRow(R.drawable.speed, "Tempo and pitch", "Speed and key of the song") { sub = "tempo" }
                 OptRow(R.drawable.tune, "Volume booster and effects", "Booster, flashlight, vibrate, strobe") { onBoost() }
             }

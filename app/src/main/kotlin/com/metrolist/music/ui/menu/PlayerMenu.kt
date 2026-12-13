@@ -969,25 +969,6 @@ fun PlayerMenu(
                             ),
                         )
 
-                        // DJ Mix: pick a playlist, Wavy cuts each song at its hook and blends into the next (Ayush, Dec 11)
-                        add(
-                            Material3MenuItemData(
-                                title = { Text("Remix") },
-                                description = { Text("Wavy builds a remix from a playlist: hooks cut, blended into each other") },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.graphic_eq),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                },
-                                onClick = {
-                                    onDismiss()
-                                    com.metrolist.music.wavy.DjMixNav.open?.invoke()
-                                },
-                            ),
-                        )
-
                         if (isQueueTrigger != true) {
                             add(
                                 Material3MenuItemData(

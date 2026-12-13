@@ -47,7 +47,7 @@ fun HpDrawer(open: Boolean, bd: com.kyant.backdrop.backdrops.LayerBackdrop?, nam
                     Column(Modifier.padding(start = 12.dp)) { Text(name.ifBlank { "Wavy" }, style = ts(18, FontWeight.Bold), maxLines = 1); Text("View profile", style = ts(12, color = W.Dim)) }
                 }
                 Spacer(Modifier.height(14.dp))
-                listOf(Triple("Recently played", R.drawable.history, onRecents), Triple("Listen together", R.drawable.group_outlined, onParty), Triple("See updates", R.drawable.update, onUpdates), Triple("Settings and privacy", R.drawable.settings, onSettings)).forEachIndexed { i, (t, ic, f) ->
+                listOf(Triple("Recently played", R.drawable.history, onRecents), Triple("Listen together", R.drawable.group_outlined, onParty), Triple("Hooks", R.drawable.library_music, { SetPlan.forceOpen = true }), Triple("See updates", R.drawable.update, onUpdates), Triple("Settings and privacy", R.drawable.settings, onSettings)).forEachIndexed { i, (t, ic, f) ->
                     HpPageIn(Modifier.fillMaxWidth(), delayMs = 60 + i * 45) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).clip(RoundedCornerShape(16.dp)).pressScale().clickable { onClose(); f() }.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(painterResource(ic), null, Modifier.size(22.dp), tint = Color.White)

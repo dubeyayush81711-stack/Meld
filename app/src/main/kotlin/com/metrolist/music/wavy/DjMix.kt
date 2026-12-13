@@ -288,7 +288,6 @@ object DjMix {
 
 
 /** Opens the DJ Mix sheet from the player's three-dot menu. */
-object DjMixNav { var open: (() -> Unit)? = null }
 
 /**
  * Pick a playlist, let Wavy prepare the mix, then play it. The screen is honest while it works: it shows how many
