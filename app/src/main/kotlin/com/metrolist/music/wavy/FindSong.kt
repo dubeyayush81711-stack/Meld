@@ -146,11 +146,11 @@ object FindSong {
         val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = try {
             AudioRecord(MediaRecorder.AudioSource.MIC, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, SAMPLE_RATE * 2))
-        } catch (e: Throwable) { null } ?: run { onStatus("This phone will not open the microphone."); return null }
+        } catch (e: Throwable) { null } ?: run { onStatus("This phone will not open the microphone."); return@withContext null }
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
             try { rec.release() } catch (e: Throwable) { }
             onStatus("The microphone is busy. Close other recording apps and try again.")
-            return null
+            return@withContext null
         }
         val want = SAMPLE_RATE * ms / 1000
         val earlyWant = SAMPLE_RATE * EARLY_MS / 1000

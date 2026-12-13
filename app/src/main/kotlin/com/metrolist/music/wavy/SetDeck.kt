@@ -133,9 +133,10 @@ object SetDeck {
     private fun ensure(ctx: Context) {
         if (deckA != null) return
         dsf = try { dsfProvider?.invoke() } catch (e: Exception) { null }
+        val src = dsf
         val attrs = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
         fun make(): ExoPlayer = ExoPlayer.Builder(ctx)
-            .apply { if (dsf != null) setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dsf)) }
+            .apply { if (src != null) setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(src)) }
             .build().apply {
             setAudioAttributes(attrs, true)
             setHandleAudioBecomingNoisy(true)
