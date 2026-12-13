@@ -64,6 +64,11 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
     var cues by remember { mutableStateOf<List<SetDeck.Cue>>(emptyList()) }
     var building by remember { mutableStateOf(true) }
     var editIdx by remember { mutableStateOf(-1) }   // the row whose hook is being edited
+    var reqOpen by remember { mutableStateOf(false) }
+    var reqQ by remember { mutableStateOf("") }
+    var reqRes by remember { mutableStateOf<List<Gateway.Song>>(emptyList()) }
+    var reqBusy by remember { mutableStateOf(false) }
+    var reqNote by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         building = true
@@ -121,6 +126,16 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
             )
             Text("Best with the phone plugged into a speaker.", Modifier.padding(top = 6.dp),
                 style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.45f)))
+            // a song the room wants that the plan missed: search it and it joins the set (Ayush, Dec 13)
+            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Missing a song? Request it", style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.6f)))
+                Spacer(Modifier.width(12.dp))
+                Text("+ SEARCH", Modifier.clip(RoundedCornerShape(50)).border(2.dp, accent, RoundedCornerShape(50))
+                    .clickable { reqOpen = true }.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 2.sp, color = accent))
+            }
+            if (reqNote.isNotBlank()) Text(reqNote, Modifier.padding(top = 8.dp),
+                style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
 
             Spacer(Modifier.height(16.dp))
             // while it builds the screen shows that it is working: a spinner and skeleton rows, never an empty page
@@ -180,6 +195,52 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                     Box(Modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.1f)))
                 }
                 item { Spacer(Modifier.height(120.dp)) }
+            }
+        }
+
+        // requesting a song: search the same catalogue the app plays from, and the pick joins tonight's set
+        if (reqOpen) {
+            androidx.compose.ui.window.Dialog(onDismissRequest = { reqOpen = false }) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF141014)).padding(20.dp)) {
+                    Text("REQUEST A SONG", style = TextStyle(fontFamily = Anton, fontSize = 26.sp, letterSpacing = 2.sp, color = Color.White))
+                    Text("Search it, tap it, and it goes into the set.", Modifier.padding(top = 4.dp),
+                        style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.55f)))
+                    Box(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(14.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                        if (reqQ.isEmpty()) Text("Song or artist", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White.copy(alpha = 0.4f)))
+                        androidx.compose.foundation.text.BasicTextField(value = reqQ, onValueChange = { reqQ = it }, singleLine = true,
+                            textStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(accent), modifier = Modifier.fillMaxWidth())
+                    }
+                    Text(if (reqBusy) "SEARCHING…" else "SEARCH", Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).background(accent)
+                        .clickable {
+                            if (reqQ.isBlank()) return@clickable
+                            reqBusy = true
+                            scope.launch {
+                                val found = try { Gateway.search(reqQ, 6) } catch (e: Exception) { emptyList() }
+                                reqRes = found
+                                reqBusy = false
+                                if (found.isEmpty()) reqNote = "Nothing came back for that. Try the artist's name."
+                            }
+                        }.padding(horizontal = 20.dp, vertical = 10.dp),
+                        style = TextStyle(fontFamily = Anton, fontSize = 18.sp, letterSpacing = 2.sp, color = ink))
+                    reqRes.forEach { sg ->
+                        Row(Modifier.fillMaxWidth().padding(top = 10.dp).clickable {
+                            val t = Track(sg.link.orEmpty().substringAfter("v=").substringBefore("&"), sg.title, sg.artist, sg.cover, 0, null, sg.album)
+                            cues = cues + SetDeck.Cue(t, 0L, 0L, 6, "You asked for this one")
+                            reqNote = "Got it. " + sg.title + " is in the set."
+                            reqOpen = false; reqRes = emptyList(); reqQ = ""
+                        }, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(sg.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White))
+                                Text(sg.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.55f)))
+                            }
+                            Text("+ ADD", style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 1.sp, color = accent))
+                        }
+                    }
+                    Text("Close", Modifier.padding(top = 16.dp).clickable { reqOpen = false },
+                        style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White.copy(alpha = 0.6f)))
+                }
             }
         }
 

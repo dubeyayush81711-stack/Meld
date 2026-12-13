@@ -97,6 +97,18 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
         enter.animateTo(1f, tween(1500, easing = androidx.compose.animation.core.CubicBezierEasing(0.76f, 0f, 0.18f, 1f)))
     }
     val p = enter.value
+    // the agent line types itself on, the way the recording shows it
+    var shown by remember { mutableStateOf("") }
+    LaunchedEffect(agentLine) {
+        shown = ""
+        for (i in 1..agentLine.length) {
+            shown = agentLine.take(i)
+            kotlinx.coroutines.delay(16)
+        }
+    }
+    // the first-song hint: it is only useful before the listener knows they can drag the hook
+    var hint by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(9000); hint = false }
     val pulse = rememberInfiniteTransition(label = "pulse")
     val pulseA by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "a")
 
@@ -179,11 +191,14 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 Text("OUT " + mmss2(cur?.exitMs ?: 0L), style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 2.sp, color = accent))
             }
 
+            if (hint) Text("Don't like where it landed? Drag to your favourite part.",
+                Modifier.padding(top = 6.dp),
+                style = TextStyle(fontFamily = Inter, fontSize = if (wide) 14.sp else 12.sp, color = Color.White.copy(alpha = 0.55f)))
             Spacer(Modifier.height(if (wide) 14.dp else 8.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("AGENT", style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 3.sp, color = accent))
                 Spacer(Modifier.width(10.dp))
-                Text(agentLine.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                Text(shown.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     style = TextStyle(fontFamily = Inter, fontSize = if (wide) 15.sp else 13.sp, color = Color.White.copy(alpha = 0.75f)))
                 Text("✕ REMOVE NEXT", Modifier.clickable { SetDeck.removeNext(ctx) }.padding(horizontal = 8.dp, vertical = 6.dp),
                     style = TextStyle(fontFamily = Anton, fontSize = 12.sp, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.6f)))
@@ -223,6 +238,9 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(10.dp))
+            // minimise keeps the music going: the player drops away and the set carries on
+            Text("MINIMISE", Modifier.align(Alignment.CenterHorizontally).clickable { onClose() }.padding(vertical = 6.dp),
+                style = TextStyle(fontFamily = Anton, fontSize = 13.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.45f)))
         }
     }
 }
