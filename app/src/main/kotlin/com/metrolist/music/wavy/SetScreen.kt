@@ -445,7 +445,8 @@ object SetPlan {
         val guestIds = artistSongs.values.flatten().map { it.id }.toSet()
         val language = LinkedHashMap<String, Track>()
         for (l in langs) {
-            val list = try { Curated.forLanguage(l, 60) } catch (e: Exception) { emptyList() }
+            // only the top of each language chart is good enough to fill a set: deeper than this is filler
+            val list = try { Curated.forLanguage(l, 25) } catch (e: Exception) { emptyList() }
             list.forEach { if (it.id !in guestIds) language.putIfAbsent(it.id, it) }
         }
         val hits = try { hitsChart() } catch (e: Exception) { emptySet<String>() }
