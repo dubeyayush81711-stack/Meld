@@ -57,7 +57,7 @@ fun clearMoodCache() { moodCache.clear() }
 fun MoodRow(title: String, mood: String, pc: PlayerConnection?) {
     var tracks by remember { mutableStateOf<List<Track>?>(null) }
     LaunchedEffect(mood, HomeRefresh.n) {
-        val langs = userLanguages().ifEmpty { listOf("hindi") }.take(2)
+        val langs = userLanguages().ifEmpty { listOf("hindi", "punjabi", "haryanvi", "bhojpuri", "international", "south") }
         val key = mood + "|" + langs.joinToString(",")
         if (HomeRefresh.n == 0) moodCache[key]?.let { tracks = LangGuard.filter(it); return@LaunchedEffect }
         try {
@@ -68,7 +68,7 @@ fun MoodRow(title: String, mood: String, pc: PlayerConnection?) {
             coroutineScope { langs.map { lg -> async { liveSongs(query(mood, lg)).tracks() } }.map { it.await() } }
         } catch (e: Exception) { emptyList() }
         val merged = (0 until (res.maxOfOrNull { it.size } ?: 0)).flatMap { i -> res.mapNotNull { it.getOrNull(i) } }
-            .filter { !skip.containsMatchIn(it.title) }.distinctBy { it.id }.let { LangGuard.filter(it) }.let { m -> val f = Played.filter(m); (if (f.size >= 8) f else m).take(40).chunked(10).flatMap { it.shuffled() }.take(20) }
+            .filter { !skip.containsMatchIn(it.title) }.distinctBy { it.id }.let { LangGuard.filter(it) }.let { m -> val f = Played.filter(m); (if (f.size >= 8) f else m).take(40).chunked(10).flatMap { it.shuffled() }.take(60) }
         if (merged.isNotEmpty()) {
             moodCache[key] = merged
             try { val a = JSONArray(); merged.forEach { a.put(JSONObject().put("i", it.id).put("t", it.title).put("a", it.artist).put("c", it.cover ?: "").put("d", it.dur).put("x", it.artistId ?: "").put("l", it.album ?: "")) }; S.put("mood_$key", a.toString()) } catch (_: Exception) { }
