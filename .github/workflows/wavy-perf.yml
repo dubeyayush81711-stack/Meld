@@ -4,7 +4,10 @@ on:
     inputs:
       run_id:
         description: APK build run id
-        required: true
+        required: false
+  push:
+    branches: [demo-run]
+    paths: [".github/demo/perf.trigger"]
 permissions:
   contents: read
   actions: read
@@ -18,7 +21,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          URL=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/actions/runs/${{ inputs.run_id }}/artifacts" | jq -r '.artifacts[]|select(.name=="wavy-release-apk")|.archive_download_url')
+          RUN="${{ inputs.run_id }}"
+          if [ -z "$RUN" ]; then RUN=$(tr -d ' \n' < .github/demo/perf_run); fi
+          echo "measuring run $RUN"
+          URL=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RUN/artifacts" | jq -r '.artifacts[]|select(.name=="wavy-release-apk")|.archive_download_url')
           curl -sL -H "Authorization: Bearer $GH_TOKEN" -o a.zip "$URL" && unzip -o a.zip && mv app-foss-release.apk wavy.apk && ls -la wavy.apk
       - name: Enable KVM
         run: |
