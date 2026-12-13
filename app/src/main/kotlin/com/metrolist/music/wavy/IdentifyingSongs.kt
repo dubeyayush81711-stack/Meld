@@ -139,6 +139,14 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
                     Box(Modifier.padding(start = 8.dp).size(38.dp).clip(CircleShape).background(Color(0x1FFFFFFF)).clickable { RecentNav.open?.invoke() }, contentAlignment = Alignment.Center) {
                         Text("⋮", style = ts(18, FontWeight.Bold))
                     }
+                    // the close button is there in every state, not only while it listens: a result left the listener with
+                    // no way out except the system back, which did nothing (Ayush, Dec 13: "ye hatta hi nahi")
+                    Box(Modifier.padding(start = 8.dp).size(38.dp).clip(CircleShape).background(Color(0x1FFFFFFF)).clickable {
+                        try { FindSong.cancel() } catch (e: Exception) { }
+                        FindPage.open = false
+                    }, contentAlignment = Alignment.Center) {
+                        Text("✕", style = ts(15, FontWeight.SemiBold))
+                    }
                 }
             }
 
