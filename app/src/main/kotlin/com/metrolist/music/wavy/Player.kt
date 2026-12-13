@@ -140,10 +140,19 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         }
     }
     val dur = pc.player.duration.takeIf { it > 0 } ?: ((m?.duration ?: 0) * 1000L)
+    // the colours belong to the song, not to the screen: a song that has been seen before shows its own tint at once,
+    // and a new song always recomputes (the old key was the thumbnail url alone, which left the first tint in place)
     var tint by remember { mutableStateOf(Color(0xFF55091F)) }
     var tint2 by remember { mutableStateOf(Color(0xFF3A0A1E)) }
-    LaunchedEffect(m?.thumbnailUrl) {
+    LaunchedEffect(m?.id, m?.thumbnailUrl) {
         val u = m?.thumbnailUrl ?: return@LaunchedEffect
+        val key = "tint_" + (m?.id ?: "")
+        val cached = S.s(key)
+        if (cached.contains(",")) {
+            val parts = cached.split(",")
+            parts.getOrNull(0)?.toLongOrNull()?.let { tint = Color(it.toULong() shl 32) }
+            parts.getOrNull(1)?.toLongOrNull()?.let { tint2 = Color(it.toULong() shl 32) }
+        }
         try {
             // the decode and the palette run off the frame thread: doing it inline made the player take a beat to appear (Ayush, Dec 11)
             val p = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -158,7 +167,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             val c2 = p.getVibrantColor(p.getLightMutedColor(c)); val h2 = FloatArray(3); android.graphics.Color.colorToHSV(c2, h2)
             h2[2] = h2[2].coerceIn(0.35f, 0.6f); h2[1] = h2[1].coerceIn(0.25f, 0.6f)
             tint2 = Color(android.graphics.Color.HSVToColor(h2))
-        } catch (e: Exception) { }
+            try { S.put(key, (tint.value shr 32).toString() + "," + (tint2.value shr 32).toString()) } catch (_: Exception) { }
+            android.util.Log.i("WavyTint", "song=" + (m?.id ?: "-") + " tint=#" + Integer.toHexString(android.graphics.Color.HSVToColor(hsv)) + " tint2=#" + Integer.toHexString(android.graphics.Color.HSVToColor(h2)))
+        } catch (e: Exception) { android.util.Log.i("WavyTint", "palette failed for " + (m?.id ?: "-") + ": " + (e.message ?: "?")) }
     }
     val bg by androidx.compose.animation.animateColorAsState(tint, tween(240), label = "bg")
     val bg2 by androidx.compose.animation.animateColorAsState(tint2, tween(260), label = "bg2")
