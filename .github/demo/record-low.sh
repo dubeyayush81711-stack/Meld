@@ -197,6 +197,17 @@ sleep 90; snap set_player_3
   adb logcat -d | grep -aE "WavySet|WavyHook" | tail -60
 } >> dumps-low/set.txt
 
+# ---- the gate: the opening screen, and a frame of it opening ----
+: > dumps-low/gate.txt
+adb shell am force-stop $P; sleep 2
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route gate >/dev/null 2>&1
+sleep 10; snap gate_1
+GW=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | head -1 | cut -dx -f1)
+GH=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | head -1 | cut -dx -f2)
+adb shell input tap $((GW/2)) $((GH/3))
+sleep 0.2; snap gate_opening
+sleep 4; snap gate_after
+
 # ---- the cut, timed on a silent file: the same clock, the same fade, no network needed ----
 : > dumps-low/deck.txt
 adb shell am force-stop $P; sleep 2
