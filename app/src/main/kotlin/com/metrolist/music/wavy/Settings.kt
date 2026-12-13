@@ -472,6 +472,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         SNav("Wavy Wrapped", "Your year in music. Private, opt-in, deletable.") { go("wrapped") }
         SNav("Report a problem", "Send a description with photos or a video.") { go("report") }
         SNav("Install help", "If Android shows a warning while installing") { go("set:install") }
+        SNav("Replay the intro", "Opens the gate again, the way the app opens for the first time") { Gate.replayNow() }
         }
     }
 }

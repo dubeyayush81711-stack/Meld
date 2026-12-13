@@ -78,6 +78,7 @@ import kotlin.math.roundToInt
 fun WavyApp(pc: PlayerConnection?) {
     val ctx0 = androidx.compose.ui.platform.LocalContext.current
     var stage by remember { mutableStateOf("splash") }
+    var afterGate by remember { mutableStateOf("main") }
     var greetNext by remember { mutableStateOf("picker") }
     var afterMode by remember { mutableStateOf("welcome") }
     val taste = remember { Taste() }
@@ -94,7 +95,12 @@ fun WavyApp(pc: PlayerConnection?) {
         val left = (if (known) 320L else 650L) - (android.os.SystemClock.elapsedRealtime() - t0)
         if (left > 0) delay(left)
         // a CI route asked for a specific screen: it wins over the normal destination, once
-        stage = CiRoute.pending?.also { CiRoute.pending = null } ?: dest
+        val go = CiRoute.pending?.also { CiRoute.pending = null } ?: dest
+        afterGate = go
+        // the gate opens the app on the first run, and never again unless it is replayed from Settings.
+        // The demo runs ask for a specific screen, so there the gate only opens when it is the screen asked for.
+        val ci = android.provider.Settings.Global.getString(ctx0.contentResolver, "wavy_ci_demo") == "1"
+        stage = if (!ci && go != "gate" && Gate.shouldShow()) "gate" else go
         // songs that could not be added while the phone was offline go in as soon as the app opens
         if (Api.signedIn) launch { try { Pending.flush(); ReportQueue.flush() } catch (e: Exception) { } }
     }
@@ -111,6 +117,8 @@ fun WavyApp(pc: PlayerConnection?) {
     LaunchedEffect(NightPick.forceOpen) { if (NightPick.forceOpen) { NightPick.forceOpen = false; stage = "nightpick" } }
     LaunchedEffect(CrowdPick.forceOpen) { if (CrowdPick.forceOpen) { CrowdPick.forceOpen = false; stage = "crowdpick" } }
     LaunchedEffect(SetPlan.forceOpen) { if (SetPlan.forceOpen) { SetPlan.forceOpen = false; stage = "set" } }
+    LaunchedEffect(Gate.replay) { if (Gate.replay > 0) { afterGate = stage; stage = "gate" } }
+    if (stage == "gate") { GateScreen { stage = afterGate }; return }
     // the party player sits on top of whatever screen is open while the set plays
     if (PartyPlayerState.open) { PartyPlayerScreen { PartyPlayerState.open = false }; return }
     // the signed-in account's own settings are loaded once its Home opens; when they differ from the phone copy the screen is rebuilt with them
