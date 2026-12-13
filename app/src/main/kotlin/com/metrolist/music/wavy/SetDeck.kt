@@ -80,6 +80,7 @@ object SetDeck {
     private var lastPreloadTry = 0L
     /** Where the live clip starts in the song: a clipped player counts from its own zero. */
     private var lastRel = -1L
+    private var ticks = 0L
     private var stuckTicks = 0
     private var offsetMs = 0L
     /** The live song's cut point in song time, 0 when it plays full. */
@@ -206,6 +207,8 @@ object SetDeck {
     /** Starts a set: deck A on the first hook, deck B cued on the second. */
     fun start(ctx: Context, cues: List<Cue>) {
         PlayGate.pauseDecks = { pauseDecks() }; PlayGate.resumeDecks = { resumeLive() }
+        // the phone's own media controls come up with the set, so the music can always be stopped from outside
+        SetMediaService.start(ctx)
         if (cues.isEmpty()) return
         ensure(ctx)
         queue = cues
@@ -354,6 +357,9 @@ object SetDeck {
             val exitAbs = if (playFull) (cur.track.dur * 1000L - 1_000L) else cur.exitMs
             val exitRel = if (exitAbs > 0L) exitAbs - offsetMs else 0L
             countdown = DeckClock.countdown(rel, exitRel)
+            // the notification clock follows the deck, not a guess
+            if (ticks % 5 == 0) try { SetMediaService.refreshQuietly(ctx) } catch (e: Exception) { }
+            ticks++
             when (DeckClock.step(rel, exitRel, index + 1 < queue.size, readyB != null, ended)) {
                 DeckClock.Step.FADE -> {
                     val n = readyB
@@ -519,6 +525,7 @@ object SetDeck {
     fun resumeLive() { try { live()?.play() } catch (_: Exception) { } }
 
     fun stop() {
+        appCtx?.let { SetMediaService.stop(it) }
         playing = false
         ticker?.cancel()
         try { deckA?.release() } catch (e: Exception) { }

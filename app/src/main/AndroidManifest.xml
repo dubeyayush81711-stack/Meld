@@ -165,6 +165,17 @@
             </intent-filter>
         </service>
 
+        <!-- the set's own media controls: a second session, because the set plays on its own two decks -->
+        <service
+            android:name=".wavy.SetMediaService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".playback.ExoDownloadService"
             android:exported="false"
