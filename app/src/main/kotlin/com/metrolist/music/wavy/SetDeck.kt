@@ -440,6 +440,41 @@ object SetDeck {
         }
     }
 
+    /**
+     * Moves the hook on the song that is playing. The deck keeps its cut on this cue, so dragging IN or OUT on the
+     * wave changes what is heard now, and the answer is saved for the next set.
+     */
+    fun setHook(entryMs: Long, exitMs: Long) {
+        val cur = nowPlaying ?: return
+        val a = entryMs.coerceAtLeast(0L)
+        val b = exitMs.coerceAtLeast(a + 3_000L)
+        val fixed = cur.copy(entryMs = a, exitMs = b)
+        nowPlaying = fixed
+        queue = queue.toMutableList().also { if (index in it.indices) it[index] = fixed }
+        liveExitMs = b
+        playFull = false
+        try { S.put("hook_r_" + cur.track.id, a.toString() + "," + b.toString()) } catch (e: Exception) { }
+        android.util.Log.i("WavySet", "hook set " + cur.track.title + " " + a + "-" + b + " pos " + positionMs)
+    }
+
+    /** Drops the song that is waiting next and cues the one after it. */
+    fun removeNext(ctx: Context) {
+        val gone = nextUp ?: return
+        queue = queue.toMutableList().also { if (index + 1 < it.size) it.removeAt(index + 1) }
+        nextUp = queue.getOrNull(index + 1)
+        readyB = null
+        scope.launch { cueNext(ctx) }
+        android.util.Log.i("WavySet", "dropped from the queue: " + gone.track.title + " left=" + (queue.size - index - 1))
+    }
+
+    /** Pause or resume the live deck from the player screen. */
+    fun togglePause() {
+        val p = live() ?: return
+        if (playing) { try { p.pause() } catch (e: Exception) { } ; playing = false }
+        else { try { p.play() } catch (e: Exception) { } ; playing = true }
+        android.util.Log.i("WavySet", "player pause toggled playing=" + playing)
+    }
+
     fun seekTo(ms: Long) {
         live()?.seekTo(ms)
         android.util.Log.i("WavySet", "seek " + ms + "ms (correction)")

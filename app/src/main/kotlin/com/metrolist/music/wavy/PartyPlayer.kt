@@ -1,7 +1,15 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 package com.metrolist.music.wavy
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -60,8 +72,12 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
     val cur = SetDeck.nowPlaying
     val next = SetDeck.nextUp
     var agentLine by remember { mutableStateOf("Cueing the next track") }
+    // reduced motion: the same screen with the movement taken out (Ayush, Dec 13)
+    val lite = S.b("lite", false)
 
-    // the AGENT line follows the engine: what it is about to do, said plainly
+    // one back leaves the player: the same step the X takes, never a surprise
+    BackHandler { onClose() }
+
     LaunchedEffect(cur?.track?.id, next?.track?.id) {
         agentLine = when {
             next == null -> "Holding this one, the next song is still loading"
@@ -71,110 +87,147 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
         }
     }
 
+    // the hand-over: the song that just left slides off, the new one comes in from the side (spec: 1.5s bezier)
+    val enter = remember { Animatable(1f) }
+    LaunchedEffect(cur?.track?.id) {
+        if (lite) { enter.snapTo(1f); return@LaunchedEffect }
+        enter.snapTo(0f)
+        enter.animateTo(1f, tween(1500, easing = androidx.compose.animation.core.CubicBezierEasing(0.76f, 0f, 0.18f, 1f)))
+    }
+    val p = enter.value
+    val pulse = rememberInfiniteTransition(label = "pulse")
+    val pulseA by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "a")
+
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
         val wide = maxWidth >= 600.dp
-        val pad = if (wide) 40.dp else 24.dp
-        val titleSize = if (wide) (maxWidth.value * 0.14f).coerceIn(64f, 210f).sp else 56.sp
+        val pad = if (wide) 40.dp else 20.dp
+        val titleSize = if (wide) (maxWidth.value * 0.12f).coerceIn(56f, 150f).sp else 44.sp
+        val total = ((cur?.track?.dur ?: 0) * 1000L).coerceAtLeast(1L)
 
-        Column(Modifier.fillMaxSize().padding(horizontal = pad, vertical = 20.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = pad, vertical = 16.dp)) {
+            // top bar: the name, what this set is, the clock, and the way out
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 28.sp, letterSpacing = 5.sp, color = accent))
-                Spacer(Modifier.weight(1f))
-                Row(Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
-                    .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        (LangPick.current().take(3).joinToString(" · ").ifBlank { "Any language" }) + " · " + NightPick.chosen().ifBlank { "Party" } + " · " + CrowdPick.chosen(),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(fontFamily = Anton, fontSize = if (wide) 18.sp else 14.sp, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.75f))
-                    )
-                }
+                Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 26.sp, letterSpacing = 5.sp, color = accent))
                 Spacer(Modifier.width(12.dp))
-                Box(Modifier.size(48.dp).clip(CircleShape).border(2.dp, Color.White.copy(alpha = 0.3f), CircleShape).clickable { onClose() },
-                    contentAlignment = Alignment.Center) { Text("✕", style = TextStyle(fontFamily = Inter, fontSize = 18.sp, color = Color.White.copy(alpha = 0.85f))) }
+                Row(Modifier.weight(1f, fill = false).clip(RoundedCornerShape(50)).border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
+                    .clickable { onClose() }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        (LangPick.current().take(2).joinToString(" · ").ifBlank { "Any language" }) + " · " +
+                            (KindPick.current().firstOrNull()?.substringAfter("|")?.let { it.replaceFirstChar { c -> c.uppercase() } } ?: "Any kind") +
+                            " · " + CrowdPick.chosen().ifBlank { "Any crowd" },
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                        style = TextStyle(fontFamily = Inter, fontSize = if (wide) 14.sp else 12.sp, color = Color.White.copy(alpha = 0.7f))
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("CHANGE", style = TextStyle(fontFamily = Anton, fontSize = if (wide) 13.sp else 11.sp, letterSpacing = 1.sp, color = accent))
+                }
+                Spacer(Modifier.weight(1f))
+                // pause, with the clock the spec asks for
+                Row(Modifier.clip(RoundedCornerShape(50)).border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(50))
+                    .clickable { SetDeck.togglePause() }.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (SetDeck.playing) "❚❚" else "▶", style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White))
+                    Spacer(Modifier.width(8.dp))
+                    Text(mmss2(SetDeck.positionMs) + " / " + mmss2(cur?.track?.dur?.times(1000L) ?: 0L),
+                        style = TextStyle(fontFamily = Anton, fontSize = if (wide) 15.sp else 13.sp, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.8f)))
+                }
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.size(42.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape).clickable { onClose() },
+                    contentAlignment = Alignment.Center) { Text("✕", style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.85f))) }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(if (wide) 22.dp else 14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // which deck is live comes from the engine, not from a guess
                 val liveA = SetDeck.deck == "A"
-                Text("DECK A", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = if (liveA) 1f else 0.4f)))
-                Spacer(Modifier.width(10.dp))
-                Text(if (liveA) "LIVE" else "CUEING", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = if (liveA) accent else Color.White.copy(alpha = 0.35f)))
-                Spacer(Modifier.width(24.dp))
-                Text("DECK B", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = if (liveA) 0.4f else 1f)))
-                Spacer(Modifier.width(10.dp))
-                Text(if (liveA) "CUEING" else "LIVE", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = if (liveA) Color.White.copy(alpha = 0.35f) else accent))
+                // the live deck breathes; the other one waits its turn
+                Box(Modifier.size(8.dp).graphicsLayer { alpha = if (lite) 1f else pulseA }.clip(CircleShape).background(accent))
+                Spacer(Modifier.width(8.dp))
+                Text("DECK " + (if (liveA) "A" else "B"), style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 3.sp, color = Color.White))
+                Spacer(Modifier.width(8.dp))
+                Text("· LIVE", style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 3.sp, color = accent))
+                Spacer(Modifier.width(16.dp))
+                Text("DECK " + (if (liveA) "B" else "A") + " · CUE", style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.35f)))
                 if (SetDeck.countdown > 0 && next != null) {
                     Spacer(Modifier.weight(1f))
-                    Text("MIXING INTO " + next.track.title.uppercase().take(18) + " IN " + SetDeck.countdown,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 2.sp, color = accent))
+                    Text("MIXING IN " + SetDeck.countdown, style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 2.sp, color = accent))
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
-            Text((cur?.track?.title ?: "Nothing playing").uppercase(), maxLines = 3, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(fontFamily = Anton, fontSize = titleSize, lineHeight = titleSize * 0.86f, color = Color.White))
-            Text(cur?.track?.artist.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(fontFamily = Inter, fontSize = if (wide) 32.sp else 22.sp, color = Color.White.copy(alpha = 0.75f)))
-
-            Spacer(Modifier.height(20.dp))
-            Waveform(cur, accent, Modifier.fillMaxWidth().height(if (wide) 130.dp else 96.dp))
-
-            Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("AGENT", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = accent))
-                Spacer(Modifier.width(12.dp))
-                Text(agentLine.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.8f)))
+            Spacer(Modifier.height(if (wide) 14.dp else 8.dp))
+            // the song block: this is what moves during a hand-over
+            Column(Modifier.graphicsLayer {
+                translationX = (1f - p) * size.width * 1.18f
+                scaleX = 0.56f + 0.44f * p
+                scaleY = 0.56f + 0.44f * p
+                alpha = p * (if (SetDeck.playing) 1f else 0.35f)
+            }) {
+                Text((cur?.track?.title ?: "Nothing playing").uppercase(), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(fontFamily = Anton, fontSize = titleSize, lineHeight = titleSize * 0.86f,
+                        letterSpacing = (0.18f - 0.19f * p).em, color = Color.White))
+                Text(cur?.track?.artist.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(fontFamily = Inter, fontSize = if (wide) 26.sp else 18.sp, color = Color.White.copy(alpha = 0.7f)))
             }
+
+            Spacer(Modifier.height(if (wide) 14.dp else 8.dp))
+            // the wave: drag IN or OUT and the cut moves for real
+            Waveform(cur, accent, Modifier.fillMaxWidth().height(if (wide) 140.dp else 96.dp)) { a, b -> SetDeck.setHook(a, b) }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth()) {
+                Text("IN " + mmss2(cur?.entryMs ?: 0L), style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 2.sp, color = accent))
+                Spacer(Modifier.weight(1f))
+                Text("OUT " + mmss2(cur?.exitMs ?: 0L), style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 2.sp, color = accent))
+            }
+
+            Spacer(Modifier.height(if (wide) 14.dp else 8.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("AGENT", style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 3.sp, color = accent))
+                Spacer(Modifier.width(10.dp))
+                Text(agentLine.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                    style = TextStyle(fontFamily = Inter, fontSize = if (wide) 15.sp else 13.sp, color = Color.White.copy(alpha = 0.75f)))
+                Text("✕ REMOVE NEXT", Modifier.clickable { SetDeck.removeNext(ctx) }.padding(horizontal = 8.dp, vertical = 6.dp),
+                    style = TextStyle(fontFamily = Anton, fontSize = 12.sp, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.6f)))
+                Text("＋ PLAY NEXT", Modifier.clickable { SetDeck.skip(ctx) }.padding(horizontal = 8.dp, vertical = 6.dp),
+                    style = TextStyle(fontFamily = Anton, fontSize = 12.sp, letterSpacing = 1.sp, color = accent))
+            }
+
             // the debug line: what the player is actually doing, so a screenshot from a phone says enough
             if (S.b("dbg_player", false)) {
-                Spacer(Modifier.height(8.dp))
                 Text(
                     "dbg  in " + mmss2(cur?.entryMs ?: 0L) + "  out " + mmss2(cur?.exitMs ?: 0L) +
                         "  pos " + mmss2(SetDeck.positionMs) + "  deck " + SetDeck.deck +
                         "  src " + SetDeck.source.ifBlank { "-" } +
                         (if (SetDeck.lastError.isNotBlank()) "  err " + SetDeck.lastError else ""),
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily = Inter, fontSize = 12.sp, color = Color(0xFFB9B2C4))
+                    style = TextStyle(fontFamily = Inter, fontSize = 11.sp, color = Color(0xFFB9B2C4))
                 )
             }
-            // when the audio will not load, the deck says so here instead of sitting there silent
             if (SetDeck.note.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
                 Text(SetDeck.note, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
+                    style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = accent))
             }
 
             Spacer(Modifier.weight(1f))
             Text("NEXT · " + (next?.track?.title ?: "-"), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.55f)))
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Box(Modifier.weight(1f).height(if (wide) 110.dp else 84.dp).clip(RoundedCornerShape(28.dp))
+                style = TextStyle(fontFamily = Inter, fontSize = 14.sp, color = Color.White.copy(alpha = 0.5f)))
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.weight(1f).height(if (wide) 92.dp else 68.dp).clip(RoundedCornerShape(24.dp))
                     .background(accent).clickable { SetDeck.skip(ctx) }, contentAlignment = Alignment.Center) {
-                    Text("SKIP", style = TextStyle(fontFamily = Anton, fontSize = if (wide) 64.sp else 44.sp, letterSpacing = 3.sp, color = ink))
+                    Text("SKIP", style = TextStyle(fontFamily = Anton, fontSize = if (wide) 46.sp else 34.sp, letterSpacing = 3.sp, color = ink))
                 }
-                Box(Modifier.weight(1f).height(if (wide) 110.dp else 84.dp).clip(RoundedCornerShape(28.dp))
-                    .border(4.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(28.dp))
+                Box(Modifier.weight(1f).height(if (wide) 92.dp else 68.dp).clip(RoundedCornerShape(24.dp))
+                    .border(3.dp, Color.White.copy(alpha = 0.75f), RoundedCornerShape(24.dp))
                     .clickable { SetDeck.playFullNow() }, contentAlignment = Alignment.Center) {
-                    Text("PLAY FULL", style = TextStyle(fontFamily = Anton, fontSize = if (wide) 64.sp else 44.sp, letterSpacing = 3.sp, color = Color.White))
+                    Text("PLAY FULL", style = TextStyle(fontFamily = Anton, fontSize = if (wide) 46.sp else 34.sp, letterSpacing = 3.sp, color = Color.White))
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "IN " + mmss2(cur?.entryMs ?: 0) + "   OUT " + mmss2(cur?.exitMs ?: 0) + "   ·   " +
-                    mmss2(SetDeck.positionMs) + " / " + mmss2((cur?.track?.dur ?: 0) * 1000L),
-                style = TextStyle(fontFamily = Anton, fontSize = 18.sp, letterSpacing = 2.sp, color = Color.White.copy(alpha = 0.6f))
-            )
+            Spacer(Modifier.height(10.dp))
         }
     }
 }
 
 /** The wave, with the part that will play marked between IN and OUT and the playhead where the deck really is. */
 @Composable
-private fun Waveform(cue: SetDeck.Cue?, accent: Color, mod: Modifier) {
+private fun Waveform(cue: SetDeck.Cue?, accent: Color, mod: Modifier, onHook: (Long, Long) -> Unit = { _, _ -> }) {
     val ctx = LocalContext.current
     var bars by remember(cue?.track?.id) { mutableStateOf<FloatArray?>(null) }
     LaunchedEffect(cue?.track?.id) {
@@ -182,13 +235,35 @@ private fun Waveform(cue: SetDeck.Cue?, accent: Color, mod: Modifier) {
         bars = try { RemixAudio.cached(ctx, t.id) } catch (e: Exception) { null }
     }
     val total = ((cue?.track?.dur ?: 0) * 1000L).coerceAtLeast(1L)
-    Canvas(mod.background(Color.White.copy(alpha = 0.03f)).clip(RoundedCornerShape(18.dp))) {
+    // dragging: whichever marker the finger is closer to follows it, and the cut is handed to the deck on release
+    var aMs by remember(cue?.track?.id) { mutableStateOf(cue?.entryMs ?: 0L) }
+    var bMs by remember(cue?.track?.id) { mutableStateOf(cue?.exitMs ?: 0L) }
+    var dragW by remember { mutableStateOf(0f) }
+    var dragging by remember { mutableStateOf(0) }   // 0 none, 1 in, 2 out
+    fun at(x: Float): Long = ((x / dragW.coerceAtLeast(1f)) * total).toLong().coerceIn(0L, total)
+    Canvas(mod.background(Color.White.copy(alpha = 0.03f)).clip(RoundedCornerShape(18.dp))
+        .onSizeChanged { dragW = it.width.toFloat() }
+        .pointerInput(cue?.track?.id) {
+            detectDragGestures(
+                onDragStart = { o ->
+                    dragging = if (kotlin.math.abs(o.x - (aMs.toFloat() / total * size.width)) <= kotlin.math.abs(o.x - (bMs.toFloat() / total * size.width))) 1 else 2
+                },
+                onDrag = { ch, d ->
+                    ch.consume()
+                    val x = ch.position.x
+                    if (dragging == 1) aMs = at(x).coerceAtMost(bMs - 3_000L).coerceAtLeast(0L)
+                    else bMs = at(x).coerceAtLeast(aMs + 3_000L)
+                },
+                onDragEnd = { dragging = 0; onHook(aMs, bMs) },
+                onDragCancel = { dragging = 0 }
+            )
+        }) {
         val n = 64
         val w = size.width / n
         val data = bars
         val posX = (SetDeck.positionMs.toFloat() / total * size.width).coerceIn(0f, size.width)
-        val inX = ((cue?.entryMs ?: 0).toFloat() / total * size.width).coerceIn(0f, size.width)
-        val outX = ((cue?.exitMs ?: 0).toFloat() / total * size.width).coerceIn(0f, size.width)
+        val inX = (aMs.toFloat() / total * size.width).coerceIn(0f, size.width)
+        val outX = (bMs.toFloat() / total * size.width).coerceIn(0f, size.width)
         for (i in 0 until n) {
             val x = i * w
             val h = data?.let { d -> (d[(i * d.size / n).coerceIn(0, d.size - 1)]).coerceIn(0.05f, 1f) } ?: (0.25f + 0.5f * ((i * 37) % 11) / 11f)
