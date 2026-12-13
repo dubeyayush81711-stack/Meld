@@ -215,15 +215,18 @@ object SetPlan {
     suspend fun cues(ctx: android.content.Context): List<SetDeck.Cue> {
         val tracks = build(ctx)
         if (tracks.isEmpty()) return emptyList()
+        // the planner is a network call: it gets a ceiling, and a miss falls back to the plain order instead of leaving
+        // "Building the set..." on screen for ever (Ayush, Dec 13)
         val rows = try {
-            Gateway.plan(
+            kotlinx.coroutines.withTimeoutOrNull(20_000) { Gateway.plan(
                 languages = LangPick.current().toList(),
                 kinds = KindPick.current().map { it.substringAfter("|") },
                 night = NightPick.chosen(),
                 crowd = CrowdPick.chosen(),
                 songs = tracks.map { Gateway.Song(it.title, it.artist, "", it.cover, it.id) },
-            )
-        } catch (e: Exception) { null }
+            ) }
+        } catch (e: Exception) { android.util.Log.i("WavySet", "planner failed: " + (e.message ?: "?")); null }
+        if (rows == null) android.util.Log.i("WavySet", "planner gave nothing in time, using the plain order")
         val byId = tracks.associateBy { it.id }
         val ordered = ArrayList<Track>()
         val energy = HashMap<String, Int>()

@@ -96,6 +96,16 @@ object Curated {
 
     /** The famous songs of a language that Wavy's catalogue really has, cached for a day so a shelf opens instantly. */
     suspend fun forLanguage(lang: String, want: Int = 15): List<Track> = withContext(Dispatchers.IO) {
+        // the real chart list first (the same data the Music tab plays): the hand-written seeds alone left every language
+        // but one showing "coming soon" in the set builder (Ayush, Dec 13)
+        try {
+            val code = when (lang.lowercase()) { "tamil", "telugu", "kannada", "malayalam" -> "south" else -> lang.lowercase() }
+            val args = JSONObject().put("p_lang", code).put("p_limit", want).put("p_offset", 0)
+            if (code == "south") args.put("p_sublang", lang.lowercase())
+            val arr = Api.rpc("language_top", args) as? JSONArray
+            val got = arr?.chartTracks(code) ?: emptyList()
+            if (got.isNotEmpty()) return@withContext got
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
         val seedsFor = seeds[lang] ?: return@withContext emptyList()
         val cached = S.s(key(lang), "")
         val fresh = System.currentTimeMillis() - (S.s(stampKey(lang)).toLongOrNull() ?: 0L) < 24 * 3_600_000L
