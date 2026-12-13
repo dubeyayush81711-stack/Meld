@@ -46,6 +46,10 @@ class CrashHandler private constructor(
             // timeout so a slow network never delays the crash dialog.
             CrashReporter.reportFatal(throwable)
 
+            // Leave a note first: the screen below may never open (background crash, a dead process), and then the
+            // next launch is the only chance to say anything happened at all.
+            try { com.wavy.music.wavy.CrashNote.arm(applicationContext, crashLog) } catch (_: Exception) { }
+
             // Launch crash activity
             val intent = Intent(applicationContext, CrashActivity::class.java).apply {
                 putExtra(EXTRA_CRASH_LOG, crashLog)
