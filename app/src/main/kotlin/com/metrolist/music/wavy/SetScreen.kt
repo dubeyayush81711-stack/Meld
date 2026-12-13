@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
     val ink = Color(0xFF070707)
     val accent = Theming.cur().accent
     val scope = rememberCoroutineScope()
@@ -75,10 +76,13 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
     LaunchedEffect(buildTry) {
         building = true
         buildError = ""
-        cues = try {
-            kotlinx.coroutines.withTimeoutOrNull(75_000) { SetPlan.cues(ctx) } ?: emptyList()
-        } catch (e: Exception) { emptyList() }
-        android.util.Log.i("WavySet", "set built with " + cues.size + " songs try=" + buildTry)
+        // the picked artists' songs are a quick fetch, so the set shows up in seconds and the rest fills in behind it
+        val quick = try { kotlinx.coroutines.withTimeoutOrNull(15_000) { SetPlan.cues(ctx, fast = true) } ?: emptyList() } catch (e: Exception) { emptyList() }
+        if (quick.isNotEmpty()) { cues = quick; building = false }
+        android.util.Log.i("WavySet", "quick set " + quick.size + " songs try=" + buildTry)
+        val full = try { kotlinx.coroutines.withTimeoutOrNull(35_000) { SetPlan.cues(ctx) } ?: emptyList() } catch (e: Exception) { emptyList() }
+        if (full.isNotEmpty()) cues = full
+        android.util.Log.i("WavySet", "set built with " + cues.size + " songs try=" + buildTry + " full=" + full.size)
         if (cues.isEmpty()) buildError = "The set did not come together. Check the connection and try again."
         building = false
         // the list opens at once and the hooks fill in behind it, so nobody waits for thirty analyses before seeing the set
@@ -180,8 +184,10 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                         // the handle is the drag: hold it and the row follows the finger, the list settles on release
                         Text("⋮⋮", Modifier.width(28.dp).pointerInput(c.track.id, cues.size) {
                             detectDragGestures(
+                                onDragStart = { view.performHapticFeedback(android.content.HapticFeedbackConstants.LONG_PRESS) },
                                 onDrag = { ch, d -> ch.consume(); dy += d.y },
                                 onDragEnd = {
+                                    view.performHapticFeedback(android.content.HapticFeedbackConstants.CLOCK_TICK)
                                     val to = (i + Math.round(dy / rowPx)).coerceIn(0, cues.size - 1)
                                     if (to != i) { cues = cues.toMutableList().also { it.add(to, it.removeAt(i)) } }
                                     dy = 0f
@@ -372,8 +378,8 @@ object SetPlan {
      * The set as the player will play it: songs for the chosen languages, ordered by the backend's planner when it
      * answers, with each song's hook range worked out locally (the planner never hears audio).
      */
-    suspend fun cues(ctx: android.content.Context): List<SetDeck.Cue> {
-        val pools = buildPools(ctx)
+    suspend fun cues(ctx: android.content.Context, fast: Boolean = false): List<SetDeck.Cue> {
+        val pools = buildPools(ctx, fast)
         if (pools.language.isEmpty() && pools.artistSongs.values.all { it.isEmpty() }) return emptyList()
         val answer = SetFilter.Answer(
             languages = LangPick.current(),
@@ -385,7 +391,7 @@ object SetPlan {
         // the planner is asked for real ratings and a reason per song, with a ceiling; if it does not answer the chain
         // still runs, on the room's own energy curve (Ayush, Dec 14)
         val candidates = (pools.artistSongs.values.flatten() + pools.language + pools.chart).distinctBy { it.id }
-        val rows = try {
+        val rows = if (fast) null else try {
             kotlinx.coroutines.withTimeoutOrNull(20_000) {
                 Gateway.plan(
                     languages = answer.languages.toList(),
@@ -427,7 +433,7 @@ object SetPlan {
     /** The three pools the chain draws from, in its own order of preference. */
     class Pools(val artistSongs: Map<String, List<Track>>, val language: List<Track>, val chart: List<Track>)
 
-    suspend fun buildPools(ctx: android.content.Context): Pools {
+    suspend fun buildPools(ctx: android.content.Context, fast: Boolean = false): Pools {
         ArtistPick.load()
         var langs = LangPick.current().toList().ifEmpty { listOf("any") }
         if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
@@ -449,9 +455,9 @@ object SetPlan {
             val list = try { Curated.forLanguage(l, 25) } catch (e: Exception) { emptyList() }
             list.forEach { if (it.id !in guestIds) language.putIfAbsent(it.id, it) }
         }
-        val hits = try { hitsChart() } catch (e: Exception) { emptySet<String>() }
+        val hits = if (fast) emptySet<String>() else try { hitsChart() } catch (e: Exception) { emptySet<String>() }
         val chart = LinkedHashMap<String, Track>()
-        try { loadChart().forEach { if (it.id !in guestIds && it.id !in language) chart.putIfAbsent(it.id, it) } } catch (e: Exception) { }
+        if (!fast) try { loadChart().forEach { if (it.id !in guestIds && it.id !in language) chart.putIfAbsent(it.id, it) } } catch (e: Exception) { }
         android.util.Log.i("WavySet", "pools langs=" + langs.joinToString(",") + " artists=" + guests.size +
             " artistSongs=" + guestIds.size + " language=" + language.size + " chart=" + chart.size + " hits=" + hits.size)
         return Pools(artistSongs, language.values.toList(), chart.values.toList())
