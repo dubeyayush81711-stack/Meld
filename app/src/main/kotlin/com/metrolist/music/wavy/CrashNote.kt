@@ -71,8 +71,8 @@ fun CrashNoteDialog() {
                     try { ErrorLog.report("crash", text.take(1200), null) } catch (_: Exception) { }
                     sent = true
                 }
-            }) { Text(if (sent) "Close" else "Send") }
+            }) { Text(if (sent) "Done" else "Send") }
         },
-        dismissButton = if (sent) null else { { TextButton(onClick = { CrashNote.clear(); note = null }) { Text("Not now") } } },
+        dismissButton = { TextButton(onClick = { CrashNote.clear(); note = null }) { Text(if (sent) "Close" else "Not now") } },
     )
 }
