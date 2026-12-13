@@ -197,6 +197,18 @@ sleep 90; snap set_player_3
   adb logcat -d | grep -aE "WavySet|WavyHook" | tail -60
 } >> dumps-low/set.txt
 
+# ---- the cut, timed on a silent file: the same clock, the same fade, no network needed ----
+: > dumps-low/deck.txt
+adb shell am force-stop $P; sleep 2
+adb logcat -c
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_deck >/dev/null 2>&1
+sleep 22; snap deck_1
+sleep 12; snap deck_2
+sleep 14; snap deck_3
+{ echo "== deck proof: silent file, real clock, real fade"
+  adb logcat -d | grep -aE "WavySet" | tail -40
+} >> dumps-low/deck.txt
+
 # ---- remix: seed two real songs, open the editor, tap Export exactly where the button reports itself, read the file ----
 : > dumps-low/remix.txt
 adb shell am force-stop $P; sleep 2
