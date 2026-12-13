@@ -73,6 +73,8 @@ object SetDeck {
     private var playFull = false
     private var lastPreloadTry = 0L
     /** Where the live clip starts in the song: a clipped player counts from its own zero. */
+    private var lastRel = -1L
+    private var stuckTicks = 0
     private var offsetMs = 0L
     /** The live song's cut point in song time, 0 when it plays full. */
     private var liveExitMs = 0L
@@ -138,7 +140,8 @@ object SetDeck {
         fun make(): ExoPlayer = ExoPlayer.Builder(ctx)
             .apply { if (src != null) setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(src)) }
             .build().apply {
-            setAudioAttributes(attrs, true)
+            // the app's player already holds audio focus; a deck that asks for it again can be suppressed into silence
+            setAudioAttributes(attrs, false)
             setHandleAudioBecomingNoisy(true)
             setWakeMode(C.WAKE_MODE_NETWORK)
             volume = 0f
@@ -239,6 +242,7 @@ object SetDeck {
     private suspend fun prepare(ctx: Context, p: ExoPlayer?, cueIn: Cue): Boolean {
         if (p == null) return false
         val cue = resolved(ctx, cueIn)
+        if (dsf == null) dsf = try { dsfProvider?.invoke() } catch (e: Exception) { null }
         // a local file (the CI proof) always plays from its path; everything else goes through the app's source
         val engine = dsf != null && cue.localUri == null
         val uri: String? = if (engine) null else (cue.localUri ?: streamUrl(ctx, cue.track) ?: return false)
@@ -276,6 +280,7 @@ object SetDeck {
         val p = idle() ?: return false
         val n = resolved(ctx, n0)
         if (n.entryMs != n0.entryMs || n.exitMs != n0.exitMs) queue = queue.toMutableList().also { it[index + 1] = n }
+        if (dsf == null) dsf = try { dsfProvider?.invoke() } catch (e: Exception) { null }
         val engine = dsf != null && n.localUri == null
         val uri: String? = if (engine) null else (n.localUri ?: streamUrl(ctx, n.track) ?: run {
             note = "Next song's audio isn't loading, holding this one"
@@ -314,6 +319,15 @@ object SetDeck {
             val rel = try { p.currentPosition } catch (e: Exception) { 0L }
             val ended = try { p.playbackState == Player.STATE_ENDED } catch (e: Exception) { false }
             posState.value = offsetMs + rel
+            // a player that is not advancing says so, with its own state, instead of sitting there silently
+            if (rel == lastRel) {
+                stuckTicks++
+                if (stuckTicks == 15) {
+                    val st = try { p.playbackState } catch (e: Exception) { -1 }
+                    val why = try { p.playbackException?.errorCodeName ?: "" } catch (e: Exception) { "" }
+                    android.util.Log.i("WavySet", "position stuck at " + rel + "ms state=" + st + " ready=" + (try { p.playWhenReady } catch (e: Exception) { false }) + " err=" + why)
+                }
+            } else { stuckTicks = 0; lastRel = rel }
             val exitAbs = if (playFull) (cur.track.dur * 1000L - 1_000L) else cur.exitMs
             val exitRel = if (exitAbs > 0L) exitAbs - offsetMs else 0L
             countdown = DeckClock.countdown(rel, exitRel)
