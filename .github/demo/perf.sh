@@ -15,7 +15,7 @@ if [ -z "$COMP" ] || [ "${COMP:0:2}" = "No" ]; then COMP="$PKG/com.metrolist.mus
 echo "component: $COMP" >> $OUT
 
 pss() { adb shell dumpsys meminfo $PKG | awk '/TOTAL PSS/ {print $3}'; }
-native() { adb shell dumpsys meminfo $PKG | awk '/Native Heap/ {print $2; exit}'; }
+native() { adb shell dumpsys meminfo $PKG | awk '/Native Heap/ {print $3; exit}'; }
 snap() { echo "$1: pss=$(pss)KB native=$(native)KB" >> $OUT; }
 
 # a warm launch first, so the cold-start numbers below are not paying for a first-ever start
@@ -36,14 +36,8 @@ for n in 1 2 3; do adb shell input swipe 540 1600 540 600 300; sleep 1; done
 for n in 1 2 3; do adb shell input swipe 540 600 540 1600 300; sleep 1; done
 adb shell dumpsys gfxinfo $PKG | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile" >> $OUT
 
-# the service on its own, with no set playing
-adb shell am start-foreground-service -n "$PKG/com.metrolist.music.wavy.SetMediaService" >/dev/null 2>&1
-sleep 6
-snap "service_on_set_idle"
-
-adb shell am stopservice -n "$PKG/com.metrolist.music.wavy.SetMediaService" >/dev/null 2>&1
-sleep 6
-snap "service_stopped"
+# is memory growing while the app just sits there? six samples over thirty seconds
+for i in 1 2 3 4 5 6; do sleep 5; snap "idle_$((i*5))s"; done
 
 # and the app itself closed
 adb shell am force-stop $PKG
