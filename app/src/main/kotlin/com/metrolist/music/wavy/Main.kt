@@ -111,6 +111,18 @@ fun WavyApp(pc: PlayerConnection?) {
     LaunchedEffect(NightPick.forceOpen) { if (NightPick.forceOpen) { NightPick.forceOpen = false; stage = "nightpick" } }
     LaunchedEffect(CrowdPick.forceOpen) { if (CrowdPick.forceOpen) { CrowdPick.forceOpen = false; stage = "crowdpick" } }
     LaunchedEffect(SetPlan.forceOpen) { if (SetPlan.forceOpen) { SetPlan.forceOpen = false; stage = "set" } }
+    // the builder takes the speakers while it is open, the same way the party room does (Ayush, Dec 13): the song pauses
+    // and picks up again when the flow closes - unless a set is now playing through the decks
+    var resumeAfterBuilder by remember { mutableStateOf(false) }
+    LaunchedEffect(stage) {
+        val inBuilder = stage in setOf("usecase", "langpick", "kindpick", "nightpick", "crowdpick", "set")
+        if (inBuilder) {
+            if (pc?.player?.isPlaying == true) { resumeAfterBuilder = true; pc?.pause() }
+        } else if (resumeAfterBuilder) {
+            resumeAfterBuilder = false
+            if (pc?.player?.isPlaying != true && !PartyPlayerState.open) pc?.play()
+        }
+    }
     // in the builder one back press goes one question back, keeping the answers already given (Ayush, Dec 13);
     // the X is what leaves the whole flow
     androidx.activity.compose.BackHandler(enabled = stage in setOf("usecase", "langpick", "kindpick", "nightpick", "crowdpick", "set")) {
