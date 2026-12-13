@@ -61,7 +61,21 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
     var attempt by remember { mutableIntStateOf(0) }
     var tops by remember { mutableStateOf<List<Track>>(emptyList()) }
     var adding by remember { mutableStateOf<String?>(null) }
-    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> phase = if (ok) 1 else 4 }
+    // a granted permission leaves the page ready, not recording: the mic starts on the tap, always the same way
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> phase = if (ok) 5 else 4 }
+    // the microphone never keeps recording while the app is in the background: leaving the app stops the take and the
+    // page comes back ready to start again
+    val life = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(life) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP && phase == 1) {
+                try { FindSong.cancel() } catch (_: Exception) { }
+                phase = 5
+            }
+        }
+        life.lifecycle.addObserver(obs)
+        onDispose { life.lifecycle.removeObserver(obs) }
+    }
     LaunchedEffect(phase, attempt, FindSong.ciTick) {
         if (phase != 1) return@LaunchedEffect
         status = "Listening"
