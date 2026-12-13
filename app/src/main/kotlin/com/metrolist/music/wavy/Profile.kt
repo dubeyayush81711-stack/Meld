@@ -64,6 +64,28 @@ fun ProfileScreen(onBack: () -> Unit, onSignOut: () -> Unit, onSettings: () -> U
                 Text("Settings", Modifier.glass(RoundedCornerShape(50), 0.9f).pressScale().clip(RoundedCornerShape(50)).clickable(onClick = onSettings).padding(horizontal = 24.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium))
                 Text("Sign out", Modifier.glass(RoundedCornerShape(50), 0.6f).pressScale().clip(RoundedCornerShape(50)).clickable(onClick = onSignOut).padding(horizontal = 22.dp, vertical = 10.dp), style = ts(15, color = Color(0xFFE6DDEA)))
             }
+            Spacer(Modifier.height(18.dp))
+            // the party entry: one row, and it says what tonight's set will be built from
+            val langs = LangPick.current()
+            val night = NightPick.chosen()
+            val crowd = CrowdPick.chosen()
+            val chip = listOf(
+                if (langs.isEmpty() || "any" in langs) "Any language" else langs.joinToString(", ") { it.replaceFirstChar { c -> c.uppercase() } },
+                night.ifBlank { "No night stage yet" },
+                crowd.ifBlank { "No crowd size yet" },
+            ).joinToString("  ·  ")
+            Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp), 0.85f).pressScale().clip(RoundedCornerShape(20.dp))
+                .clickable { SetPlan.forceOpen = true }.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Tonight's set", style = ts(18, FontWeight.Bold))
+                    Spacer(Modifier.weight(1f))
+                    Text("PARTY MODE", style = ts(11, FontWeight.Bold, W.Pink))
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(chip, style = ts(13, color = W.Dim), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Spacer(Modifier.height(4.dp))
+                Text("Thirty songs, hook to hook, mixed for the night. Tap to build or start it.", style = ts(12, color = Color(0xFF8E8698)))
+            }
             Spacer(Modifier.height(26.dp))
             Column(Modifier.fillMaxWidth()) {
                 Text("Following", style = ts(22, FontWeight.Bold)); Spacer(Modifier.height(10.dp))

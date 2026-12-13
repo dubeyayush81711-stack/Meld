@@ -56,7 +56,15 @@ object Hook {
      * The hook as a range: where it starts and where it should be cut. Kept next to the start so the set player
      * never has to analyse the same song twice.
      */
-    suspend fun range(ctx: Context, track: Track): Pair<Long, Long> = withContext(Dispatchers.IO) {
+    /**
+     * The hook as a range: where it starts and where it must be cut.
+     *
+     * The cut is a fixed length that follows the song's energy (48 s for a quiet one, 75 s for a banger), not the
+     * end of the analysed hook: a set needs a predictable cut, and the analysis only has to say where the good part
+     * begins. Both numbers are stored together, so the deck never has to work the same song out twice.
+     */
+    suspend fun range(ctx: Context, track: Track, energy: Int = 6): Pair<Long, Long> = withContext(Dispatchers.IO) {
+        val durMs = if (track.dur > 30) track.dur * 1000L else 210_000L
         val stored = S.s(PREF + "r_" + track.id)
         if (stored.contains(",")) {
             val p = stored.split(",")
@@ -65,18 +73,13 @@ object Hook {
             if (a > MIN_HOOK_MS && b > a) return@withContext a to b
         }
         val analysed = try { DjMix.analyzeTrack(ctx, track) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
-        val start: Long; val end: Long
-        if (analysed != null && analysed.hookStartMs > MIN_HOOK_MS && analysed.hookEndMs > analysed.hookStartMs) {
-            start = analysed.hookStartMs; end = analysed.hookEndMs
-            android.util.Log.i("WavyHook", "range " + track.id + " " + start + "-" + end + "ms (analysed)")
-        } else {
-            // some catalogue rows arrive without a duration; a plain four-minute shape keeps the cut sane
-            val durMs = if (track.dur > 30) track.dur * 1000L else 210_000L
-            start = (durMs * FALLBACK_FRACTION).toLong()
-            // a cut that lasts about a minute, the length the tuned sets land on
-            end = (start + 64_000L).coerceAtMost(durMs - 2_000L)
-            android.util.Log.i("WavyHook", "range " + track.id + " " + start + "-" + end + "ms (fallback)")
-        }
+        val start = if (analysed != null && analysed.hookStartMs > MIN_HOOK_MS) analysed.hookStartMs
+                    else (durMs * FALLBACK_FRACTION).toLong()
+        val cut = DeckClock.cutMs(energy)
+        // never run past the end of the song, and always leave a second of tail for the fade
+        val end = (start + cut).coerceAtMost(durMs - 1_500L)
+        android.util.Log.i("WavyHook", "range " + track.id + " " + start + "-" + end + "ms (cut " + (cut / 1000) +
+            "s for energy " + energy + ", " + (if (analysed != null) "analysed start" else "fallback start") + ")")
         if (end > start) { S.put(PREF + "r_" + track.id, start.toString() + "," + end.toString()); store(ctx, track.id, start) }
         start to end
     }

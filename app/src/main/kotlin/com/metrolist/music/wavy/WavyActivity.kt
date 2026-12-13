@@ -110,6 +110,11 @@ class WavyActivity : ComponentActivity() {
                 com.metrolist.music.wavy.SetPlan.autoStart = true
                 android.util.Log.i("WavySet", "ci set requested")
             }
+            // CI only: time the two-deck cut on a silent file, since a build machine cannot fetch a song
+            if (route == "demo_deck" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.metrolist.music.wavy.CiRoute.pending = "main"
+                com.metrolist.music.wavy.DeckProof.run(this)
+            }
             // CI only: open the set screen for its screenshots
             if (route == "set" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.metrolist.music.wavy.SetPlan.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "set"

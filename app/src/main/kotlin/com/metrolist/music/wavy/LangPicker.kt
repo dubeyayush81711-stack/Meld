@@ -91,7 +91,8 @@ fun LangPickerScreen(onDone: () -> Unit) {
     val ink = Color(0xFF070707)
     val accent = Theming.cur().accent
     val scope = rememberCoroutineScope()
-    var sel by remember { mutableStateOf(LangPick.current()) }
+    // a fresh room starts on Any language: a set should not be blocked on a question nobody has answered yet
+    var sel by remember { mutableStateOf(LangPick.current().ifEmpty { setOf("any") }) }
     val counts = remember { mutableStateMapOf<String, Int>() }
     val lite = PerfProfile.lite || Reduce.on
 

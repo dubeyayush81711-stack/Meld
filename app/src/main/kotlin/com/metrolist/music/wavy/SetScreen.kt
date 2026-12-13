@@ -69,7 +69,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                 var filled = 0
                 cues.forEach { c ->
                     if (c.exitMs > c.entryMs) return@forEach
-                    val (a, b) = try { Hook.range(ctx, c.track) } catch (e: Exception) { 0L to 0L }
+                    val (a, b) = try { Hook.range(ctx, c.track, c.energy) } catch (e: Exception) { 0L to 0L }
                     if (b > a) {
                         cues = cues.map { if (it.track.id == c.track.id && it.exitMs <= it.entryMs) it.copy(entryMs = a, exitMs = b) else it }
                         filled++
@@ -240,7 +240,7 @@ object SetPlan {
         // "building" for minutes, and the deck works a song out anyway when it is about to load it
         return ordered.mapIndexed { i, t ->
             val first = i < 3
-            val (a, b) = if (first) try { Hook.range(ctx, t) } catch (e: Exception) { 0L to 0L } else 0L to 0L
+            val (a, b) = if (first) try { Hook.range(ctx, t, energy[t.id] ?: energyFor(i, ordered.size)) } catch (e: Exception) { 0L to 0L } else 0L to 0L
             SetDeck.Cue(t, a, b, energy[t.id] ?: energyFor(i, ordered.size), why[t.id].orEmpty())
         }
     }

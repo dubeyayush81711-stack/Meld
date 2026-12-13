@@ -2,7 +2,12 @@
 package com.metrolist.music.wavy
 
 import android.content.Context
+import android.net.Uri
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,14 +26,29 @@ import kotlinx.coroutines.withContext
  * is already playing, so the two cross over with an equal-power fade instead of a silence. If the next song is not
  * ready in time the set rides the current one a little longer rather than cutting to nothing.
  *
- * Every step is logged ("WavySet ...") so a whole set can be read back from a device log.
+ * Each song is handed to its player already clipped (start = hook in, end = cut), so the cut is enforced by the
+ * player itself and not only by this ticker: even if a tick is late, the song stops at its cut point.
+ *
+ * Every step is logged ("WavySet ...") so a whole set can be read back from a device log, and the reason for any
+ * failure (no stream, player error code, stuck position) is logged with it.
  */
 object SetDeck {
-    data class Cue(val track: Track, val entryMs: Long, val exitMs: Long, val energy: Int, val why: String = "")
+    data class Cue(
+        val track: Track,
+        val entryMs: Long,
+        val exitMs: Long,
+        val energy: Int,
+        val why: String = "",
+        /** CI only: play this local file instead of resolving a stream, so the cut can be timed without a network. */
+        val localUri: String? = null,
+    )
 
-    private const val FADE_MS = 1_300L
-    private const val PRELOAD_MS = 8_000L
+    private val FADE_MS = DeckClock.FADE_MS
+    private val PRELOAD_MS = DeckClock.PRELOAD_MS
     private const val TICK_MS = 200L
+
+    /** Set by the app: plays the set on the normal player when neither deck can fetch audio, so a set never dies silent. */
+    @Volatile var onFallback: ((List<Track>) -> Unit)? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var deckA: ExoPlayer? = null
@@ -39,6 +59,11 @@ object SetDeck {
     private var ticker: Job? = null
     private var readyB: Cue? = null
     private var playFull = false
+    private var lastPreloadTry = 0L
+    /** Where the live clip starts in the song: a clipped player counts from its own zero. */
+    private var offsetMs = 0L
+    /** The live song's cut point in song time, 0 when it plays full. */
+    private var liveExitMs = 0L
 
     // plain state without delegates: this object is not a composable, so it does not import the delegate helpers
     private val playingState = androidx.compose.runtime.mutableStateOf(false)
@@ -46,6 +71,10 @@ object SetDeck {
     private val nextState = androidx.compose.runtime.mutableStateOf<Cue?>(null)
     private val posState = androidx.compose.runtime.mutableStateOf(0L)
     private val noteState = androidx.compose.runtime.mutableStateOf("")
+    private val deckState = androidx.compose.runtime.mutableStateOf("A")
+    private val countState = androidx.compose.runtime.mutableStateOf(0)
+    private val errState = androidx.compose.runtime.mutableStateOf("")
+    private val sourceState = androidx.compose.runtime.mutableStateOf("")
 
     var playing: Boolean
         get() = playingState.value
@@ -59,10 +88,31 @@ object SetDeck {
     var positionMs: Long
         get() = posState.value
         private set(v) { posState.value = v }
+
     /** What the deck wants the listener to know when a song's audio cannot be fetched. Empty when all is well. */
     var note: String
         get() = noteState.value
         private set(v) { noteState.value = v }
+
+    /** Which deck is live, "A" or "B". */
+    var deck: String
+        get() = deckState.value
+        private set(v) { deckState.value = v }
+
+    /** 8 down to 1 while the next song is coming in, otherwise 0. */
+    var countdown: Int
+        get() = countState.value
+        private set(v) { countState.value = v }
+
+    /** The last player error, in plain words, for the debug line on screen. */
+    var lastError: String
+        get() = errState.value
+        private set(v) { errState.value = v }
+
+    /** Where the audio came from: "stream", "file", "none". */
+    var source: String
+        get() = sourceState.value
+        private set(v) { sourceState.value = v }
 
     private fun live(): ExoPlayer? = if (liveIsA) deckA else deckB
     private fun idle(): ExoPlayer? = if (liveIsA) deckB else deckA
@@ -70,12 +120,25 @@ object SetDeck {
     /** Builds the two players once. Nothing here touches the app's own player. */
     private fun ensure(ctx: Context) {
         if (deckA != null) return
-        deckA = ExoPlayer.Builder(ctx).build().apply { volume = 1f }
-        deckB = ExoPlayer.Builder(ctx).build().apply { volume = 0f }
+        val attrs = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
+        fun make(): ExoPlayer = ExoPlayer.Builder(ctx).build().apply {
+            setAudioAttributes(attrs, true)
+            setHandleAudioBecomingNoisy(true)
+            volume = 0f
+            addListener(object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) {
+                    val line = "code=" + error.errorCode + " " + error.errorCodeName + " " + (error.message ?: "")
+                    errState.value = line.take(120)
+                    android.util.Log.i("WavySet", "player error " + line)
+                }
+            })
+        }
+        deckA = make()
+        deckB = make()
         android.util.Log.i("WavySet", "two decks ready")
     }
 
-    /** A direct audio url for a song, using the same route the remix editor already uses. */
+    /** A direct audio url for a song, using the same route the rest of the app uses. */
     private suspend fun streamUrl(ctx: Context, t: Track): String? = withContext(Dispatchers.IO) {
         try {
             val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
@@ -90,7 +153,21 @@ object SetDeck {
                 return@withContext null
             }
             data.streamUrl
-        } catch (e: Exception) { android.util.Log.i("WavySet", "stream failed " + t.id + ": " + (e.message ?: "?")); null }
+        } catch (e: Exception) {
+            android.util.Log.i("WavySet", "stream failed " + t.id + ": " + (e.message ?: "?"))
+            null
+        }
+    }
+
+    /** Fills in a cue that arrived without its hook, and stores the answer so the next set is instant. */
+    private suspend fun resolved(ctx: Context, cue: Cue): Cue {
+        if (cue.exitMs > cue.entryMs) return cue
+        val (a, b) = try { Hook.range(ctx, cue.track, cue.energy) } catch (e: Exception) { 0L to 0L }
+        if (b <= a) {
+            android.util.Log.i("WavySet", "no cut for " + cue.track.title + " (hook " + a + ", exit " + b + ")")
+            return cue
+        }
+        return cue.copy(entryMs = a, exitMs = b)
     }
 
     /** Starts a set: deck A on the first hook, deck B cued on the second. */
@@ -102,22 +179,37 @@ object SetDeck {
         liveIsA = true
         playing = true
         note = ""
+        lastError = ""
+        countdown = 0
+        deck = "A"
         scope.launch {
             // a song whose audio will not load is skipped out loud, never played as silence
             var loaded = false
             while (index < queue.size) {
-                if (load(ctx, live(), queue[index])) { loaded = true; break }
+                val cue = resolved(ctx, queue[index])
+                if (prepare(ctx, live(), cue)) {
+                    queue = queue.toMutableList().also { it[index] = cue }
+                    nowPlaying = cue
+                    loaded = true
+                    break
+                }
                 note = "Couldn't load " + queue[index].track.title + ", moving on"
                 android.util.Log.i("WavySet", "skipping " + queue[index].track.title + ", its audio would not load")
                 index++
             }
             if (!loaded) {
                 playing = false
-                note = "Can't reach the music service. Check the connection and start the set again"
-                android.util.Log.i("WavySet", "no song in the set could be loaded")
+                val fb = onFallback
+                if (fb != null) {
+                    note = "Playing on the normal player, without the cut"
+                    android.util.Log.i("WavySet", "no deck could load a song, handing the set to the app's own player")
+                    fb(queue.map { it.track })
+                } else {
+                    note = "Can't reach the music service. Check the connection and start the set again"
+                    android.util.Log.i("WavySet", "no song in the set could be loaded")
+                }
                 return@launch
             }
-            nowPlaying = queue[index]
             nextUp = queue.getOrNull(index + 1)
             ticker?.cancel()
             ticker = launch { run(ctx) }
@@ -125,44 +217,64 @@ object SetDeck {
         }
     }
 
-    private suspend fun load(ctx: Context, p: ExoPlayer?, cueIn: Cue): Boolean {
+    /** Hands one song to one deck, already clipped to its hook. Returns false when the audio could not be found. */
+    private suspend fun prepare(ctx: Context, p: ExoPlayer?, cueIn: Cue): Boolean {
         if (p == null) return false
-        appCtx = ctx.applicationContext
-        // a cue that arrives without its hook gets it now, so the screen never had to wait for thirty analyses
-        val cue = if (cueIn.exitMs <= cueIn.entryMs) {
-            val (a, b) = try { Hook.range(ctx, cueIn.track) } catch (e: Exception) { 0L to 0L }
-            cueIn.copy(entryMs = a, exitMs = b)
-        } else cueIn
-        val url = streamUrl(ctx, cue.track) ?: return false
+        val cue = resolved(ctx, cueIn)
+        val uri: String = cue.localUri ?: streamUrl(ctx, cue.track) ?: return false
+        source = if (cue.localUri != null) "file" else "stream"
+        val start = cue.entryMs.coerceAtLeast(0L)
+        val end = if (cue.exitMs > start) cue.exitMs else C.TIME_UNSET
         withContext(Dispatchers.Main) {
-            p.setMediaItem(MediaItem.fromUri(url))
+            val item = MediaItem.Builder()
+                .setUri(Uri.parse(uri))
+                .setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(start)
+                        .apply { if (end != C.TIME_UNSET) setEndPositionMs(end) }
+                        .build()
+                )
+                .build()
+            p.setMediaItem(item)
             p.prepare()
-            p.seekTo(cue.entryMs)
+            p.seekTo(0)
+            p.volume = 1f
             p.playWhenReady = true
-            android.util.Log.i("WavySet", "load " + cue.track.title + " entry=" + cue.entryMs + " exit=" + cue.exitMs)
+            offsetMs = start
+            liveExitMs = if (end != C.TIME_UNSET) end else 0L
+            android.util.Log.i("WavySet", "load " + cue.track.title + " in=" + start + " out=" + end + " src=" + source)
         }
         return true
     }
 
     private var appCtx: Context? = null
 
+    /** Loads the next song on the idle deck and parks it on its own hook, volume down. */
     private suspend fun cueNext(ctx: Context): Boolean {
         appCtx = ctx.applicationContext
-        var n = queue.getOrNull(index + 1) ?: return false
+        val n0 = queue.getOrNull(index + 1) ?: return false
         val p = idle() ?: return false
-        if (n.exitMs <= n.entryMs) {
-            val (a, b) = try { Hook.range(ctx, n.track) } catch (e: Exception) { 0L to 0L }
-            n = n.copy(entryMs = a, exitMs = b)
-            queue = queue.toMutableList().also { it[index + 1] = n }
-        }
-        val url = streamUrl(ctx, n.track) ?: run {
+        val n = resolved(ctx, n0)
+        if (n.entryMs != n0.entryMs || n.exitMs != n0.exitMs) queue = queue.toMutableList().also { it[index + 1] = n }
+        val uri: String = n.localUri ?: streamUrl(ctx, n.track) ?: run {
             note = "Next song's audio isn't loading, holding this one"
             return false
         }
+        source = if (n.localUri != null) "file" else "stream"
+        val end = if (n.exitMs > n.entryMs) n.exitMs else C.TIME_UNSET
         withContext(Dispatchers.Main) {
-            p.setMediaItem(MediaItem.fromUri(url))
+            val item = MediaItem.Builder()
+                .setUri(Uri.parse(uri))
+                .setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(n.entryMs.coerceAtLeast(0L))
+                        .apply { if (end != C.TIME_UNSET) setEndPositionMs(end) }
+                        .build()
+                )
+                .build()
+            p.setMediaItem(item)
             p.prepare()
-            p.seekTo(n.entryMs)
+            p.seekTo(0)
             p.volume = 0f
             p.playWhenReady = true
             readyB = n
@@ -172,33 +284,65 @@ object SetDeck {
         return true
     }
 
-    /** The heartbeat: when the live deck reaches its cut point, hand over to the deck that is already playing. */
+    /** The heartbeat: the clock says when to load the next song and when to hand over. */
     private suspend fun run(ctx: Context) {
-        var stall = 0
         while (scope.isActive && playing) {
             val cur = nowPlaying ?: break
             val p = live() ?: break
-            val pos = try { p.currentPosition } catch (e: Exception) { 0L }
-            posState.value = pos
-            val exit = if (playFull) (cur.track.dur * 1000L - 1_000L) else cur.exitMs
-            if (pos >= exit - FADE_MS) {
-                val n = readyB
-                if (n == null) {
-                    android.util.Log.i("WavySet", "next not ready, riding " + cur.track.title + " a little longer")
-                    // try again every third tick: the next song may simply have been slow to resolve
-                    stall++
-                    if (stall % 15 == 0) scope.launch { cueNext(ctx) }
-                    delay(1_000)
-                    continue
+            // a clipped player counts from the start of its clip, so the cut is measured the same way
+            val rel = try { p.currentPosition } catch (e: Exception) { 0L }
+            val ended = try { p.playbackState == Player.STATE_ENDED } catch (e: Exception) { false }
+            posState.value = offsetMs + rel
+            val exitAbs = if (playFull) (cur.track.dur * 1000L - 1_000L) else cur.exitMs
+            val exitRel = if (exitAbs > 0L) exitAbs - offsetMs else 0L
+            countdown = DeckClock.countdown(rel, exitRel)
+            when (DeckClock.step(rel, exitRel, index + 1 < queue.size, readyB != null, ended)) {
+                DeckClock.Step.FADE -> {
+                    val n = readyB
+                    if (n != null) {
+                        crossfade(n)
+                        index++
+                        if (index + 1 >= queue.size) {
+                            android.util.Log.i("WavySet", "queue end reached, asking for more")
+                        }
+                        cueNext(ctx)
+                    }
                 }
-                stall = 0
-                crossfade(n)
-                index++
-                if (index + 1 >= queue.size) {
-                    // keep the set going: ask for more in the same vibe instead of stopping
-                    android.util.Log.i("WavySet", "queue end reached, asking for more")
+                DeckClock.Step.PRELOAD -> {
+                    // ask for the next song at most every few seconds: it may simply have been slow to resolve
+                    val now = android.os.SystemClock.uptimeMillis()
+                    if (readyB == null && now - lastPreloadTry > 4_000L) {
+                        lastPreloadTry = now
+                        if (!cueNext(ctx)) android.util.Log.i("WavySet", "next not ready, riding " + cur.track.title + " a little longer")
+                    }
                 }
-                cueNext(ctx)
+                DeckClock.Step.ENDED -> {
+                    // the cut arrived before the next deck was ready: join the next song now rather than sit in silence
+                    val n = readyB
+                    android.util.Log.i("WavySet", "cut reached with next ready=" + (n != null) + " at " + (offsetMs + rel) + "ms (cut was " + exitAbs + ")")
+                    if (n != null) { crossfade(n); index++; cueNext(ctx) } else {
+                        index++
+                        var joined = false
+                        while (index < queue.size && !joined) {
+                            val c = resolved(ctx, queue[index])
+                            if (prepare(ctx, live(), c)) {
+                                queue = queue.toMutableList().also { it[index] = c }
+                                nowPlaying = c
+                                joined = true
+                            } else index++
+                        }
+                        if (!joined) {
+                            playing = false
+                            note = "The set stopped: no song's audio would load"
+                            android.util.Log.i("WavySet", "set stopped, nothing else would load")
+                        } else {
+                            note = "The next song was slow, joined it late"
+                            nextUp = queue.getOrNull(index + 1)
+                            cueNext(ctx)
+                        }
+                    }
+                }
+                DeckClock.Step.WAIT -> Unit
             }
             delay(TICK_MS)
         }
@@ -207,18 +351,20 @@ object SetDeck {
     private fun crossfade(next: Cue) {
         val from = live()
         val to = idle()
-        android.util.Log.i("WavySet", "crossfade " + (nowPlaying?.track?.title ?: "?") + " -> " + next.track.title + " fade=" + FADE_MS + "ms")
+        val at = try { from?.currentPosition ?: 0L } catch (e: Exception) { 0L }
+        android.util.Log.i("WavySet", "crossfade " + (nowPlaying?.track?.title ?: "?") + " -> " + next.track.title + " at=" + at + "ms fade=" + FADE_MS + "ms")
         liveIsA = !liveIsA
+        deck = if (liveIsA) "A" else "B"
+        offsetMs = next.entryMs
+        liveExitMs = next.exitMs
         readyB = null
         nowPlaying = next
         nextUp = queue.getOrNull(index + 2)
+        countdown = 0
         scope.launch {
             val steps = 26
             for (i in 0..steps) {
-                val x = i.toFloat() / steps
-                // equal-power ramps: neither deck dips in the middle
-                val a = Math.cos(x * Math.PI / 2).toFloat()
-                val b = Math.sin(x * Math.PI / 2).toFloat()
+                val (a, b) = DeckClock.gain(i.toFloat() / steps)
                 try {
                     from?.volume = a
                     to?.volume = b
@@ -239,7 +385,20 @@ object SetDeck {
     fun playFullNow() {
         playFull = true
         android.util.Log.i("WavySet", "playing full from 0")
-        live()?.seekTo(0)
+        // the clip is part of the item, so playing full means loading it again without a cut
+        val cur = nowPlaying ?: return
+        val p = live() ?: return
+        scope.launch {
+            val url = streamUrl(ctx = appCtx ?: return@launch, t = cur.track) ?: return@launch
+            withContext(Dispatchers.Main) {
+                p.setMediaItem(MediaItem.fromUri(url))
+                p.prepare()
+                p.seekTo(0)
+                p.playWhenReady = true
+                offsetMs = 0L
+                liveExitMs = 0L
+            }
+        }
     }
 
     fun seekTo(ms: Long) {
@@ -252,7 +411,7 @@ object SetDeck {
         ticker?.cancel()
         try { deckA?.release() } catch (e: Exception) { }
         try { deckB?.release() } catch (e: Exception) { }
-        deckA = null; deckB = null; nowPlaying = null; nextUp = null; readyB = null; note = ""
+        deckA = null; deckB = null; nowPlaying = null; nextUp = null; readyB = null; note = ""; countdown = 0; lastError = ""
         android.util.Log.i("WavySet", "stopped")
     }
 }

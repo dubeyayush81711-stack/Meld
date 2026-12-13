@@ -8,7 +8,11 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import com.metrolist.music.BuildConfig
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
@@ -45,7 +49,10 @@ object FindSong {
     val available: Boolean get() = true
 
     private const val SAMPLE_RATE = 16000
-    private const val RECORD_MS = 8_000
+    /** Five and a half seconds: the recognition service wants a few seconds, not eight. */
+    private const val RECORD_MS = 5_500
+    /** The first request leaves after three seconds of sound, while the rest is still being recorded. */
+    private const val EARLY_MS = 3_000
     private const val UA = "Wavy/0.1 (Android)"
 
     fun canRecord(ctx: Context): Boolean =
@@ -60,6 +67,7 @@ object FindSong {
 
     /** Sends the clip to Wavy's backend, which stores it, looks it up and deletes it again. */
     suspend fun identifyFile(file: File, onStatus: (String) -> Unit = {}): Match? = withContext(Dispatchers.IO) {
+        val t0 = android.os.SystemClock.elapsedRealtime()
         onStatus("Matching...")
         val bytes = try { file.readBytes() } catch (e: Throwable) { null }
         if (bytes == null || bytes.isEmpty()) return@withContext null
@@ -70,6 +78,7 @@ object FindSong {
         ))
         android.util.Log.i("WavyFind", "clip=" + file.name + " bytes=" + bytes.size + " match=" +
             (m?.let { it.title + " | " + it.artist + " | " + it.album } ?: "none"))
+        android.util.Log.i("WavyFind", "timing total=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms bytes=" + bytes.size)
         m
     }
 
@@ -133,7 +142,7 @@ object FindSong {
      * Records ten seconds of mono PCM. One straight take: the primary service wants a continuous clip, and a
      * single take is cheaper on a small phone than re-hashing a growing buffer every couple of seconds.
      */
-    private fun record(ms: Int, onStatus: (String) -> Unit): ShortArray? {
+    private suspend fun record(ctx: Context, ms: Int, onStatus: (String) -> Unit): ShortArray? = withContext(Dispatchers.IO) {
         val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = try {
             AudioRecord(MediaRecorder.AudioSource.MIC, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, SAMPLE_RATE * 2))
@@ -144,30 +153,56 @@ object FindSong {
             return null
         }
         val want = SAMPLE_RATE * ms / 1000
+        val earlyWant = SAMPLE_RATE * EARLY_MS / 1000
         val out = ShortArray(want)
+        // a detached scope: the early request must be able to outlive the recording that started it
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        var earlyJob: Job? = null
+        var got = 0
         try {
             rec.startRecording()
-            var got = 0
             var last = ""
             while (got < want) {
                 val n = rec.read(out, got, want - got)
                 if (n <= 0) break
                 got += n
+                if (earlyJob == null && got >= earlyWant) {
+                    // the first three seconds are enough for the service: send them now, keep recording meanwhile
+                    val snap = out.copyOf(got)
+                    onStatus("Matching...")
+                    earlyJob = scope.launch {
+                        // two answers race on the first three seconds: the backend service and the open
+                        // fingerprint database. Whichever recognises the song first is the one shown.
+                        val other = scope.launch {
+                            if (key.isBlank() || !Fingerprint.available) return@launch
+                            try {
+                                val fp = Fingerprint.of(snap, SAMPLE_RATE) ?: return@launch
+                                val m = lookup(fp, snap.size / SAMPLE_RATE)
+                                if (m != null && m.score >= 0.5f) earlyHit.compareAndSet(null, m)
+                            } catch (e: Exception) { }
+                        }
+                        val m = try { matchClip(ctx, snap, "listen_early.wav") { } } catch (e: Exception) { null }
+                        if (m != null) earlyHit.compareAndSet(null, m)
+                        if (earlyHit.get() == null) other.cancel()
+                    }
+                    continue
+                }
+                if (earlyHit.get() != null) break
                 val st = if (got < want / 2) "Listening..." else "Still listening..."
                 if (st != last) { onStatus(st); last = st }
             }
-            if (got <= 0) return null
-            return if (got == want) out else out.copyOf(got)
-        } catch (e: Throwable) { return null
+        } catch (e: Throwable) { if (got <= 0) return@withContext null
         } finally {
             try { rec.stop() } catch (e: Exception) { }
             try { rec.release() } catch (e: Exception) { }
         }
+        if (got <= 0) return@withContext null
+        return@withContext if (got == want) out else out.copyOf(got)
     }
 
     /** Writes mono 16-bit PCM to a WAV file the clip host and the gateway can both read. */
-    private fun wavFile(ctx: Context, pcm: ShortArray): File {
-        val f = File(ctx.cacheDir, "listen.wav")
+    private fun wavFile(ctx: Context, pcm: ShortArray, name: String = "listen.wav"): File {
+        val f = File(ctx.cacheDir, name)
         java.io.DataOutputStream(java.io.BufferedOutputStream(f.outputStream())).use { o ->
             val dataLen = pcm.size * 2
             fun le32(v: Int) { o.write(v and 0xff); o.write((v shr 8) and 0xff); o.write((v shr 16) and 0xff); o.write((v shr 24) and 0xff) }
@@ -182,28 +217,48 @@ object FindSong {
         return f
     }
 
-    /** Records, recognises, and falls back to the open fingerprint database when the primary service is unsure. */
+    /** One clip through the backend, with its own file so an early attempt and the full one never collide. */
+    private suspend fun matchClip(ctx: Context, pcm: ShortArray, name: String, onStatus: (String) -> Unit): Match? {
+        val f = try { wavFile(ctx, pcm, name) } catch (e: Throwable) { null } ?: return null
+        return try { identifyFile(f, onStatus) } finally { try { f.delete() } catch (e: Exception) { } }
+    }
+
+    /**
+     * Records, recognises, and falls back to the open fingerprint database when the primary service is unsure.
+     *
+     * The clip is five and a half seconds, and the first request leaves after three of them: the recognition
+     * service works on the first seconds anyway, so waiting for the whole take only added time. If that early
+     * request answers while the rest is still being recorded, the recording stops there and the result is shown.
+     */
     suspend fun listen(ctx: Context, onStatus: (String) -> Unit): Match? = withContext(Dispatchers.IO) {
         // CI only: a file pushed over adb stands in for the microphone, and it wins whichever way the screen starts
         ciFile?.let { f -> ciFile = null; return@withContext identifyFile(f, onStatus) }
         if (!canRecord(ctx)) { onStatus("Microphone permission is needed."); return@withContext null }
-        val pcm = record(RECORD_MS, onStatus) ?: return@withContext null
-        val wav = try { wavFile(ctx, pcm) } catch (e: Throwable) { null }
-        if (wav != null) {
-            val m = identifyFile(wav) { onStatus(it) }
-            try { wav.delete() } catch (e: Exception) { }
-            if (m != null) return@withContext m
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val pcm = record(ctx, RECORD_MS, onStatus) ?: return@withContext null
+        val recMs = android.os.SystemClock.elapsedRealtime() - t0
+        val early = earlyHit.getAndSet(null)
+        if (early != null) {
+            android.util.Log.i("WavyFind", "timing early result record=" + recMs + "ms total=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
+            return@withContext early
         }
+        onStatus("Matching...")
+        val m = matchClip(ctx, pcm, "listen.wav") { onStatus(it) }
+        android.util.Log.i("WavyFind", "timing result record=" + recMs + "ms total=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms hit=" + (m != null))
+        if (m != null) return@withContext m
         if (key.isNotBlank() && Fingerprint.available) {
             onStatus("Trying the open database...")
             val fp = Fingerprint.of(pcm, SAMPLE_RATE)
             if (fp != null) {
-                val m = lookup(fp, pcm.size / SAMPLE_RATE)
-                if (m != null && m.score >= 0.5f) return@withContext m
+                val m2 = lookup(fp, pcm.size / SAMPLE_RATE)
+                if (m2 != null && m2.score >= 0.5f) return@withContext m2
             }
         }
         null
     }
+
+    /** The early request's answer, if it arrived while the clip was still being recorded. */
+    private val earlyHit = java.util.concurrent.atomic.AtomicReference<Match?>(null)
 
     /**
      * CI only: identify a file that was pushed over adb instead of the microphone, so the same screen and the

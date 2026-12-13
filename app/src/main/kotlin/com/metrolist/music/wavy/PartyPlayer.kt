@@ -95,13 +95,21 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
 
             Spacer(Modifier.height(24.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("DECK A", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.5f)))
+                // which deck is live comes from the engine, not from a guess
+                val liveA = SetDeck.deck == "A"
+                Text("DECK A", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = if (liveA) 1f else 0.4f)))
                 Spacer(Modifier.width(10.dp))
-                Text("LIVE", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = accent))
+                Text(if (liveA) "LIVE" else "CUEING", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = if (liveA) accent else Color.White.copy(alpha = 0.35f)))
                 Spacer(Modifier.width(24.dp))
-                Text("DECK B", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.5f)))
+                Text("DECK B", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = if (liveA) 0.4f else 1f)))
                 Spacer(Modifier.width(10.dp))
-                Text("CUEING", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.35f)))
+                Text(if (liveA) "CUEING" else "LIVE", style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = if (liveA) Color.White.copy(alpha = 0.35f) else accent))
+                if (SetDeck.countdown > 0 && next != null) {
+                    Spacer(Modifier.weight(1f))
+                    Text("MIXING INTO " + next.track.title.uppercase().take(18) + " IN " + SetDeck.countdown,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 2.sp, color = accent))
+                }
             }
 
             Spacer(Modifier.height(12.dp))
@@ -119,6 +127,18 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 Text(agentLine.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.8f)))
+            }
+            // the debug line: what the player is actually doing, so a screenshot from a phone says enough
+            if (S.b("dbg_player", false)) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "dbg  in " + mmss2(cur?.entryMs ?: 0L) + "  out " + mmss2(cur?.exitMs ?: 0L) +
+                        "  pos " + mmss2(SetDeck.positionMs) + "  deck " + SetDeck.deck +
+                        "  src " + SetDeck.source.ifBlank { "-" } +
+                        (if (SetDeck.lastError.isNotBlank()) "  err " + SetDeck.lastError else ""),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(fontFamily = Inter, fontSize = 12.sp, color = Color(0xFFB9B2C4))
+                )
             }
             // when the audio will not load, the deck says so here instead of sitting there silent
             if (SetDeck.note.isNotBlank()) {

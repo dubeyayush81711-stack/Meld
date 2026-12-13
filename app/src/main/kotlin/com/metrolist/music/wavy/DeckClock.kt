@@ -1,0 +1,56 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
+package com.metrolist.music.wavy
+
+/**
+ * The clock behind the two-deck player, kept away from ExoPlayer so it can be tested without a phone or a network.
+ *
+ * A set plays each song from its hook in to its cut point. Eight seconds before the cut the next deck is loaded
+ * and parked on its own hook; one fade length before the cut the two decks swap with an equal-power fade, so
+ * there is no gap and no click. Everything here is pure: give it the position and the cut point, it says what to
+ * do and how loud each deck should be.
+ */
+object DeckClock {
+    const val FADE_MS = 1_300L
+    const val PRELOAD_MS = 8_000L
+
+    /** What the ticker should do this tick. */
+    enum class Step { WAIT, PRELOAD, FADE, ENDED }
+
+    /**
+     * @param posMs where the live deck is now, counted from the start of the file
+     * @param exitMs the cut point of the live song
+     * @param hasNext whether the set has another song after this one
+     * @param nextReady whether the other deck already holds the next song
+     * @param ended the live deck reported the end of its file
+     */
+    fun step(posMs: Long, exitMs: Long, hasNext: Boolean, nextReady: Boolean, ended: Boolean = false): Step {
+        if (!hasNext) return if (ended) Step.ENDED else Step.WAIT
+        if (exitMs <= 0L) return if (ended) Step.ENDED else Step.WAIT
+        return when {
+            posMs >= exitMs - FADE_MS -> if (nextReady) Step.FADE else Step.PRELOAD
+            posMs >= exitMs - PRELOAD_MS -> Step.PRELOAD
+            else -> Step.WAIT
+        }
+    }
+
+    /** The number on screen: 8 down to 1 in the last eight seconds, 0 outside that window. */
+    fun countdown(posMs: Long, exitMs: Long): Int {
+        if (exitMs <= 0L) return 0
+        val left = exitMs - posMs
+        if (left <= 0L) return 0
+        if (left > PRELOAD_MS) return 0
+        return ((left + 999L) / 1000L).toInt().coerceIn(1, 8)
+    }
+
+    /** Equal-power fade at point [t] of the fade: the outgoing deck and the incoming deck, neither dipping. */
+    fun gain(t: Float): Pair<Float, Float> {
+        val x = t.coerceIn(0f, 1f)
+        return Math.cos(x * Math.PI / 2).toFloat() to Math.sin(x * Math.PI / 2).toFloat()
+    }
+
+    /** How long a hook is played before the cut: shorter for a quiet song, longer for a banger. 48 s to 75 s. */
+    fun cutMs(energy: Int): Long {
+        val e = energy.coerceIn(1, 10)
+        return 48_000L + (e - 1) * 3_000L
+    }
+}

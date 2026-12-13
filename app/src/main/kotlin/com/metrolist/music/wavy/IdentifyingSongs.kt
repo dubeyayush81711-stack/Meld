@@ -77,12 +77,20 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         phase = if (r != null) 2 else 3
     }
     LaunchedEffect(Unit) { if (phase == 0) ask.launch(android.Manifest.permission.RECORD_AUDIO) }
+    // wake the recognition backend while the listener gets ready, so the first request does not pay a cold start
+    LaunchedEffect(Unit) { try { Gateway.warm() } catch (e: Exception) { } }
     // the found song's artist, so the page has something under the result card
     LaunchedEffect(result) {
         val m = result ?: return@LaunchedEffect
         tops = try {
             (Api.rpc("search_all", JSONObject().put("p_q", m.artist.ifBlank { m.title }).put("p_limit", 12)) as? JSONObject)?.optJSONArray("songs").tracks()
         } catch (e: Exception) { emptyList() }
+        // a match opens the song itself instead of stopping at a card: the listener already knows what it is
+        val ci = android.provider.Settings.Global.getString(ctx.contentResolver, "wavy_ci_demo") == "1"
+        if (!ci && S.b("id_open_on_match", true) && tops.isNotEmpty()) {
+            playTracks(pc, tops, 0, "Identified song")
+            FindPage.open = false
+        }
     }
     val listening = phase == 1
     val pulse = rememberInfiniteTransition(label = "idr")

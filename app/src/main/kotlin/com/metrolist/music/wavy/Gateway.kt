@@ -46,6 +46,9 @@ object Gateway {
     }
 
     /** Recognises a recorded clip. The backend stores it, looks it up and deletes it again. */
+    /** Wakes the backend before it is needed: a cold start is about a second the listener would otherwise wait. */
+    suspend fun warm() = withContext(Dispatchers.IO) { try { get(BASE + "/warm") } catch (e: Exception) { null } }
+
     suspend fun identify(wav: ByteArray): Song? = withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder().url(BASE + "/identify")

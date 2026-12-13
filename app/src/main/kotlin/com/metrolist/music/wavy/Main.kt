@@ -225,6 +225,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     val btLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { WavyFx.updateDevice(); WavyFx.refresh() }
     LaunchedEffect(Unit) { if (android.os.Build.VERSION.SDK_INT >= 31 && ctx.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) btLauncher.launch(android.Manifest.permission.BLUETOOTH_CONNECT) }
     LaunchedEffect(pc) { if (pc != null) WavyFx.attach(ctx, pc) }
+    // when neither deck can fetch audio, the set goes to the app's own player instead of dying silent
+    LaunchedEffect(pc) { com.metrolist.music.wavy.SetDeck.onFallback = if (pc == null) null else { list -> playTracks(pc, list, 0, "Tonight's set") } }
     // count a play after 15 s of listening so Favourites and recommendations learn
     LaunchedEffect(meta?.id) {
         val id = meta?.id ?: return@LaunchedEffect

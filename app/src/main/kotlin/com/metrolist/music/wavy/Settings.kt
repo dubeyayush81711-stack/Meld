@@ -465,6 +465,7 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         }
         SDivider()
         SToggle("Send error reports", "On by default so problems get fixed. Sends crashes and errors (app version, screen, error text, phone model). No personal data. Turn off anytime.", boolPref("send_errors2", true))
+        SToggle("Show what the player is doing", "A small line on the party player with the hook in, the cut, the position and which deck is live. For reporting a problem; off by default.", boolPref("dbg_player", false))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(20.dp), 0.8f)) {
         SNav("Alternate website", "bangersongs.vercel.app") { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://bangersongs.vercel.app"))) } catch (_: Exception) {} }
         SNav("Licenses", "Open-source parts Wavy is built on") { go("set:licenses") }
