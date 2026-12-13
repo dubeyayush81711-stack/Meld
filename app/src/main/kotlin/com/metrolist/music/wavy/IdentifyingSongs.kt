@@ -79,6 +79,14 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         result = r
         phase = if (r != null) 2 else 3
     }
+    // the microphone must not hear Wavy's own song (Ayush, Dec 13): the player pauses while this screen is open and
+    // picks up where it left off when the screen closes. If the listener starts something during the listen, that wins.
+    var resumeOnExit by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        val p = pc?.player
+        if (p != null && p.isPlaying) { resumeOnExit = true; pc?.pause() }
+        onDispose { if (resumeOnExit && pc?.player?.isPlaying != true) { try { pc?.play() } catch (e: Exception) { } } }
+    }
     LaunchedEffect(Unit) { if (phase == 0) ask.launch(android.Manifest.permission.RECORD_AUDIO) }
     // wake the recognition backend while the listener gets ready, so the first request does not pay a cold start
     LaunchedEffect(Unit) { try { Gateway.warm() } catch (e: Exception) { } }
@@ -147,7 +155,10 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
                         }
                     }
                 }
-                Box(Modifier.size(112.dp).clip(CircleShape).background(Brush.linearGradient(listOf(W.Pink, W.Violet))).clickable(enabled = !listening) { attempt++; phase = 1 }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(112.dp).clip(CircleShape).background(Brush.linearGradient(listOf(W.Pink, W.Violet))).clickable(enabled = !listening) {
+                    if (pc?.player?.isPlaying == true) { resumeOnExit = true; pc?.pause() }   // nothing of ours in the room while it listens
+                    attempt++; phase = 1
+                }, contentAlignment = Alignment.Center) {
                     Text("♪", style = ts(44, FontWeight.Bold, Color.White))
                 }
             }

@@ -256,6 +256,16 @@ object FindSong {
             early != null -> early
             else -> null
         }
+        // a wrong song has to be findable afterwards: the clip's own hash plus what each engine said, in the error log
+        try {
+            if (out != null && (early == null || full == null || !agree(early, full))) {
+                val d = java.security.MessageDigest.getInstance("SHA-256").digest(pcm.take(16000).fold(java.nio.ByteBuffer.allocate(32000)) { b, sh -> b.putShort(sh); b }.array())
+                val hash = d.take(6).joinToString("") { String.format(java.util.Locale.US, "%02x", it) }
+                ErrorLog.report("identify", "clip=" + hash + " early=" + (early?.let { it.title + "/" + it.artist + "@" + it.score } ?: "-") +
+                    " full=" + (full?.let { it.title + "/" + it.artist + "@" + it.score } ?: "-") +
+                    " open=" + (open?.let { it.title + "/" + it.score } ?: "-") + " shown=" + out.title + "/" + out.artist + "@" + out.score)
+            }
+        } catch (e: Exception) { }
         android.util.Log.i("WavyFind", "timing result record=" + recMs + "ms total=" + (android.os.SystemClock.elapsedRealtime() - t0) +
             "ms early=" + (early != null) + " full=" + (full != null) + " open=" + (open != null) + " score=" + (out?.score ?: 0f) + " via=" + (out?.via ?: "-"))
         out
