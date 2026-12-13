@@ -116,6 +116,25 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                 style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.45f)))
 
             Spacer(Modifier.height(16.dp))
+            // while it builds the screen shows that it is working: a spinner and skeleton rows, never an empty page
+            if (building && cues.isEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), color = accent, strokeWidth = 2.dp)
+                    Text("Picking the songs for tonight...", Modifier.padding(start = 12.dp), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.7f)))
+                }
+                Column(Modifier.weight(1f)) {
+                    repeat(6) { i ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.06f)))
+                            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                                Box(Modifier.fillMaxWidth(0.55f).height(14.dp).clip(RoundedCornerShape(7.dp)).background(Color.White.copy(alpha = 0.07f)))
+                                Spacer(Modifier.height(8.dp))
+                                Box(Modifier.fillMaxWidth(0.35f).height(11.dp).clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.05f)))
+                            }
+                        }
+                    }
+                }
+            } else
             LazyColumn(Modifier.weight(1f)) {
                 itemsIndexed(cues) { i, c ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
