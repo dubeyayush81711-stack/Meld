@@ -35,7 +35,11 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /** The Identifying Songs page is its own full screen (Ayush, Dec 12: "sheet nahi, apna screen"). */
-object FindPage { var open by mutableStateOf(false); var goSearch = false   // back from here lands on Search, not on whatever was under it (Ayush, Dec 13) }
+object FindPage {
+    var open by mutableStateOf(false)
+    /** Back from here lands on Search, not on whatever was under it (Ayush, Dec 13). */
+    var goSearch = false
+}
 
 /**
  * "Identifying Songs": the reference layout Ayush picked (Behance 219367743), in Wavy's pink instead of the
