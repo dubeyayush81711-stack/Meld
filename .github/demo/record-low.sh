@@ -153,11 +153,11 @@ if [ -s /tmp/fp_test.wav ]; then
   adb push /tmp/fp_test.wav /sdcard/wavy_id.wav >/dev/null 2>&1
   adb shell am force-stop $P; sleep 2
   adb logcat -c
-  # the recognition service misses in bursts of a minute or more, so the same clip gets four honest tries
-  for n in 1 2 3 4; do
+  # the recognition service throttles a burst of calls, so the clip gets two tries a minute apart
+  for n in 1 2; do
     adb shell am force-stop $P; sleep 2
     adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file /sdcard/wavy_id.wav >/dev/null 2>&1
-    sleep 45
+    sleep 60
     if [ $n = 1 ]; then snap identify_result; else snap identify_result_$n; fi
     if ! adb logcat -d | grep -aq "ci result=none"; then echo "identify: hit on try $n" > /tmp/id_hit; break; fi
     echo "identify: try $n was a miss" >&2
