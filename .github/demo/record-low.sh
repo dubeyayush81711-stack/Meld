@@ -150,12 +150,15 @@ sleep 12; adb shell input tap 320 700; sleep 2; snap onb_langpick_selected
 # ---- identify: a real recording goes through the whole recognition path and must come back as a track on screen ----
 : > dumps-low/identify.txt
 if [ -s /tmp/fp_test.wav ]; then
-  # the clip goes in the app's own external files folder: /sdcard itself needs a storage permission on API 30,
-  # and a release build cannot be given one over adb, so the file would be unreadable there
-  IDD=/sdcard/Android/data/$P/files
-  adb shell mkdir -p $IDD >/dev/null 2>&1
-  adb push /tmp/fp_test.wav $IDD/wavy_id.wav >/dev/null 2>&1
-  echo "clip pushed to $IDD/wavy_id.wav: $(adb shell ls -l $IDD/wavy_id.wav 2>&1 | tr -d '\r')" >&2
+  # the clip has to be somewhere a release build can read: /sdcard needs a storage permission on API 30 and the
+  # app's own Android/data folder is not writable over adb, so the emulator is rooted and the clip is left in a
+  # world-readable /data/local/tmp
+  adb root >/dev/null 2>&1; adb wait-for-device
+  adb shell chmod 755 /data/local/tmp >/dev/null 2>&1
+  adb push /tmp/fp_test.wav /data/local/tmp/wavy_id.wav >/dev/null 2>&1
+  adb shell chmod 644 /data/local/tmp/wavy_id.wav >/dev/null 2>&1
+  IDD=/data/local/tmp
+  echo "clip at $IDD/wavy_id.wav: $(adb shell ls -l $IDD/wavy_id.wav 2>&1 | tr -d '\r')" >&2
   adb shell am force-stop $P; sleep 2
   adb logcat -c
   # the recognition service throttles a burst of calls, so the clip gets two tries a minute apart
