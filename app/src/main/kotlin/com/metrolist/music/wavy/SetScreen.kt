@@ -1,6 +1,11 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 package com.wavy.music.wavy
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -161,7 +166,14 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                     androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), color = accent, strokeWidth = 2.dp)
                     Text("Picking the songs for tonight...", Modifier.padding(start = 12.dp), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.7f)))
                 }
-                Column(Modifier.weight(1f)) {
+                // the skeleton breathes while the songs are being picked, so the screen never looks frozen
+                val pulse = rememberInfiniteTransition(label = "skeleton").animateFloat(
+                    initialValue = if (Reduce.on) 1f else 0.45f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+                    label = "skeletonAlpha",
+                )
+                Column(Modifier.weight(1f).graphicsLayer { alpha = pulse.value }) {
                     repeat(6) { i ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.06f)))
@@ -179,7 +191,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                     var dy by remember(c.track.id) { mutableStateOf(0f) }
                     val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 76.dp.toPx() }
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).graphicsLayer { translationY = dy }
-                            .clickable { editIdx = i },
+                            .clickable { editIdx = i }.pressScale(),
                         verticalAlignment = Alignment.CenterVertically) {
                         // the handle is the drag: hold it and the row follows the finger, the list settles on release
                         Text("⋮⋮", Modifier.width(28.dp).pointerInput(c.track.id, cues.size) {

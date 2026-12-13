@@ -248,6 +248,7 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
                                 sel = if (on) sel - a else sel + a
                                 scope.launch { ArtistPick.save(sel) }
                             }
+                            .pressScale()
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         style = TextStyle(fontFamily = Anton, fontSize = if (wide) 18.sp else 15.sp, letterSpacing = 1.sp, color = if (on) ink else Color.White.copy(alpha = 0.85f)))
                 }
