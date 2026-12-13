@@ -70,7 +70,11 @@ object ArtistPick {
 }
 
 /** The artists the app already has songs for, in the chosen languages: real names, never a made-up list. */
-suspend fun artistCatalogue(): List<String> {
+private var catalogueCache: Pair<Long, List<String>>? = null
+
+suspend fun artistCatalogue(force: Boolean = false): List<String> {
+    val hit = catalogueCache
+    if (!force && hit != null && System.currentTimeMillis() - hit.first < 6 * 3_600_000L && hit.second.isNotEmpty()) return hit.second
     var langs = LangPick.current().toList().ifEmpty { listOf("any") }
     if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
     val out = LinkedHashMap<String, Int>()
@@ -82,7 +86,9 @@ suspend fun artistCatalogue(): List<String> {
             }
         }
     }
-    return out.entries.sortedByDescending { it.value }.map { it.key }.take(120)
+    val list = out.entries.sortedByDescending { it.value }.map { it.key }.take(120)
+    catalogueCache = System.currentTimeMillis() to list
+    return list
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -107,8 +113,10 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
         kotlinx.coroutines.delay(350)
         extra = try { autocomplete(q.trim() + " singer").take(8) } catch (e: Exception) { emptyList() }
     }
+    var showAll by remember { mutableStateOf(false) }
+    // a phone should not compose 120 chips to show a list nobody reads: the first forty are the ones people pick from
     val names = (if (q.isBlank()) all else (all.filter { it.contains(q, true) } + extra))
-        .distinct().take(if (q.isBlank()) 120 else 40)
+        .distinct().let { if (q.isBlank() && !showAll) it.take(40) else it.take(if (q.isBlank()) 200 else 40) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
         val wide = maxWidth >= 600.dp
@@ -173,6 +181,12 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         style = TextStyle(fontFamily = Anton, fontSize = if (wide) 18.sp else 15.sp, letterSpacing = 1.sp, color = if (on) ink else Color.White.copy(alpha = 0.85f)))
                 }
+            }
+            if (q.isBlank() && !showAll && all.size > 40) {
+                Text("SHOW ALL " + all.size + " →", Modifier.padding(top = 14.dp).clip(RoundedCornerShape(50))
+                    .border(2.dp, accent, RoundedCornerShape(50)).clickable { showAll = true }
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                    style = TextStyle(fontFamily = Anton, fontSize = if (wide) 18.sp else 15.sp, letterSpacing = 2.sp, color = accent))
             }
             Spacer(Modifier.height(120.dp))
         }

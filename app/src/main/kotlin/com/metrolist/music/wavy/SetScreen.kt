@@ -158,7 +158,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                 }
             } else
             LazyColumn(Modifier.weight(1f)) {
-                itemsIndexed(cues) { i, c ->
+                itemsIndexed(cues, key = { _, c -> c.track.id }) { i, c ->
                     var dy by remember(c.track.id) { mutableStateOf(0f) }
                     val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 76.dp.toPx() }
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).graphicsLayer { translationY = dy }
@@ -320,6 +320,17 @@ private fun mmssPair(a: Long, b: Long): String {
     return f(a) + "–" + f(b)
 }
 
+private var hitsCache: Pair<Long, Set<String>>? = null
+
+/** The national hits chart, remembered for ten minutes so a rebuild of the set does not refetch it. */
+private suspend fun hitsChart(): Set<String> {
+    val hit = hitsCache
+    if (hit != null && System.currentTimeMillis() - hit.first < 10 * 60_000L) return hit.second
+    val ids = loadChart().map { it.id }.toSet()
+    if (ids.isNotEmpty()) hitsCache = System.currentTimeMillis() to ids
+    return ids
+}
+
 /** Turns the onboarding answers into an ordered list of songs. */
 object SetPlan {
     /** CI only: opens the set screen so both layouts can be photographed. */
@@ -424,7 +435,7 @@ object SetPlan {
             val list = try { Curated.forLanguage(l, 60) } catch (e: Exception) { emptyList() }
             list.forEachIndexed { i, t -> out.putIfAbsent(t.id, t); if (i < (pos[t.id] ?: 99)) pos[t.id] = i }
         }
-        val hits = try { loadChart().map { it.id }.toSet() } catch (e: Exception) { emptySet() }
+        val hits = try { hitsChart() } catch (e: Exception) { emptySet<String>() }
         android.util.Log.i("WavySet", "pool=" + out.size + " hitsChart=" + hits.size)
         // the guest list comes first and it is fetched, not just reordered: the charts rarely hold the artists picked,
         // so the set used to ignore the answer entirely (Ayush, Dec 14: "jo artist select kiye uske according nahi aaya")
