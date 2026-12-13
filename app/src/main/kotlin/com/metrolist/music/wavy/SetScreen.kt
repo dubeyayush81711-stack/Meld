@@ -360,7 +360,7 @@ object SetPlan {
                 night = NightPick.chosen(),
                 crowd = CrowdPick.chosen(),
                 songs = tracks.map { Gateway.Song(it.title, it.artist, "", it.cover, it.id) },
-                party = PartyPick.current(),
+                party = OccasionPick.current(),
             ) }
         } catch (e: Exception) { android.util.Log.i("WavySet", "planner failed: " + (e.message ?: "?")); null }
         if (rows == null) android.util.Log.i("WavySet", "planner gave nothing in time, using the plain order")

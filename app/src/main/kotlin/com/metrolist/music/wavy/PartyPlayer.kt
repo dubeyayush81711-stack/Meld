@@ -149,6 +149,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
         val wide = maxWidth >= 600.dp
         val pad = if (wide) 40.dp else 20.dp
         val titleSize = if (wide) (maxWidth.value * 0.12f).coerceIn(56f, 150f).sp else 44.sp
+        val slabWidth = maxWidth
         val total = ((cur?.track?.dur ?: 0) * 1000L).coerceAtLeast(1L)
 
         Column(Modifier.fillMaxSize().widthIn(max = 1100.dp).align(Alignment.TopCenter).padding(horizontal = pad, vertical = 16.dp)) {
@@ -313,7 +314,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                     if (catalogue.isNotEmpty()) VibeChips("ARTIST (OPTIONAL)", catalogue.take(24), accent, ink, { it in vArtists }) { a -> vArtists = if (a in vArtists) vArtists - a else vArtists + a }
                     val styleOpts = vLangs.flatMap { l -> KindPick.kinds(l) }.distinct().map { it.substringAfter("|") }
                     if (styleOpts.isNotEmpty()) VibeChips("STYLE (OPTIONAL)", styleOpts, accent, ink, { k -> vKinds.any { it.substringAfter("|").equals(k, true) } }) { k ->
-                        vKinds = if (vKinds.any { it.substringAfter("|").equals(k, true) }) vKinds.filterNot { it.substringAfter("|").equals(k, true) }
+                        vKinds = if (vKinds.any { it.substringAfter("|").equals(k, true) }) vKinds.filterNot { it.substringAfter("|").equals(k, true) }.toSet()
                         else vKinds + (vLangs.firstOrNull() ?: "hindi") + "|" + k
                     }
                     VibeChips("PARTY", OccasionPick.OPTIONS, accent, ink, { it == vParty }) { vParty = if (vParty == it) "" else it }
@@ -335,7 +336,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                                 ArtistPick.save(vArtists)
                                 KindPick.save(vKinds)
                                 OccasionPick.save(vParty)
-                                val fresh = try { SetPlan.build(ctx) } catch (e: Exception) { emptyList() }
+                                val fresh = try { SetPlan.cues(ctx) } catch (e: Exception) { emptyList() }
                                 if (fresh.isNotEmpty()) SetDeck.replan(ctx, fresh)
                                 replanning = false
                                 sheet = false
@@ -350,7 +351,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
         // the slab rides over everything for about a second, then it is gone
         if (slab.value > 0.001f) {
             Box(Modifier.matchParentSize().clipToBounds()) {
-                val w = maxWidth
+                val w = slabWidth
                 Box(Modifier.fillMaxHeight().width(w * 0.10f).offset(x = (slab.value * (w.value * 1.35f) - w.value * 0.2f).dp)
                     .graphicsLayer { rotationZ = -18f }.background(accent)) {
                     Text((next?.track?.title ?: "").uppercase(), maxLines = 3, overflow = TextOverflow.Ellipsis,
