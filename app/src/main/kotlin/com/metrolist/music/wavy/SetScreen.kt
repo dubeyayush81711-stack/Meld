@@ -276,3 +276,47 @@ object SetPlan {
         return tracks
     }
 }
+
+/**
+ * What the builder heard, before anything is built (Ayush, Dec 13: "is screen se pehle ek aur screen aani chahiye").
+ * The answers as chips, one tap back to change them, and one button that actually starts the set.
+ */
+@Composable
+fun SetConfirmScreen(onEdit: () -> Unit, onClose: () -> Unit, onBuild: () -> Unit) {
+    val ink = Color(0xFF070707)
+    val accent = Theming.cur().accent
+    val langs = LangPick.current()
+    val kinds = KindPick.current()
+    val night = NightPick.chosen()
+    val crowd = CrowdPick.chosen()
+    BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
+        val wide = maxWidth >= 600.dp
+        val pad = if (wide) 40.dp else 24.dp
+        Column(Modifier.fillMaxSize().padding(horizontal = pad).verticalScroll(rememberScrollState())) {
+            Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 30.sp, letterSpacing = 5.sp, color = accent))
+                Spacer(Modifier.weight(1f))
+                Text("CHANGE ANSWERS", Modifier.clickable { onEdit() }, style = TextStyle(fontFamily = Anton, fontSize = 20.sp, letterSpacing = 2.sp, color = Color.White.copy(alpha = 0.75f)))
+                Box(Modifier.padding(start = 16.dp).size(40.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape).clickable { onClose() }, contentAlignment = Alignment.Center) { Text("✕", style = TextStyle(fontSize = 16.sp, color = Color.White)) }
+            }
+            Spacer(Modifier.height(if (wide) 40.dp else 28.dp))
+            Text("Ready to build", style = TextStyle(fontFamily = Anton, fontSize = if (wide) 72.sp else 52.sp, lineHeight = (if (wide) 66f else 48f).sp, color = Color.White))
+            Text("Here is what the set will be made of. Change anything, or build it.", Modifier.padding(top = 12.dp), style = TextStyle(fontFamily = Inter, fontSize = 18.sp, color = Color.White.copy(alpha = 0.6f)))
+            Spacer(Modifier.height(24.dp))
+            listOf(
+                "Languages" to (if (langs.isEmpty() || "any" in langs) "Any language" else langs.joinToString(", ") { it.replaceFirstChar { c -> c.uppercase() } }),
+                "Kinds" to (if (kinds.isEmpty()) "Anything in those languages" else kinds.map { it.substringAfter("|") }.joinToString(", ")),
+                "The night" to night.ifBlank { "Not set" },
+                "The crowd" to crowd.ifBlank { "Not set" },
+            ).forEach { (k, v) ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.05f)).clickable { onEdit() }.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                    Text(k.uppercase(), style = TextStyle(fontFamily = Inter, fontSize = 12.sp, letterSpacing = 2.sp, color = Color.White.copy(alpha = 0.45f)))
+                    Text(v, Modifier.padding(top = 4.dp), style = TextStyle(fontFamily = Inter, fontSize = 19.sp, color = Color.White))
+                }
+            }
+            Spacer(Modifier.height(28.dp))
+            Text("BUILD MY SET", Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(accent).clickable { onBuild() }.padding(vertical = 20.dp), style = TextStyle(fontFamily = Anton, fontSize = 26.sp, letterSpacing = 2.sp, color = ink), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(40.dp))
+        }
+    }
+}
