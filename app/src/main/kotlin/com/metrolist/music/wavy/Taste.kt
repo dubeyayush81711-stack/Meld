@@ -228,13 +228,13 @@ object TasteProfile {
         val mixed = ArrayList<Track>(); val ki = known.iterator(); val ni = fresh0.iterator()
         while (ki.hasNext() || ni.hasNext()) { repeat(2) { if (ki.hasNext()) mixed.add(ki.next()) }; if (ni.hasNext()) mixed.add(ni.next()) }
         val fresh = if (mixed.size >= 6) mixed else famed.ifEmpty { cand }
-        // variety: no artist twice in a row within 3 picks, at most 3 songs per artist
-        val out = ArrayList<Track>(); val cnt = HashMap<String, Int>(); val pool = ArrayList(fresh)
-        while (out.size < n && pool.isNotEmpty()) {
-            val last = out.takeLast(3).map { key(it.artist) }
-            val pick = pool.firstOrNull { key(it.artist) !in last && (cnt[key(it.artist)] ?: 0) < 3 } ?: pool.firstOrNull { (cnt[key(it.artist)] ?: 0) < 3 } ?: break
-            pool.remove(pick); out.add(pick); cnt[key(pick.artist)] = (cnt[key(pick.artist)] ?: 0) + 1
+        // variety lives in RecPick so it can be tested: no artist three picks running, at most three songs each
+        val picks = RecPick.varied(fresh, n) { t ->
+            if (affinity(t.artist) > 0.5) "you play " + t.artist else "new for you: " + t.artist
         }
+        // every pick says why it is there, so a bad recommendation can be traced instead of argued about
+        for (p in picks) android.util.Log.i("WavyRec", "pick " + p.track.title + " - " + p.track.artist + " reason=" + p.reason + " lang=" + LangGuard.lang(p.track))
+        val out = picks.map { it.track }
         val checked = AiGate.verify(out)
         if (checked.isNotEmpty()) { cacheLanguages = LangGuard.selected().sorted().joinToString(); cache = System.currentTimeMillis() to checked }
         checked
