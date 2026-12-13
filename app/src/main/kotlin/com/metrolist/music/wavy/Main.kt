@@ -83,7 +83,10 @@ fun WavyApp(pc: PlayerConnection?) {
     val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
     androidx.compose.runtime.DisposableEffect(lifecycle) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
-            if (ev == androidx.lifecycle.Lifecycle.Event.ON_STOP && SetDeck.nowPlaying != null) {
+            // with the media controls running the set is allowed to keep playing outside the app; without them it
+            // must not, because the listener would have no way to stop it (Ayush, Dec 14)
+            if (ev == androidx.lifecycle.Lifecycle.Event.ON_STOP && SetDeck.nowPlaying != null &&
+                !SetMediaService.notificationsAllowed(ctx0)) {
                 android.util.Log.i("WavySet", "app went to the background, stopping the set")
                 PartyPlayerState.open = false
                 SetDeck.stop()
