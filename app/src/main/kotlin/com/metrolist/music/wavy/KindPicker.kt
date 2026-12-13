@@ -175,7 +175,7 @@ fun KindPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
             val pressed by src.collectIsPressedAsState()
             val sc by animateFloatAsState(if (pressed) 0.97f else 1f, label = "nextScale2")
             Box(
-                Modifier.align(Alignment.End).widthIn(min = if (wide) 260.dp else 200.dp).height(if (wide) 88.dp else 72.dp).scale(sc).clip(RoundedCornerShape(24.dp))
+                Modifier.align(Alignment.End.horizontal).widthIn(min = if (wide) 260.dp else 200.dp).height(if (wide) 88.dp else 72.dp).scale(sc).clip(RoundedCornerShape(24.dp))
                     .background(accent).clickable(interactionSource = src, indication = null) {
                         KindPick.save(sel)
                         onDone()
