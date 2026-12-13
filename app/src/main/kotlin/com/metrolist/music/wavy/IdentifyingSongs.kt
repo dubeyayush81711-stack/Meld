@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /** The Identifying Songs page is its own full screen (Ayush, Dec 12: "sheet nahi, apna screen"). */
-object FindPage { var open by mutableStateOf(false) }
+object FindPage { var open by mutableStateOf(false); var goSearch = false   // back from here lands on Search, not on whatever was under it (Ayush, Dec 13) }
 
 /**
  * "Identifying Songs": the reference layout Ayush picked (Behance 219367743), in Wavy's pink instead of the
@@ -90,6 +90,7 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
     // back leaves the screen instead of sitting on a half-finished listen: the take stops and the page closes
     androidx.activity.compose.BackHandler {
         try { FindSong.cancel() } catch (e: Exception) { }
+        FindPage.goSearch = true
         FindPage.open = false
     }
     LaunchedEffect(Unit) { if (phase == 0) ask.launch(android.Manifest.permission.RECORD_AUDIO) }
@@ -143,6 +144,7 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
                     // no way out except the system back, which did nothing (Ayush, Dec 13: "ye hatta hi nahi")
                     Box(Modifier.padding(start = 8.dp).size(38.dp).clip(CircleShape).background(Color(0x1FFFFFFF)).clickable {
                         try { FindSong.cancel() } catch (e: Exception) { }
+                        FindPage.goSearch = true
                         FindPage.open = false
                     }, contentAlignment = Alignment.Center) {
                         Text("✕", style = ts(15, FontWeight.SemiBold))

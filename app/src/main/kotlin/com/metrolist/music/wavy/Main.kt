@@ -479,6 +479,18 @@ if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Mo
         }
         // Identifying Songs is its own full screen too (Ayush, Dec 12: "sheet nahi, apna screen"), so it sits past the rail
         if (FindPage.open) IdentifyingSongsScreen(pc)
+        // back from identify lands on Search (Ayush, Dec 13: "back karne pe search page aaye")
+        LaunchedEffect(FindPage.open) {
+            if (!FindPage.open && FindPage.goSearch) { FindPage.goSearch = false; page = null; full = false; tab = 1 }
+        }
+        // one back press closes one thing: a detail page, then the full player, then back to Home. Never the whole app.
+        androidx.activity.compose.BackHandler(enabled = !FindPage.open && !settingsPage && (page != null || full || tab != 0)) {
+            when {
+                page != null -> page = null
+                full -> full = false
+                tab != 0 -> tab = 0
+            }
+        }
         // full-bleed player: sits in the outer box, past the cutout/navigation inset padding; PlayerScreen pads its own content inside the safe area
         AnimatedVisibility(full && pc != null, enter = slideInVertically(androidx.compose.animation.core.spring(0.86f, 380f)) { it } + fadeIn(tween(200)),
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))) {
