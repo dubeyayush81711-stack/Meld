@@ -188,9 +188,9 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF141014)).padding(20.dp)) {
                     Text(editing.track.title.uppercase(), maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = Anton, fontSize = 26.sp, color = Color.White))
                     Text("Where this song comes in and goes out", Modifier.padding(top = 4.dp), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.55f)))
-                    Text("IN  " + mmss((a * 1000).toLong()), Modifier.padding(top = 16.dp), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
+                    Text("IN  " + mmss(a * 1000), Modifier.padding(top = 16.dp), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
                     androidx.compose.material3.Slider(value = a, onValueChange = { a = it.coerceAtMost(b - 3f).coerceAtLeast(0f) }, valueRange = 0f..total, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent))
-                    Text("OUT  " + mmss((b * 1000).toLong()), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
+                    Text("OUT  " + mmss(b * 1000), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
                     androidx.compose.material3.Slider(value = b, onValueChange = { b = it.coerceAtLeast(a + 3f).coerceAtMost(total) }, valueRange = 0f..total, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent))
                     Text("ENERGY  " + en + "/10", Modifier.padding(top = 10.dp), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White.copy(alpha = 0.75f)))
                     androidx.compose.material3.Slider(value = en.toFloat(), onValueChange = { en = it.toInt().coerceIn(1, 10) }, valueRange = 1f..10f, steps = 8, colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent))
@@ -241,6 +241,11 @@ private fun EnergyMeter(energy: Int, accent: Color) {
             Box(Modifier.width(2.dp).height(h).background(if (i < energy) accent else Color.White.copy(alpha = 0.15f)))
         }
     }
+}
+
+private fun mmss(ms: Float): String {
+    val t = (ms / 1000f).toInt()
+    return (t / 60).toString() + ":" + (t % 60).toString().padStart(2, '0')
 }
 
 private fun mmssPair(a: Long, b: Long): String {
