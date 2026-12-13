@@ -48,8 +48,10 @@ object FindPage { var open by mutableStateOf(false) }
 @Composable
 fun IdentifyingSongsScreen(pc: PlayerConnection?) {
     val ctx = LocalContext.current
-    // 0 need permission, 1 listening, 2 found, 3 no match, 4 denied
-    var phase by remember { mutableIntStateOf(if (FindSong.canRecord(ctx)) 1 else 0) }
+    // 0 need permission, 1 listening, 2 found, 3 no match, 4 denied, 5 ready (waiting for a tap)
+    // the page opens ready instead of listening at once (Ayush, Dec 13: opening it did not behave): the mic starts
+    // the listen, so nothing is recorded before the listener asked for it
+    var phase by remember { mutableIntStateOf(if (FindSong.canRecord(ctx)) 5 else 0) }
     var status by remember { mutableStateOf("Listening") }
     var result by remember { mutableStateOf<FindSong.Match?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -85,12 +87,8 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         tops = try {
             (Api.rpc("search_all", JSONObject().put("p_q", m.artist.ifBlank { m.title }).put("p_limit", 12)) as? JSONObject)?.optJSONArray("songs").tracks()
         } catch (e: Exception) { emptyList() }
-        // a match opens the song itself instead of stopping at a card: the listener already knows what it is
-        val ci = android.provider.Settings.Global.getString(ctx.contentResolver, "wavy_ci_demo") == "1"
-        if (!ci && S.b("id_open_on_match", true) && tops.isNotEmpty()) {
-            playTracks(pc, tops, 0, "Identified song")
-            FindPage.open = false
-        }
+        // a match never starts playing by itself (Ayush, Dec 13: "guess kar liya to directly play karne lagta hai"):
+        // the page stops on the card, and the song starts only when the listener taps play
     }
     val listening = phase == 1
     val pulse = rememberInfiniteTransition(label = "idr")
@@ -149,9 +147,10 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
             Spacer(Modifier.height(6.dp))
             Text(
                 when (phase) {
-                    0 -> "Allow the microphone and listening starts by itself."
+                    0 -> "Allow the microphone, then tap the mic."
+                    5 -> "Tap the mic and hold the phone towards the music."
                     1 -> status
-                    2 -> "Found it"
+                    2 -> if ((result?.score ?: 0f) >= 0.75f) "Found it" else "Might be this - listen again if it is wrong"
                     3 -> "Nothing matched. Move closer to the speaker and try again."
                     else -> "Microphone is blocked in Android settings."
                 },
@@ -168,8 +167,10 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
             // ---- the result, or My Music while nothing is found yet ----
             val m = result
             if (phase == 2 && m != null) {
-                ResultCard(m, tops.firstOrNull(), onPlay = { if (tops.isNotEmpty()) playTracks(pc, tops, 0, "Identified song") },
-                    onAdd = { tops.firstOrNull()?.id?.let { adding = it } })
+                ResultCard(m, tops.firstOrNull(),
+                    onPlay = { if (tops.isNotEmpty()) playTracks(pc, tops, 0, "Identified song") },
+                    onAdd = { tops.firstOrNull()?.id?.let { adding = it } },
+                    onAgain = { result = null; tops = emptyList(); status = "Listening"; attempt++; phase = 1 })
                 if (tops.isNotEmpty()) {
                     Text("Top Songs", Modifier.padding(start = 22.dp, top = 18.dp, bottom = 6.dp), style = ts(15, FontWeight.Bold))
                     tops.take(4).forEachIndexed { i, t ->
@@ -211,7 +212,7 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
 }
 
 @Composable
-private fun ResultCard(m: FindSong.Match, top: Track?, onPlay: () -> Unit, onAdd: () -> Unit) {
+private fun ResultCard(m: FindSong.Match, top: Track?, onPlay: () -> Unit, onAdd: () -> Unit, onAgain: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0x33FF4FA3), Color(0x14FFFFFF)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1FFFFFFF))) {
             val art = top?.cover ?: m.cover
@@ -224,6 +225,7 @@ private fun ResultCard(m: FindSong.Match, top: Track?, onPlay: () -> Unit, onAdd
             if (m.album.isNotBlank()) Text(m.album, Modifier.padding(top = 2.dp), style = ts(11, color = Color(0xFFB9A6B4)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Add to Playlist", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable(enabled = top != null, onClick = onAdd).padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
+                Text("Listen again", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable(onClick = onAgain).padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
                 if (m.link != null) {
                     val ctx2 = LocalContext.current
                     Text("Open in Shazam", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable {

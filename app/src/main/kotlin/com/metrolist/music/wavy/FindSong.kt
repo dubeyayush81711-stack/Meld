@@ -73,7 +73,7 @@ object FindSong {
         if (bytes == null || bytes.isEmpty()) return@withContext null
         val m = Net.chain("identify", listOf(
             Net.Provider("backend", 22_000) {
-                Gateway.identify(bytes)?.let { Match(it.title, it.artist, 1f, it.album, it.cover, it.link, "backend") }
+                Gateway.identify(bytes)?.let { Match(it.title, it.artist, 0.6f, it.album, it.cover, it.link, "backend") }   // one free service and no second opinion: a match, not a certainty
             }
         ))
         android.util.Log.i("WavyFind", "clip=" + file.name + " bytes=" + bytes.size + " match=" +
