@@ -375,18 +375,43 @@ object SetPlan {
             }
         }
         if (ordered.size < tracks.size) tracks.forEach { t -> if (ordered.none { it.id == t.id }) ordered.add(t) }
-        android.util.Log.i("WavySet", "plan applied=" + (rows != null) + " songs=" + ordered.size)
+        // the night stage filters only when the planner actually rated the songs: a blind drop on a failed plan would
+        // throw good songs away, so a missing rating keeps the song (Ayush, Dec 14)
+        val guests = ArtistPick.current()
+        val isGuest = { t: Track -> guests.any { g -> t.artist.contains(g, true) } }
+        val rated = energy.isNotEmpty() && rows != null
+        var dropped = 0
+        val kept = if (!rated) ordered else ordered.filter { t ->
+            val e = energy[t.id] ?: 6
+            val fits = when (NightPick.chosen()) {
+                "Only bangers" -> e >= 7
+                "Winding down" -> e <= 8
+                else -> true
+            }
+            val keep = fits || isGuest(t)
+            if (!keep) dropped++
+            keep
+        }
+        // if the filter would leave too little to play, it was too strict: keep the songs rather than a short set
+        val final = if (kept.size >= 8) kept else ordered
+        if (kept.size < 8) dropped = 0
+        android.util.Log.i("WavySet", "plan applied=" + (rows != null) + " rated=" + rated + " songs=" + ordered.size +
+            " night=" + NightPick.chosen() + " crowd=" + CrowdPick.chosen() + " occasion=" + OccasionPick.current() +
+            " guests=" + guests.joinToString(",") + " moodDropped=" + dropped + " final=" + final.size)
+        val orderedFinal = final
         // only the first few are worked out now: analysing thirty songs before anything plays kept the screen on
         // "building" for minutes, and the deck works a song out anyway when it is about to load it
-        return ordered.mapIndexed { i, t ->
+        return orderedFinal.mapIndexed { i, t ->
             val first = i < 3
-            val (a, b) = if (first) try { Hook.range(ctx, t, energy[t.id] ?: energyFor(i, ordered.size)) } catch (e: Exception) { 0L to 0L } else 0L to 0L
-            SetDeck.Cue(t, a, b, energy[t.id] ?: energyFor(i, ordered.size), why[t.id].orEmpty())
+            val (a, b) = if (first) try { Hook.range(ctx, t, energy[t.id] ?: energyFor(i, orderedFinal.size)) } catch (e: Exception) { 0L to 0L } else 0L to 0L
+            SetDeck.Cue(t, a, b, energy[t.id] ?: energyFor(i, orderedFinal.size), why[t.id].orEmpty())
         }
     }
 
     /** Songs for the chosen languages, from the same lists the app already plays. */
     suspend fun build(ctx: android.content.Context): List<Track> {
+        // the saved guest list has to be in memory before the set is built, not only while the artist screen is open
+        ArtistPick.load()
         var langs = LangPick.current().toList().ifEmpty { listOf("any") }
         // "Any language" means a mix: the widest lists the app already has, not one language's charts
         if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
@@ -402,15 +427,35 @@ object SetPlan {
             }
             round++
         }
+        // the guest list comes first and it is fetched, not just reordered: the charts rarely hold the artists picked,
+        // so the set used to ignore the answer entirely (Ayush, Dec 14: "jo artist select kiye uske according nahi aaya")
+        val guests = ArtistPick.current().toList()
+        val guestTracks = ArrayList<Track>()
+        // asked in parallel with a ceiling each, so a slow artist never holds the whole build up
+        val found = kotlinx.coroutines.coroutineScope {
+            guests.take(6).map { g ->
+                kotlinx.coroutines.async {
+                    val r = try { kotlinx.coroutines.withTimeoutOrNull(6_000) { Gateway.recommend(g, 6) } } catch (e: Exception) { null }
+                    g to (r ?: emptyList())
+                }
+            }.map { it.await() }
+        }
+        for ((g, songs) in found) {
+            songs.forEach { sg ->
+                val id = sg.link.orEmpty().substringAfter("v=", "").substringBefore("&")
+                if (id.isNotBlank() && guestTracks.none { it.id == id } && out.values.none { it.id == id }) {
+                    guestTracks.add(Track(id, sg.title, sg.artist.ifBlank { g }, sg.cover, 0, null, sg.album))
+                }
+            }
+            android.util.Log.i("WavySet", "guest " + g + " songs=" + songs.size)
+        }
         // nothing already heard in this session comes back (Ayush, Dec 13): a song plays once, then the set picks past it
         var tracks = Played.filter(out.values.toList()).ifEmpty { out.values.toList() }
-        // the guest list decides the order: songs by the picked artists come first, the rest fill in behind them
-        val guests = ArtistPick.current()
-        if (guests.isNotEmpty()) {
-            val (mine, rest) = tracks.partition { t -> guests.any { g -> t.artist.contains(g, true) } }
-            tracks = mine + rest
-            android.util.Log.i("WavySet", "guest list " + guests.joinToString(",") + " songs=" + mine.size + "/" + tracks.size)
+        if (guestTracks.isNotEmpty()) {
+            // the picked artists lead, the charts fill in behind them
+            tracks = Played.filter(guestTracks).ifEmpty { guestTracks } + tracks.filter { t -> guestTracks.none { it.id == t.id } }
         }
+        android.util.Log.i("WavySet", "guest list=" + guests.joinToString(",") + " guestSongs=" + guestTracks.size + " total=" + tracks.size)
         tracks = tracks.take(want)
         // the language lists can come back empty on a fresh account; the charts are always there
         if (tracks.isEmpty()) {
