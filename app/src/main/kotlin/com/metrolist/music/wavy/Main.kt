@@ -227,6 +227,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     LaunchedEffect(pc) { if (pc != null) WavyFx.attach(ctx, pc) }
     // when neither deck can fetch audio, the set goes to the app's own player instead of dying silent
     LaunchedEffect(pc) { com.metrolist.music.wavy.SetDeck.onFallback = if (pc == null) null else { list -> playTracks(pc, list, 0, "Tonight's set") } }
+    // the decks play through the app player's own data source, so a song that plays in the app plays in a set
+    LaunchedEffect(pc) { com.metrolist.music.wavy.SetDeck.dsfProvider = if (pc == null) null else { pc.service.wavyDsf } }
     // count a play after 15 s of listening so Favourites and recommendations learn
     LaunchedEffect(meta?.id) {
         val id = meta?.id ?: return@LaunchedEffect

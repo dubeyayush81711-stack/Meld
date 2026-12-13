@@ -9,6 +9,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.metrolist.music.extensions.toMediaItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,6 +50,14 @@ object SetDeck {
 
     /** Set by the app: plays the set on the normal player when neither deck can fetch audio, so a set never dies silent. */
     @Volatile var onFallback: ((List<Track>) -> Unit)? = null
+
+    /**
+     * The app player's own data source. A bare audio url is not enough on a real phone (the stream is signed, and
+     * sometimes only the app's resolver can fetch it), so the decks are built with the same source the rest of the
+     * app plays through and a song is handed over as its media item, not as a link.
+     */
+    @Volatile var dsfProvider: (() -> androidx.media3.datasource.DataSource.Factory?)? = null
+    private var dsf: androidx.media3.datasource.DataSource.Factory? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var deckA: ExoPlayer? = null
@@ -120,8 +129,11 @@ object SetDeck {
     /** Builds the two players once. Nothing here touches the app's own player. */
     private fun ensure(ctx: Context) {
         if (deckA != null) return
+        dsf = try { dsfProvider?.invoke() } catch (e: Exception) { null }
         val attrs = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
-        fun make(): ExoPlayer = ExoPlayer.Builder(ctx).build().apply {
+        fun make(): ExoPlayer = ExoPlayer.Builder(ctx)
+            .apply { if (dsf != null) setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dsf)) }
+            .build().apply {
             setAudioAttributes(attrs, true)
             setHandleAudioBecomingNoisy(true)
             volume = 0f
@@ -135,7 +147,7 @@ object SetDeck {
         }
         deckA = make()
         deckB = make()
-        android.util.Log.i("WavySet", "two decks ready")
+        android.util.Log.i("WavySet", "two decks ready source=" + (if (dsf != null) "app" else "url"))
     }
 
     /** A direct audio url for a song, using the same route the rest of the app uses. */
@@ -221,21 +233,23 @@ object SetDeck {
     private suspend fun prepare(ctx: Context, p: ExoPlayer?, cueIn: Cue): Boolean {
         if (p == null) return false
         val cue = resolved(ctx, cueIn)
-        val uri: String = cue.localUri ?: streamUrl(ctx, cue.track) ?: return false
-        source = if (cue.localUri != null) "file" else "stream"
+        // a local file (the CI proof) always plays from its path; everything else goes through the app's source
+        val engine = dsf != null && cue.localUri == null
+        val uri: String? = if (engine) null else (cue.localUri ?: streamUrl(ctx, cue.track) ?: return false)
+        source = when { engine -> "app"; cue.localUri != null -> "file"; else -> "stream" }
         val start = cue.entryMs.coerceAtLeast(0L)
         val end = if (cue.exitMs > start) cue.exitMs else C.TIME_UNSET
+        val base1 = if (engine) cue.track.toMeta().toMediaItem() else MediaItem.fromUri(Uri.parse(uri ?: return false))
+        val item1 = base1.buildUpon()
+            .setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(start)
+                    .apply { if (end != C.TIME_UNSET) setEndPositionMs(end) }
+                    .build()
+            )
+            .build()
         withContext(Dispatchers.Main) {
-            val item = MediaItem.Builder()
-                .setUri(Uri.parse(uri))
-                .setClippingConfiguration(
-                    MediaItem.ClippingConfiguration.Builder()
-                        .setStartPositionMs(start)
-                        .apply { if (end != C.TIME_UNSET) setEndPositionMs(end) }
-                        .build()
-                )
-                .build()
-            p.setMediaItem(item)
+            p.setMediaItem(item1)
             p.prepare()
             p.seekTo(0)
             p.volume = 1f
@@ -256,23 +270,24 @@ object SetDeck {
         val p = idle() ?: return false
         val n = resolved(ctx, n0)
         if (n.entryMs != n0.entryMs || n.exitMs != n0.exitMs) queue = queue.toMutableList().also { it[index + 1] = n }
-        val uri: String = n.localUri ?: streamUrl(ctx, n.track) ?: run {
+        val engine = dsf != null && n.localUri == null
+        val uri: String? = if (engine) null else (n.localUri ?: streamUrl(ctx, n.track) ?: run {
             note = "Next song's audio isn't loading, holding this one"
             return false
-        }
-        source = if (n.localUri != null) "file" else "stream"
+        })
+        source = when { engine -> "app"; n.localUri != null -> "file"; else -> "stream" }
         val end = if (n.exitMs > n.entryMs) n.exitMs else C.TIME_UNSET
+        val base2 = if (engine) n.track.toMeta().toMediaItem() else MediaItem.fromUri(Uri.parse(uri ?: return false))
+        val item2 = base2.buildUpon()
+            .setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(n.entryMs.coerceAtLeast(0L))
+                    .apply { if (end != C.TIME_UNSET) setEndPositionMs(end) }
+                    .build()
+            )
+            .build()
         withContext(Dispatchers.Main) {
-            val item = MediaItem.Builder()
-                .setUri(Uri.parse(uri))
-                .setClippingConfiguration(
-                    MediaItem.ClippingConfiguration.Builder()
-                        .setStartPositionMs(n.entryMs.coerceAtLeast(0L))
-                        .apply { if (end != C.TIME_UNSET) setEndPositionMs(end) }
-                        .build()
-                )
-                .build()
-            p.setMediaItem(item)
+            p.setMediaItem(item2)
             p.prepare()
             p.seekTo(0)
             p.volume = 0f
