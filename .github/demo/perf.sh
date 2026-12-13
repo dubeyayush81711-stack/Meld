@@ -39,6 +39,17 @@ adb shell dumpsys gfxinfo $PKG | grep -E "Total frames rendered|Janky frames|50t
 # is memory growing while the app just sits there? six samples over thirty seconds
 for i in 1 2 3 4 5 6; do sleep 5; snap "idle_$((i*5))s"; done
 
+# a real set playing on the two decks, then stopped: the only way to see what a deck costs
+adb shell settings put global wavy_ci_demo 1 >/dev/null 2>&1
+adb shell am start -n "$COMP" -e wavy_widget_route demo_deck >/dev/null 2>&1
+sleep 8;  snap "set_playing_8s"
+sleep 12; snap "set_playing_20s"
+sleep 14; snap "set_after_handover"
+adb shell am start -n "$COMP" -e wavy_widget_route demo_deck_stop >/dev/null 2>&1
+sleep 6;  snap "set_stopped_6s"
+sleep 10; snap "set_stopped_16s"
+adb logcat -d -t 400 | grep -E "WavySet.*(blend|crossfade|cue waits|stopped|load )" | tail -12 >> $OUT
+
 # and the app itself closed
 adb shell am force-stop $PKG
 sleep 3
