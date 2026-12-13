@@ -65,6 +65,24 @@ object Hook {
      */
     suspend fun range(ctx: Context, track: Track, energy: Int = 6): Pair<Long, Long> = withContext(Dispatchers.IO) {
         val durMs = if (track.dur > 30) track.dur * 1000L else 210_000L
+        // a hook the listener dragged themselves is the last word on that song
+        val dragged = S.s("hook_user_" + track.id)
+        if (dragged.contains(",")) {
+            val p = dragged.split(",")
+            val a = p.getOrNull(0)?.toLongOrNull() ?: 0L
+            val b = p.getOrNull(1)?.toLongOrNull() ?: 0L
+            if (b > a + MIN_HOOK_MS) return@withContext a to b
+        }
+        // then YouTube's own most-replayed curve, which is where the chorus actually is
+        val heat = try { Heatmap.hookFor(track.id, durMs) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        if (heat != null) {
+            val a = heat.first.coerceAtLeast(0L)
+            val b = heat.second.coerceAtMost(durMs - 1_500L)
+            if (b > a + MIN_HOOK_MS) {
+                android.util.Log.i("WavyHook", "range " + track.id + " " + a + "-" + b + "ms (heatmap)")
+                return@withContext a to b
+            }
+        }
         val stored = S.s(PREF + "r_" + track.id)
         if (stored.contains(",")) {
             val p = stored.split(",")
