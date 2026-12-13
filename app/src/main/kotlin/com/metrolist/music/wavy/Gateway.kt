@@ -83,6 +83,30 @@ object Gateway {
     }
 
     /** A direct audio url for a watch link, used when the app's own stream resolution fails. */
+    /** One line for the deck, written by the model from what the deck is doing. Null when the model did not answer. */
+    data class Said(val line: String, val model: String, val ms: Long)
+
+    suspend fun say(now: String, artist: String, cut: String, next: String, night: String, crowd: String, party: String, did: String): Said? = withContext(Dispatchers.IO) {
+        try {
+            val body = JSONObject()
+                .put("now", now).put("artist", artist).put("cut", cut).put("next", next)
+                .put("night", night).put("crowd", crowd).put("party", party).put("did", did)
+            val req = Request.Builder().url(BASE + "/say")
+                .post(body.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+            http.newCall(req).execute().use { r ->
+                val text = r.body?.string() ?: return@withContext null
+                if (!r.isSuccessful) { android.util.Log.i("WavyAI", "say HTTP " + r.code); return@withContext null }
+                val root = JSONObject(text)
+                if (!root.optBoolean("ok")) { android.util.Log.i("WavyAI", "say no answer model=" + root.optString("model")); return@withContext null }
+                val line = root.optString("line")
+                if (line.isBlank()) return@withContext null
+                android.util.Log.i("WavyAI", "say model=" + root.optString("model") + " ms=" + root.optLong("ms") + " chars=" + line.length)
+                Said(line, root.optString("model"), root.optLong("ms"))
+            }
+        } catch (e: Exception) { android.util.Log.i("WavyAI", "say failed " + (e.message ?: "?")); null }
+    }
+
     suspend fun stream(watchUrl: String): Audio? = withContext(Dispatchers.IO) {
         val root = get(BASE + "/stream?url=" + java.net.URLEncoder.encode(watchUrl, "UTF-8")) ?: return@withContext null
         val url = root.optString("url").takeIf { it.startsWith("http") } ?: return@withContext null

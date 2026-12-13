@@ -90,13 +90,26 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
     // one back leaves the player: the same step the X takes, never a surprise
     BackHandler { onClose() }
 
+    var aiOffline by remember { mutableStateOf(false) }
+    var did by remember { mutableStateOf("nothing yet") }
     LaunchedEffect(cur?.track?.id, next?.track?.id) {
-        agentLine = when {
+        // what the deck is doing, for the model to say in its own words
+        val local = when {
             next == null -> "Holding this one, the next song is still loading"
             cur == null -> "Cueing the first track"
             cur.why.isNotBlank() -> cur.why
             else -> "Cutting at " + mmss2(cur.exitMs) + ", bringing the next one in"
         }
+        agentLine = local
+        val said = try {
+            Gateway.say(
+                now = cur?.track?.title ?: "", artist = cur?.track?.artist ?: "",
+                cut = mmss2(cur?.exitMs ?: 0L), next = next?.track?.title ?: "",
+                night = NightPick.chosen(), crowd = CrowdPick.chosen(), party = OccasionPick.current(),
+                did = did,
+            )
+        } catch (e: Exception) { null }
+        if (said != null) { agentLine = said.line; aiOffline = false } else { aiOffline = true }
     }
 
     // the hand-over: the song that just left slides off, the new one comes in from the side (spec: 1.5s bezier)
@@ -234,6 +247,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 // it says what it learned, and the same cut comes back the next time this song is planned
                 agentLine = "Noted: " + mmss2(a) + ". Drags like this teach me where " +
                     (cur?.track?.title ?: "this song") + " really kicks in"
+                did = "dragged the hook to " + mmss2(a) + " on " + (cur?.track?.title ?: "this song")
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth()) {
@@ -247,7 +261,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 style = TextStyle(fontFamily = Inter, fontSize = if (wide) 14.sp else 12.sp, color = Color.White.copy(alpha = 0.55f)))
             Spacer(Modifier.height(if (wide) 14.dp else 8.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("AGENT", style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 3.sp, color = accent))
+                Text(if (aiOffline) "AGENT · OFFLINE" else "AGENT", style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 3.sp, color = accent))
                 Spacer(Modifier.width(10.dp))
                 Text(shown.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     style = TextStyle(fontFamily = Inter, fontSize = if (wide) 15.sp else 13.sp, color = Color.White.copy(alpha = 0.75f)))
