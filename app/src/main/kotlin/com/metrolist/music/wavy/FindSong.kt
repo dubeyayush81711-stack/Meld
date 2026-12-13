@@ -171,6 +171,7 @@ object FindSong {
             rec.startRecording()
             var last = ""
             while (got < want) {
+                if (cancelled) break
                 val n = rec.read(out, got, want - got)
                 if (n <= 0) break
                 got += n
@@ -242,6 +243,7 @@ object FindSong {
         // CI only: a file pushed over adb stands in for the microphone, and it wins whichever way the screen starts
         ciFile?.let { f -> ciFile = null; return@withContext identifyFile(f, onStatus) }
         if (!canRecord(ctx)) { onStatus("Microphone permission is needed."); return@withContext null }
+        cancelled = false
         val t0 = android.os.SystemClock.elapsedRealtime()
         // the first three seconds are asked while the rest is still recording: that answer is shown at once as a lead
         // ("might be this"), and the full clip then either confirms it or replaces it. Two looks at two lengths of the
@@ -291,6 +293,10 @@ object FindSong {
         if (aa.isEmpty() || ab.isEmpty()) return true
         return (aa intersect ab).isNotEmpty()
     }
+
+    /** Set when the listener backs out of the screen: the take stops there instead of finishing into the void. */
+    @Volatile private var cancelled = false
+    fun cancel() { cancelled = true }
 
     /** The early request's answer, if it arrived while the clip was still being recorded. */
     private val earlyHit = java.util.concurrent.atomic.AtomicReference<Match?>(null)

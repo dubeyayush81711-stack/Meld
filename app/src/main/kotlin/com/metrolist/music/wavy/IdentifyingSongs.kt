@@ -87,6 +87,11 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         if (p != null && p.isPlaying) { resumeOnExit = true; pc?.pause() }
         onDispose { if (resumeOnExit && pc?.player?.isPlaying != true) { try { pc?.play() } catch (e: Exception) { } } }
     }
+    // back leaves the screen instead of sitting on a half-finished listen: the take stops and the page closes
+    androidx.activity.compose.BackHandler {
+        try { FindSong.cancel() } catch (e: Exception) { }
+        FindPage.open = false
+    }
     LaunchedEffect(Unit) { if (phase == 0) ask.launch(android.Manifest.permission.RECORD_AUDIO) }
     // wake the recognition backend while the listener gets ready, so the first request does not pay a cold start
     LaunchedEffect(Unit) { try { Gateway.warm() } catch (e: Exception) { } }
