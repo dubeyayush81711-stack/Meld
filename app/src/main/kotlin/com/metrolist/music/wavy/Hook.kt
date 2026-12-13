@@ -85,12 +85,19 @@ object Hook {
             android.util.Log.i("WavyHook", "range " + track.id + " no analysis, starting at " + guess + "ms (32%) to " + end + "ms")
             return@withContext if (end > guess + MIN_HOOK_MS) guess to end else 0L to durMs
         }
-        val start = analysed.hookStartMs
+        // a cut lands on music, not on a random millisecond: the phrase grid comes from the analysed tempo, four
+        // beats to the bar, so the hand-over happens where a DJ would do it (Ayush, Dec 14)
+        val bpm = analysed.bpm
+        val beatMs = if (analysed.confidence > 0.25f && bpm in 55.0..210.0) 60_000.0 / bpm else 0.0
+        val phraseMs = beatMs * 4
+        fun snapPhrase(ms: Long): Long = if (phraseMs <= 1.0) ms else (Math.round(ms / phraseMs) * phraseMs).toLong()
+        val rawStart = analysed.hookStartMs
+        val start = snapPhrase(rawStart).coerceAtLeast(0L)
         val cut = DeckClock.cutMs(energy)
         // never run past the end of the song, and always leave a second of tail for the fade
-        val end = (start + cut).coerceAtMost(durMs - 1_500L)
-        android.util.Log.i("WavyHook", "range " + track.id + " " + start + "-" + end + "ms (cut " + (cut / 1000) +
-            "s for energy " + energy + ", " + (if (analysed != null) "analysed start" else "fallback start") + ")")
+        val end = snapPhrase(start + cut).coerceAtMost(durMs - 1_500L).coerceAtLeast(start + MIN_HOOK_MS)
+        android.util.Log.i("WavyHook", "range " + track.id + " " + start + "-" + end + "ms bpm=" + String.format("%.1f", bpm) +
+            " conf=" + String.format("%.2f", analysed.confidence) + " phrase=" + phraseMs.toLong() + "ms snappedFrom=" + rawStart)
         if (end > start) { S.put(PREF + "r_" + track.id, start.toString() + "," + end.toString()); store(ctx, track.id, start) }
         start to end
     }
