@@ -65,7 +65,8 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         val m = try {
             kotlinx.coroutines.withTimeoutOrNull(30_000) {
                 val ci = FindSong.ciFile
-                if (ci != null) { FindSong.ciFile = null; FindSong.identifyFile(ci) { status = it } } else FindSong.listen(ctx) { status = it }
+                if (ci != null) { FindSong.ciFile = null; FindSong.identifyFile(ci) { status = it } }
+                else FindSong.listen(ctx, { status = it }) { lead -> result = lead; phase = 2 }   // the first three seconds show as a lead while the rest is still recording
             }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { null }
         result = m
@@ -87,8 +88,14 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         tops = try {
             (Api.rpc("search_all", JSONObject().put("p_q", m.artist.ifBlank { m.title }).put("p_limit", 12)) as? JSONObject)?.optJSONArray("songs").tracks()
         } catch (e: Exception) { emptyList() }
-        // a match never starts playing by itself (Ayush, Dec 13: "guess kar liya to directly play karne lagta hai"):
-        // the page stops on the card, and the song starts only when the listener taps play
+        // a sure match goes straight to the song's page, the way a search does (Ayush, Dec 13); a lead stays on the
+        // card. Either way nothing starts by itself: the page opens with the song loaded and paused.
+        val ci = android.provider.Settings.Global.getString(ctx.contentResolver, "wavy_ci_demo") == "1"
+        if (!ci && m.score >= 0.8f && tops.isNotEmpty()) {
+            playTracks(pc, tops, 0, "Identified song")
+            pc?.pause()
+            FindPage.open = false
+        }
     }
     val listening = phase == 1
     val pulse = rememberInfiniteTransition(label = "idr")
@@ -150,7 +157,7 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
                     0 -> "Allow the microphone, then tap the mic."
                     5 -> "Tap the mic and hold the phone towards the music."
                     1 -> status
-                    2 -> if ((result?.score ?: 0f) >= 0.75f) "Found it" else "Might be this - listen again if it is wrong"
+                    2 -> if ((result?.score ?: 0f) >= 0.8f) "Found it" else "Might be this - listen again if it is wrong"
                     3 -> "Nothing matched. Move closer to the speaker and try again."
                     else -> "Microphone is blocked in Android settings."
                 },

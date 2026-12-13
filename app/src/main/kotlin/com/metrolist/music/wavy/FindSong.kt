@@ -142,7 +142,7 @@ object FindSong {
      * Records ten seconds of mono PCM. One straight take: the primary service wants a continuous clip, and a
      * single take is cheaper on a small phone than re-hashing a growing buffer every couple of seconds.
      */
-    private suspend fun record(ctx: Context, ms: Int, onStatus: (String) -> Unit): ShortArray? = withContext(Dispatchers.IO) {
+    private suspend fun record(ctx: Context, ms: Int, onStatus: (String) -> Unit, onEarly: (Match) -> Unit = {}): ShortArray? = withContext(Dispatchers.IO) {
         val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = try {
             AudioRecord(MediaRecorder.AudioSource.MIC, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, SAMPLE_RATE * 2))
@@ -182,7 +182,7 @@ object FindSong {
                             } catch (e: Exception) { }
                         }
                         val m = try { matchClip(ctx, snap, "listen_early.wav") { } } catch (e: Exception) { null }
-                        if (m != null) earlyHit.compareAndSet(null, m)
+                        if (m != null && earlyHit.compareAndSet(null, m)) onEarly(m.copy(score = 0.5f))   // first look: a lead, not a verdict
                         if (earlyHit.get() == null) other.cancel()
                     }
                     continue
@@ -230,31 +230,47 @@ object FindSong {
      * service works on the first seconds anyway, so waiting for the whole take only added time. If that early
      * request answers while the rest is still being recorded, the recording stops there and the result is shown.
      */
-    suspend fun listen(ctx: Context, onStatus: (String) -> Unit): Match? = withContext(Dispatchers.IO) {
+    suspend fun listen(ctx: Context, onStatus: (String) -> Unit, onProvisional: (Match) -> Unit = {}): Match? = withContext(Dispatchers.IO) {
         // CI only: a file pushed over adb stands in for the microphone, and it wins whichever way the screen starts
         ciFile?.let { f -> ciFile = null; return@withContext identifyFile(f, onStatus) }
         if (!canRecord(ctx)) { onStatus("Microphone permission is needed."); return@withContext null }
         val t0 = android.os.SystemClock.elapsedRealtime()
-        val pcm = record(ctx, RECORD_MS, onStatus) ?: return@withContext null
+        // the first three seconds are asked while the rest is still recording: that answer is shown at once as a lead
+        // ("might be this"), and the full clip then either confirms it or replaces it. Two looks at two lengths of the
+        // same audio is the cross-check that needs no second service and no key.
+        val pcm = record(ctx, RECORD_MS, onStatus) { prov -> onProvisional(prov) } ?: return@withContext null
         val recMs = android.os.SystemClock.elapsedRealtime() - t0
         val early = earlyHit.getAndSet(null)
-        if (early != null) {
-            android.util.Log.i("WavyFind", "timing early result record=" + recMs + "ms total=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
-            return@withContext early
-        }
         onStatus("Matching...")
-        val m = matchClip(ctx, pcm, "listen.wav") { onStatus(it) }
-        android.util.Log.i("WavyFind", "timing result record=" + recMs + "ms total=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms hit=" + (m != null))
-        if (m != null) return@withContext m
-        if (key.isNotBlank() && Fingerprint.available) {
-            onStatus("Trying the open database...")
-            val fp = Fingerprint.of(pcm, SAMPLE_RATE)
-            if (fp != null) {
-                val m2 = lookup(fp, pcm.size / SAMPLE_RATE)
-                if (m2 != null && m2.score >= 0.5f) return@withContext m2
-            }
+        val full = matchClip(ctx, pcm, "listen.wav") { onStatus(it) }
+        val open = if (key.isNotBlank() && Fingerprint.available) {
+            onStatus("Checking the open database...")
+            try { Fingerprint.of(pcm, SAMPLE_RATE)?.let { lookup(it, pcm.size / SAMPLE_RATE) }?.takeIf { it.score >= 0.5f } } catch (e: Exception) { null }
+        } else null
+        val out = when {
+            // the open fingerprint database and the service name the same song: that is as sure as this gets for free
+            open != null && (full != null || early != null) && agree(open, full ?: early!!) -> full ?: early!!.copy(score = 0.95f, via = "backend + AcoustID")
+            open != null && full == null && early == null -> open.copy(score = open.score.coerceAtMost(0.8f))
+            full != null && early != null && agree(full, early) -> full.copy(score = 0.92f, via = "backend, two clips")
+            full != null -> full.copy(score = 0.65f)
+            early != null -> early
+            else -> null
         }
-        null
+        android.util.Log.i("WavyFind", "timing result record=" + recMs + "ms total=" + (android.os.SystemClock.elapsedRealtime() - t0) +
+            "ms early=" + (early != null) + " full=" + (full != null) + " open=" + (open != null) + " score=" + (out?.score ?: 0f) + " via=" + (out?.via ?: "-"))
+        out
+    }
+
+    /** Two answers name the same song when their titles and artists overlap: "Akhriyan Gulab" vs "Akhriyan Gulab (Song)". */
+    private fun agree(a: Match, b: Match): Boolean {
+        fun words(s: String) = s.lowercase().replace(Regex("[^a-z0-9\\u0900-\\u0DFF ]"), " ").split(" ").filter { it.length > 2 }.toSet()
+        val ta = words(a.title); val tb = words(b.title)
+        if (ta.isEmpty() || tb.isEmpty()) return false
+        val titleOverlap = (ta intersect tb).size.toFloat() / minOf(ta.size, tb.size)
+        if (titleOverlap < 0.6f) return false
+        val aa = words(a.artist); val ab = words(b.artist)
+        if (aa.isEmpty() || ab.isEmpty()) return true
+        return (aa intersect ab).isNotEmpty()
     }
 
     /** The early request's answer, if it arrived while the clip was still being recorded. */
