@@ -84,6 +84,8 @@ object SetDeck {
     /** Where the live clip starts in the song: a clipped player counts from its own zero. */
     private var lastRel = -1L
     private var ticks = 0L
+    /** How many times the song that is playing has been re-loaded, so a bad source cannot loop for ever. */
+    private val retries = HashMap<String, Int>()
     private var stuckTicks = 0
     private var offsetMs = 0L
     /** The live song's cut point in song time, 0 when it plays full. */
@@ -159,7 +161,8 @@ object SetDeck {
                 override fun onPlayerError(error: PlaybackException) {
                     val line = "code=" + error.errorCode + " " + error.errorCodeName + " " + (error.message ?: "")
                     errState.value = line.take(120)
-                    android.util.Log.i("WavySet", "player error " + line)
+                    android.util.Log.i("WavyPlay", "player error " + line + " src=" + source)
+                    appCtx?.let { c -> nowPlaying?.let { cur -> recoverOrSkip(c, cur, "error " + error.errorCodeName) } }
                 }
             })
         }
@@ -352,6 +355,12 @@ object SetDeck {
             // a player that is not advancing says so, with its own state, instead of sitting there silently
             if (rel == lastRel) {
                 stuckTicks++
+                // fifteen seconds without the clock moving is a stall, not a slow load: retry the song, then move on
+                if (stuckTicks == 75) {
+                    android.util.Log.i("WavyPlay", "stalled at " + rel + "ms on " + cur.track.title + " err=" + lastError + " src=" + source)
+                    stuckTicks = 0
+                    recoverOrSkip(ctx, cur, "buffering stalled")
+                }
                 if (stuckTicks == 15) {
                     val st = try { p.playbackState } catch (e: Exception) { -1 }
                     val why = lastError
@@ -468,6 +477,48 @@ object SetDeck {
                 note = "That is every song for these answers. Change the vibe for more."
             }
             fetchingMore = false
+        }
+    }
+
+    /**
+     * Reloads the song that failed (a signed url can expire, a stream can refuse), and after two tries lets the set
+     * move on instead of sitting on a song that will not play (Ayush, Dec 14: "kai baar to bilkul bhi nahi play hota").
+     */
+    private fun recoverOrSkip(ctx: Context, cue: Cue, why: String) {
+        val tries = retries[cue.track.id] ?: 0
+        if (tries < 2 && cue.localUri == null) {
+            retries[cue.track.id] = tries + 1
+            note = "Reloading " + cue.track.title + " (" + why + ")"
+            android.util.Log.i("WavyPlay", "reload " + cue.track.title + " try=" + (tries + 1) + " why=" + why)
+            scope.launch {
+                val ok = prepare(ctx, live(), cue.copy(entryMs = positionMs.coerceAtLeast(cue.entryMs), exitMs = cue.exitMs))
+                android.util.Log.i("WavyPlay", "reload ok=" + ok + " for " + cue.track.title)
+                if (!ok) { note = cue.track.title + " will not play, skipping"; skipNow(ctx) }
+            }
+            return
+        }
+        note = cue.track.title + " will not play, skipping"
+        android.util.Log.i("WavyPlay", "giving up on " + cue.track.title + " after " + tries + " tries: " + lastError + " src=" + source)
+        skipNow(ctx)
+    }
+
+    /** Moves to the next song even when the waiting deck is empty: this is the last-resort path. */
+    private fun skipNow(ctx: Context) {
+        val n = readyB
+        if (n != null) { crossfade(n); index++; scope.launch { cueNext(ctx) }; return }
+        scope.launch {
+            index++
+            var joined = false
+            while (index < queue.size && !joined) {
+                val c = resolved(ctx, queue[index])
+                if (prepare(ctx, live(), c)) {
+                    queue = queue.toMutableList().also { it[index] = c }
+                    nowPlaying = c
+                    nextUp = queue.getOrNull(index + 1)
+                    joined = true
+                } else index++
+            }
+            if (joined) { note = ""; cueNext(ctx) } else { requestMore(ctx) }
         }
     }
 
