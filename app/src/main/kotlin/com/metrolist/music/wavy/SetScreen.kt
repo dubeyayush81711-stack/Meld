@@ -190,7 +190,23 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                 itemsIndexed(cues, key = { _, c -> c.track.id }) { i, c ->
                     var dy by remember(c.track.id) { mutableStateOf(0f) }
                     val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 76.dp.toPx() }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).graphicsLayer { translationY = dy }
+                    // the row being dragged lifts off the list: a little bigger, a little brighter, and it settles back
+                    val lift by androidx.compose.animation.core.animateFloatAsState(
+                        targetValue = if (dy != 0f) 1f else 0f,
+                        animationSpec = androidx.compose.animation.core.spring(
+                            dampingRatio = 0.7f,
+                            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                        ),
+                        label = "rowLift",
+                    )
+                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                            .graphicsLayer {
+                                translationY = dy
+                                val l = if (Reduce.on) 0f else lift
+                                scaleX = 1f + 0.02f * l
+                                scaleY = 1f + 0.02f * l
+                                alpha = 1f - 0.08f * l
+                            }
                             .clickable { editIdx = i }.pressScale(),
                         verticalAlignment = Alignment.CenterVertically) {
                         // the handle is the drag: hold it and the row follows the finger, the list settles on release
