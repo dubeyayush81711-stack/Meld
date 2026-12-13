@@ -124,9 +124,9 @@ fun KindPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
         // four kinds across, the way the reference screen lays them out (Ayush, Dec 13): one row per language
-        val cols = 4
+        val cols = if (maxWidth < 600.dp) 2 else 4
 
-        Column(Modifier.fillMaxSize().padding(horizontal = pad).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().widthIn(max = 1100.dp).align(Alignment.TopCenter).padding(horizontal = pad).verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 30.sp, letterSpacing = 5.sp, color = accent))
                 Spacer(Modifier.weight(1f))

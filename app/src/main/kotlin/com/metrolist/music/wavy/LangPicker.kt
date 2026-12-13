@@ -112,7 +112,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
 
-        Column(Modifier.fillMaxSize().padding(horizontal = pad).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().widthIn(max = 1100.dp).align(Alignment.TopCenter).padding(horizontal = pad).verticalScroll(rememberScrollState())) {
             // ---- header: wordmark, who is playing, which step ----
             Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 30.sp, letterSpacing = 5.sp, color = accent))
@@ -140,7 +140,8 @@ fun LangPickerScreen(onDone: () -> Unit) {
             Spacer(Modifier.height(if (wide) 32.dp else 28.dp))
 
             // ---- language cards ----
-            val rows = if (wide) LangPick.LANGS.chunked(2) else LangPick.LANGS.chunked(1)
+            val cols = if (maxWidth >= 900.dp && maxWidth > maxHeight) 3 else 2
+            val rows = LangPick.LANGS.chunked(cols)
             rows.forEachIndexed { r, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     row.forEachIndexed { c, (key, label) ->

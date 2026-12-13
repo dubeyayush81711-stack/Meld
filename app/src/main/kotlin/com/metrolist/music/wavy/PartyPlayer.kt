@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -98,13 +100,13 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
     val pulse = rememberInfiniteTransition(label = "pulse")
     val pulseA by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "a")
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().background(ink).drawBehindPinkBloom()) {
         val wide = maxWidth >= 600.dp
         val pad = if (wide) 40.dp else 20.dp
         val titleSize = if (wide) (maxWidth.value * 0.12f).coerceIn(56f, 150f).sp else 44.sp
         val total = ((cur?.track?.dur ?: 0) * 1000L).coerceAtLeast(1L)
 
-        Column(Modifier.fillMaxSize().padding(horizontal = pad, vertical = 16.dp)) {
+        Column(Modifier.fillMaxSize().widthIn(max = 1100.dp).align(Alignment.TopCenter).padding(horizontal = pad, vertical = 16.dp)) {
             // top bar: the name, what this set is, the clock, and the way out
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 26.sp, letterSpacing = 5.sp, color = accent))
