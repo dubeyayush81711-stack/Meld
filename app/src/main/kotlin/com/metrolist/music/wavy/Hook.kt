@@ -73,8 +73,13 @@ object Hook {
             if (a > MIN_HOOK_MS && b > a) return@withContext a to b
         }
         val analysed = try { DjMix.analyzeTrack(ctx, track) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
-        val start = if (analysed != null && analysed.hookStartMs > MIN_HOOK_MS) analysed.hookStartMs
-                    else (durMs * FALLBACK_FRACTION).toLong()
+        // no hook found means the whole song plays (Ayush, Dec 13: never cut a song in the middle because the hook was
+        // not detected). Only a real hook gives a window.
+        if (analysed == null || analysed.hookStartMs <= MIN_HOOK_MS) {
+            android.util.Log.i("WavyHook", "range " + track.id + " whole song (no hook found)")
+            return@withContext 0L to durMs
+        }
+        val start = analysed.hookStartMs
         val cut = DeckClock.cutMs(energy)
         // never run past the end of the song, and always leave a second of tail for the fade
         val end = (start + cut).coerceAtMost(durMs - 1_500L)
