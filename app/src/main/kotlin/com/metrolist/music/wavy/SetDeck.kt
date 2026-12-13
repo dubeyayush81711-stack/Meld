@@ -302,7 +302,8 @@ object SetDeck {
             p.prepare()
             p.seekTo(0)
             p.volume = 0f
-            p.playWhenReady = true
+            // parked, not playing: a deck that runs silently ahead would hand over a song already half played
+            p.playWhenReady = false
             readyB = n
             android.util.Log.i("WavySet", "cued " + n.track.title + " at " + n.entryMs + "ms (deck " + (if (liveIsA) "B" else "A") + ")")
         }
@@ -396,6 +397,7 @@ object SetDeck {
         nowPlaying = next
         nextUp = queue.getOrNull(index + 2)
         countdown = 0
+        try { to?.play() } catch (e: Exception) { }
         scope.launch {
             val steps = 26
             for (i in 0..steps) {

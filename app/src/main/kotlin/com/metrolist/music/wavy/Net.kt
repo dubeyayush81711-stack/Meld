@@ -46,7 +46,10 @@ object Net {
                 android.util.Log.i("WavyNet", feature + ": skip " + p.name + " (cooling down)")
                 continue
             }
-            for (attempt in 1..2) {
+            // one attempt per provider: the backend already retries the provider itself, and a second round
+            // here only made the listener wait twice as long for the same answer
+            val rounds = if (single) 1 else 2
+            for (attempt in 1..rounds) {
                 val t0 = System.currentTimeMillis()
                 val r = try {
                     kotlinx.coroutines.withTimeout(p.timeoutMs) { p.call() }
