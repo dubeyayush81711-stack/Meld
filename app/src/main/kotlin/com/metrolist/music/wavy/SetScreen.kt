@@ -373,63 +373,87 @@ object SetPlan {
      * answers, with each song's hook range worked out locally (the planner never hears audio).
      */
     suspend fun cues(ctx: android.content.Context): List<SetDeck.Cue> {
-        val tracks = build(ctx)
-        if (tracks.isEmpty()) return emptyList()
-        // the planner is a network call: it gets a ceiling, and a miss falls back to the plain order instead of leaving
-        // "Building the set..." on screen for ever (Ayush, Dec 13)
+        val pools = buildPools(ctx)
+        if (pools.language.isEmpty() && pools.artistSongs.values.all { it.isEmpty() }) return emptyList()
+        val answer = SetFilter.Answer(
+            languages = LangPick.current(),
+            artists = ArtistPick.current(),
+            night = NightPick.chosen(),
+            crowd = CrowdPick.chosen(),
+            occasion = OccasionPick.current(),
+        )
+        // the planner is asked for real ratings and a reason per song, with a ceiling; if it does not answer the chain
+        // still runs, on the room's own energy curve (Ayush, Dec 14)
+        val candidates = (pools.artistSongs.values.flatten() + pools.language + pools.chart).distinctBy { it.id }
         val rows = try {
-            kotlinx.coroutines.withTimeoutOrNull(20_000) { Gateway.plan(
-                languages = LangPick.current().toList(),
-                kinds = KindPick.current().map { it.substringAfter("|") },
-                night = NightPick.chosen(),
-                crowd = CrowdPick.chosen(),
-                songs = tracks.map { Gateway.Song(it.title, it.artist, "", it.cover, it.id) },
-                party = OccasionPick.current(),
-            ) }
+            kotlinx.coroutines.withTimeoutOrNull(20_000) {
+                Gateway.plan(
+                    languages = answer.languages.toList(),
+                    kinds = KindPick.current().map { it.substringAfter("|") },
+                    night = answer.night,
+                    crowd = answer.crowd,
+                    songs = candidates.map { Gateway.Song(it.title, it.artist, "", it.cover, it.id) },
+                    party = answer.occasion,
+                )
+            }
         } catch (e: Exception) { android.util.Log.i("WavySet", "planner failed: " + (e.message ?: "?")); null }
-        if (rows == null) android.util.Log.i("WavySet", "planner gave nothing in time, using the plain order")
-        val byId = tracks.associateBy { it.id }
-        val ordered = ArrayList<Track>()
-        val energy = HashMap<String, Int>()
-        val why = HashMap<String, String>()
+        val ratingById = HashMap<String, Int>()
+        val whyById = HashMap<String, String>()
         rows?.forEach { r ->
-            val t = r.id.toIntOrNull()?.let { tracks.getOrNull(it) } ?: byId[r.id]
-            t?.let { t ->
-                if (ordered.none { it.id == t.id }) { ordered.add(t); energy[t.id] = r.energy; why[t.id] = r.why }
+            val t = r.id.toIntOrNull()?.let { candidates.getOrNull(it) } ?: candidates.firstOrNull { it.id == r.id }
+            t?.let { ratingById[it.id] = r.energy; if (r.why.isNotBlank()) whyById[it.id] = r.why }
+        }
+        val picks = SetFilter.select(
+            answer = answer,
+            artistSongs = pools.artistSongs,
+            languagePool = pools.language,
+            chartPool = pools.chart,
+            playedIds = Played.ids(),
+            rating = { ratingById[it.id] },
+        )
+        val reasons = picks.groupingBy { it.reason }.eachCount()
+        android.util.Log.i("WavySet", "plan answer langs=" + answer.languages + " artists=" + answer.artists +
+            " night=" + answer.night + " crowd=" + answer.crowd + " occasion=" + answer.occasion +
+            " rated=" + ratingById.size + " picks=" + picks.size + " reasons=" + reasons +
+            " obeys=" + SetFilter.obeys(answer, picks))
+        picks.take(10).forEach { android.util.Log.i("WavySet", "pick " + it.track.title + " · " + it.track.artist + " · " + it.reason + " · e" + it.energy) }
+        // only the first few hooks are worked out now: the deck works a song out when it is about to load it
+        return picks.mapIndexed { i, p ->
+            val (a, b) = if (i < 3) try { Hook.range(ctx, p.track, p.energy) } catch (e: Exception) { 0L to 0L } else 0L to 0L
+            SetDeck.Cue(p.track, a, b, p.energy, whyById[p.track.id] ?: p.reason)
+        }
+    }
+
+    /** The three pools the chain draws from, in its own order of preference. */
+    class Pools(val artistSongs: Map<String, List<Track>>, val language: List<Track>, val chart: List<Track>)
+
+    suspend fun buildPools(ctx: android.content.Context): Pools {
+        ArtistPick.load()
+        var langs = LangPick.current().toList().ifEmpty { listOf("any") }
+        if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
+        val guests = ArtistPick.current().toList()
+        val artistSongs = LinkedHashMap<String, List<Track>>()
+        for (g in guests) {
+            val found = try { kotlinx.coroutines.withTimeoutOrNull(7_000) { Gateway.recommend(g, 20) } } catch (e: Exception) { null }
+            val list = (found ?: emptyList()).mapNotNull { sg ->
+                val id = sg.link.orEmpty().substringAfter("v=", "").substringBefore("&")
+                if (id.isBlank()) null else Track(id, sg.title, sg.artist.ifBlank { g }, sg.cover, 0, null, sg.album)
             }
+            artistSongs[g] = list
+            android.util.Log.i("WavySet", "artist pool " + g + " songs=" + list.size)
         }
-        if (ordered.size < tracks.size) tracks.forEach { t -> if (ordered.none { it.id == t.id }) ordered.add(t) }
-        // the night stage filters only when the planner actually rated the songs: a blind drop on a failed plan would
-        // throw good songs away, so a missing rating keeps the song (Ayush, Dec 14)
-        val guests = ArtistPick.current()
-        val isGuest = { t: Track -> guests.any { g -> t.artist.contains(g, true) } }
-        val rated = energy.isNotEmpty() && rows != null
-        var dropped = 0
-        val kept = if (!rated) ordered else ordered.filter { t ->
-            val e = energy[t.id] ?: 6
-            val fits = when (NightPick.chosen()) {
-                "Only bangers" -> e >= 7
-                "Winding down" -> e <= 8
-                else -> true
-            }
-            val keep = fits || isGuest(t)
-            if (!keep) dropped++
-            keep
+        val guestIds = artistSongs.values.flatten().map { it.id }.toSet()
+        val language = LinkedHashMap<String, Track>()
+        for (l in langs) {
+            val list = try { Curated.forLanguage(l, 60) } catch (e: Exception) { emptyList() }
+            list.forEach { if (it.id !in guestIds) language.putIfAbsent(it.id, it) }
         }
-        // if the filter would leave too little to play, it was too strict: keep the songs rather than a short set
-        val final = if (kept.size >= 8) kept else ordered
-        if (kept.size < 8) dropped = 0
-        android.util.Log.i("WavySet", "plan applied=" + (rows != null) + " rated=" + rated + " songs=" + ordered.size +
-            " night=" + NightPick.chosen() + " crowd=" + CrowdPick.chosen() + " occasion=" + OccasionPick.current() +
-            " guests=" + guests.joinToString(",") + " moodDropped=" + dropped + " final=" + final.size)
-        val orderedFinal = final
-        // only the first few are worked out now: analysing thirty songs before anything plays kept the screen on
-        // "building" for minutes, and the deck works a song out anyway when it is about to load it
-        return orderedFinal.mapIndexed { i, t ->
-            val first = i < 3
-            val (a, b) = if (first) try { Hook.range(ctx, t, energy[t.id] ?: energyFor(i, orderedFinal.size)) } catch (e: Exception) { 0L to 0L } else 0L to 0L
-            SetDeck.Cue(t, a, b, energy[t.id] ?: energyFor(i, orderedFinal.size), why[t.id].orEmpty())
-        }
+        val hits = try { hitsChart() } catch (e: Exception) { emptySet<String>() }
+        val chart = LinkedHashMap<String, Track>()
+        try { loadChart().forEach { if (it.id !in guestIds && it.id !in language) chart.putIfAbsent(it.id, it) } } catch (e: Exception) { }
+        android.util.Log.i("WavySet", "pools langs=" + langs.joinToString(",") + " artists=" + guests.size +
+            " artistSongs=" + guestIds.size + " language=" + language.size + " chart=" + chart.size + " hits=" + hits.size)
+        return Pools(artistSongs, language.values.toList(), chart.values.toList())
     }
 
     /** Songs for the chosen languages, from the same lists the app already plays. */
