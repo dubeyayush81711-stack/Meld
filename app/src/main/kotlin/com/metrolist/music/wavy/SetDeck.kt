@@ -389,6 +389,7 @@ object SetDeck {
         val from = live()
         val to = idle()
         val at = try { from?.currentPosition ?: 0L } catch (e: Exception) { 0L }
+        try { Played.mark(next.track) } catch (_: Exception) { }   // heard once in this session: it will not come back
         android.util.Log.i("WavySet", "crossfade " + (nowPlaying?.track?.title ?: "?") + " -> " + next.track.title + " at=" + at + "ms fade=" + FADE_MS + "ms")
         liveIsA = !liveIsA
         deck = if (liveIsA) "A" else "B"
