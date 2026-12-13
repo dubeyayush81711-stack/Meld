@@ -96,13 +96,15 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         tops = try {
             (Api.rpc("search_all", JSONObject().put("p_q", m.artist.ifBlank { m.title }).put("p_limit", 12)) as? JSONObject)?.optJSONArray("songs").tracks()
         } catch (e: Exception) { emptyList() }
-        // a sure match goes straight to the song's page, the way a search does (Ayush, Dec 13); a lead stays on the
-        // card. Either way nothing starts by itself: the page opens with the song loaded and paused.
+        // any match goes straight to the song's page, the way a search does (Ayush, Dec 13: "vo likh ke page khul jaye",
+        // "ye na aaye" - no card). Nothing starts by itself: the page opens with the song loaded and paused. When the
+        // match was only a lead, a short toast says so instead of a whole screen.
         val ci = android.provider.Settings.Global.getString(ctx.contentResolver, "wavy_ci_demo") == "1"
-        if (!ci && m.score >= 0.8f && tops.isNotEmpty()) {
+        if (!ci && tops.isNotEmpty()) {
             playTracks(pc, tops, 0, "Identified song")
             pc?.pause()
             FindPage.open = false
+            if (m.score < 0.8f) android.widget.Toast.makeText(ctx, "Not sure about this one - tap the mic again if it is wrong.", android.widget.Toast.LENGTH_LONG).show()
         }
     }
     val listening = phase == 1
