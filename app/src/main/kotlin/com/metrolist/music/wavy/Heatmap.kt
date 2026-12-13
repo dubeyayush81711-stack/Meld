@@ -111,7 +111,7 @@ object Heatmap {
             exit = (mid + 15_000L).coerceAtMost(durMs - 1_500L)
         }
         if (exit - entry < 20_000L) return null
-        android.util.Log.i("WavyHeat", "window " + entry + "-" + exit + "ms mean=" + bestMean + " peak=" + peak)
+        // no logging here on purpose: this is the pure part, covered by a unit test that must not need Android
         return entry to exit
     }
 

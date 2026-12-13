@@ -94,29 +94,30 @@ object SetFilter {
     ): List<Pick> {
         val out = ArrayList<Pick>()
         val seen = HashSet<String>()
-        fun fresh(t: Track) = seen.add(t.id) && t.id !in playedIds
+
+        // A pool is filtered first and only the songs that actually go in are marked as used. Testing the night match
+        // used to mark a song as seen while merely checking it, so a song that failed the match was then dropped
+        // instead of playing as the fallback, and a picked artist could vanish from the set entirely.
+        fun take(pool: List<Track>, match: String, fallback: String) {
+            val free = pool.filter { it.id !in playedIds && it.id !in seen }
+            val fit = free.filter { fitsNight(answer.night, rating(it)) }
+            val fitIds = fit.map { it.id }.toHashSet()
+            val rest = free.filter { it.id !in fitIds }
+            fit.forEach { out.add(Pick(it, match, rating(it) ?: 5)); seen.add(it.id) }
+            // the stage did not match, but the song still plays rather than the artist or the pool disappearing
+            rest.forEach { out.add(Pick(it, fallback, rating(it) ?: 5)); seen.add(it.id) }
+        }
 
         // 1. the picked artists, night-matched inside each artist, then the rest of that artist's songs
         for (artist in answer.artists) {
-            val songs = artistSongs[artist].orEmpty()
-            val matched = songs.filter { fresh(it) && fitsNight(answer.night, rating(it)) }
-            matched.forEach { out.add(Pick(it, Reason.ARTIST, rating(it) ?: 5)) }
-            // the artist is not dropped because the stage does not match: best available instead, and it is logged
-            val rest = songs.filter { it.id !in playedIds && seen.add(it.id) }
-            rest.forEach { out.add(Pick(it, Reason.ARTIST_FALLBACK, rating(it) ?: 5)) }
+            take(artistSongs[artist].orEmpty(), Reason.ARTIST, Reason.ARTIST_FALLBACK)
         }
 
         // 2. other artists of the chosen languages, night-matched first
-        val langMatched = languagePool.filter { fresh(it) && fitsNight(answer.night, rating(it)) }
-        langMatched.forEach { out.add(Pick(it, Reason.LANGUAGE, rating(it) ?: 5)) }
+        take(languagePool, Reason.LANGUAGE, Reason.LANGUAGE_FALLBACK)
 
         // 3. the charts of those languages, only now, and still night-matched first
-        val chartMatched = chartPool.filter { fresh(it) && fitsNight(answer.night, rating(it)) }
-        chartMatched.forEach { out.add(Pick(it, Reason.CHART, rating(it) ?: 5)) }
-
-        // nothing was left out for being a bad mood match: those songs still play, at the end, rather than a short set
-        val leftover = (languagePool + chartPool).filter { it.id !in playedIds && seen.add(it.id) }
-        leftover.forEach { out.add(Pick(it, if (it in languagePool) Reason.LANGUAGE_FALLBACK else Reason.CHART_FALLBACK, rating(it) ?: 5)) }
+        take(chartPool, Reason.CHART, Reason.CHART_FALLBACK)
 
         // the room decides the energy curve when the planner had nothing to say
         return out.mapIndexed { i, p ->
