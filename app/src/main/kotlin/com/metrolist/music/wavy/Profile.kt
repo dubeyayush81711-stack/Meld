@@ -113,7 +113,7 @@ fun ProfileScreen(onBack: () -> Unit, onSignOut: () -> Unit, onSettings: () -> U
                 else (0 until pl.length()).map { pl.getJSONObject(it) }.forEach { p ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).glass(RoundedCornerShape(16.dp), 0.7f).padding(14.dp)) {
                         Text(if (p.optBoolean("is_favourite")) "Favourites" else p.optString("name"), Modifier.weight(1f), style = ts(16, FontWeight.Medium), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        Text("${p.optInt("track_count")} songs", style = ts(13, color = W.Dim)) }
+                        }
                 }
                 Spacer(Modifier.height(24.dp))
                 Text("Recently played", style = ts(22, FontWeight.Bold)); Spacer(Modifier.height(10.dp))

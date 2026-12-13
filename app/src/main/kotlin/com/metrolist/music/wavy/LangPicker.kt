@@ -222,15 +222,8 @@ private fun LangCard(
             fontFamily = Anton, fontSize = if (wide) 48.sp else 36.sp, lineHeight = if (wide) 48.sp else 36.sp,
             color = if (enabled) Color.White else Color.White.copy(alpha = 0.4f)
         ))
-        Text(
-            when {
-                count == null -> "counting..."
-                count == 0 -> "coming soon"
-                else -> "$count songs ready"
-            },
-            Modifier.padding(top = 12.dp),
-            style = TextStyle(fontFamily = Inter, fontSize = if (wide) 20.sp else 18.sp, color = Color.White.copy(alpha = 0.55f))
-        )
+        // no song counts on the tiles (Ayush, Dec 13: "count mat karo song"): the name is the whole label
+        Spacer(Modifier.height(if (wide) 18.dp else 12.dp))
     }
 }
 
