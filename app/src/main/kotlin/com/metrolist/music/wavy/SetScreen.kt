@@ -416,17 +416,16 @@ object SetPlan {
         // "Any language" means a mix: the widest lists the app already has, not one language's charts
         if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
         val out = LinkedHashMap<String, Track>()
+        // quality signal: where the song sits in its language chart, and whether it is on the national hits chart.
+        // That is the only real popularity data the catalogue has (no play counts), so it decides the pool
+        val pos = HashMap<String, Int>()
         val want = 30
-        var round = 0
-        while (out.size < want && round < 4) {
-            for (l in langs) {
-                if (out.size >= want) break
-                val list = try { Curated.forLanguage(l, 40) } catch (e: Exception) { emptyList() }
-                val slice = list.drop(round * 10).take(10)
-                slice.forEach { out[it.id] = it }
-            }
-            round++
+        for (l in langs) {
+            val list = try { Curated.forLanguage(l, 60) } catch (e: Exception) { emptyList() }
+            list.forEachIndexed { i, t -> out.putIfAbsent(t.id, t); if (i < (pos[t.id] ?: 99)) pos[t.id] = i }
         }
+        val hits = try { loadChart().map { it.id }.toSet() } catch (e: Exception) { emptySet() }
+        android.util.Log.i("WavySet", "pool=" + out.size + " hitsChart=" + hits.size)
         // the guest list comes first and it is fetched, not just reordered: the charts rarely hold the artists picked,
         // so the set used to ignore the answer entirely (Ayush, Dec 14: "jo artist select kiye uske according nahi aaya")
         val guests = ArtistPick.current().toList()
@@ -456,7 +455,21 @@ object SetPlan {
             tracks = Played.filter(guestTracks).ifEmpty { guestTracks } + tracks.filter { t -> guestTracks.none { it.id == t.id } }
         }
         android.util.Log.i("WavySet", "guest list=" + guests.joinToString(",") + " guestSongs=" + guestTracks.size + " total=" + tracks.size)
-        tracks = tracks.take(want)
+        // score every candidate: a picked artist wins, then a national hit, then a high chart position
+        val scored = tracks.map { t ->
+            val guest = guests.any { g -> t.artist.contains(g, true) }
+            val rank = pos[t.id] ?: 60
+            val score = (if (guest) 400 else 0) + (if (t.id in hits) 150 else 0) + (120 - rank.coerceIn(0, 60))
+            val why = when {
+                guest -> "picked artist"
+                t.id in hits -> "hits chart"
+                else -> "chart #" + (rank + 1)
+            }
+            Triple(t, score, why)
+        }.sortedByDescending { it.second }
+        scored.take(12).forEach { android.util.Log.i("WavySet", "pick " + it.first.title + " why=" + it.third + " score=" + it.second) }
+        tracks = scored.map { it.first }.take(want)
+        android.util.Log.i("WavySet", "picked=" + tracks.size + " from=" + scored.size)
         // the language lists can come back empty on a fresh account; the charts are always there
         if (tracks.isEmpty()) {
             tracks = try { loadChart().take(want) } catch (e: Exception) { emptyList() }

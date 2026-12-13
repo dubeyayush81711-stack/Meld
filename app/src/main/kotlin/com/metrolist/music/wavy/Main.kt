@@ -78,6 +78,20 @@ import kotlin.math.roundToInt
 fun WavyApp(pc: PlayerConnection?) {
     val ctx0 = androidx.compose.ui.platform.LocalContext.current
     var stage by remember { mutableStateOf("splash") }
+    // leaving the app stops the set: there is no media notification yet, so background audio would be a song the
+    // listener cannot stop from outside (Ayush, Dec 14)
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+            if (ev == androidx.lifecycle.Lifecycle.Event.ON_STOP && SetDeck.nowPlaying != null) {
+                android.util.Log.i("WavySet", "app went to the background, stopping the set")
+                PartyPlayerState.open = false
+                SetDeck.stop()
+            }
+        }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
+    }
     var greetNext by remember { mutableStateOf("picker") }
     var afterMode by remember { mutableStateOf("welcome") }
     val taste = remember { Taste() }

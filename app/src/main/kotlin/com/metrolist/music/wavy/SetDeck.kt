@@ -49,6 +49,8 @@ object SetDeck {
     private const val TICK_MS = 200L
     /** Extra audio kept past the cut so the outgoing deck can be faded out while the next one comes in. */
     private val BLEND_TAIL = FADE_MS + 600L
+    /** A cut shorter than this is not a hook, it is a mistake in the data. */
+    private const val MIN_HOOK_MS = 8_000L
     /** While a blend is running the deck that is fading out must not be reloaded. */
     @Volatile private var blendUntil = 0L
 
@@ -185,13 +187,20 @@ object SetDeck {
 
     /** Fills in a cue that arrived without its hook, and stores the answer so the next set is instant. */
     private suspend fun resolved(ctx: Context, cue: Cue): Cue {
-        if (cue.exitMs > cue.entryMs) return cue
+        val durMs = if (cue.track.dur > 30) cue.track.dur * 1000L else 0L
+        // a cut is only usable when it is a real slice of the song: in before out, long enough to hear, inside the
+        // track. A bad range used to cut a song off in the middle (Ayush, Dec 14)
+        fun usable(a: Long, b: Long) = a >= 0L && b > a + MIN_HOOK_MS && (durMs == 0L || b <= durMs)
+        if (usable(cue.entryMs, cue.exitMs)) return cue
         val (a, b) = try { Hook.range(ctx, cue.track, cue.energy) } catch (e: Exception) { 0L to 0L }
-        if (b <= a) {
-            android.util.Log.i("WavySet", "no cut for " + cue.track.title + " (hook " + a + ", exit " + b + ")")
-            return cue
+        if (usable(a, b)) {
+            android.util.Log.i("WavySet", "hook recomputed for " + cue.track.title + " " + a + "-" + b)
+            return cue.copy(entryMs = a, exitMs = b)
         }
-        return cue.copy(entryMs = a, exitMs = b)
+        // nothing usable: play it whole, which can never cut it short
+        val end = if (durMs > 0) durMs - 1_000L else 0L
+        android.util.Log.i("WavySet", "bad hook for " + cue.track.title + " (" + cue.entryMs + "-" + cue.exitMs + " of " + durMs + "), playing it whole")
+        return cue.copy(entryMs = 0L, exitMs = end)
     }
 
     /** Starts a set: deck A on the first hook, deck B cued on the second. */
