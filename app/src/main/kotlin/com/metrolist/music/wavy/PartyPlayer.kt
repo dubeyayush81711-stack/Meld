@@ -135,12 +135,12 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
     var vLangs by remember { mutableStateOf(LangPick.current()) }
     var vArtists by remember { mutableStateOf(ArtistPick.current()) }
     var vKinds by remember { mutableStateOf(KindPick.current()) }
-    var vParty by remember { mutableStateOf(PartyPick.current()) }
+    var vParty by remember { mutableStateOf(OccasionPick.current()) }
     var catalogue by remember { mutableStateOf<List<String>>(emptyList()) }
     var replanning by remember { mutableStateOf(false) }
     LaunchedEffect(sheet) { if (sheet && catalogue.isEmpty()) catalogue = try { artistCatalogue() } catch (e: Exception) { emptyList() } }
     val changed = vNight != NightPick.chosen() || vCrowd != CrowdPick.chosen() || vLangs != LangPick.current() ||
-        vArtists != ArtistPick.current() || vKinds != KindPick.current() || vParty != PartyPick.current()
+        vArtists != ArtistPick.current() || vKinds != KindPick.current() || vParty != OccasionPick.current()
 
     val pulse = rememberInfiniteTransition(label = "pulse")
     val pulseA by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "a")
@@ -162,7 +162,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                         (LangPick.current().take(2).joinToString(" · ").ifBlank { "Any language" }) + " · " +
                             (KindPick.current().firstOrNull()?.substringAfter("|")?.let { it.replaceFirstChar { c -> c.uppercase() } } ?: "Any kind") +
                             " · " + CrowdPick.chosen().ifBlank { "Any crowd" } +
-                            (PartyPick.current().takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""),
+                            (OccasionPick.current().takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                         style = TextStyle(fontFamily = Inter, fontSize = if (wide) 14.sp else 12.sp, color = Color.White.copy(alpha = 0.7f))
                     )
@@ -316,7 +316,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                         vKinds = if (vKinds.any { it.substringAfter("|").equals(k, true) }) vKinds.filterNot { it.substringAfter("|").equals(k, true) }
                         else vKinds + (vLangs.firstOrNull() ?: "hindi") + "|" + k
                     }
-                    VibeChips("PARTY", PartyPick.OPTIONS, accent, ink, { it == vParty }) { vParty = if (vParty == it) "" else it }
+                    VibeChips("PARTY", OccasionPick.OPTIONS, accent, ink, { it == vParty }) { vParty = if (vParty == it) "" else it }
 
                     val label = when {
                         replanning -> "RE-PLANNING…"
@@ -334,7 +334,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                                 LangPick.save(vLangs)
                                 ArtistPick.save(vArtists)
                                 KindPick.save(vKinds)
-                                PartyPick.save(vParty)
+                                OccasionPick.save(vParty)
                                 val fresh = try { SetPlan.build(ctx) } catch (e: Exception) { emptyList() }
                                 if (fresh.isNotEmpty()) SetDeck.replan(ctx, fresh)
                                 replanning = false
