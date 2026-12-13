@@ -122,7 +122,8 @@ fun KindPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
         val wide = maxWidth >= 600.dp
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
-        val cols = if (maxWidth >= 1000.dp) 4 else if (wide) 2 else 2
+        // four kinds across, the way the reference screen lays them out (Ayush, Dec 13): one row per language
+        val cols = 4
 
         Column(Modifier.fillMaxSize().padding(horizontal = pad).verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -174,14 +175,14 @@ fun KindPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
             val pressed by src.collectIsPressedAsState()
             val sc by animateFloatAsState(if (pressed) 0.97f else 1f, label = "nextScale2")
             Box(
-                Modifier.fillMaxWidth().height(if (wide) 96.dp else 80.dp).scale(sc).clip(RoundedCornerShape(24.dp))
+                Modifier.align(Alignment.End).widthIn(min = if (wide) 260.dp else 200.dp).height(if (wide) 88.dp else 72.dp).scale(sc).clip(RoundedCornerShape(24.dp))
                     .background(accent).clickable(interactionSource = src, indication = null) {
                         KindPick.save(sel)
                         onDone()
-                    },
+                    }.padding(horizontal = 32.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("NEXT", style = TextStyle(fontFamily = Anton, fontSize = if (wide) 44.sp else 36.sp, letterSpacing = 4.sp, color = ink))
+                Text("NEXT", style = TextStyle(fontFamily = Anton, fontSize = if (wide) 40.sp else 32.sp, letterSpacing = 4.sp, color = ink))
             }
         }
     }
