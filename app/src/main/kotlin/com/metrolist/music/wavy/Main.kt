@@ -173,12 +173,20 @@ fun WavyApp(pc: PlayerConnection?) {
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d0.density, minOf(d0.fontScale, 1f))) {
     androidx.compose.runtime.key(SettingsSync.epoch) {
     Box(Modifier.fillMaxSize().background(W.Bg)) {
+        // the builder is a sequence of answers, so it moves sideways: forward slides in from the right, back from the
+        // left, and the screen behind always moves the other way (Ayush, Dec 14: the builder should feel like steps)
+        val stepOrder = mapOf("usecase" to 0, "langpick" to 1, "kindpick" to 2, "artistpick" to 3, "nightpick" to 4, "crowdpick" to 5, "setconfirm" to 6, "set" to 7)
         run {
             AnimatedContent(stage, transitionSpec = {
                 if (initialState == "welcome" && targetState == "logo") fadeIn(tween(300)) togetherWith fadeOut(tween(300))
                 else if (initialState == "logo") fadeIn(tween(380, easing = HpEase)) togetherWith fadeOut(tween(200))
                 else if (initialState == "welcome" && targetState == "login") (fadeIn(tween(260, easing = HpEase)) + slideInHorizontally(tween(320, easing = HpEase)) { it / 5 }) togetherWith (fadeOut(tween(200, easing = HpEase)) + slideOutHorizontally(tween(320, easing = HpEase)) { -it / 8 })
                 else if (initialState == "splash") fadeIn(tween(320)) togetherWith fadeOut(tween(320))
+                else if (initialState in stepOrder && targetState in stepOrder) {
+                    val fwd = (stepOrder[targetState] ?: 0) >= (stepOrder[initialState] ?: 0)
+                    (fadeIn(tween(220, easing = HpEase)) + slideInHorizontally(tween(280, easing = HpEase)) { if (fwd) it / 4 else -it / 4 }) togetherWith
+                        (fadeOut(tween(160, easing = HpEase)) + slideOutHorizontally(tween(280, easing = HpEase)) { if (fwd) -it / 6 else it / 6 })
+                }
                 else (fadeIn(tween(210, easing = HpEase)) + slideInVertically(tween(260, easing = HpEase)) { it / 40 }) togetherWith fadeOut(tween(140, easing = HpEase)) }, label = "stage") { s ->
             when (s) {
                 "splash" -> SplashScreen()
