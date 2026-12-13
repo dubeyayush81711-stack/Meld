@@ -125,10 +125,6 @@ tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 3
 tapq '^Playlists$' >/dev/null; sleep 2
 tapq '^API30 Test$' >/dev/null; sleep 5; snap tab_pl_12_after_restart
 adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; snap tab_pl_9_after
-# the gate on a tablet: cover crop on a 4:3 screen
-adb shell am force-stop com.wavy.app; sleep 2
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route gate >/dev/null 2>&1
-sleep 10; snap tab_gate
 # song recognition steps without a microphone: an 8 second tone is pushed to the phone and walked through the
 # same path the mic feeds (decode -> PCM -> Chromaprint -> AcoustID), every step logged under WavyFp
 python3 -c "
