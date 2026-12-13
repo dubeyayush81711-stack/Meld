@@ -208,7 +208,9 @@ private fun KindChip(title: String, count: Int?, selected: Boolean, wide: Boolea
         Text(
             when {
                 count == null -> "counting..."
-                count == 0 -> "coming soon"
+                // a kind is a preference, not a promise: it stays selectable even when the quick count comes back empty,
+                // and it never says "coming soon" (Ayush, Dec 13: every kind tile was dead)
+                count == 0 -> "no exact match right now"
                 else -> "$count ready"
             },
             Modifier.padding(top = 12.dp),
