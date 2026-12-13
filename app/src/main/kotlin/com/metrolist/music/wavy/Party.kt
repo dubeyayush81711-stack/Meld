@@ -503,6 +503,8 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
     LaunchedEffect(admin) { if (admin) PartyLog.add("you are the host now") }   // covers the silent-host handover too
     val pb = s.getJSONObject("playback"); val cur = pb.optJSONObject("track")?.toTrack(); val playing = pb.optBoolean("is_playing"); val qid = pb.optLong("queue_id")
     val members = s.getJSONArray("members"); val queue = s.getJSONArray("queue"); val msgs = s.getJSONArray("messages")
+    // a song the listener removed leaves the list at once, and comes back only if the server refused (Ayush, Dec 13)
+    var hiddenIds by remember { mutableStateOf(setOf<Long>()) }
     // ready handshake: tell the room when this phone has the current song loaded and can play it.
     // Keep signalling for up to 2 minutes: a slow phone used to give up after 15 s and sit under "Loading..." forever
     // (Ayush's second phone, Dec 4). The effect restarts when the song changes, so there is no stale loop.
@@ -757,7 +759,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                             Text("The queue is empty", Modifier.padding(top = 14.dp), style = ts(18, FontWeight.SemiBold))
                             Text("Search a song above, or add one of your playlists. Everyone in the room can vote on what plays next.", Modifier.padding(top = 6.dp), style = ts(13, color = Color(0xFFCFC8D9)), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         } }
-                        else items((0 until queue.length()).map { queue.getJSONObject(it) }, key = { it.optLong("id") }) { it2 ->
+                        else items((0 until queue.length()).map { queue.getJSONObject(it) }.filter { it.optLong("id") !in hiddenIds }, key = { it.optLong("id") }) { it2 ->
                             val t = it2.getJSONObject("track").toTrack(); val id = it2.optLong("id")
                             Row(Modifier.animateItem().fillMaxWidth().padding(horizontal = 20.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Cover(t.cover, 52.dp, 8)
@@ -778,7 +780,18 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                                             PMenuItem(text = { Text("Add to playlist") }) { dismiss(); plPick = true }
                                             if (mine) PMenuItem(text = { Text("Remove from queue", color = Color(0xFFFF6B8A)) }) {
                                                 dismiss()
-                                                scope.launch { try { call("party_remove_song", "p_party" to pid, "p_queue" to id); tick++ } catch (e: Exception) { Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show() } }
+                                                hiddenIds = hiddenIds + id
+                                                scope.launch {
+                                                    try {
+                                                        call("party_remove_song", "p_party" to pid, "p_queue" to id)
+                                                        android.util.Log.i("WavyParty", "removed queue id=" + id)
+                                                        tick++
+                                                    } catch (e: Exception) {
+                                                        hiddenIds = hiddenIds - id
+                                                        android.util.Log.i("WavyParty", "remove failed id=" + id + ": " + (e.message ?: "?"))
+                                                        Toast.makeText(ctx, humanErr(e), Toast.LENGTH_SHORT).show()
+                                                    }
+                                                }
                                             }
                                         }
                                     }
