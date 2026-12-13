@@ -265,7 +265,8 @@ object SetPlan {
             }
             round++
         }
-        var tracks = out.values.toList().take(want)
+        // nothing already heard in this session comes back (Ayush, Dec 13): a song plays once, then the set picks past it
+        var tracks = Played.filter(out.values.toList()).ifEmpty { out.values.toList() }.take(want)
         // the language lists can come back empty on a fresh account; the charts are always there
         if (tracks.isEmpty()) {
             tracks = try { loadChart().take(want) } catch (e: Exception) { emptyList() }
