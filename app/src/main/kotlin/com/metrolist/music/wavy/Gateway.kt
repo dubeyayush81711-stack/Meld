@@ -96,13 +96,14 @@ object Gateway {
      * The backend does the model call and falls back to a plain curve if it cannot, so a null here means the
      * request itself did not get through and the caller keeps its own order.
      */
-    suspend fun plan(languages: List<String>, kinds: List<String>, night: String, crowd: String, songs: List<Song>): List<PlanRow>? = withContext(Dispatchers.IO) {
+    suspend fun plan(languages: List<String>, kinds: List<String>, night: String, crowd: String, songs: List<Song>, party: String = ""): List<PlanRow>? = withContext(Dispatchers.IO) {
         try {
             val body = JSONObject()
                 .put("languages", org.json.JSONArray(languages))
                 .put("kinds", org.json.JSONArray(kinds))
                 .put("night", night)
                 .put("crowd", crowd)
+                .put("party", party)
                 // only the song text leaves the phone: the planner gets a position, never a catalogue id, an account
                 // id or anything about the listener
                 .put("songs", org.json.JSONArray().also { arr ->

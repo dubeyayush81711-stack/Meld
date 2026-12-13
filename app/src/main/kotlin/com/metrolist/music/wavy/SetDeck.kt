@@ -453,7 +453,7 @@ object SetDeck {
         queue = queue.toMutableList().also { if (index in it.indices) it[index] = fixed }
         liveExitMs = b
         playFull = false
-        try { S.put("hook_r_" + cur.track.id, a.toString() + "," + b.toString()) } catch (e: Exception) { }
+        try { S.put("hook_start_r_" + cur.track.id, a.toString() + "," + b.toString()) } catch (e: Exception) { }
         android.util.Log.i("WavySet", "hook set " + cur.track.title + " " + a + "-" + b + " pos " + positionMs)
     }
 

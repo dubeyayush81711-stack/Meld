@@ -134,10 +134,13 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
     var vCrowd by remember { mutableStateOf(CrowdPick.chosen()) }
     var vLangs by remember { mutableStateOf(LangPick.current()) }
     var vArtists by remember { mutableStateOf(ArtistPick.current()) }
+    var vKinds by remember { mutableStateOf(KindPick.current()) }
+    var vParty by remember { mutableStateOf(PartyPick.current()) }
     var catalogue by remember { mutableStateOf<List<String>>(emptyList()) }
     var replanning by remember { mutableStateOf(false) }
     LaunchedEffect(sheet) { if (sheet && catalogue.isEmpty()) catalogue = try { artistCatalogue() } catch (e: Exception) { emptyList() } }
-    val changed = vNight != NightPick.chosen() || vCrowd != CrowdPick.chosen() || vLangs != LangPick.current() || vArtists != ArtistPick.current()
+    val changed = vNight != NightPick.chosen() || vCrowd != CrowdPick.chosen() || vLangs != LangPick.current() ||
+        vArtists != ArtistPick.current() || vKinds != KindPick.current() || vParty != PartyPick.current()
 
     val pulse = rememberInfiniteTransition(label = "pulse")
     val pulseA by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "a")
@@ -158,7 +161,8 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                     Text(
                         (LangPick.current().take(2).joinToString(" · ").ifBlank { "Any language" }) + " · " +
                             (KindPick.current().firstOrNull()?.substringAfter("|")?.let { it.replaceFirstChar { c -> c.uppercase() } } ?: "Any kind") +
-                            " · " + CrowdPick.chosen().ifBlank { "Any crowd" },
+                            " · " + CrowdPick.chosen().ifBlank { "Any crowd" } +
+                            (PartyPick.current().takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                         style = TextStyle(fontFamily = Inter, fontSize = if (wide) 14.sp else 12.sp, color = Color.White.copy(alpha = 0.7f))
                     )
@@ -197,8 +201,9 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
             }
 
             Spacer(Modifier.height(if (wide) 14.dp else 8.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             // the song block: this is what moves during a hand-over
-            Column(Modifier.graphicsLayer {
+            Column(Modifier.weight(1f).graphicsLayer {
                 translationX = (1f - p) * size.width * 1.18f
                 scaleX = 0.56f + 0.44f * p
                 scaleY = 0.56f + 0.44f * p
@@ -210,10 +215,25 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 Text(cur?.track?.artist.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(fontFamily = Inter, fontSize = if (wide) 26.sp else 18.sp, color = Color.White.copy(alpha = 0.7f)))
             }
+            // the deck that is waiting: named, with the song it holds, so the hand-over is never a surprise
+            if (wide) Column(Modifier.widthIn(max = 320.dp).padding(start = 24.dp), horizontalAlignment = Alignment.End) {
+                val liveA = SetDeck.deck == "A"
+                Text("DECK " + (if (liveA) "B" else "A") + " · CUEING", style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.4f)))
+                Text((next?.track?.title ?: "Nothing cued").uppercase(), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(fontFamily = Anton, fontSize = 22.sp, lineHeight = 23.sp, color = Color.White.copy(alpha = 0.45f)), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                Text(next?.track?.artist.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(fontFamily = Inter, fontSize = 14.sp, color = Color.White.copy(alpha = 0.35f)))
+            }
+            }
 
             Spacer(Modifier.height(if (wide) 14.dp else 8.dp))
             // the wave: drag IN or OUT and the cut moves for real
-            Waveform(cur, accent, Modifier.fillMaxWidth().height(if (wide) 140.dp else 96.dp)) { a, b -> SetDeck.setHook(a, b) }
+            Waveform(cur, accent, Modifier.fillMaxWidth().height(if (wide) 140.dp else 96.dp)) { a, b ->
+                SetDeck.setHook(a, b)
+                // it says what it learned, and the same cut comes back the next time this song is planned
+                agentLine = "Noted: " + mmss2(a) + ". Drags like this teach me where " +
+                    (cur?.track?.title ?: "this song") + " really kicks in"
+            }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth()) {
                 Text("IN " + mmss2(cur?.entryMs ?: 0L), style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 2.sp, color = accent))
@@ -247,8 +267,12 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                     style = TextStyle(fontFamily = Inter, fontSize = 11.sp, color = Color(0xFFB9B2C4))
                 )
             }
-            if (SetDeck.note.isNotBlank()) {
-                Text(SetDeck.note, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            if (SetDeck.note.isNotBlank() || SetDeck.lastError.isNotBlank()) {
+                Text(
+                    (if (SetDeck.note.isNotBlank()) SetDeck.note else "This deck cannot play the song") +
+                        (if (SetDeck.lastError.isNotBlank()) "  ·  " + SetDeck.lastError else "") +
+                        "  ·  " + SetDeck.source.ifBlank { "no source" },
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = accent))
             }
 
@@ -287,6 +311,12 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                     VibeChips("HOW MANY GUESTS", CrowdPick.OPTIONS.map { it.first }, accent, ink, { it == vCrowd }) { vCrowd = it }
                     VibeChips("LANGUAGES", LangPick.LANGS.map { it.first }, accent, ink, { it in vLangs }) { k -> vLangs = if (k in vLangs) vLangs - k else vLangs + k }
                     if (catalogue.isNotEmpty()) VibeChips("ARTIST (OPTIONAL)", catalogue.take(24), accent, ink, { it in vArtists }) { a -> vArtists = if (a in vArtists) vArtists - a else vArtists + a }
+                    val styleOpts = vLangs.flatMap { l -> KindPick.kinds(l) }.distinct().map { it.substringAfter("|") }
+                    if (styleOpts.isNotEmpty()) VibeChips("STYLE (OPTIONAL)", styleOpts, accent, ink, { k -> vKinds.any { it.substringAfter("|").equals(k, true) } }) { k ->
+                        vKinds = if (vKinds.any { it.substringAfter("|").equals(k, true) }) vKinds.filterNot { it.substringAfter("|").equals(k, true) }
+                        else vKinds + (vLangs.firstOrNull() ?: "hindi") + "|" + k
+                    }
+                    VibeChips("PARTY", PartyPick.OPTIONS, accent, ink, { it == vParty }) { vParty = if (vParty == it) "" else it }
 
                     val label = when {
                         replanning -> "RE-PLANNING…"
@@ -303,6 +333,8 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                                 CrowdPick.save(vCrowd)
                                 LangPick.save(vLangs)
                                 ArtistPick.save(vArtists)
+                                KindPick.save(vKinds)
+                                PartyPick.save(vParty)
                                 val fresh = try { SetPlan.build(ctx) } catch (e: Exception) { emptyList() }
                                 if (fresh.isNotEmpty()) SetDeck.replan(ctx, fresh)
                                 replanning = false

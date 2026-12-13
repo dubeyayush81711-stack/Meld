@@ -139,3 +139,10 @@ private fun NightCard(title: String, sub: String, h: androidx.compose.ui.unit.Dp
         ))
     }
 }
+
+/** The occasion: a wedding, a birthday, a club night. It is sent with the plan, so it changes what gets picked. */
+object PartyPick {
+    val OPTIONS = listOf("Shaadi", "Birthday", "Club night", "Sangeet", "House party")
+    fun current(): String = S.s("party_kind", "")
+    fun save(v: String) { S.put("party_kind", v) }
+}

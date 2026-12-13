@@ -265,7 +265,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                         Text("Save", Modifier.weight(1f).clip(RoundedCornerShape(50)).background(accent).clickable {
                             val ni = (a * 1000).toLong(); val no = (b * 1000).toLong()
                             cues = cues.mapIndexed { j, cc -> if (j == editIdx) cc.copy(entryMs = ni, exitMs = no, energy = en) else cc }
-                            try { S.put("hook_r_" + editing.track.id, ni.toString() + "," + no.toString()) } catch (e: Exception) { }
+                            try { S.put("hook_start_r_" + editing.track.id, ni.toString() + "," + no.toString()) } catch (e: Exception) { }
                             editIdx = -1
                         }.padding(vertical = 14.dp), style = TextStyle(fontFamily = Anton, fontSize = 20.sp, letterSpacing = 2.sp, color = ink), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         Text("Cancel", Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.1f)).clickable { editIdx = -1 }.padding(vertical = 14.dp), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -360,6 +360,7 @@ object SetPlan {
                 night = NightPick.chosen(),
                 crowd = CrowdPick.chosen(),
                 songs = tracks.map { Gateway.Song(it.title, it.artist, "", it.cover, it.id) },
+                party = PartyPick.current(),
             ) }
         } catch (e: Exception) { android.util.Log.i("WavySet", "planner failed: " + (e.message ?: "?")); null }
         if (rows == null) android.util.Log.i("WavySet", "planner gave nothing in time, using the plain order")
