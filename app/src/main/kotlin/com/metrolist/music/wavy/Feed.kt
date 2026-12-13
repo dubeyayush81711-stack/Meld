@@ -202,20 +202,34 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     LaunchedEffect(note) { if (note != null) { delay(3500); note = null } }
     LaunchedEffect(refreshN, langs) {
         var attempt = 0
+        // the languages this load asks for; a selection that maps to no list falls back once to the two defaults instead of showing a blank tab
+        var ask = langs
+        var fellBack = false
         reloading = refreshN > 0 || !langSkip
         while (true) {
             try {
                 if (refreshN > 0 && attempt == 0) TasteProfile.invalidate()
                 // one attempt may never hang the refresh: 25 s at most, then it counts as a failed try
-                val got = kotlinx.coroutines.withTimeoutOrNull(25000L) { TasteProfile.blend(mixFollowed(feedPage(langs, 0, seed), followedSongs()), TasteProfile.recommendQuick()) } ?: emptyList()
+                val got = kotlinx.coroutines.withTimeoutOrNull(25000L) { TasteProfile.blend(mixFollowed(feedPage(ask, 0, seed), followedSongs()), TasteProfile.recommendQuick()) } ?: emptyList()
                 // a refresh must bring songs that are not on screen already; otherwise look deeper and try again
                 val curIds = feed.map { it.id }.toHashSet()
                 if (refreshN > 0 && got.isNotEmpty() && got.count { it.id !in curIds } < 3) { FeedRot.next(); attempt++; if (attempt >= 4) { note = "No new songs right now. Try again in a minute."; break }; delay(600L); continue }
                 if (got.isNotEmpty()) { if (refreshN > 0) { first = null; feedGen++; note = "Songs updated" }; feed = got; err = null; saveFeedCache(langs.joinToString(","), got); break }
+                // an empty answer is never left as a blank tab: ask once more with the two default languages, and write the reason to the error log
+                if (!fellBack && feed.isEmpty()) {
+                    fellBack = true; ask = listOf("Punjabi", "Haryanvi"); attempt = 0
+                    ErrorLog.report("feed", "music tab came back empty (langs=" + langs.joinToString(",") + "), asking again with Punjabi,Haryanvi")
+                    delay(400L); continue
+                }
                 if (feed.isNotEmpty() && refreshN == 0) break
                 if (refreshN > 0) FeedRot.next()   // nothing new in this slice (all already heard): look deeper on the next try instead of repeating the same fetch
             } catch (e: ApiError) { err = humanErr(e) } catch (e: Exception) { err = "No connection. Retrying..." }
-            attempt++; if (attempt >= 4) { if (refreshN > 0) note = "Could not update. Try again."; if (feed.isEmpty()) err = err ?: "Could not load songs. Pull down to try again."; break }
+            attempt++; if (attempt >= 4) {
+                if (refreshN > 0) note = "Could not update. Try again."
+                if (feed.isEmpty()) err = err ?: "Wavy's song lists came back empty. Tap to retry."
+                ErrorLog.report("feed", "music tab still empty after 4 tries (langs=" + langs.joinToString(",") + " fellBack=" + fellBack + " shown=" + err + ")")
+                break
+            }
             delay(1200L * attempt)
         }
         reloading = false
@@ -231,6 +245,8 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
         // the song the player is actually on is never dropped, so the page can always follow it
         head + feed.filter { it.id != first?.id && (it.id == curId || (normKey(it) !in hk && normKey(it) != curKey)) }.distinctBy { if (it.id == curId) "cur:" + it.id else normKey(it) }
     }
+    // a very short list cannot scroll: say so in the error log, so a "the tab does not scroll" report has a reason next to it
+    LaunchedEffect(tracks.size) { if (tracks.size in 1..2) ErrorLog.report("feed", "music tab has only " + tracks.size + " song(s) after a load (langs=" + langs.joinToString(",") + ")") }
     if (tracks.isEmpty()) {
         Box(Modifier.fillMaxSize().background(Color.Black)) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
