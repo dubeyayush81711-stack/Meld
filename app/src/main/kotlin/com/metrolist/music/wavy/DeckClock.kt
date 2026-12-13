@@ -10,7 +10,7 @@ package com.metrolist.music.wavy
  * do and how loud each deck should be.
  */
 object DeckClock {
-    const val FADE_MS = 1_300L
+    const val FADE_MS = 2_600L   // a DJ-length blend, not a quick swap (Ayush, Dec 13)
     const val PRELOAD_MS = 8_000L
 
     /** What the ticker should do this tick. */

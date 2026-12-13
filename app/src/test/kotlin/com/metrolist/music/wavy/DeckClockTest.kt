@@ -90,10 +90,10 @@ class DeckClockTest {
         assertEquals("first preload must land eight seconds before the cut", 12_000L, preloadAt)
         assertEquals("three songs means two handovers", 2, handovers.size)
         // the ticker runs every 200 ms, so the handover lands on the first tick at or after exit - fade
-        assertEquals("the first handover starts one fade before the cut", 18_800L, handovers[0].first)
-        assertEquals("the second handover is the second song's cut", 43_799L, handovers[1].first)
+        assertEquals("the first handover starts one fade before the cut", 17_400L, handovers[0].first)
+        assertEquals("the second handover is the second song's cut", 42_399L, handovers[1].first)
         val lead = exits[0] - handovers[0].first
-        assertTrue("the fade begins a fade length before the cut, not at it", lead in 1_200L..1_300L)
+        assertTrue("the fade begins a fade length before the cut, not at it", lead in 2_500L..2_700L)
         assertTrue("never later than the cut", handovers[0].first < exits[0])
         // decks alternate: song 1 on A, song 2 on B, song 3 on A
         assertEquals(0, handovers[0].second)
