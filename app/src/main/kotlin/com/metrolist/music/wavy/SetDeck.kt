@@ -84,6 +84,8 @@ object SetDeck {
     /** Where the live clip starts in the song: a clipped player counts from its own zero. */
     private var lastRel = -1L
     private var ticks = 0L
+    /** The last url handed to a deck, so a failure can say which host refused it. */
+    @Volatile private var lastUrl: String? = null
     /** How many times the song that is playing has been re-loaded, so a bad source cannot loop for ever. */
     private val retries = HashMap<String, Int>()
     private var stuckTicks = 0
@@ -161,7 +163,11 @@ object SetDeck {
                 override fun onPlayerError(error: PlaybackException) {
                     val line = "code=" + error.errorCode + " " + error.errorCodeName + " " + (error.message ?: "")
                     errState.value = line.take(120)
-                    android.util.Log.i("WavyPlay", "player error " + line + " src=" + source)
+                    android.util.Log.i("WavyPlay", "player error " + line + " src=" + source + " engine=" + (if (dsf != null) "app" else "raw") + " url=" + hostOf(lastUrl))
+                    if (error.errorCode == 2000 || error.errorCode == 2003) {
+                        // the deck could not read the source: ask it directly so the log carries the real status code
+                        scope.launch { probeSource(lastUrl) }
+                    }
                     appCtx?.let { c -> nowPlaying?.let { cur -> recoverOrSkip(c, cur, "error " + error.errorCodeName) } }
                 }
             })
@@ -285,6 +291,7 @@ object SetDeck {
                     .build()
             )
             .build()
+        lastUrl = uri
         withContext(Dispatchers.Main) {
             p.setMediaItem(item1)
             p.prepare()
@@ -499,6 +506,8 @@ object SetDeck {
         }
         note = cue.track.title + " will not play, skipping"
         android.util.Log.i("WavyPlay", "giving up on " + cue.track.title + " after " + tries + " tries: " + lastError + " src=" + source)
+        // keep it out of the next set for a day, so the same dead source is not tried again and again
+        try { S.put("dead_" + cue.track.id, System.currentTimeMillis().toString()) } catch (e: Exception) { }
         skipNow(ctx)
     }
 
@@ -519,6 +528,25 @@ object SetDeck {
                 } else index++
             }
             if (joined) { note = ""; cueNext(ctx) } else { requestMore(ctx) }
+        }
+    }
+
+    private fun hostOf(url: String?): String = try {
+        val u = android.net.Uri.parse(url ?: "")
+        (u.host ?: "-") + (u.path?.take(24) ?: "")
+    } catch (e: Exception) { "-" }
+
+    /** Asks the source what it answers, without the token, so the log says 403 or 404 instead of "unspecified". */
+    private fun probeSource(url: String?) {
+        if (url.isNullOrBlank()) { android.util.Log.i("WavyPlay", "probe skipped, no url"); return }
+        try {
+            val client = okhttp3.OkHttpClient.Builder().connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS).build()
+            val req = okhttp3.Request.Builder().url(url).header("Range", "bytes=0-1024").header("User-Agent", "Mozilla/5.0").build()
+            client.newCall(req).execute().use { r ->
+                android.util.Log.i("WavyPlay", "probe host=" + hostOf(url) + " status=" + r.code + " len=" + (r.header("Content-Length") ?: "?"))
+            }
+        } catch (e: Exception) {
+            android.util.Log.i("WavyPlay", "probe failed host=" + hostOf(url) + " " + (e.javaClass.simpleName) + ": " + (e.message ?: "?"))
         }
     }
 

@@ -434,6 +434,12 @@ object SetPlan {
     /** The three pools the chain draws from, in its own order of preference. */
     class Pools(val artistSongs: Map<String, List<Track>>, val language: List<Track>, val chart: List<Track>)
 
+    /** A song whose source refused to play in the last day is left out of the pools. */
+    fun alive(t: Track): Boolean {
+        val at = try { S.s("dead_" + t.id).toLongOrNull() ?: 0L } catch (e: Exception) { 0L }
+        return at == 0L || System.currentTimeMillis() - at > 24 * 3_600_000L
+    }
+
     suspend fun buildPools(ctx: android.content.Context, fast: Boolean = false): Pools {
         ArtistPick.load()
         var langs = LangPick.current().toList().ifEmpty { listOf("any") }
@@ -446,7 +452,7 @@ object SetPlan {
                 val id = sg.link.orEmpty().substringAfter("v=", "").substringBefore("&")
                 if (id.isBlank()) null else Track(id, sg.title, sg.artist.ifBlank { g }, sg.cover, 0, null, sg.album)
             }
-            artistSongs[g] = list
+            artistSongs[g] = list.filter { alive(it) }
             android.util.Log.i("WavySet", "artist pool " + g + " songs=" + list.size)
         }
         val guestIds = artistSongs.values.flatten().map { it.id }.toSet()
@@ -454,7 +460,7 @@ object SetPlan {
         for (l in langs) {
             // only the top of each language chart is good enough to fill a set: deeper than this is filler
             val list = try { Curated.forLanguage(l, 25) } catch (e: Exception) { emptyList() }
-            list.forEach { if (it.id !in guestIds) language.putIfAbsent(it.id, it) }
+            list.forEach { if (it.id !in guestIds && alive(it)) language.putIfAbsent(it.id, it) }
         }
         val hits = if (fast) emptySet<String>() else try { hitsChart() } catch (e: Exception) { emptySet<String>() }
         val chart = LinkedHashMap<String, Track>()
