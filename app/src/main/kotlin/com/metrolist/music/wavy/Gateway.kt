@@ -38,6 +38,11 @@ object Gateway {
         }
     } catch (e: Exception) { android.util.Log.i("WavyGw", "failed " + (e.message ?: "?")); null }
 
+    /** The free AcoustID application key, handed out by the backend so the public repo never carries it. */
+    suspend fun idKey(): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        get(BASE + "/idkey")?.optString("acoustid")?.takeIf { it.isNotBlank() }
+    }
+
     private fun song(o: JSONObject): Song? {
         val title = o.optString("title").trim()
         if (title.isBlank()) return null

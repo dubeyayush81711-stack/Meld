@@ -43,7 +43,15 @@ object FindSong {
     )
 
     /** The free AcoustID application key, used only for the fallback. Empty means the fallback is skipped. */
-    private val key: String get() = BuildConfig.ACOUSTID_KEY
+    private val key: String get() = BuildConfig.ACOUSTID_KEY.ifBlank { runtimeKey ?: "" }
+
+    /** The key comes from the backend at runtime (registered for Wavy on acoustid.org), fetched once per run. */
+    @Volatile private var runtimeKey: String? = null
+    private suspend fun ensureKey() {
+        if (key.isNotBlank()) return
+        runtimeKey = try { Gateway.idKey() } catch (e: Exception) { null }
+        android.util.Log.i("WavyFind", "acoustid key " + (if (key.isNotBlank()) "ready" else "unavailable"))
+    }
 
     /** Recognition is available whenever the phone can record: the primary service needs no key. */
     val available: Boolean get() = true
@@ -243,6 +251,7 @@ object FindSong {
         val early = earlyHit.getAndSet(null)
         onStatus("Matching...")
         val full = matchClip(ctx, pcm, "listen.wav") { onStatus(it) }
+        if (Fingerprint.available) ensureKey()
         val open = if (key.isNotBlank() && Fingerprint.available) {
             onStatus("Checking the open database...")
             try { Fingerprint.of(pcm, SAMPLE_RATE)?.let { lookup(it, pcm.size / SAMPLE_RATE) }?.takeIf { it.score >= 0.5f } } catch (e: Exception) { null }
