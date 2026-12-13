@@ -285,6 +285,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
                 // the same song can come back under another video id: normKey catches that, so nothing repeats
                 val add = TasteProfile.blend(mixFollowed(more, followed, HashSet(have)), TasteProfile.cached(), have).filter { have.add(normKey(it)) }
                 if (add.isEmpty()) emptyPages++ else { emptyPages = 0; feed = feed + add; saveFeedCache(langs.joinToString(","), feed) }
+                android.util.Log.i("WavyFeed", "page got=" + more.size + " added=" + add.size + " total=" + feed.size + " emptyPages=" + emptyPages)
             } catch (e: Exception) { emptyPages++ }
             loadingMore = false
         }
