@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -158,7 +159,10 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
     val pulse = rememberInfiniteTransition(label = "pulse")
     val pulseA by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "a")
 
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().background(ink).drawBehindPinkBloom()) {
+    val (tintA, tintB) = rememberSongTint(cur?.track?.id, cur?.track?.cover)
+    val bgA by androidx.compose.animation.animateColorAsState(tintA, androidx.compose.animation.core.tween(420), label = "deckTintA")
+    val bgB by androidx.compose.animation.animateColorAsState(tintB, androidx.compose.animation.core.tween(460), label = "deckTintB")
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().background(Brush.verticalGradient(listOf(bgA, bgB, ink)))) {
         val wide = maxWidth >= 600.dp
         val pad = if (wide) 40.dp else 20.dp
         val titleSize = if (wide) (maxWidth.value * 0.12f).coerceIn(56f, 150f).sp else 44.sp
