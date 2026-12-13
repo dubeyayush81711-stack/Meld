@@ -30,8 +30,8 @@ object Heatmap {
     private const val KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"   // the public web key every player uses
     private val json = "application/json; charset=utf-8".toMediaType()
 
-    /** 100 buckets, each 0..1 against the video's own peak. Null when YouTube has no heatmap for it. */
-    suspend fun fetch(videoId: String): FloatArray? = withContext(Dispatchers.IO) {
+    /** The heatmap as (startMillis, 0..1) pairs, straight from the player response's markers. Null when there is none. */
+    suspend fun fetch(videoId: String): List<Pair<Long, Float>>? = withContext(Dispatchers.IO) {
         try {
             val body = JSONObject()
                 .put("context", JSONObject().put("client", JSONObject()
@@ -44,8 +44,7 @@ object Heatmap {
                 .build()
             http.newCall(req).execute().use { r ->
                 if (!r.isSuccessful) { android.util.Log.i("WavyHeat", "heat HTTP " + r.code + " for " + videoId); return@use null }
-                val text = r.body?.string() ?: return@use null
-                parse(text)
+                parse(r.body?.string() ?: return@use null)
             }
         } catch (e: Exception) {
             android.util.Log.i("WavyHeat", "heat failed for " + videoId + ": " + (e.message ?: "?"))
@@ -53,63 +52,66 @@ object Heatmap {
         }
     }
 
-    private fun parse(text: String): FloatArray? {
+    /**
+     * The markers live in frameworkUpdates.entityBatchUpdate as a MARKER_TYPE_HEATMAP list: one entry per bucket with
+     * startMillis, durationMillis and intensityScoreNormalized. Verified against the live endpoint on 14 Dec.
+     */
+    private fun parse(text: String): List<Pair<Long, Float>>? {
         val root = try { JSONObject(text) } catch (e: Exception) { return null }
-        val markers = root.optJSONObject("playerOverlays")
-            ?.optJSONObject("playerOverlayRenderer")
-            ?.optJSONObject("decoratedPlayerBarRenderer")
-            ?.optJSONObject("decoratedPlayerBarRenderer")
-            ?.optJSONObject("playerBar")
-            ?.optJSONObject("multiMarkersPlayerBarRenderer")
-            ?.optJSONArray("markersMap") ?: return null
-        for (i in 0 until markers.length()) {
-            val value = markers.optJSONObject(i)?.optJSONObject("value") ?: continue
-            val chapters = value.optJSONArray("chapters") ?: continue
-            for (j in 0 until chapters.length()) {
-                val heat = chapters.optJSONObject(j)?.optJSONArray("heatmap") ?: continue
-                val out = FloatArray(heat.length())
-                for (k in 0 until heat.length()) {
-                    out[k] = heat.optJSONObject(k)?.optDouble("intensityScoreNormalized", 0.0)?.toFloat() ?: 0f
-                }
-                if (out.isNotEmpty()) return out
+        val muts = root.optJSONObject("frameworkUpdates")?.optJSONObject("entityBatchUpdate")?.optJSONArray("mutations") ?: return null
+        for (i in 0 until muts.length()) {
+            val list = muts.optJSONObject(i)?.optJSONObject("payload")
+                ?.optJSONObject("macroMarkersListEntity")?.optJSONObject("markersList") ?: continue
+            if (list.optString("markerType") != "MARKER_TYPE_HEATMAP") continue
+            val arr = list.optJSONArray("markers") ?: continue
+            val out = ArrayList<Pair<Long, Float>>(arr.length())
+            for (j in 0 until arr.length()) {
+                val o = arr.optJSONObject(j) ?: continue
+                val at = o.optString("startMillis").toLongOrNull() ?: continue
+                val v = o.optDouble("intensityScoreNormalized", 0.0).toFloat()
+                out.add(at to v)
             }
+            if (out.size >= 10) return out
         }
         return null
     }
 
     /**
-     * The hook window from a heatmap: the longest run that stays above three quarters of the peak, opened a little
-     * before it and closed where it falls away. Kept between 30 and 90 seconds and inside the song.
+     * The hook window, worked out as the hottest sustained stretch of the curve rather than a single peak bucket:
+     * the mean of every ~55 second window is taken and the best one wins, then it is opened and closed where the heat
+     * falls away, kept between 30 and 90 seconds and inside the song.
      */
-    fun window(heat: FloatArray, durMs: Long): Pair<Long, Long>? {
-        if (heat.isEmpty() || durMs < 45_000L) return null
-        val peak = heat.maxOrNull() ?: return null
+    fun window(points: List<Pair<Long, Float>>, durMs: Long): Pair<Long, Long>? {
+        if (points.size < 10 || durMs < 45_000L) return null
+        val peak = points.maxOf { it.second }
         if (peak <= 0.02f) return null
-        val bar = peak * 0.75f
-        var bestStart = -1
-        var bestLen = 0
-        var runStart = -1
-        for (i in heat.indices) {
-            if (heat[i] >= bar) {
-                if (runStart < 0) runStart = i
-                val len = i - runStart + 1
-                if (len > bestLen) { bestLen = len; bestStart = runStart }
-            } else runStart = -1
+        val bucket = if (points.size > 1) (points[1].first - points[0].first).coerceAtLeast(1L) else durMs / 100
+        val k = (55_000L / bucket).toInt().coerceIn(3, points.size - 1)
+        var bestAt = -1
+        var bestMean = -1f
+        for (i in 0..(points.size - k)) {
+            var sum = 0f
+            for (j in i until i + k) sum += points[j].second
+            val mean = sum / k
+            if (mean > bestMean) { bestMean = mean; bestAt = i }
         }
-        if (bestStart < 0 || bestLen < 2) return null
-        val bucket = durMs.toDouble() / heat.size
-        // open one bucket early (the climb) and close one late (the fall)
-        var entry = ((bestStart - 1).coerceAtLeast(0) * bucket).toLong()
-        var exit = ((bestStart + bestLen + 1).coerceAtMost(heat.size) * bucket).toLong()
-        // a hook shorter than half a minute is a mistake in the data, not a chorus
+        if (bestAt < 0) return null
+        // open and close where the heat falls under four fifths of that stretch's own mean
+        val bar = bestMean * 0.8f
+        var l = bestAt
+        while (l > 0 && points[l - 1].second >= bar) l--
+        var r = bestAt + k - 1
+        while (r < points.size - 1 && points[r + 1].second >= bar) r++
+        var entry = points[l].first
+        var exit = (points[r].first + bucket).coerceAtMost(durMs - 1_500L)
+        if (exit - entry > 90_000L) exit = entry + 90_000L
         if (exit - entry < 30_000L) {
             val mid = (entry + exit) / 2
             entry = (mid - 15_000L).coerceAtLeast(0L)
-            exit = (mid + 15_000L)
+            exit = (mid + 15_000L).coerceAtMost(durMs - 1_500L)
         }
-        if (exit - entry > 90_000L) exit = entry + 90_000L
-        exit = exit.coerceAtMost(durMs - 1_500L)
         if (exit - entry < 20_000L) return null
+        android.util.Log.i("WavyHeat", "window " + entry + "-" + exit + "ms mean=" + bestMean + " peak=" + peak)
         return entry to exit
     }
 
