@@ -106,17 +106,34 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
         sel = ArtistPick.current()
         all = artistCatalogue()
     }
-    // the search box looks further than the catalogue, so a name that is not in the charts can still be picked
+    // the search box asks the app's own artist index, not just the chips that happen to be loaded
     var extra by remember { mutableStateOf<List<String>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
+    var searched by remember { mutableStateOf("") }
     LaunchedEffect(q) {
-        if (q.trim().length < 3) { extra = emptyList(); return@LaunchedEffect }
-        kotlinx.coroutines.delay(350)
-        extra = try { autocomplete(q.trim() + " singer").take(8) } catch (e: Exception) { emptyList() }
+        val term = q.trim()
+        if (term.length < 2) { extra = emptyList(); searching = false; return@LaunchedEffect }
+        searching = true
+        kotlinx.coroutines.delay(280)   // debounce: one request per pause in typing, not one per letter
+        val found = LinkedHashSet<String>()
+        // 1. the artist table itself, case-insensitive and partial, so "aujla" finds Karan Aujla
+        try {
+            val arr = Api.get("artists?name=ilike.*" + java.net.URLEncoder.encode(term, "UTF-8").replace("+", "%20") + "*&select=name&limit=20") as? org.json.JSONArray
+            for (i in 0 until (arr?.length() ?: 0)) arr?.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let { found.add(it) }
+        } catch (e: Exception) { }
+        // 2. the catalogue already in memory
+        all.filter { it.contains(term, true) }.take(10).forEach { found.add(it) }
+        // 3. YouTube's suggestions, which know names the index has not seen yet
+        try { autocomplete(term).take(8).forEach { if (it.length > 2) found.add(it) } } catch (e: Exception) { }
+        extra = found.toList()
+        searched = term
+        searching = false
+        android.util.Log.i("WavySet", "artist search '" + term + "' found=" + extra.size)
     }
     var showAll by remember { mutableStateOf(false) }
     // a phone should not compose 120 chips to show a list nobody reads: the first forty are the ones people pick from
-    val names = (if (q.isBlank()) all else (all.filter { it.contains(q, true) } + extra))
-        .distinct().let { if (q.isBlank() && !showAll) it.take(40) else it.take(if (q.isBlank()) 200 else 40) }
+    val names = (if (q.isBlank()) all else extra)
+        .distinct().let { if (q.isBlank() && !showAll) it.take(40) else it.take(if (q.isBlank()) 200 else 30) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
         val wide = maxWidth >= 600.dp
@@ -164,7 +181,12 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
             }
 
             Spacer(Modifier.height(20.dp))
-            if (names.isEmpty()) {
+            if (q.isNotBlank() && searching) {
+                Text("Searching artists…", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
+            } else if (names.isEmpty() && q.isNotBlank()) {
+                Text("No artist found for \"" + searched + "\". Check the spelling, or pick from the list.",
+                    style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White.copy(alpha = 0.6f)))
+            } else if (names.isEmpty()) {
                 Text("No names yet. The catalogue is still loading.", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White.copy(alpha = 0.5f)))
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
