@@ -38,8 +38,11 @@ object Net {
 
     /** Tries each provider in order and returns the first real answer, or null when every one of them fails. */
     suspend fun <T> chain(feature: String, providers: List<Provider<T>>): T? {
+        // a cooldown exists to stop a broken provider from holding up a working one. With a single provider there is
+        // nothing to fall back to, so sitting it out only means telling the listener "no" without even asking.
+        val single = providers.size == 1
         for (p in providers) {
-            if (cooling(p.name)) {
+            if (!single && cooling(p.name)) {
                 android.util.Log.i("WavyNet", feature + ": skip " + p.name + " (cooling down)")
                 continue
             }
