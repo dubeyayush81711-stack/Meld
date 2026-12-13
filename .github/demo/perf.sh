@@ -7,16 +7,23 @@ OUT=/tmp/perf.txt
 
 adb wait-for-device
 adb shell input keyevent 82 >/dev/null 2>&1 || true
-adb install -r -g wavy.apk >/dev/null 2>&1 || adb install -r wavy.apk
+echo "install: $(adb install -r -g wavy.apk 2>&1 | tail -2)" >> $OUT
 echo "apk: $(md5sum wavy.apk | cut -d' ' -f1) $(stat -c%s wavy.apk) bytes" >> $OUT
 
+echo "packages: $(adb shell pm list packages | grep -c meld) matching meld" >> $OUT
+COMP=$(adb shell cmd package resolve-activity --brief $PKG | tail -1 | tr -d '\r')
+echo "launch component: $COMP" >> $OUT
+if [ -z "$COMP" ]; then COMP="$PKG/com.metrolist.music.MainActivity"; fi
 # cold start, three times, report all three and the median
 for i in 1 2 3; do
   adb shell am force-stop $PKG
   sleep 2
-  T=$(adb shell am start -W -n $PKG/com.metrolist.music.MainActivity | awk '/TotalTime:/ {print $2}')
+  RAW=$(adb shell am start -W -n "$COMP" 2>&1)
+  T=$(echo "$RAW" | awk '/TotalTime:/ {print $2}')
   echo "cold_start_$i: ${T}ms" >> $OUT
+  if [ -z "$T" ]; then echo "  start said: $(echo "$RAW" | tr '\n' ' ' | head -c 300)" >> $OUT; fi
 done
+adb logcat -d -t 200 | grep -iE "meld|metrolist" | tail -15 >> $OUT 2>/dev/null || true
 
 # jank: reset the frame stats, drive the app for a while, then read them
 adb shell dumpsys gfxinfo $PKG reset >/dev/null
