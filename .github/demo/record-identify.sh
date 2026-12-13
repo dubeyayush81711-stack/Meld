@@ -43,7 +43,7 @@ adb shell input keyevent 4; sleep 4; snap id_3_after_back
 echo "3 system back closes the screen,$([ -f dumps-identify/id_3_after_back.png ] && echo pass || echo fail)" >> dumps-identify/checklist.txt
 
 # 4. a real clip: the match opens the song's page
-adb push /data/local/tmp/wavy_id.wav /data/local/tmp/wavy_id.wav >/dev/null 2>&1
+adb root >/dev/null 2>&1; sleep 2; adb push fp_test8.wav /data/local/tmp/wavy_id.wav 2>&1 | tail -1
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route identify --es wavy_ci_file /data/local/tmp/wavy_id.wav >/dev/null 2>&1
 sleep 8; snap id_4_match
 adb logcat -d | grep -a "WavyFind" | tail -20 > dumps-identify/find_log.txt
