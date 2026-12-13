@@ -184,10 +184,10 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                         // the handle is the drag: hold it and the row follows the finger, the list settles on release
                         Text("⋮⋮", Modifier.width(28.dp).pointerInput(c.track.id, cues.size) {
                             detectDragGestures(
-                                onDragStart = { view.performHapticFeedback(android.content.HapticFeedbackConstants.LONG_PRESS) },
+                                onDragStart = { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) },
                                 onDrag = { ch, d -> ch.consume(); dy += d.y },
                                 onDragEnd = {
-                                    view.performHapticFeedback(android.content.HapticFeedbackConstants.CLOCK_TICK)
+                                    view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                                     val to = (i + Math.round(dy / rowPx)).coerceIn(0, cues.size - 1)
                                     if (to != i) { cues = cues.toMutableList().also { it.add(to, it.removeAt(i)) } }
                                     dy = 0f

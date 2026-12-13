@@ -10,6 +10,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.palette.graphics.Palette
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.toBitmap
 
 /**
  * The colours of a song, taken from its own artwork.
@@ -34,7 +38,7 @@ fun rememberSongTint(id: String?, cover: String?): Pair<Color, Color> {
         }
         try {
             val p = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                val r = ctx.imageLoader.execute(coil3.request.ImageRequest.Builder(ctx).data(cover).allowHardware(false).build())
+                val r = ctx.imageLoader.execute(ImageRequest.Builder(ctx).data(cover).allowHardware(false).build())
                 val bmp = r.image?.toBitmap() ?: return@withContext null
                 Palette.from(bmp).generate()
             } ?: return@LaunchedEffect
