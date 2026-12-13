@@ -152,7 +152,8 @@ fun WavyApp(pc: PlayerConnection?) {
                 "langpick" -> LangPickerScreen { Onb.save("kindpick"); stage = "kindpick" }
                 "kindpick" -> KindPickerScreen(onBack = { stage = "langpick" }, onDone = { Onb.save("nightpick"); stage = "nightpick" })
                 "nightpick" -> NightPickerScreen(onBack = { stage = "kindpick" }, onDone = { Onb.save("crowdpick"); stage = "crowdpick" })
-                "crowdpick" -> CrowdPickerScreen(onBack = { stage = "nightpick" }, onDone = { Onb.finish(); stage = "set" })
+                // the builder's last answer starts the set by itself (Ayush, Dec 13: "and play hoga - song")
+                "crowdpick" -> CrowdPickerScreen(onBack = { stage = "nightpick" }, onDone = { Onb.finish(); SetPlan.autoStart = true; stage = "set" })
                 "set" -> SetScreen(onChange = { stage = "usecase" }, onClose = { stage = "main" })
                 "picker" -> ArtistPicker(taste) { stage = "prep" }
                 "prep" -> HpPreparing { stage = "main" }
