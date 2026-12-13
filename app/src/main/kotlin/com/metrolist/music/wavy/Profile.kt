@@ -86,6 +86,18 @@ fun ProfileScreen(onBack: () -> Unit, onSignOut: () -> Unit, onSettings: () -> U
                 Spacer(Modifier.height(4.dp))
                 Text("Thirty songs, hook to hook, mixed for the night. Tap to build or start it.", style = ts(12, color = Color(0xFF8E8698)))
             }
+            Spacer(Modifier.height(10.dp))
+            // the step-by-step builder (Ayush, Dec 13): one question per screen, and the answers become a real set
+            Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp), 0.85f).pressScale().clip(RoundedCornerShape(20.dp))
+                .clickable { UseCase.forceOpen = true }.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Build a set", style = ts(18, FontWeight.Bold))
+                    Spacer(Modifier.weight(1f))
+                    Text("STEP BY STEP", style = ts(11, FontWeight.Bold, W.Pink))
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("What it is for, which languages, what kind of night, how big the crowd. One question at a time, and the answers make a set that plays hook to hook.", style = ts(13, color = W.Dim), maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
             Spacer(Modifier.height(26.dp))
             Column(Modifier.fillMaxWidth()) {
                 Text("Following", style = ts(22, FontWeight.Bold)); Spacer(Modifier.height(10.dp))
