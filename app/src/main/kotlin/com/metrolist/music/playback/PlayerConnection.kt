@@ -373,8 +373,8 @@ class PlayerConnection(
                 if (player.playbackState == Player.STATE_IDLE) {
                     player.prepare()
                 }
-                PlayGate.userPaused = false
-                try { PlayGate.resumeDecks?.invoke() } catch (_: Exception) { }
+                com.metrolist.music.wavy.PlayGate.userPaused = false
+                try { com.metrolist.music.wavy.PlayGate.resumeDecks?.invoke() } catch (_: Exception) { }
                 player.playWhenReady = true
             }
         } catch (e: Exception) {
@@ -391,8 +391,8 @@ class PlayerConnection(
             if (castHandler?.isCasting?.value == true) {
                 castHandler.pause()
             } else {
-                PlayGate.userPaused = true   // nothing (the feed, a hook skip, a deck handover) restarts it until the listener plays again
-                try { PlayGate.pauseDecks?.invoke() } catch (_: Exception) { }   // a running set has players of its own
+                com.metrolist.music.wavy.PlayGate.userPaused = true   // nothing (the feed, a hook skip, a deck handover) restarts it until the listener plays again
+                try { com.metrolist.music.wavy.PlayGate.pauseDecks?.invoke() } catch (_: Exception) { }   // a running set has players of its own
                 player.playWhenReady = false
             }
         } catch (e: Exception) {
