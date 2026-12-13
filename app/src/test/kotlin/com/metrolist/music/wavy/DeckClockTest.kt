@@ -81,7 +81,7 @@ class DeckClockTest {
                     liveA = !liveA
                     index++
                     ready = false
-                    if (index < entries.size) pos = entries[index] - 1   // the next deck starts at its own hook
+                    if (index < entries.size) pos = entries[index]   // the next deck starts at its own hook
                 }
                 else -> Unit
             }
@@ -89,12 +89,12 @@ class DeckClockTest {
         }
         assertEquals("first preload must land eight seconds before the cut", 12_000L, preloadAt)
         assertEquals("three songs means two handovers", 2, handovers.size)
-        // the ticker runs every 200 ms, so the handover lands on the first tick at or after exit - fade
+        // the ticker runs every 200 ms, so the handover lands on the first tick at or after the cut
         assertEquals("the first handover starts at the cut", 20_000L, handovers[0].first)
         assertEquals("the second handover is the second song's cut", 45_000L, handovers[1].first)
         val lead = exits[0] - handovers[0].first
         assertTrue("the blend begins at the cut, not before it", lead == 0L)
-        assertTrue("never later than the cut", handovers[0].first < exits[0])
+        assertTrue("never before the cut", handovers[0].first >= exits[0])
         // decks alternate: song 1 on A, song 2 on B, song 3 on A
         assertEquals(0, handovers[0].second)
         assertEquals(1, handovers[1].second)
