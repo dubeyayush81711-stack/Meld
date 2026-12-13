@@ -341,7 +341,15 @@ object SetPlan {
             round++
         }
         // nothing already heard in this session comes back (Ayush, Dec 13): a song plays once, then the set picks past it
-        var tracks = Played.filter(out.values.toList()).ifEmpty { out.values.toList() }.take(want)
+        var tracks = Played.filter(out.values.toList()).ifEmpty { out.values.toList() }
+        // the guest list decides the order: songs by the picked artists come first, the rest fill in behind them
+        val guests = ArtistPick.current()
+        if (guests.isNotEmpty()) {
+            val (mine, rest) = tracks.partition { t -> guests.any { g -> t.artist.contains(g, true) } }
+            tracks = mine + rest
+            android.util.Log.i("WavySet", "guest list " + guests.joinToString(",") + " songs=" + mine.size + "/" + tracks.size)
+        }
+        tracks = tracks.take(want)
         // the language lists can come back empty on a fresh account; the charts are always there
         if (tracks.isEmpty()) {
             tracks = try { loadChart().take(want) } catch (e: Exception) { emptyList() }
@@ -383,6 +391,7 @@ fun SetConfirmScreen(onEdit: () -> Unit, onClose: () -> Unit, onBuild: () -> Uni
                 "Kinds" to (if (kinds.isEmpty()) "Anything in those languages" else kinds.map { it.substringAfter("|") }.joinToString(", ")),
                 "The night" to night.ifBlank { "Not set" },
                 "The crowd" to crowd.ifBlank { "Not set" },
+                "Guest list" to (ArtistPick.current().take(6).joinToString(", ").ifBlank { "Surprise me" }),
             ).forEach { (k, v) ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.05f)).clickable { onEdit() }.padding(horizontal = 18.dp, vertical = 16.dp)) {
                     Text(k.uppercase(), style = TextStyle(fontFamily = Inter, fontSize = 12.sp, letterSpacing = 2.sp, color = Color.White.copy(alpha = 0.45f)))
