@@ -324,7 +324,7 @@ object SetDeck {
                 stuckTicks++
                 if (stuckTicks == 15) {
                     val st = try { p.playbackState } catch (e: Exception) { -1 }
-                    val why = try { p.playbackException?.errorCodeName ?: "" } catch (e: Exception) { "" }
+                    val why = lastError
                     android.util.Log.i("WavySet", "position stuck at " + rel + "ms state=" + st + " ready=" + (try { p.playWhenReady } catch (e: Exception) { false }) + " err=" + why)
                 }
             } else { stuckTicks = 0; lastRel = rel }
