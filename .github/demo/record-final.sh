@@ -37,15 +37,16 @@ tapq '^Home$' || true; sleep 3
 c=$(python3 .github/demo/ui.py find '^D$' 2>/dev/null) || c=$(python3 .github/demo/ui.py find 'View profile' 2>/dev/null)
 [ -n "$c" ] && { tap $c; sleep 5; snap final_drawer; }
 c=$(python3 .github/demo/ui.py find 'View profile' 2>/dev/null)
-[ -n "$c" ] && { tap $c; sleep 6; snap final_profile_land; adb shell input keyevent 4; sleep 3; }
+[ -n "$c" ] && { tap $c; sleep 7; snap final_profile_land; adb shell input keyevent 4; sleep 3; }
 [ -z "$c" ] && { adb shell input keyevent 4; sleep 2; }
 # ---- portrait: the bottom bar instead of the rail
 rot 1; sleep 4; snap final_portrait_home
 rot 0; sleep 3
 # ---- the Music feed: open it from the navigation, then swipe deep and let the log show each appended page
-tapq '^Music$' || true; sleep 8; snap final_music_1
+# the rail's Music item by its own position: a text search matches the "Music" chip on Home instead
+adb shell input tap 50 205; sleep 10; snap final_music_1
 d=$(dims); W=${d%x*}; H=${d#*x}
-for i in $(seq 1 40); do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 220; sleep 1.2; done
+for i in $(seq 1 90); do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 200; sleep 0.7; done
 sleep 5; snap final_music_deep
 adb logcat -d | grep -a "WavyFeed" | tail -40 > dumps-final/feed_pages.txt
 grep -c 'page got=' dumps-final/feed_pages.txt | sed 's/^/pages logged: /' >> dumps-final/feed_pages.txt
