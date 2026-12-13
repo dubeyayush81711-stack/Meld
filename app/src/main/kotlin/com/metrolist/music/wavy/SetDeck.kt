@@ -358,7 +358,7 @@ object SetDeck {
             val exitRel = if (exitAbs > 0L) exitAbs - offsetMs else 0L
             countdown = DeckClock.countdown(rel, exitRel)
             // the notification clock follows the deck, not a guess
-            if (ticks % 5 == 0) try { SetMediaService.refreshQuietly(ctx) } catch (e: Exception) { }
+            if (ticks % 5L == 0L) try { SetMediaService.refreshQuietly(ctx) } catch (e: Exception) { }
             ticks++
             when (DeckClock.step(rel, exitRel, index + 1 < queue.size, readyB != null, ended)) {
                 DeckClock.Step.FADE -> {
