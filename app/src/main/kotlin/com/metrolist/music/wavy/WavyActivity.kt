@@ -115,6 +115,11 @@ class WavyActivity : ComponentActivity() {
                 com.metrolist.music.wavy.CiRoute.pending = "main"
                 com.metrolist.music.wavy.DeckProof.run(this)
             }
+            // CI only: stop the deck proof, so the memory after a release can be measured too
+            if (route == "demo_deck_stop" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.metrolist.music.wavy.SetDeck.stop()
+                android.util.Log.i("WavySet", "deck proof stopped on request")
+            }
             // CI only: open the set screen for its screenshots
             if (route == "set" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.metrolist.music.wavy.SetPlan.forceOpen = true; com.metrolist.music.wavy.CiRoute.pending = "set"
