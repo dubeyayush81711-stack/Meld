@@ -76,8 +76,14 @@ object Hook {
         // no hook found means the whole song plays (Ayush, Dec 13: never cut a song in the middle because the hook was
         // not detected). Only a real hook gives a window.
         if (analysed == null || analysed.hookStartMs <= MIN_HOOK_MS) {
-            android.util.Log.i("WavyHook", "range " + track.id + " whole song (no hook found)")
-            return@withContext 0L to durMs
+            // no analysis (the decode failed, or the song gave nothing): starting at 0 means the listener hears the
+            // intro and never reaches the part they know. Start where a chorus usually sits instead, and say so
+            // (Ayush, Dec 14: "famous part ache se nahi bajne de raha")
+            val guess = (durMs * 0.32).toLong()
+            val cut = DeckClock.cutMs(energy)
+            val end = (guess + cut).coerceAtMost(durMs - 1_500L)
+            android.util.Log.i("WavyHook", "range " + track.id + " no analysis, starting at " + guess + "ms (32%) to " + end + "ms")
+            return@withContext if (end > guess + MIN_HOOK_MS) guess to end else 0L to durMs
         }
         val start = analysed.hookStartMs
         val cut = DeckClock.cutMs(energy)
