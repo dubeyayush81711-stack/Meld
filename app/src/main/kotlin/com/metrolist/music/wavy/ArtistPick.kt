@@ -1,0 +1,186 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
+package com.metrolist.music.wavy
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+
+/**
+ * Step three: the guest list. The artists picked here come from the same catalogue the set is built from, and the
+ * planner is told about them, so the set really leans towards them instead of this being a decoration (Ayush, Dec 13).
+ */
+object ArtistPick {
+    private val selState = androidx.compose.runtime.mutableStateOf<Set<String>>(emptySet())
+
+    fun current(): Set<String> = selState.value
+
+    fun save(v: Set<String>) {
+        selState.value = v
+        try { S.put("artist_pick", v.joinToString("\u0001")) } catch (e: Exception) { }
+    }
+
+    fun load() {
+        if (selState.value.isNotEmpty()) return
+        val raw = try { S.s("artist_pick", "") } catch (e: Exception) { "" }
+        selState.value = raw.split("\u0001").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
+
+    private val forceState = androidx.compose.runtime.mutableStateOf(false)
+    var forceOpen: Boolean
+        get() = forceState.value
+        set(v) { forceState.value = v }
+}
+
+/** The artists the app already has songs for, in the chosen languages: real names, never a made-up list. */
+suspend fun artistCatalogue(): List<String> {
+    var langs = LangPick.current().toList().ifEmpty { listOf("any") }
+    if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
+    val out = LinkedHashMap<String, Int>()
+    for (l in langs) {
+        val list = try { Curated.forLanguage(l, 40) } catch (e: Exception) { emptyList() }
+        list.forEach { t ->
+            t.artist.split(",", "&", " feat", " ft.").map { it.trim() }.filter { it.length > 1 }.forEach { a ->
+                out[a] = (out[a] ?: 0) + 1
+            }
+        }
+    }
+    return out.entries.sortedByDescending { it.value }.map { it.key }.take(120)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit) {
+    val ink = Color(0xFF070707)
+    val accent = Theming.cur().accent
+    val scope = rememberCoroutineScope()
+    var sel by remember { mutableStateOf(ArtistPick.current()) }
+    var all by remember { mutableStateOf<List<String>>(emptyList()) }
+    var q by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        ArtistPick.load()
+        sel = ArtistPick.current()
+        all = artistCatalogue()
+    }
+    // the search box looks further than the catalogue, so a name that is not in the charts can still be picked
+    var extra by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(q) {
+        if (q.trim().length < 3) { extra = emptyList(); return@LaunchedEffect }
+        kotlinx.coroutines.delay(350)
+        extra = try { autocomplete(q.trim() + " singer").take(8) } catch (e: Exception) { emptyList() }
+    }
+    val names = (if (q.isBlank()) all else (all.filter { it.contains(q, true) } + extra))
+        .distinct().take(if (q.isBlank()) 120 else 40)
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
+        val wide = maxWidth >= 600.dp
+        val pad = if (wide) 40.dp else 24.dp
+        val h1 = if (wide) (maxWidth.value * 0.075f).coerceIn(48f, 104f).sp else 40.sp
+
+        Column(Modifier.fillMaxSize().widthIn(max = 1100.dp).align(Alignment.TopCenter).padding(horizontal = pad).verticalScroll(rememberScrollState())) {
+            Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 30.sp, letterSpacing = 5.sp, color = accent))
+                Spacer(Modifier.weight(1f))
+                Text("3 / 5", Modifier.padding(end = 16.dp), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.5f)))
+                Box(Modifier.size(56.dp).clip(CircleShape).border(2.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+                    .clickable { onClose() }, contentAlignment = Alignment.Center) {
+                    Text("✕", style = TextStyle(fontFamily = Inter, fontSize = 22.sp, color = Color.White.copy(alpha = 0.85f)))
+                }
+            }
+
+            Text("← BACK", Modifier.padding(top = 24.dp).clickable { onBack() },
+                style = TextStyle(fontFamily = Anton, fontSize = 24.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.6f)))
+
+            Spacer(Modifier.height(if (wide) 36.dp else 24.dp))
+            Text("Who's on the guest list?", style = TextStyle(fontFamily = Anton, fontSize = h1, lineHeight = h1 * 0.9f, color = Color.White))
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Optional. Pick the artists you love; most of the set will be theirs.",
+                    modifier = Modifier.weight(1f),
+                    style = TextStyle(fontFamily = Inter, fontSize = if (wide) 20.sp else 16.sp, color = Color.White.copy(alpha = 0.6f)))
+                Spacer(Modifier.size(12.dp))
+                Text("SKIP · SURPRISE ME →", Modifier.clip(RoundedCornerShape(50)).border(2.dp, accent, RoundedCornerShape(50))
+                    .clickable { sel = emptySet(); scope.launch { ArtistPick.save(sel) }; onDone() }
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                    style = TextStyle(fontFamily = Anton, fontSize = if (wide) 18.sp else 15.sp, letterSpacing = 2.sp, color = accent))
+            }
+
+            Spacer(Modifier.height(20.dp))
+            // the search box: it filters the list as it is typed
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                .padding(horizontal = 16.dp, vertical = 14.dp)) {
+                if (q.isEmpty()) Text("Find any artist", style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.4f)))
+                BasicTextField(
+                    value = q, onValueChange = { q = it }, singleLine = true,
+                    textStyle = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White),
+                    cursorBrush = SolidColor(accent),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
+            if (names.isEmpty()) {
+                Text("No names yet. The catalogue is still loading.", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White.copy(alpha = 0.5f)))
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                names.forEach { a ->
+                    val on = a in sel
+                    Text(a.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clip(RoundedCornerShape(50))
+                            .background(if (on) accent else Color.Transparent)
+                            .border(2.dp, if (on) accent else Color.White.copy(alpha = 0.3f), RoundedCornerShape(50))
+                            .clickable {
+                                sel = if (on) sel - a else sel + a
+                                scope.launch { ArtistPick.save(sel) }
+                            }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        style = TextStyle(fontFamily = Anton, fontSize = if (wide) 18.sp else 15.sp, letterSpacing = 1.sp, color = if (on) ink else Color.White.copy(alpha = 0.85f)))
+                }
+            }
+            Spacer(Modifier.height(120.dp))
+        }
+
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
+            Text("NEXT →", Modifier.align(Alignment.CenterEnd).clip(RoundedCornerShape(24.dp)).background(accent)
+                .clickable { onDone() }.padding(horizontal = 28.dp, vertical = 18.dp),
+                style = TextStyle(fontFamily = Anton, fontSize = 26.sp, letterSpacing = 3.sp, color = ink))
+        }
+    }
+}

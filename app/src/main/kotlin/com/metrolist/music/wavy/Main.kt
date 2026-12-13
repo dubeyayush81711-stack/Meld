@@ -125,11 +125,13 @@ fun WavyApp(pc: PlayerConnection?) {
     }
     // in the builder one back press goes one question back, keeping the answers already given (Ayush, Dec 13);
     // the X is what leaves the whole flow
-    androidx.activity.compose.BackHandler(enabled = stage in setOf("usecase", "langpick", "kindpick", "nightpick", "crowdpick", "set")) {
+    androidx.activity.compose.BackHandler(enabled = stage in setOf("usecase", "langpick", "kindpick", "artistpick", "nightpick", "crowdpick", "set")) {
         stage = when (stage) {
-            "set" -> "crowdpick"
+            "set" -> "setconfirm"
+            "setconfirm" -> "crowdpick"
             "crowdpick" -> "nightpick"
-            "nightpick" -> "kindpick"
+            "nightpick" -> "artistpick"
+            "artistpick" -> "kindpick"
             "kindpick" -> "langpick"
             "langpick" -> "usecase"
             else -> "main"
@@ -174,8 +176,9 @@ fun WavyApp(pc: PlayerConnection?) {
                 "ob3" -> LanguagesScreen(taste) { stage = "picker" }
                 "usecase" -> UseCaseScreen(S.s("sess_name", "")) { Onb.save("langpick"); stage = "langpick" }
                 "langpick" -> LangPickerScreen { Onb.save("kindpick"); stage = "kindpick" }
-                "kindpick" -> KindPickerScreen(onBack = { stage = "langpick" }, onDone = { Onb.save("nightpick"); stage = "nightpick" })
-                "nightpick" -> NightPickerScreen(onBack = { stage = "kindpick" }, onDone = { Onb.save("crowdpick"); stage = "crowdpick" })
+                "kindpick" -> KindPickerScreen(onBack = { stage = "langpick" }, onDone = { Onb.save("artistpick"); stage = "artistpick" })
+                "artistpick" -> ArtistPickScreen(onBack = { stage = "kindpick" }, onDone = { Onb.save("nightpick"); stage = "nightpick" }, onClose = { stage = "main" })
+                "nightpick" -> NightPickerScreen(onBack = { stage = "artistpick" }, onDone = { Onb.save("crowdpick"); stage = "crowdpick" })
                 // the builder's last answer starts the set by itself (Ayush, Dec 13: "and play hoga - song")
                 // the last answer lands on a summary the listener can read and change before anything is built (Ayush, Dec 13)
                 "crowdpick" -> CrowdPickerScreen(onBack = { stage = "nightpick" }, onDone = { Onb.finish(); stage = "setconfirm" })
