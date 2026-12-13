@@ -32,15 +32,14 @@ done
 sleep 6; for i in 1 2 3; do tapq 'Keep on' && break; sleep 2; done; sleep 2
 rot 0; sleep 3; tapq '^Allow$'; sleep 2
 for i in 1 2 3; do tapq '^Later$' && { sleep 3; break; }; sleep 2; done
-# ---- remix in landscape: the editor, then the add-songs sheet
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_remix >/dev/null 2>&1
-sleep 45; snap final_remix_land
-tapq '^Add songs$' && { sleep 8; snap final_remix_sheet; tapq '^Close$'; sleep 3; }
-# ---- portrait: the bottom bar, and the same remix screen narrow
+# ---- the drawer (Hooks sits under Listen together) and the profile card, in landscape
+tapq '^Home$' || true; sleep 2
+snap final_land_home
+c=$(python3 .github/demo/ui.py find 'View profile' 2>/dev/null); [ -n "$c" ] && { tap $c; sleep 4; snap final_drawer; adb shell input keyevent 4; sleep 2; }
+adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route profile >/dev/null 2>&1
+sleep 6; snap final_profile_land
+# ---- portrait: the bottom bar instead of the rail
 rot 1; sleep 4; snap final_portrait_home
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix >/dev/null 2>&1
-sleep 8; snap final_remix_portrait
-rot 0; sleep 3
 # ---- the Music feed: swipe deep and let the log show each appended page
 adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route music >/dev/null 2>&1
 sleep 10; snap final_music_1
