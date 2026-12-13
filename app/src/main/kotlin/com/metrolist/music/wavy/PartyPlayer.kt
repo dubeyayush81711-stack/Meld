@@ -316,8 +316,17 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 style = TextStyle(fontFamily = Anton, fontSize = 13.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.45f)))
         }
 
-        if (sheet) {
-            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.72f)).clickable { sheet = false }) {
+        // the vibe sheet comes up on a spring and drops away quickly, so changing what plays next feels like one motion
+        androidx.compose.animation.AnimatedVisibility(
+            visible = sheet,
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) +
+                if (Reduce.on) androidx.compose.animation.EnterTransition.None
+                else androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 340f)) { it },
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)) +
+                if (Reduce.on) androidx.compose.animation.ExitTransition.None
+                else androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(180)) { it / 2 },
+        ) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)).clickable { sheet = false }) {
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().widthIn(max = 760.dp)
                     .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Color(0xFF121012))
                     .padding(20.dp).verticalScroll(rememberScrollState())) {
@@ -385,6 +394,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
 @Composable
 private fun Waveform(cue: SetDeck.Cue?, accent: Color, mod: Modifier, onHook: (Long, Long) -> Unit = { _, _ -> }) {
     val ctx = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
     var bars by remember(cue?.track?.id) { mutableStateOf<FloatArray?>(null) }
     LaunchedEffect(cue?.track?.id) {
         val t = cue?.track ?: return@LaunchedEffect
@@ -403,14 +413,27 @@ private fun Waveform(cue: SetDeck.Cue?, accent: Color, mod: Modifier, onHook: (L
             detectDragGestures(
                 onDragStart = { o ->
                     dragging = if (kotlin.math.abs(o.x - (aMs.toFloat() / total * size.width)) <= kotlin.math.abs(o.x - (bMs.toFloat() / total * size.width))) 1 else 2
+                    view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                 },
                 onDrag = { ch, d ->
                     ch.consume()
                     val x = ch.position.x
-                    if (dragging == 1) aMs = at(x).coerceAtMost(bMs - 3_000L).coerceAtLeast(0L)
-                    else bMs = at(x).coerceAtLeast(aMs + 3_000L)
+                    // magnetic markers: close to the start, the end, the other marker or the part playing right now,
+                    // and the marker snaps to it instead of stopping a few pixels short (Ayush, Dec 14)
+                    val tol = (total / 80).coerceAtLeast(400L)
+                    fun magnet(v: Long, vararg targets: Long): Long {
+                        var best = v
+                        var gap = tol
+                        for (t in targets) { val g = kotlin.math.abs(v - t); if (g < gap) { gap = g; best = t } }
+                        return best
+                    }
+                    if (dragging == 1) {
+                        aMs = magnet(at(x), 0L, bMs - 3_000L, SetDeck.positionMs).coerceAtMost(bMs - 3_000L).coerceAtLeast(0L)
+                    } else {
+                        bMs = magnet(at(x), total, aMs + 3_000L, SetDeck.positionMs).coerceAtLeast(aMs + 3_000L).coerceAtMost(total)
+                    }
                 },
-                onDragEnd = { dragging = 0; onHook(aMs, bMs) },
+                onDragEnd = { dragging = 0; view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); onHook(aMs, bMs) },
                 onDragCancel = { dragging = 0 }
             )
         }) {
@@ -434,8 +457,8 @@ private fun Waveform(cue: SetDeck.Cue?, accent: Color, mod: Modifier, onHook: (L
             drawRoundRect(colour, topLeft = Offset(x + w * 0.15f, (size.height - bh) / 2), size = androidx.compose.ui.geometry.Size(w * 0.7f, bh),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f, 3f))
         }
-        drawLine(accent, Offset(inX, 0f), Offset(inX, size.height), strokeWidth = 3f)
-        drawLine(accent, Offset(outX, 0f), Offset(outX, size.height), strokeWidth = 3f)
+        drawLine(accent, Offset(inX, 0f), Offset(inX, size.height), strokeWidth = if (dragging == 1) 5f else 3f)
+        drawLine(accent, Offset(outX, 0f), Offset(outX, size.height), strokeWidth = if (dragging == 2) 5f else 3f)
         drawLine(Color.White, Offset(posX, 0f), Offset(posX, size.height), strokeWidth = 3f)
     }
 }
