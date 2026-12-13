@@ -229,6 +229,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     LaunchedEffect(pc) { com.metrolist.music.wavy.SetDeck.onFallback = if (pc == null) null else { list -> playTracks(pc, list, 0, "Tonight's set") } }
     // the decks play through the app player's own data source, so a song that plays in the app plays in a set
     LaunchedEffect(pc) { com.metrolist.music.wavy.SetDeck.dsfProvider = if (pc == null) null else { pc.service.wavyDsf } }
+    LaunchedEffect(pc) { com.metrolist.music.wavy.SetDeck.onTakeOver = if (pc == null) null else { try { pc.player.pause() } catch (e: Exception) { } } }
     // count a play after 15 s of listening so Favourites and recommendations learn
     LaunchedEffect(meta?.id) {
         val id = meta?.id ?: return@LaunchedEffect

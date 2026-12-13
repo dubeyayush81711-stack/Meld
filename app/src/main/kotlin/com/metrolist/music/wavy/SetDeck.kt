@@ -57,6 +57,9 @@ object SetDeck {
      * app plays through and a song is handed over as its media item, not as a link.
      */
     @Volatile var dsfProvider: (() -> androidx.media3.datasource.DataSource.Factory?)? = null
+
+    /** Set by the app: stops its own player when a set takes over, so two players never play at once. */
+    @Volatile var onTakeOver: (() -> Unit)? = null
     private var dsf: androidx.media3.datasource.DataSource.Factory? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -136,6 +139,7 @@ object SetDeck {
             .build().apply {
             setAudioAttributes(attrs, true)
             setHandleAudioBecomingNoisy(true)
+            setWakeMode(C.WAKE_MODE_NETWORK)
             volume = 0f
             addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
@@ -190,6 +194,7 @@ object SetDeck {
         index = 0
         liveIsA = true
         playing = true
+        try { onTakeOver?.invoke() } catch (e: Exception) { }
         note = ""
         lastError = ""
         countdown = 0
