@@ -430,15 +430,14 @@ object SetPlan {
         // so the set used to ignore the answer entirely (Ayush, Dec 14: "jo artist select kiye uske according nahi aaya")
         val guests = ArtistPick.current().toList()
         val guestTracks = ArrayList<Track>()
-        // asked in parallel with a ceiling each, so a slow artist never holds the whole build up
-        val found = kotlinx.coroutines.coroutineScope {
-            val cs = this
-            guests.take(6).map { g ->
-                cs.async {
-                    val r = try { kotlinx.coroutines.withTimeoutOrNull(6_000) { Gateway.recommend(g, 6) } } catch (e: Exception) { null }
-                    g to (r ?: emptyList())
-                }
-            }.map { it.await() }
+        // asked one by one with a ceiling each and a ceiling on the whole round, so a slow artist cannot hold the
+        // build up and the set still opens
+        val found = ArrayList<Pair<String, List<Gateway.Song>>>()
+        val guestStart = android.os.SystemClock.uptimeMillis()
+        for (g in guests.take(6)) {
+            if (android.os.SystemClock.uptimeMillis() - guestStart > 12_000L) break
+            val r = try { kotlinx.coroutines.withTimeoutOrNull(6_000) { Gateway.recommend(g, 6) } } catch (e: Exception) { null }
+            found.add(g to (r ?: emptyList()))
         }
         for ((g, songs) in found) {
             songs.forEach { sg ->
