@@ -192,6 +192,7 @@ object SetDeck {
 
     /** Starts a set: deck A on the first hook, deck B cued on the second. */
     fun start(ctx: Context, cues: List<Cue>) {
+        PlayGate.pauseDecks = { pauseDecks() }; PlayGate.resumeDecks = { resumeLive() }
         if (cues.isEmpty()) return
         ensure(ctx)
         queue = cues
@@ -443,12 +444,17 @@ object SetDeck {
         android.util.Log.i("WavySet", "seek " + ms + "ms (correction)")
     }
 
+    fun pauseDecks() { try { deckA?.pause(); deckB?.pause() } catch (_: Exception) { } }
+
+    fun resumeLive() { try { live()?.play() } catch (_: Exception) { } }
+
     fun stop() {
         playing = false
         ticker?.cancel()
         try { deckA?.release() } catch (e: Exception) { }
         try { deckB?.release() } catch (e: Exception) { }
-        deckA = null; deckB = null; nowPlaying = null; nextUp = null; readyB = null; note = ""; countdown = 0; lastError = ""
+        deckA = null; deckB = null; nowPlaying = null; nextUp = null; readyB = null
+        PlayGate.pauseDecks = null; PlayGate.resumeDecks = null; note = ""; countdown = 0; lastError = ""
         android.util.Log.i("WavySet", "stopped")
     }
 }

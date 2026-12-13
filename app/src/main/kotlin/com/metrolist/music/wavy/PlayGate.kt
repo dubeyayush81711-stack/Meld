@@ -11,4 +11,8 @@ package com.metrolist.music.wavy
  */
 object PlayGate {
     @Volatile var userPaused = false
+
+    /** A set's decks are players of their own: they pause and resume with the app's play button. */
+    @Volatile var pauseDecks: (() -> Unit)? = null
+    @Volatile var resumeDecks: (() -> Unit)? = null
 }
