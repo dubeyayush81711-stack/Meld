@@ -454,6 +454,20 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             }
         }
         androidx.compose.runtime.CompositionLocalProvider(LocalSheetHaze provides sheetHaze) {
+        // one line that says what the player is actually doing (Ayush asked for this for a screenshot): state, position,
+        // duration, error code and which host the stream came from. Only when the debug switch is on.
+        if (S.b("dbg_player", false)) {
+            var diag by remember { mutableStateOf("dbg ...") }
+            LaunchedEffect(pc) {
+                while (true) {
+                    val p = pc.player
+                    val uri = try { p.currentMediaItem?.localConfiguration?.uri?.toString()?.substringBefore("?") ?: "-" } catch (e: Exception) { "-" }
+                    diag = "dbg st=" + p.playbackState + " ready=" + p.playWhenReady + " pos=" + (p.currentPosition / 1000) + "s dur=" + (p.duration / 1000) + "s err=" + (p.playerError?.errorCodeName ?: "-") + " src=" + uri.take(48)
+                    delay(1500)
+                }
+            }
+            Text(diag, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp, start = 12.dp, end = 12.dp), style = ts(10, color = Color(0xFFB9B2C4)), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
         if (showOpts) PlayerOptions(pc, onBoost = { showOpts = false; showAdv = true }, onEq = { showOpts = false; showEq = true }) { showOpts = false }
         }
         if (showAdv) AdvancedPlayer(pc) { showAdv = false }
