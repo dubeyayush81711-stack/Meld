@@ -167,7 +167,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             val c2 = p.getVibrantColor(p.getLightMutedColor(c)); val h2 = FloatArray(3); android.graphics.Color.colorToHSV(c2, h2)
             h2[2] = h2[2].coerceIn(0.35f, 0.6f); h2[1] = h2[1].coerceIn(0.25f, 0.6f)
             tint2 = Color(android.graphics.Color.HSVToColor(h2))
-            try { S.put(key, androidx.compose.ui.graphics.toArgb(tint).toString() + "," + androidx.compose.ui.graphics.toArgb(tint2).toString()) } catch (_: Exception) { }
+            try { S.put(key, tint.toArgb().toString() + "," + tint2.toArgb().toString()) } catch (_: Exception) { }
             android.util.Log.i("WavyTint", "song=" + (m?.id ?: "-") + " tint=#" + Integer.toHexString(android.graphics.Color.HSVToColor(hsv)) + " tint2=#" + Integer.toHexString(android.graphics.Color.HSVToColor(h2)))
         } catch (e: Exception) { android.util.Log.i("WavyTint", "palette failed for " + (m?.id ?: "-") + ": " + (e.message ?: "?")) }
     }

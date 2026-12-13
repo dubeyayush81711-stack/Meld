@@ -104,7 +104,7 @@ object Recent {
 }
 
 /** Preserve the actual sublanguage on the combined South chart. */
-private fun JSONArray?.chartTracks(code: String): List<Track> {
+internal fun JSONArray?.chartTracks(code: String): List<Track> {
     if (this == null) return emptyList()
     return (0 until length()).mapNotNull { i -> optJSONObject(i)?.let { row ->
         row.toTrack().also { LangGuard.rememberChart(row.optString("sublang").ifBlank { code }, listOf(it)) }
