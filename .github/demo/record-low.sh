@@ -150,13 +150,18 @@ sleep 12; adb shell input tap 320 700; sleep 2; snap onb_langpick_selected
 # ---- identify: a real recording goes through the whole recognition path and must come back as a track on screen ----
 : > dumps-low/identify.txt
 if [ -s /tmp/fp_test.wav ]; then
-  adb push /tmp/fp_test.wav /sdcard/wavy_id.wav >/dev/null 2>&1
+  # the clip goes in the app's own external files folder: /sdcard itself needs a storage permission on API 30,
+  # and a release build cannot be given one over adb, so the file would be unreadable there
+  IDD=/sdcard/Android/data/$P/files
+  adb shell mkdir -p $IDD >/dev/null 2>&1
+  adb push /tmp/fp_test.wav $IDD/wavy_id.wav >/dev/null 2>&1
+  echo "clip pushed to $IDD/wavy_id.wav: $(adb shell ls -l $IDD/wavy_id.wav 2>&1 | tr -d '\r')" >&2
   adb shell am force-stop $P; sleep 2
   adb logcat -c
   # the recognition service throttles a burst of calls, so the clip gets two tries a minute apart
   for n in 1 2; do
     adb shell am force-stop $P; sleep 2
-    adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file /sdcard/wavy_id.wav >/dev/null 2>&1
+    adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file $IDD/wavy_id.wav >/dev/null 2>&1
     sleep 60
     if [ $n = 1 ]; then snap identify_result; else snap identify_result_$n; fi
     if ! adb logcat -d | grep -aq "ci result=none"; then echo "identify: hit on try $n" > /tmp/id_hit; break; fi
