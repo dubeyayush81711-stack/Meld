@@ -410,13 +410,8 @@ object SetPlan {
     suspend fun cues(ctx: android.content.Context, fast: Boolean = false): List<SetDeck.Cue> {
         val pools = buildPools(ctx, fast)
         if (pools.language.isEmpty() && pools.artistSongs.values.all { it.isEmpty() }) return emptyList()
-        val answer = SetFilter.Answer(
-            languages = LangPick.current(),
-            artists = ArtistPick.current(),
-            night = NightPick.chosen(),
-            crowd = CrowdPick.chosen(),
-            occasion = OccasionPick.current(),
-        )
+        // one source of truth for the answers: the same object every screen shows
+        val answer = Builder.answer()
         // the planner is asked for real ratings and a reason per song, with a ceiling; if it does not answer the chain
         // still runs, on the room's own energy curve (Ayush, Dec 14)
         val candidates = (pools.artistSongs.values.flatten() + pools.language + pools.chart).distinctBy { it.id }

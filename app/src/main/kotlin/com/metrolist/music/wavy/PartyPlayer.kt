@@ -177,10 +177,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 Row(Modifier.weight(1f, fill = false).clip(RoundedCornerShape(50)).border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
                     .clickable { sheet = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        (LangPick.current().joinToString(" · ").ifBlank { "Any language" }) + " · " +
-                            NightPick.chosen().ifBlank { "Any time of night" } +
-                            " · " + CrowdPick.chosen().ifBlank { "Any crowd" } +
-                            (OccasionPick.current().takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""),
+                        Builder.summary(),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                         style = TextStyle(fontFamily = Inter, fontSize = if (wide) 14.sp else 12.sp, color = Color.White.copy(alpha = 0.7f))
                     )
