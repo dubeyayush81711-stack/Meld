@@ -181,16 +181,22 @@ object Collections {
         private set
 
     /** What the cards should show right now: this run's cards first, then the saved ones. */
+    /**
+     * The languages the Home cards are built from. A first open with nothing chosen yet falls back to Hindi and
+     * Punjabi (Main, 14 Dec): a fresh install must land on a Home with songs in it, not on an empty wall. An explicit
+     * choice, once made, is the only thing used; the builder and the planner still read LangGuard.selected() alone.
+     */
+    internal fun cardLangs(): Set<String> = LangGuard.selected().toSet().ifEmpty { setOf("hindi", "punjabi") }
+
     fun current(): List<Shelf> = ready.ifEmpty { cached() }.mapNotNull { shelf ->
         val pool = if (shelf.group == "language") LangPool.cached(shelf.id.removePrefix("lang_")) else shelf.tracks
-        val tracks = LangGuard.filter(pool)
+        val tracks = LangGuard.strictFilter(pool, cardLangs())
         val min = if (shelf.group == "language") LangPool.MIN_GOOD else 1
         shelf.copy(tracks = tracks).takeIf { tracks.size >= min }
     }
 
     fun ensure() {
-        val selection = LangGuard.selected().toSet()
-        if (selection.isEmpty()) return
+        val selection = cardLangs()
         val have = current()
         if (have.isNotEmpty() && isFresh() && readySelection == selection) {
             if (ready.isEmpty()) { ready = have; version++ }
@@ -201,9 +207,9 @@ object Collections {
         buildScope.launch {
             try {
                 val got = resolveAll { list ->
-                    if (selection == LangGuard.selected().toSet()) { ready = list; version++ }
+                    if (selection == cardLangs()) { ready = list; version++ }
                 }
-                if (selection == LangGuard.selected().toSet()) {
+                if (selection == cardLangs()) {
                     readySelection = selection
                     ready = got
                     if (got.isNotEmpty()) save(got) else lastFailAt = System.currentTimeMillis()
@@ -220,8 +226,8 @@ object Collections {
     suspend fun resolveAll(publish: (List<Shelf>) -> Unit = {}): List<Shelf> = withContext(Dispatchers.IO) {
         kotlinx.coroutines.coroutineScope {
             // Both rows respect the current explicit language picks.
-            val chosen = try { LangGuard.selected().map { LangGuard.canonical(it) }.filter { it in LANGS }.distinct() } catch (e: Exception) { emptyList<String>() }
-            val picked = allowedLangs()
+            val chosen = try { cardLangs().map { LangGuard.canonical(it) }.filter { it in LANGS }.distinct() } catch (e: Exception) { emptyList<String>() }
+            val picked = if (chosen.isEmpty()) allowedLangs() else chosen
             val occasionLangs: List<String?> = if ("any" in LangGuard.selected() && chosen.isEmpty()) listOf(null) else chosen
             val out = java.util.Collections.synchronizedList(ArrayList<Shelf>())
             fun push(s: Shelf?) {
