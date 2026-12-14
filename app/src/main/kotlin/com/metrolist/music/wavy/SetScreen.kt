@@ -497,11 +497,25 @@ object SetPlan {
         val language = LinkedHashMap<String, Track>()
         for (l in langs) {
             // only the top of each language chart is good enough to fill a set: deeper than this is filler
-            val list = try { Curated.forLanguage(l, 25) } catch (e: Exception) { emptyList() }
+            // a hundred songs per language, not twenty-five: the builder has to be able to fill a real set
+            val list = try { Curated.forLanguage(l, 100) } catch (e: Exception) { emptyList() }
             // strict: a chart carries neighbours (the Hindi chart holds Punjabi and English hits), and only the chosen
             // languages may reach the set. A song whose language cannot be read is left out rather than guessed in.
             val kept = if ("any" in langs) list else LangGuard.strictFilter(list, langs)
             kept.forEach { if (it.id !in guestIds && alive(it)) language.putIfAbsent(it.id, it) }
+        }
+        // the kinds the room picked widen the pool on purpose: each one asks the catalogue for its own songs in that
+        // language, so a tile that offers a kind has a real pool behind it (Main, 14 Dec: a tile said "2 ready")
+        if (!fast) {
+            for (sel in KindPick.current()) {
+                val lang = sel.substringBefore("|"); val kind = sel.substringAfter("|")
+                if (lang.isBlank() || kind.isBlank()) continue
+                val got = try { kotlinx.coroutines.withTimeoutOrNull(12_000) { KindPick.pool(lang, kind, 80) } ?: emptyList() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+                val kept = if ("any" in langs) got else LangGuard.strictFilter(got, langs)
+                var added = 0
+                kept.forEach { if (it.id !in guestIds && alive(it) && language.putIfAbsent(it.id, it) == null) added++ }
+                android.util.Log.i("WavySet", "kind pool " + lang + "/" + kind + " got=" + got.size + " added=" + added)
+            }
         }
         val hits = if (fast) emptySet<String>() else try { hitsChart() } catch (e: Exception) { emptySet<String>() }
         val chart = LinkedHashMap<String, Track>()
