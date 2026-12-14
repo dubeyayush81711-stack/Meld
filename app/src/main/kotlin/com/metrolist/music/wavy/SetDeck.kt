@@ -487,8 +487,8 @@ object SetDeck {
                 " to.state=" + ready + " to.playing=" + (try { to?.isPlaying } catch (e: Exception) { false }))
             if (to == null || from == null) return@launch
             // equal-power ramp in 40 ms steps: A down and B up over the same window, so the room never goes quiet
-            blendUntil = android.os.SystemClock.uptimeMillis() + fadeNow + 200L
             val fadeNow = chosenFadeMs()
+            blendUntil = android.os.SystemClock.uptimeMillis() + fadeNow + 200L
             val steps = (fadeNow / 40L).toInt().coerceAtLeast(2)
             for (i in 0..steps) {
                 val (a, b) = DeckClock.gain(i.toFloat() / steps)
