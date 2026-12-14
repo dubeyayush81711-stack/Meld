@@ -201,18 +201,19 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, signup: Boolean, initialEm
                     Text("Continue with Google", Modifier.padding(start = 10.dp), style = ts(15, FontWeight.SemiBold, Color(0xFF1F1F1F)))
                 }
             }
-            Row(Modifier.rise(enterT(700)).padding(top = if (land) 12.dp else 22.dp, bottom = if (land) 8.dp else 34.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (signup) "Already have an account? " else "New to Wavy? ", style = ts(13, color = Color.White))
-                Text(if (signup) "SIGN IN" else "SIGN UP", Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = !busy) { onSwitch(!signup, em.trim()) }.padding(horizontal = 4.dp, vertical = 2.dp), style = ts(13, FontWeight.SemiBold, W.Pink))
-            }
-            // Ayush, Dec 14: "continue as a guest ka option do jisme login na karna pade" - on the first screen, next to sign-in
+            // Ayush, Dec 14: "continue as a guest ka option do jisme login na karna pade" - on the first screen, next to
+            // sign-in, and above the sign-up row so the phone's navigation bar can never cover it
             if (onGuest != null && !signup) {
                 Text(
                     "Continue as guest",
-                    Modifier.rise(enterT(760)).clip(RoundedCornerShape(50)).clickable(enabled = !busy) { onGuest() }
+                    Modifier.rise(enterT(760)).navigationBarsPadding().clip(RoundedCornerShape(50)).clickable(enabled = !busy) { onGuest() }
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                     style = ts(14, FontWeight.SemiBold, Color(0xE6FFFFFF)),
                 )
+            }
+            Row(Modifier.rise(enterT(700)).padding(top = if (land) 12.dp else 22.dp, bottom = if (land) 8.dp else 34.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (signup) "Already have an account? " else "New to Wavy? ", style = ts(13, color = Color.White))
+                Text(if (signup) "SIGN IN" else "SIGN UP", Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = !busy) { onSwitch(!signup, em.trim()) }.padding(horizontal = 4.dp, vertical = 2.dp), style = ts(13, FontWeight.SemiBold, W.Pink))
             }
             }
         }
