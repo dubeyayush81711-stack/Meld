@@ -97,6 +97,9 @@ object SetDeck {
     /** How many times the song that is playing has been re-loaded, so a bad source cannot loop for ever. */
     private val retries = HashMap<String, Int>()
     private var stuckTicks = 0
+    private var quietTicks = 0
+    /** True while the person (or a call) has paused the set: the watchdog must not fight a deliberate pause. */
+    @Volatile private var userPaused = false
     private var offsetMs = 0L
     /** The live song's cut point in song time, 0 when it plays full. */
     private var liveExitMs = 0L
@@ -341,7 +344,7 @@ object SetDeck {
             p.playWhenReady = true
             offsetMs = start
             liveExitMs = if (cue.exitMs > start) cue.exitMs else 0L
-            android.util.Log.i("WavySet", "load " + cue.track.title + " in=" + start + " out=" + end + " src=" + source)
+            android.util.Log.i("WavySet", "load " + cue.track.title + " in=" + start + " out=" + end + " src=" + source + " vol=" + p.volume + " state=" + p.playbackState)
         }
         return true
     }
@@ -410,6 +413,31 @@ object SetDeck {
             val advanced = rel != lastRel
             audioState.value = isPlayingNow && advanced
             // a player that is not advancing says so, with its own state, instead of sitting there silently
+            // a song that stops itself (focus, the system, another player) must say why and carry on
+            val pwr = try { p.playWhenReady } catch (e: Exception) { true }
+            if (!isPlayingNow && !pwr && !advancing && !userPaused) {
+                quietTicks++
+                if (quietTicks == 10 && playing) {
+                    android.util.Log.i(
+                        "WavyStop",
+                        "stopped on its own on " + cur.track.title + " at " + (offsetMs + rel) + "ms state=" +
+                            (try { p.playbackState } catch (e: Exception) { -1 }) + " err=" + lastError,
+                    )
+                    try { p.playWhenReady = true; p.play() } catch (e: Exception) { }
+                    note = "Resumed after the player stopped by itself"
+                }
+            } else {
+                quietTicks = 0
+            }
+            // a live deck that is playing must be at full volume: a cancelled blend used to leave it at zero,
+            // which is exactly "the song plays but there is no sound" (Ayush, Dec 14)
+            if (isPlayingNow && !advancing) {
+                val vol = try { p.volume } catch (e: Exception) { 1f }
+                if (vol < 0.99f) {
+                    try { p.volume = 1f } catch (e: Exception) { }
+                    android.util.Log.i("WavyVol", "live deck was at " + vol + ", restored to 1 on " + cur.track.title)
+                }
+            }
             if (!advanced) {
                 stuckTicks++
                 // three seconds of a player that will not start is a failure, not a slow load: retry it, then move on
@@ -506,7 +534,12 @@ object SetDeck {
             val ready = try { to?.playbackState } catch (e: Exception) { -1 }
             android.util.Log.i("WavySet", "blend start from.vol=" + (try { from?.volume } catch (e: Exception) { -1f }) +
                 " to.state=" + ready + " to.playing=" + (try { to?.isPlaying } catch (e: Exception) { false }))
-            if (to == null || from == null) return@launch
+            if (to == null || from == null) {
+                // the deck that just became live must never be left at zero: that is silence with the clock running
+                try { to?.volume = 1f } catch (e: Exception) { }
+                android.util.Log.i("WavyVol", "blend had no pair (to=" + (to != null) + " from=" + (from != null) + "), live deck set to 1")
+                return@launch
+            }
             // equal-power ramp in 40 ms steps: A down and B up over the same window, so the room never goes quiet
             val fadeNow = chosenFadeMs()
             blendUntil = android.os.SystemClock.uptimeMillis() + fadeNow + 200L
@@ -523,7 +556,7 @@ object SetDeck {
             try { from.stop(); from.clearMediaItems() } catch (e: Exception) { }
             blendUntil = 0L
             advancing = false
-            android.util.Log.i("WavySet", "blend done, old deck stopped")
+            android.util.Log.i("WavySet", "blend done, old deck stopped vol=" + (try { to.volume } catch (e: Exception) { -1f }))
         }
     }
 
@@ -764,9 +797,9 @@ object SetDeck {
         android.util.Log.i("WavySet", "seek " + ms + "ms (correction)")
     }
 
-    fun pauseDecks() { try { deckA?.pause(); deckB?.pause() } catch (_: Exception) { } }
+    fun pauseDecks() { userPaused = true; try { deckA?.pause(); deckB?.pause() } catch (_: Exception) { } }
 
-    fun resumeLive() { try { live()?.play() } catch (_: Exception) { } }
+    fun resumeLive() { userPaused = false; try { live()?.play() } catch (_: Exception) { } }
 
     fun stop() {
         appCtx?.let { SetMediaService.stop(it) }
