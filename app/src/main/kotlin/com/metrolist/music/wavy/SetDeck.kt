@@ -187,11 +187,19 @@ object SetDeck {
                 connectivityManager = cm,
                 contentHints = com.metrolist.innertubex.extraction.ContentHints(isExplicit = false, isUploaded = false),
                 allowBoundedRange = false,
-            ).getOrNull() ?: run {
-                android.util.Log.i("WavySet", "no stream for " + t.id + " (the app's own resolve said no)")
-                return@withContext null
+            ).getOrNull()
+            val primary = data?.streamUrl
+            if (primary != null) return@withContext primary
+            // The app's own resolver said no. Before this song is dropped from the set, the other extractor gets one
+            // try: in the demo run two songs in a row came back "no stream" from the first one and were skipped
+            // (Ayush, Dec 14: "kai baar to bilkul bhi nahi play hota hai"). Logged either way, so it stays visible.
+            val backup = try { com.wavy.music.wavy.NewPipeFallback.find(t.id) } catch (e: Exception) { null }
+            if (backup?.url != null) {
+                android.util.Log.i("WavyPlay", "backup extractor for " + t.id + " via " + backup.format)
+                return@withContext backup.url
             }
-            data.streamUrl
+            android.util.Log.i("WavySet", "no stream for " + t.id + " (both extractors said no)")
+            return@withContext null
         } catch (e: Exception) {
             android.util.Log.i("WavySet", "stream failed " + t.id + ": " + (e.message ?: "?"))
             null
