@@ -28,11 +28,17 @@ snap x5_kind_bhojpuri
 adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_deck_audio >/dev/null 2>&1
 sleep 20
 snap x6_deck_playing
+# tapping the track that is playing opens the full player on it
+dims=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); W=${dims%x*}; H=${dims#*x}
+tap $((W / 2)) $((H * 35 / 100)); sleep 6
+snap x7_full_player
+python3 .github/demo/ui.py find '^PLAYING$' >/dev/null 2>&1 && echo "full player opened: yes" > dumps-fix/fullplayer.txt || echo "full player opened: no" > dumps-fix/fullplayer.txt
 adb logcat -d > dumps-fix/logcat.txt 2>&1
 {
   echo "== kind step"; grep -a "ci kind step opened" dumps-fix/logcat.txt | tail -2
   echo "== home feed deadline hits"; grep -ac "home feed gave no answer" dumps-fix/logcat.txt
   echo "== browse failures"; grep -a "language_tiles" dumps-fix/logcat.txt | tail -3
+  echo "== full player"; cat dumps-fix/fullplayer.txt 2>/dev/null
   echo "== deck audio"; grep -a "WavyAudio" dumps-fix/logcat.txt | tail -6
   echo "== volume"; grep -a "WavyVol" dumps-fix/logcat.txt | tail -4
   echo "== crashes"; grep -ac "FATAL EXCEPTION" dumps-fix/logcat.txt
