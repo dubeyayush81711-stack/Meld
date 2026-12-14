@@ -77,9 +77,9 @@ object SetDeck {
     private var dsf: androidx.media3.datasource.DataSource.Factory? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var deckA: ExoPlayer? = null
-    private var deckB: ExoPlayer? = null
-    private var liveIsA = true
+    @Volatile private var deckA: ExoPlayer? = null
+    @Volatile private var deckB: ExoPlayer? = null
+    @Volatile private var liveIsA = true
     private var queue: List<Cue> = emptyList()
     /** Where more songs come from when the queue runs out: the same answers, minus what has already played. */
     @Volatile private var more: (suspend (Context) -> List<Cue>)? = null
