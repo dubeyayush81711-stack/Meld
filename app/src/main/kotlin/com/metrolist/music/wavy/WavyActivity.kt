@@ -131,6 +131,7 @@ class WavyActivity : ComponentActivity() {
                 android.util.Log.i("WavySet", "ci set requested with languages=[hindi] only")
                 com.wavy.music.wavy.CiRoute.pending = "set"
                 com.wavy.music.wavy.SetPlan.autoStart = true
+                com.wavy.music.wavy.SetPlan.forceOpen = true   // the app is already running, so the stage is opened live
             }
             // CI only: open the taste artist picker the way an Indian guest sees it (no languages chosen yet)
             if (route == "demo_artistpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
