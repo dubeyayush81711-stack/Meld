@@ -209,8 +209,11 @@ object SetDeck {
     private suspend fun streamUrl(ctx: Context, t: Track): String? = withContext(Dispatchers.IO) {
         try {
             val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            // a song that only played from another upload last time goes straight there
+            val remembered = try { S.s("alt_" + t.id) } catch (e: Exception) { "" }
+            val wantedId = remembered.ifBlank { t.id }
             val data = com.wavy.music.utils.InnerTubeXPlayer.playerResponseForPlayback(
-                t.id,
+                wantedId,
                 audioQuality = com.wavy.music.constants.AudioQuality.AUTO,
                 connectivityManager = cm,
                 contentHints = com.metrolist.innertubex.extraction.ContentHints(isExplicit = false, isUploaded = false),
@@ -567,7 +570,8 @@ object SetDeck {
         }
         if (tries < 2 && cue.localUri == null) {
             retries[cue.track.id] = tries + 1
-            note = "Reloading " + cue.track.title + " (" + why + ")"
+            // healing happens quietly: the listener should hear the song, not the plumbing
+            note = ""
             android.util.Log.i("WavyPlay", "reload " + cue.track.title + " try=" + (tries + 1) + " why=" + why)
             scope.launch {
                 // a short, growing wait: a host that throttled the first fetch often answers the second one
@@ -583,7 +587,7 @@ object SetDeck {
         // uploads that play fine (Ayush, 14 Dec).
         if (cue.localUri == null && !triedAlternate.contains(cue.track.id)) {
             triedAlternate.add(cue.track.id)
-            note = "Finding another upload of " + cue.track.title
+            note = ""
             scope.launch {
                 val alt = alternateFor(cue.track) ?: run {
                     android.util.Log.i("WavyPlay", "no alternate upload for " + cue.track.title)
@@ -592,6 +596,7 @@ object SetDeck {
                 android.util.Log.i("WavyPlay", "alternate upload for " + cue.track.title + ": " + alt.id + " (" + alt.title + ")")
                 val fixed = cue.copy(track = alt)
                 if (prepare(ctx, live(), fixed, fresh = true)) {
+                    try { S.put("alt_" + cue.track.id, alt.id) } catch (e: Exception) { }
                     nowPlaying = fixed
                     queue = queue.toMutableList().also { if (index in it.indices) it[index] = fixed }
                     note = ""
