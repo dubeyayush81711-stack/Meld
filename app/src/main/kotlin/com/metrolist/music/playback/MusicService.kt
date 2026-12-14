@@ -392,7 +392,15 @@ class MusicService :
     private fun disarmIdleStop() { idleStopJob?.cancel(); idleStopJob = null }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        if (isPlaying) { disarmIdleStop(); android.util.Log.i("WavyIdle", "playing: idle timer cleared") } else { armIdleStop() }
+        if (isPlaying) {
+            disarmIdleStop()
+            // music is playing, so the service must outlive the screen that started it: a started service keeps going
+            // when the app is closed, which is what background playback means
+            try { startService(android.content.Intent(this, MusicService::class.java)) } catch (e: Exception) { }
+            android.util.Log.i("WavyIdle", "playing: idle timer cleared")
+        } else {
+            armIdleStop()
+        }
     }
 
 
@@ -4687,7 +4695,13 @@ class MusicService :
         playerProvider: () -> ExoPlayer?,
     ): DataSource.Factory {
         return ResolvingDataSource.Factory(createCacheDataSource()) { dataSpec ->
-            val mediaId = stripQobuzCacheKeyPrefix(dataSpec.key ?: error("No media id"))
+            // A local file needs no resolving and carries no catalogue id: the deck's own test tone, a saved
+            // download. Asking it for a media id threw "No media id" and killed the load (deck audio, 14 Dec).
+            val scheme = dataSpec.uri.scheme
+            if (scheme == null || scheme == "file" || scheme == "content" || scheme == "asset") return@Factory dataSpec
+            val rawKey = dataSpec.key
+            if (rawKey.isNullOrBlank()) return@Factory dataSpec
+            val mediaId = stripQobuzCacheKeyPrefix(rawKey)
             val storedFormat = runBlocking(Dispatchers.IO) { database.format(mediaId).first() }
 
             // Handle local audio files — resolve to content URI and bypass YouTube fetch

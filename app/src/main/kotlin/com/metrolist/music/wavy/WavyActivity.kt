@@ -28,6 +28,9 @@ import com.wavy.music.playback.PlayerConnection
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
+/** How long the app keeps its hand on the playback service after it leaves the screen with nothing playing. */
+private const val RELEASE_AFTER_MS = 50_000L
+
 @AndroidEntryPoint
 class WavyActivity : ComponentActivity() {
     @Inject lateinit var database: MusicDatabase
@@ -35,6 +38,7 @@ class WavyActivity : ComponentActivity() {
     @Inject lateinit var eqRepo: com.wavy.music.eq.data.EQProfileRepository
 
     private var connection: PlayerConnection? = null
+    private var releaseJob: kotlinx.coroutines.Job? = null
     private var pc by mutableStateOf<PlayerConnection?>(null)
     private var bound = false
 
@@ -234,17 +238,40 @@ class WavyActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // back on screen: the release planned when the app went away is off
+        releaseJob?.cancel(); releaseJob = null
         val askedPrefs = getSharedPreferences("wavy_flags", MODE_PRIVATE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !askedPrefs.getBoolean("asked_notif", false) &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) { askedPrefs.edit().putBoolean("asked_notif", true).apply(); ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1000) }
-        if (!MusicService.isRunning) {
-            try { ContextCompat.startForegroundService(this, Intent(this, MusicService::class.java)) } catch (e: Exception) { }
-        }
+        // The service is only bound here. It used to be started as a foreground service on every visit, which put a
+        // permanent notification in the shade and a process in the background with nothing playing (Ayush, 14 Dec).
         if (!bound) { bindService(Intent(this, MusicService::class.java), sc, BIND_AUTO_CREATE); bound = true }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Nothing is playing: after the same grace the service uses, let go of it too, so the app is not left running
+        // in the background. While music plays the binding stays, so playback in the background keeps working.
+        val playing = try { pc?.player?.isPlaying == true } catch (e: Exception) { false }
+        if (!playing) releaseJob = lifecycleScope.launch {
+            kotlinx.coroutines.delay(RELEASE_AFTER_MS)
+            val stillPlaying = try { pc?.player?.isPlaying == true } catch (e: Exception) { false }
+            if (!stillPlaying) releaseService()
+        }
+    }
+
+    /** Drop the binding and the player connection: with nothing playing there is nothing left for this process to hold. */
+    private fun releaseService() {
+        if (bound) { try { unbindService(sc) } catch (e: Exception) { }; bound = false }
+        try { connection?.dispose() } catch (e: Exception) { }
+        connection = null
+        pc = null
+        android.util.Log.i("WavyIdle", "released the playback service with nothing playing")
+    }
+
     override fun onDestroy() {
+        releaseJob?.cancel()
         if (bound) { try { unbindService(sc) } catch (e: Exception) { }; bound = false }
         connection?.dispose()
         super.onDestroy()

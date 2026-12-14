@@ -62,7 +62,7 @@ android {
         buildConfigField("String", "ACOUSTID_KEY", "\"${project.findProperty("acoustidKey") ?: System.getenv("ACOUSTID_KEY") ?: ""}\"")
         buildConfigField("String", "BASE_VERSION_NAME", "\"$baseVersionName\"")
         buildCommit?.let { versionName = "$baseVersionName+$it" }
-        resValue("string", "app_name", appNameOverride ?: "Meld")
+        resValue("string", "app_name", appNameOverride ?: "Wavy")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -165,7 +165,7 @@ android {
             }
             isDebuggable = true
             if (appNameOverride == null) {
-                resValue("string", "app_name", "Meld Debug")
+                resValue("string", "app_name", "Wavy Debug")
             }
             signingConfig =
                 if (workflowDebugKeystoreFile != null) {

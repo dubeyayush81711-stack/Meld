@@ -193,20 +193,67 @@ object Collections {
         return named.firstOrNull { !noisy.containsMatchIn(it.title) } ?: named.first()
     }
 
+    /**
+     * The cards are built once per process, off the screen's own lifecycle: a Home row that scrolls out of the list, or
+     * a person who taps Browse while the pool is still building, used to cancel the whole build and leave Home with no
+     * cards at all (proven on the emulator, 14 Dec: eleven restarts, then nothing). Each card is published the moment it
+     * is ready, so "By language" lands in about a second and "By occasion" fills in behind it.
+     */
+    private val buildScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
+    private val building = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var ready: List<Shelf> = emptyList()
+    @Volatile private var lastFailAt = 0L
+    /** Bumped as each card is ready; the Home row redraws on it instead of waiting for the whole pool. */
+    var version by mutableStateOf(0)
+        private set
+
+    /** What the cards should show right now: this run's cards first, then the saved ones. */
+    fun current(): List<Shelf> = ready.ifEmpty { cached() }
+
+    fun ensure() {
+        val have = current()
+        if (have.isNotEmpty() && isFresh()) {
+            if (ready.isEmpty()) { ready = have; version++ }
+            return
+        }
+        if (System.currentTimeMillis() - lastFailAt < 60_000L) return
+        if (!building.compareAndSet(false, true)) return
+        buildScope.launch {
+            try {
+                val got = resolveAll { list -> ready = list; version++ }
+                if (got.isNotEmpty()) { ready = got; save(got); version++ }
+                android.util.Log.i("WavyPool", "build done shelves=" + got.size + " version=" + version)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                lastFailAt = System.currentTimeMillis()
+                android.util.Log.w("WavyPool", "build failed: " + (e.message ?: "?"))
+            } finally { building.set(false) }
+        }
+    }
+
     /** All the cards at once, and the seeds of each card at once: the first Home visit must not wait on 30 searches in a row. */
-    suspend fun resolveAll(): List<Shelf> = withContext(Dispatchers.IO) {
+    suspend fun resolveAll(publish: (List<Shelf>) -> Unit = {}): List<Shelf> = withContext(Dispatchers.IO) {
         kotlinx.coroutines.coroutineScope {
-            val langs = allowedLangs()
-            // one card per moment and per language: a wedding card that mixes Bhojpuri, Tamil and English is not the
-            // playlist anyone asked for. When he picked one language (the usual case) this is the same four cards.
-            val occasionJobs = themes.flatMap { th ->
-                langs.map { lang -> async { try { occasion(th, lang, langs.size > 1) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }
+            // The language cards cover every language the listener can get: that is what "By language" means. The moment
+            // cards follow what he picked: with nothing picked, one card per moment (famous songs, whatever language they
+            // are in); with one language picked, that language's cards.
+            val chosen = try { LangGuard.selected().map { LangGuard.canonical(it) }.filter { it in LANGS }.distinct() } catch (e: Exception) { emptyList<String>() }
+            val picked = chosen.ifEmpty { LANGS }
+            val occasionLangs: List<String?> = if (chosen.isEmpty()) listOf(null) else chosen
+            val out = java.util.Collections.synchronizedList(ArrayList<Shelf>())
+            fun push(s: Shelf?) {
+                if (s == null) return
+                synchronized(out) { if (out.none { it.id == s.id }) out.add(s) }
+                publish(out.toList())
             }
-            val langJobs = langs.map { code -> async { try { langShelf(code) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }
-            val occ = occasionJobs.awaitAll().filterNotNull()
-            val lan = langJobs.awaitAll().filterNotNull()
-            android.util.Log.i("WavyPool", "resolveAll langs=" + langs.size + " occasions=" + occ.size + " languages=" + lan.size)
-            (occ + lan).also { save(it) }
+            val occasionJobs = themes.flatMap { th ->
+                occasionLangs.map { lang -> async { push(try { occasion(th, lang, occasionLangs.size > 1) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }) } }
+            }
+            val langJobs = picked.map { code -> async { push(try { langShelf(code) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }) } }
+            langJobs.awaitAll()
+            occasionJobs.awaitAll()
+            val done = out.toList()
+            android.util.Log.i("WavyPool", "resolveAll langs=" + picked.size + " shelves=" + done.size + " (lang=" + done.count { it.group == "language" } + " occasion=" + done.count { it.group == "occasion" } + ")")
+            done
         }
     }
 
@@ -214,19 +261,20 @@ object Collections {
      * One card: the songs everybody knows for that moment, the catalogue's short answers for that moment, and the
      * language's own chart as the tail so the card really reaches about a hundred songs instead of stopping at a dozen.
      */
-    private suspend fun occasion(th: Theme, lang: String, splitByLanguage: Boolean): Shelf? {
+    private suspend fun occasion(th: Theme, lang: String?, splitByLanguage: Boolean): Shelf? {
         val picks = kotlinx.coroutines.coroutineScope {
             th.seeds.map { seed -> async { try { pick(seed) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }.awaitAll()
         }
+        // a seed is only kept when it really is the song of this card's language, or when its language cannot be read
+        fun fits(t: Track) = lang == null || LangGuard.lang(t)?.let { LangGuard.canonical(it) == lang } != false
         val got = ArrayList<Track>()
-        // a seed is only kept when it really is the song of this language's card, or when its language cannot be read
-        picks.filterNotNull().forEach { t -> if (LangGuard.lang(t)?.let { LangGuard.canonical(it) == lang } != false) got.add(t) }
+        picks.filterNotNull().forEach { t -> if (fits(t)) got.add(t) }
         for (w in th.words) {
             if (got.size >= 60) break
             got.addAll(collect(w))
         }
         // the language's chart behind them: real songs of the same language, so the card is a playlist and not a sampler
-        if (got.size < 60) {
+        if (got.size < 60 && lang != null) {
             val chart = try {
                 val rows = Api.rpc("language_top", JSONObject().put("p_lang", lang).put("p_limit", 100).put("p_offset", 0)) as? JSONArray
                 rows.chartTracks(lang)
@@ -234,11 +282,11 @@ object Collections {
             got.addAll(chart)
         }
         // nothing that clearly belongs to another language, so a Hindi card never carries a Punjabi song
-        val same = got.filter { t -> LangGuard.lang(t)?.let { LangGuard.canonical(it) == lang } != false }
+        val same = got.filter { fits(it) }
         val done = fill(same)
         if (done.size < 3) return null
-        val label = if (splitByLanguage) th.name + " \u00B7 " + (LANG_NAMES[lang] ?: lang) else th.name
-        return Shelf("occ_" + th.id + "_" + lang, label, done)
+        val label = if (splitByLanguage && lang != null) th.name + " \u00b7 " + (LANG_NAMES[lang] ?: lang) else th.name
+        return Shelf("occ_" + th.id + (if (lang != null) "_" + lang else ""), label, done)
     }
 
     private fun save(list: List<Shelf>) {
@@ -277,18 +325,14 @@ object Collections {
  *  whole card from the first song, shuffle off, which is what "Play all" means here. */
 @Composable
 fun CollectionsShelf(pc: PlayerConnection?) {
-    var shelves by remember { mutableStateOf(Collections.cached()) }
-    // a pool that finishes building behind the cards bumps this, so the shelf redraws with the deeper numbers
-    val poolVersion = LangPool.version
+    // the pool lives outside this row: leaving Home no longer throws the build away, and each card redraws as it lands
+    val poolVersion = Collections.version
+    var shelves by remember { mutableStateOf(Collections.current()) }
     LaunchedEffect(poolVersion) {
-        android.util.Log.i("WavyPool", "shelf start cached=" + shelves.size + " fresh=" + Collections.isFresh() + " version=" + poolVersion)
-        if (poolVersion == 0 && shelves.isNotEmpty() && Collections.isFresh()) return@LaunchedEffect
-        val got = try { Collections.resolveAll() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
-            android.util.Log.w("WavyPool", "resolveAll threw: " + (e.message ?: "?")); emptyList()
-        }
-        android.util.Log.i("WavyPool", "shelf resolved=" + got.size + " (lang=" + got.count { it.group == "language" } + " occasion=" + got.count { it.group == "occasion" } + ")")
-        if (got.isNotEmpty()) shelves = got
+        shelves = Collections.current()
+        Collections.ensure()
     }
+    android.util.Log.i("WavyPool", "shelf row cards=" + shelves.size + " version=" + poolVersion)
     if (shelves.isEmpty()) { android.util.Log.i("WavyPool", "shelf hidden: nothing to show"); return }
     Column(Modifier.fillMaxWidth()) {
         Text("Playlists for you", Modifier.padding(start = 20.dp, bottom = 4.dp), style = ts(20, FontWeight.SemiBold))
