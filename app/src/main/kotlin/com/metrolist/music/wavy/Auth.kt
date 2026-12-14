@@ -273,7 +273,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
             HpPageIn {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Choose Your Favorite Artists", Modifier.padding(start = 24.dp, top = 36.dp, end = 24.dp), style = ts(30, FontWeight.Bold, Color(0xFF2E2830)).copy(lineHeight = 36.sp), textAlign = TextAlign.Center)
-                    Text("Pick the artists you love. We'll personalize your music experience around them.", Modifier.padding(start = 28.dp, top = 8.dp, end = 28.dp), style = ts(14, color = Color(0xFF7A6E76)), textAlign = TextAlign.Center)
+                    Text("Optional. Pick a few artists you love, or skip. We tune the music around them.",, Modifier.padding(start = 28.dp, top = 8.dp, end = 28.dp), style = ts(14, color = Color(0xFF7A6E76)), textAlign = TextAlign.Center)
                 }
             }
             Row(Modifier.padding(22.dp, 20.dp, 22.dp, 12.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50)).background(Color(0x47FFFFFF)).border(1.dp, Color(0x80FFFFFF), RoundedCornerShape(50)).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -326,7 +326,10 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
                         scope.launch {
                             try {
                                 val ids = JSONArray(); picked.forEach { ids.put(it) }
-                                taste?.let { try { it.save() } catch (e: Exception) { } }; run { val ex = JSONArray(); picked.forEach { id -> webFound[id]?.let { ex.put(JSONObject().put("id", it.id).put("name", it.name).put("thumb", it.thumb ?: "")) } }; if (ex.length() > 0) Api.rpc("save_artists_ext", JSONObject().put("p_ids", ids).put("p_items", ex)) else Api.rpc("save_artists", JSONObject().put("p_ids", ids)) }; onDone()
+                                taste?.let { try { it.save() } catch (e: Exception) { } }
+                                // skipping is a real answer: nothing is sent, nothing is invented
+                                if (picked.isNotEmpty()) run { val ex = JSONArray(); picked.forEach { id -> webFound[id]?.let { ex.put(JSONObject().put("id", it.id).put("name", it.name).put("thumb", it.thumb ?: "")) } }; if (ex.length() > 0) Api.rpc("save_artists_ext", JSONObject().put("p_ids", ids).put("p_items", ex)) else Api.rpc("save_artists", JSONObject().put("p_ids", ids)) }
+                                onDone()
                             } catch (e: ApiError) { err = humanErr(e); busy = false }
                         }
                     })
