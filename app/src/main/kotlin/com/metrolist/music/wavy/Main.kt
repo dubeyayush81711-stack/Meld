@@ -193,7 +193,7 @@ fun WavyApp(pc: PlayerConnection?) {
                 "welcome" -> WelcomeUi { stage = "login" }
                 "logo" -> HpLogoReveal { stage = "login" }
                 "login", "signin" -> LoginScreen { needs ->
-                    if (taste.langs.isEmpty()) taste.langs.addAll(hpDefaultLangs(S.s("country", "")))
+                    // no default languages: the picker starts empty and only what he ticks counts (Ayush, 14 Dec)
                     greetNext = if (needs) (if (android.provider.Settings.Global.getString(ctx0.contentResolver, "wavy_ci_demo") == "1") "picker" else Onb.resume()) else "main"; stage = "greet" }
                 "greet" -> HpGreeting { stage = greetNext }
                 "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }

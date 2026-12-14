@@ -133,7 +133,8 @@ suspend fun hpCreateGuest(name: String, cc: String, taste: Taste) {
     Api.setRemember(true); Api.signUp(email, pw)
     S.put("guest_cred", TokenVault.enc("$email|$pw")); S.put("country", cc); S.put("guest_name", name)
     try { Api.rpc("set_profile", JSONObject().put("p_name", name)) } catch (_: Exception) { }
-    taste.dob = ""; taste.langs.clear(); taste.langs.addAll(hpDefaultLangs(cc))
+    // no default languages for a guest account either: he picks them, and only those count (Ayush, 14 Dec)
+    taste.dob = ""; taste.langs.clear()
     try { taste.save() } catch (_: Exception) { }
 }
 

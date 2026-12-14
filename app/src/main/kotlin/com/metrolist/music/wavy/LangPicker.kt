@@ -87,6 +87,14 @@ object LangPick {
         set(v) { forceState.value = v }
 
     fun current(): Set<String> = try { LangGuard.selected().toSet() } catch (e: Exception) { emptySet() }
+
+    /** What the listener ticked himself, and nothing else: no guessed or defaulted language counts as a choice. */
+    fun saved(): Set<String> = try {
+        val u = Api.uid ?: ""
+        val mine = S.s("my_langs_$u")
+        val raw = if (mine.isNotBlank()) mine else S.s("feed_langs")
+        raw.split(",").map { it.trim() }.filter { it.isNotBlank() }.map { LangGuard.canonical(it) }.toSet()
+    } catch (e: Exception) { emptySet() }
 }
 
 @Composable
@@ -94,8 +102,10 @@ fun LangPickerScreen(onDone: () -> Unit) {
     val ink = Color(0xFF070707)
     val accent = Theming.cur().accent
     val scope = rememberCoroutineScope()
-    // a fresh room starts on Any language: a set should not be blocked on a question nobody has answered yet
-    var sel by remember { mutableStateOf(LangPick.current().ifEmpty { setOf("any") }) }
+    // Only what he ticked himself. The screen used to open on the guessed defaults, so tapping Bhojpuri left Hindi and
+    // Punjabi ticked as well and the set came back mixed (Ayush, 14 Dec: "me bhojpuri ek hi select kar raha but punjabi
+    // hindi auto select ho ja raha hai"). Nothing is pre-ticked now; Any language is a card he can choose.
+    var sel by remember { mutableStateOf(LangPick.saved()) }
     val counts = remember { mutableStateMapOf<String, Int>() }
     val lite = PerfProfile.lite || Reduce.on
 
@@ -166,6 +176,13 @@ fun LangPickerScreen(onDone: () -> Unit) {
                 Spacer(Modifier.height(16.dp))
             }
 
+            // A thin language stays thin: the set gets shorter instead of quietly borrowing another language.
+            val thin = sel.filter { it != "any" }.mapNotNull { k -> counts[k]?.let { n -> if (n in 1..14) k to n else null } }
+            thin.forEach { (k, n) ->
+                Text("Only " + n + " " + k.replaceFirstChar { it.uppercase() } + " songs right now, so the set will be shorter. Nothing else gets mixed in.",
+                    Modifier.padding(top = 6.dp),
+                    style = TextStyle(fontFamily = Inter, fontSize = 17.sp, color = accent))
+            }
             Text("Coming soon: Rajasthani, Kannada, Malayalam.", Modifier.padding(top = 4.dp),
                 style = TextStyle(fontFamily = Inter, fontSize = 18.sp, color = Color.White.copy(alpha = 0.45f)))
 
