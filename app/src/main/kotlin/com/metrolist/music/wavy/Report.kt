@@ -72,7 +72,7 @@ fun ReportScreen(onBack: () -> Unit) {
             busy = true
             scope.launch {
                 try {
-                    val uid = Api.uid ?: throw ApiError("Sign in first")
+                    val uid = Api.uid ?: throw ApiError(AccountGate.LABEL)
                     val paths = JSONArray()
                     files.forEachIndexed { i, u ->
                         val mime = ctx.contentResolver.getType(u) ?: "application/octet-stream"

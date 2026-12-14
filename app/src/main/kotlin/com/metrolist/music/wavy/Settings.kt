@@ -636,7 +636,8 @@ fun AccountsSettings(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String
                 Text("Sign out", Modifier.clip(RoundedCornerShape(50)).clickable { onSignOut() }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(14, FontWeight.Medium, Color(0xFFFF6B8A)))
             }
         } else {
-            SNote("Not signed in.")
+            SNote("Not signed in. Everything that does not need an account keeps working as a guest.")
+            SLoginWithAccount(onSignIn = { go("yt_signin") })
         }
         SSection("YouTube")
         if (YtAuth.connected) {

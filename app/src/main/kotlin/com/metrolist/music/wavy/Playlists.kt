@@ -41,7 +41,7 @@ object PlaylistApi {
 
     /** Creates a playlist and returns its id. Throws ApiError with the server's reason. */
     suspend fun create(name: String): Long {
-        if (!Api.signedIn) throw ApiError("Sign in to create a playlist", 401)
+        if (!Api.signedIn) throw ApiError(AccountGate.LABEL, 401)
         // the server's own sentence is the useful one ("cannot insert a non-DEFAULT value into column id", a policy
         // refusal, a name clash): it is shown as-is instead of a generic "could not"
         val rows = try {
@@ -85,7 +85,7 @@ object PlaylistApi {
 
     /** Adds a song to a playlist. "Already there" is a success, not an error. */
     suspend fun add(playlistId: Long, trackId: String, meta: Meta? = null): Added {
-        if (!Api.signedIn) return Added.Failed("Sign in to use playlists")
+        if (!Api.signedIn) return Added.Failed(AccountGate.LABEL)
         return try {
             ensureTrack(trackId, meta)
             val rows = retry {
