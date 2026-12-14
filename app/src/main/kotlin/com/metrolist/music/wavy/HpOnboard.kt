@@ -154,11 +154,17 @@ suspend fun hpCreateGuest(name: String, cc: String, taste: Taste) {
 /** True while the person is using Wavy without an account of their own. */
 fun guestMode(): Boolean = S.b("guest_mode", false)
 
-/** Guest entry from the first screen: no name, no country, no server call, straight into the app. */
-fun hpStartLocalGuest() {
+/**
+ * Guest entry from the first screen: no name, no country, nothing typed, straight into the app. It still makes the
+ * quiet account when the phone can reach the server, because that is what gives search and the catalogue a session;
+ * when it cannot, the guest starts anyway and everything that works offline keeps working.
+ */
+suspend fun hpStartLocalGuest(taste: Taste) {
     S.put("guest_mode", true)
-    S.put("guest_offline", true)
     if (S.s("country").isBlank()) S.put("country", "IN")
+    if (Api.uid.isEmpty()) {
+        try { hpCreateGuest("Guest", S.s("country", "IN"), taste) } catch (e: Exception) { S.put("guest_offline", true) }
+    }
 }
 
 @Composable
@@ -210,7 +216,11 @@ fun HpNameScreen(taste: Taste, onDone: () -> Unit, onHaveAccount: () -> Unit) {
                     Text("I already have an account", Modifier.padding(top = 22.dp).clickable(onClick = onHaveAccount).padding(8.dp), style = ts(13, FontWeight.Medium, Color(0xCCFFFFFF)))
                     // Ayush, Dec 14: "continue as a guest ka option do jisme login na karna pade". No account, no server,
                     // nothing blocked: the guest keeps his history, likes and sets on this phone.
-                    Text("Continue as guest", Modifier.padding(top = 10.dp).clickable { hpStartLocalGuest(); onDone() }.padding(10.dp), style = ts(14, FontWeight.SemiBold, Color(0xFFFFFFFF)))
+                    Text("Continue as guest", Modifier.padding(top = 10.dp).clickable {
+                        if (busy) return@clickable
+                        busy = true
+                        scope.launch { try { hpStartLocalGuest(taste) } catch (e: Exception) { } finally { onDone() } }
+                    }.padding(10.dp), style = ts(14, FontWeight.SemiBold, Color(0xFFFFFFFF)))
                 }
             }
         }
