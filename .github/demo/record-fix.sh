@@ -18,6 +18,12 @@ sleep 30
 snap x1_home_30s
 sleep 30
 snap x2_home_60s
+# a cold start must land on Home, never in the builder
+adb shell am force-stop $P; sleep 3
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 25
+snap x2b_cold_start
+python3 .github/demo/ui.py find 'What kind|Set up|Ready to build' >/dev/null 2>&1 && echo "cold start opened the builder (BAD)" > dumps-fix/coldstart.txt || echo "cold start landed outside the builder (OK)" > dumps-fix/coldstart.txt
 nav 3; sleep 8; snap x3_search_browse
 nav 5; sleep 20; snap x4_music
 # the builder step that rendered blank for Bhojpuri
@@ -37,12 +43,18 @@ dims=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); W=${dims%x*}; H=
 tap $((W / 2)) $((H * 35 / 100)); sleep 6
 snap x7_full_player
 python3 .github/demo/ui.py find '^PLAYING$' >/dev/null 2>&1 && echo "full player opened: yes" > dumps-fix/fullplayer.txt || echo "full player opened: no" > dumps-fix/fullplayer.txt
+# leaving the full player must keep the set reachable from Home
+adb shell input keyevent 4; sleep 4
+snap x8_after_back
+python3 .github/demo/ui.py find 'SET ·|SET . PLAYING' >/dev/null 2>&1 && echo "set bar on Home: yes" > dumps-fix/setbar.txt || echo "set bar on Home: no" > dumps-fix/setbar.txt
 adb logcat -d > dumps-fix/logcat.txt 2>&1
 {
   echo "== kind step"; grep -a "ci kind step opened" dumps-fix/logcat.txt | tail -2
   echo "== home feed deadline hits"; grep -ac "home feed gave no answer" dumps-fix/logcat.txt
   echo "== browse failures"; grep -a "language_tiles" dumps-fix/logcat.txt | tail -3
   echo "== full player"; cat dumps-fix/fullplayer.txt 2>/dev/null
+  echo "== cold start"; cat dumps-fix/coldstart.txt 2>/dev/null
+  echo "== set bar"; cat dumps-fix/setbar.txt 2>/dev/null
   echo "== analyser memory"; grep -a "WavyMix" dumps-fix/logcat.txt | tail -6
   echo "== deck audio"; grep -a "WavyAudio" dumps-fix/logcat.txt | tail -6
   echo "== volume"; grep -a "WavyVol" dumps-fix/logcat.txt | tail -4
