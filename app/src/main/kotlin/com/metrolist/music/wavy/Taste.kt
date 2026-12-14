@@ -58,6 +58,10 @@ object SongStats {
     @Synchronized fun completionRate(): Float? { val m = load(); val p = m.values.sumOf { it.p }; if (p < 20) return null; return m.values.sumOf { it.c }.toFloat() / p }
     /** Share of this song's listens that were skips (0..1), or 0 when unmeasured. */
     @Synchronized fun skipRatio(id: String): Float { val st = load()[id] ?: return 0f; return if (st.p < 2) 0f else st.s.toFloat() / st.p }
+    /** Plays, finishes and skips for one song, for the queue planner. Null when the song was never measured. */
+    @Synchronized fun of(id: String): Counts? { val st = load()[id] ?: return null; return Counts(st.p, st.s, st.c, st.ms) }
+    data class Counts(val plays: Int, val skips: Int, val completions: Int, val ms: Long)
+
     /** Skips per song, for QA tables. */
     @Synchronized fun rows(): List<String> = load().map { (k, v) -> k + ": plays=" + v.p + " skips=" + v.s + " done=" + v.c + " ms=" + v.ms }
     @Synchronized fun reset() { mem = null; Thread { S.put(KEY, "") }.start() }

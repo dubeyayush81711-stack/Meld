@@ -90,7 +90,7 @@ object KindPick {
         if (cached != null && System.currentTimeMillis() - stamp < 24 * 3_600_000L) return cached
         val n = try {
             val q = "$kind $lang songs"
-            val arr = (Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", 10)) as? JSONObject)?.optJSONArray("tracks")?.tracks()
+            val arr = (Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", 10)) as? JSONObject)?.optJSONArray("songs")?.tracks()
             arr?.size ?: 0
         } catch (e: Exception) { 0 }
         S.put(k, n.toString()); S.put(k + "_t", System.currentTimeMillis().toString())

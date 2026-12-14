@@ -39,7 +39,11 @@ object FindSong {
         val album: String = "",
         val cover: String? = null,
         val link: String? = null,
-        val via: String = ""
+        val via: String = "",
+        /** The catalogue's own id for this song, filled only when the answer was checked against it. */
+        val trackId: String? = null,
+        /** True when the catalogue really has this song and it can be played. A lead is not a hit. */
+        val verified: Boolean = false,
     )
 
     /** The free AcoustID application key, used only for the fallback. Empty means the fallback is skipped. */
@@ -83,7 +87,7 @@ object FindSong {
             Net.Provider("backend", 22_000) {
                 Gateway.identify(bytes)?.let { Match(it.title, it.artist, 0.6f, it.album, it.cover, it.link, "backend") }   // one free service and no second opinion: a match, not a certainty
             }
-        ))
+        ))?.let { verifyPlayable(it) }
         android.util.Log.i("WavyFind", "clip=" + file.name + " bytes=" + bytes.size + " match=" +
             (m?.let { it.title + " | " + it.artist + " | " + it.album } ?: "none"))
         android.util.Log.i("WavyFind", "timing total=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms bytes=" + bytes.size)
@@ -266,7 +270,7 @@ object FindSong {
             full != null -> full.copy(score = 0.65f)
             early != null -> early
             else -> null
-        }
+        }?.let { verifyPlayable(it) }
         // a wrong song has to be findable afterwards: the clip's own hash plus what each engine said, in the error log
         try {
             if (out != null && (early == null || full == null || !agree(early, full))) {
@@ -280,6 +284,32 @@ object FindSong {
         android.util.Log.i("WavyFind", "timing result record=" + recMs + "ms total=" + (android.os.SystemClock.elapsedRealtime() - t0) +
             "ms early=" + (early != null) + " full=" + (full != null) + " open=" + (open != null) + " score=" + (out?.score ?: 0f) + " via=" + (out?.via ?: "-"))
         out
+    }
+
+    /**
+     * An answer only counts as a hit when Wavy can really play it: the catalogue is asked for the song and the reply is
+     * matched on the title and the artist, with the spellings the catalogue actually uses ("Lollypop Lageli" for
+     * "Lollipop Lagelu"). Nothing playable means the answer is reported as a lead, not as found (Ayush, 14 Dec).
+     */
+    private suspend fun verifyPlayable(m: Match): Match {
+        val q = (m.title + " " + m.artist).trim()
+        if (q.isBlank()) return m
+        val rows = try {
+            (Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", 8)) as? JSONObject)?.optJSONArray("songs")?.tracks()
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        var t = RecCheck.verify(m.title, m.artist, rows.orEmpty())
+        var via = "catalogue"
+        if (t == null) {
+            // the catalogue's own search does not index every Bhojpuri or older upload (measured: 1 of 10 famous Bhojpuri
+            // songs resolve there). YouTube Music itself does, so it is asked directly, with the same rule: the title and
+            // the artist still have to agree, otherwise a wrong song would be called a hit (Ayush, 14 Dec)
+            val live = try { roomSearch(q, 10) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+            t = RecCheck.verify(m.title, m.artist, live)
+            via = "live search"
+        }
+        android.util.Log.i("WavyFind", "verify q=" + q + " rows=" + (rows?.size ?: 0) + " via=" + (if (t != null) via else "none") + " playable=" + (t?.id ?: "none"))
+        return if (t == null) m.copy(verified = false, score = m.score.coerceAtMost(0.45f))
+        else m.copy(trackId = t.id, cover = m.cover ?: t.cover, verified = true)
     }
 
     /** Two answers name the same song when their titles and artists overlap: "Akhriyan Gulab" vs "Akhriyan Gulab (Song)". */

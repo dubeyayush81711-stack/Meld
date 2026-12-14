@@ -663,7 +663,7 @@ object SetDeck {
         try {
             val q = (t.title + " " + t.artist).trim()
             val arr = (com.wavy.music.wavy.Api.rpc("search_all", org.json.JSONObject().put("p_q", q).put("p_limit", 12)) as? org.json.JSONObject)
-                ?.optJSONArray("tracks")?.tracks().orEmpty()
+                ?.optJSONArray("songs")?.tracks().orEmpty()
             val want = Regex("[^\\p{L}\\p{N}]+").replace(t.title.lowercase(), " ").trim()
             arr.firstOrNull { c ->
                 c.id != t.id &&

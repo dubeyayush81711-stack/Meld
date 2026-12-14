@@ -342,7 +342,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
         val qq = q.trim()
         scope.launch { acs = autocomplete(qq).filter { !it.equals(qq, true) }.take(5) }
         val live = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { roomSearch(qq, 15) } } catch (e: Exception) { emptyList() }
-        found = if (live.isNotEmpty()) live else try { ((Api.rpc("search_all", JSONObject().put("p_q", qq).put("p_limit", 20)) as? JSONObject)?.optJSONArray("tracks")).tracks() } catch (e: Exception) { emptyList() }; searching = false }
+        found = if (live.isNotEmpty()) live else try { ((Api.rpc("search_all", JSONObject().put("p_q", qq).put("p_limit", 20)) as? JSONObject)?.optJSONArray("songs")).tracks() } catch (e: Exception) { emptyList() }; searching = false }
     val s = st
     // keep this phone in step with the room
     LaunchedEffect(s?.optJSONObject("playback")?.optInt("version"), s?.optJSONObject("playback")?.optString("queue_id"), s?.optJSONObject("playback")?.optJSONObject("track")?.optString("id"), PartyState.local, PartyState.rejoin) {
