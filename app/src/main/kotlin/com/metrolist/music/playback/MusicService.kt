@@ -2805,6 +2805,16 @@ class MusicService :
             }
         }
         lastTransitionedMediaId = mediaItem?.mediaId
+        // Ayush, Dec 14: measured footprint, one line per song in logcat so a demo run can prove the caps hold.
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val sz = com.wavy.music.wavy.StorageGuard.sizes(this@MusicService)
+                android.util.Log.i(
+                    "WavyStorage",
+                    "track cache=${sz.cache / 1024}KB data=${sz.data / 1024}KB app=${sz.app / 1024}KB free=${sz.free / 1024}KB cap=${com.wavy.music.wavy.StorageGuard.streamCapMb(this@MusicService)}MB",
+                )
+            }
+        }
         initialBufferRecoveryJob?.cancel()
         initialBufferRecoveryJob = null
         initialBufferRecoveryAttemptedMediaId = null

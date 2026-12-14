@@ -419,3 +419,7 @@ EOF
 [ $rc = 0 ] || { echo 'FAIL: full-player check failed'; exit 1; }
 true
 
+# Storage footprint: the per-song lines the app logs while it plays, plus the system's own view of this app.
+adb logcat -d | grep WavyStorage | tail -40 > dumps/storage.txt 2>&1
+adb shell dumpsys diskstats 2>/dev/null | grep -i -E 'com.wavy|App Size' | head -20 >> dumps/storage.txt 2>&1
+echo "storage.txt lines: $(wc -l < dumps/storage.txt)"
