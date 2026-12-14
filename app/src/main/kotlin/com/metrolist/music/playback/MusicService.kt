@@ -3730,6 +3730,8 @@ class MusicService :
     private fun markSongAsFailed(mediaId: String) {
         recentlyFailedSongs.add(mediaId)
         currentMediaIdRetryCount.remove(mediaId)
+        // a song that will not play must not leave bytes behind in the cache
+        runCatching { playerCache.removeResource(mediaId) }
 
         failedSongsClearJob?.cancel()
         failedSongsClearJob =
@@ -4056,7 +4058,9 @@ class MusicService :
     private fun triggerPreCache() {
         preCacheJob?.cancel()
 
-        val preCacheCount = dataStore.get(PreCacheTracksKey, 0)
+        // Ayush, Dec 14: never hold more than the current song plus the next two. A bigger number would sit
+        // on the phone as dead weight, so the setting is clamped here no matter what an old install stored.
+        val preCacheCount = dataStore.get(PreCacheTracksKey, 0).coerceIn(0, 2)
         if (preCacheCount <= 0) {
             Timber.tag(PRECACHE_TAG).d("[PRECACHE] Skipped: pre-cache count is $preCacheCount (disabled)")
             return

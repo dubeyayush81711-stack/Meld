@@ -81,7 +81,7 @@ object Perf {
 
     /** Artwork cache on disk, MB: a phone with little room keeps a small cache and Coil evicts the rest. The user's
      *  own setting can lower this, never raise it. */
-    val diskCacheCapMb: Int get() = when (tier) { 0 -> 128; 2 -> 512; else -> 256 }
+    val diskCacheCapMb: Int get() = when (tier) { 0 -> 24; 2 -> 64; else -> 48 }
 
     /** Width asked for artwork: a small phone decodes a small bitmap instead of a 1024 one it has to shrink again. */
     val imageWidth: Int get() = when (tier) { 0 -> 544; 2 -> 1024; else -> 768 }

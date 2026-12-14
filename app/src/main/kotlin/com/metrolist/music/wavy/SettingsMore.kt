@@ -141,16 +141,16 @@ fun StorageExtraRows() {
     var songCache by rememberPreference(EnableSongCacheKey, true)
     var pre by rememberPreference(PreCacheTracksKey, 0)
     var preWifi by rememberPreference(PreCacheOnlyWifiKey, true)
-    var img by rememberPreference(MaxImageCacheSizeKey, 512)
+    var img by rememberPreference(MaxImageCacheSizeKey, StorageGuard.IMAGE_CAP_MB)
     SSection("Caching")
     SToggle("Cache songs while playing", "Keeps recently played songs on this phone so they start faster and replay without data.", object : MutableState<Boolean> {
         override var value: Boolean get() = songCache; set(v) { songCache = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
     SToggle("Get the next songs ready", "Loads the next songs in the queue ahead of time. Uses some extra data.", object : MutableState<Boolean> {
-        override var value: Boolean get() = pre > 0; set(v) { pre = if (v) 3 else 0 }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        override var value: Boolean get() = pre > 0; set(v) { pre = if (v) 2 else 0 }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
     if (pre > 0) SToggle("Only on Wi-Fi", "Skips getting songs ready on mobile data.", object : MutableState<Boolean> {
         override var value: Boolean get() = preWifi; set(v) { preWifi = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-    SNote("Picture cache limit: $img MB. Applies the next time you open Wavy.")
-    SSlider("Picture cache", (img - 64f) / 1936f) { img = (64 + it * 1936).toInt() / 32 * 32 }
+    SNote("Picture cache limit: $img MB. Wavy never keeps more than 128 MB of pictures. Applies the next time you open Wavy.")
+    SSlider("Picture cache", ((img - 16).coerceIn(0, 112)) / 112f) { img = (16 + it * 112).toInt() / 8 * 8 }
 }
 
 /** About > Licenses: a quiet list of the open-source parts Wavy is built on (legal credit). */

@@ -15,7 +15,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -382,35 +384,41 @@ fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -
 @Composable
 fun DataSettings(onBack: () -> Unit) {
     val ctx = LocalContext.current
-    var cacheMb by rememberPreference(MaxSongCacheSizeKey, 1024)
+    var cacheMb by rememberPreference(MaxSongCacheSizeKey, StorageGuard.CAP_MB)
     var cleared by remember { mutableIntStateOf(0) }
-    val cacheBytes = remember(cleared) { ctx.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } + (ctx.externalCacheDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L) }
-    val st = remember { StatFs(android.os.Environment.getDataDirectory().path) }
-    val total = st.totalBytes; val free = st.availableBytes
+    var freed by remember { mutableStateOf(0L) }
     fun gb(b: Long) = if (b > 1_000_000_000) "%.1f GB".format(b / 1e9) else "%.1f MB".format(b / 1e6)
     SPage("Storage and offline", onBack) {
         SToggle("Smart downloads", "On Wi-Fi, saves the songs you play most (up to 10 a day) so they play offline. Off by default.", boolPref("smart_dl", false))
         SSection("Storage")
-        Text("Storage breakdown", Modifier.padding(horizontal = 20.dp), style = ts(17, FontWeight.Medium))
+        Text("Space used by Wavy", Modifier.padding(horizontal = 20.dp), style = ts(17, FontWeight.Medium))
         Spacer(Modifier.height(10.dp))
-        val used = (total - free - cacheBytes).coerceAtLeast(0)
+        var sizes by remember { mutableStateOf(StorageGuard.Sizes(0, 0, 0, 0)) }
+        LaunchedEffect(cleared) { withContext(Dispatchers.IO) { sizes = StorageGuard.sizes(ctx) } }
+        val barTotal = (sizes.app + sizes.data + sizes.cache + sizes.free).coerceAtLeast(1L)
         Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF444448))) {
-            Box(Modifier.weight((used.toFloat() / total).coerceAtLeast(0.01f)).fillMaxHeight().background(Color(0xFF3F9CF0)))
-            Box(Modifier.weight((cacheBytes.toFloat() / total).coerceAtLeast(0.005f)).fillMaxHeight().background(W.Pink))
-            Box(Modifier.weight((free.toFloat() / total).coerceAtLeast(0.01f)).fillMaxHeight())
+            Box(Modifier.weight((sizes.app.toFloat() / barTotal).coerceAtLeast(0.01f)).fillMaxHeight().background(Color(0xFF3F9CF0)))
+            Box(Modifier.weight((sizes.data.toFloat() / barTotal).coerceAtLeast(0.005f)).fillMaxHeight().background(Color(0xFF8A7BF0)))
+            Box(Modifier.weight((sizes.cache.toFloat() / barTotal).coerceAtLeast(0.005f)).fillMaxHeight().background(W.Pink))
+            Box(Modifier.weight((sizes.free.toFloat() / barTotal).coerceAtLeast(0.01f)).fillMaxHeight())
         }
         Spacer(Modifier.height(12.dp))
-        listOf("Other apps" to gb(used), "Wavy cache" to gb(cacheBytes), "Free" to gb(free)).forEach { (n, v) ->
+        listOf(
+            "Wavy app" to gb(sizes.app),
+            "Wavy data" to gb(sizes.data),
+            "Wavy cache" to gb(sizes.cache),
+            "Free on phone" to gb(sizes.free),
+        ).forEach { (n, v) ->
             Row(Modifier.padding(horizontal = 20.dp, vertical = 5.dp)) { Text(n, Modifier.weight(1f), style = ts(15)); Text(v, style = ts(15, color = Color(0xFFB9B2C4))) } }
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text("Clear cache", style = ts(17, FontWeight.Medium)); Text("Removes cached images and temporary files to free up space.", style = ts(13, color = Color(0xFFB9B2C4))) }
-            Text("Clear", Modifier.border(1.dp, Color.White, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).clickable {
-                ctx.cacheDir.listFiles()?.forEach { if (it.name != "exoplayer") it.deleteRecursively() }; cleared++ }.padding(horizontal = 20.dp, vertical = 8.dp), style = ts(14, FontWeight.SemiBold))
+            Column(Modifier.weight(1f)) { Text("Clear cache", style = ts(17, FontWeight.Medium)); Text("Removes cached songs and pictures. The song playing right now stays.", style = ts(13, color = Color(0xFFB9B2C4))) }
+            Text(if (freed > 0) "Freed " + gb(freed) else "Clear", Modifier.border(1.dp, Color.White, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).clickable {
+                freed = StorageGuard.clearCache(ctx); cleared++ }.padding(horizontal = 20.dp, vertical = 8.dp), style = ts(14, FontWeight.SemiBold))
         }
         Text("Cache limit", Modifier.padding(horizontal = 20.dp), style = ts(17, FontWeight.Medium))
-        Text("Manage how much space Wavy uses for cached songs: ${cacheMb} MB", Modifier.padding(horizontal = 20.dp), style = ts(13, color = Color(0xFFB9B2C4)))
-        Slider(cacheMb / 5000f, { cacheMb = (it * 5000).toInt().coerceIn(100, 5000) }, Modifier.padding(horizontal = 20.dp), colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = W.Pink, inactiveTrackColor = Color(0xFF444448)))
-        SNote("A new cache limit applies the next time you open Wavy.")
+        Text("Cached songs stay under ${cacheMb} MB; the songs you have not played for longest go first.", Modifier.padding(horizontal = 20.dp), style = ts(13, color = Color(0xFFB9B2C4)))
+        Slider(((cacheMb - StorageGuard.MIN_CAP_MB) / (StorageGuard.CAP_MB - StorageGuard.MIN_CAP_MB).toFloat()).coerceIn(0f, 1f), { cacheMb = (StorageGuard.MIN_CAP_MB + it * (StorageGuard.CAP_MB - StorageGuard.MIN_CAP_MB)).toInt() / 4 * 4 }, Modifier.padding(horizontal = 20.dp), colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = W.Pink, inactiveTrackColor = Color(0xFF444448)))
+        SNote("Wavy keeps cached songs under ${StorageGuard.CAP_MB} MB and clears anything older than a week by itself. Pictures are capped separately at ${StorageGuard.IMAGE_CAP_MB} MB. A new limit applies the next time you open Wavy.")
         StorageExtraRows()
     }
 }

@@ -12,7 +12,6 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
-import com.wavy.music.constants.MaxSongCacheSizeKey
 import com.wavy.music.db.InternalDatabase
 import com.wavy.music.db.MusicDatabase
 import com.wavy.music.listentogether.ListenTogetherClient
@@ -81,14 +80,13 @@ object AppModule {
         @ApplicationContext context: Context,
         databaseProvider: DatabaseProvider,
     ): Cache {
-        val cacheSize = context.dataStore[MaxSongCacheSizeKey] ?: 1024
-        val evictor = when (cacheSize) {
-            -1 -> NoOpCacheEvictor()
-            else -> LeastRecentlyUsedCacheEvictor(cacheSize * 1024 * 1024L)
-        }
+        // Ayush, Dec 14: the song cache is re-downloadable, so it lives in cacheDir (Android can reclaim it
+        // and the system Clear cache reaches it) and it is always capped. "Unlimited" (-1) is gone: the phone
+        // must not fill up on its own.
+        val capMb = com.wavy.music.wavy.StorageGuard.streamCapMb(context)
         return SimpleCache(
-            context.filesDir.resolve("exoplayer"),
-            evictor,
+            com.wavy.music.wavy.StorageGuard.streamDir(context),
+            LeastRecentlyUsedCacheEvictor(capMb * 1024L * 1024L),
             databaseProvider,
         )
     }

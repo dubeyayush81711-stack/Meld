@@ -137,7 +137,7 @@ class App :
 
         // Pre-read Coil cache size on background to avoid runBlocking in newImageLoader
         applicationScope.launch(Dispatchers.IO) {
-            cachedCoilCacheSize = dataStore.data.map { it[MaxImageCacheSizeKey] ?: 512 }.first()
+            cachedCoilCacheSize = dataStore.data.map { it[MaxImageCacheSizeKey] ?: com.wavy.music.wavy.StorageGuard.IMAGE_CAP_MB }.first()
         }
 
         // Start mirroring DataStore into an in-memory snapshot so subsequent synchronous
@@ -145,6 +145,13 @@ class App :
         // hit disk. Kicked off before any other initialization so the snapshot is
         // populated as early as possible.
         installPreferencesSnapshotCollector(applicationScope, dataStore)
+
+        // Ayush, Dec 14: housekeeping off the main thread. Drops the old song cache that used to sit in user
+        // data, then trims stale cache files by age (and harder when the phone is low on space).
+        applicationScope.launch(Dispatchers.IO) {
+            delay(1500)
+            com.wavy.music.wavy.StorageGuard.onStart(this@App)
+        }
 
         // تهيئة إعدادات التطبيق عند الإقلاع
         applicationScope.launch {
@@ -382,7 +389,7 @@ class App :
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         val cacheSize = cachedCoilCacheSize ?: runBlocking {
-            dataStore.data.map { it[MaxImageCacheSizeKey] ?: 512 }.first()
+            dataStore.data.map { it[MaxImageCacheSizeKey] ?: com.wavy.music.wavy.StorageGuard.IMAGE_CAP_MB }.first()
         }
         return ImageLoader
             .Builder(this)
