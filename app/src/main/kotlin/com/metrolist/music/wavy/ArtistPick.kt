@@ -71,12 +71,14 @@ object ArtistPick {
 
 /** The artists the app already has songs for, in the chosen languages: real names, never a made-up list. */
 private var catalogueCache: Pair<Long, List<String>>? = null
-private var byLangCache: Pair<Long, Map<String, List<String>>>? = null
+private var byLangCache: Triple<Long, Map<String, List<String>>, String>? = null
 
 /** Artists per language, most frequent first: the guest list only offers the languages the room asked for. */
 suspend fun artistCatalogueByLang(force: Boolean = false): Map<String, List<String>> {
+    // the cache is keyed by the chosen languages: a list built for one language must never answer for another
+    val langKey = LangPick.current().sorted().joinToString(",")
     val hit = byLangCache
-    if (!force && hit != null && System.currentTimeMillis() - hit.first < 6 * 3_600_000L && hit.second.isNotEmpty()) return hit.second
+    if (!force && hit != null && hit.third == langKey && System.currentTimeMillis() - hit.first < 6 * 3_600_000L && hit.second.isNotEmpty()) return hit.second
     var langs = LangPick.current().toList().ifEmpty { listOf("any") }
     if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
     val out = LinkedHashMap<String, List<String>>()
@@ -90,7 +92,7 @@ suspend fun artistCatalogueByLang(force: Boolean = false): Map<String, List<Stri
         }
         out[l] = counts.entries.sortedByDescending { it.value }.map { it.key }
     }
-    byLangCache = System.currentTimeMillis() to out
+    byLangCache = Triple(System.currentTimeMillis(), out, langKey)
     return out
 }
 
@@ -126,7 +128,9 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
     var inScope by remember { mutableStateOf<Set<String>>(emptySet()) }
     var dropped by remember { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    // re-scope whenever the chosen languages change, so the chips are never a list from another language
+    val langKey = LangPick.current().sorted().joinToString(",")
+    LaunchedEffect(langKey) {
         ArtistPick.load()
         sel = ArtistPick.current()
         val byLang = try { artistCatalogueByLang() } catch (e: Exception) { emptyMap() }

@@ -103,6 +103,7 @@ object SetDeck {
     private val countState = androidx.compose.runtime.mutableStateOf(0)
     private val errState = androidx.compose.runtime.mutableStateOf("")
     private val sourceState = androidx.compose.runtime.mutableStateOf("")
+    private val audioState = androidx.compose.runtime.mutableStateOf(false)
 
     var playing: Boolean
         get() = playingState.value
@@ -116,6 +117,14 @@ object SetDeck {
     var positionMs: Long
         get() = posState.value
         private set(v) { posState.value = v }
+
+    /**
+     * True only while the live deck is really playing: the player says it is playing AND its clock has moved since the
+     * last tick. Calling play() is not playing (Ayush, 14 Dec: the player showed LIVE at 0:00 with no sound).
+     */
+    var audioMoving: Boolean
+        get() = audioState.value
+        private set(v) { audioState.value = v }
 
     /** What the deck wants the listener to know when a song's audio cannot be fetched. Empty when all is well. */
     var note: String
@@ -369,9 +378,27 @@ object SetDeck {
             val rel = try { p.currentPosition } catch (e: Exception) { 0L }
             val ended = try { p.playbackState == Player.STATE_ENDED } catch (e: Exception) { false }
             posState.value = offsetMs + rel
+            val isPlayingNow = try { p.isPlaying } catch (e: Exception) { false }
+            val advanced = rel != lastRel
+            audioState.value = isPlayingNow && advanced
             // a player that is not advancing says so, with its own state, instead of sitting there silently
-            if (rel == lastRel) {
+            if (!advanced) {
                 stuckTicks++
+                // three seconds of a player that will not start is a failure, not a slow load: retry it, then move on
+                // ready but silent for three seconds: the deck has the song and is not playing it, which is a failure
+                val pState = try { p.playbackState } catch (e: Exception) { -1 }
+                if (stuckTicks == 15 && !isPlayingNow && pState == Player.STATE_READY) {
+                    android.util.Log.i("WavyPlay", "ready but silent for 3s on " + cur.track.title + " src=" + source)
+                    note = cur.track.title + " did not start, retrying"
+                    recoverOrSkip(ctx, cur, "did not start")
+                }
+                // six seconds and still nothing at all: give the song up rather than sit on it
+                if (stuckTicks == 30 && !isPlayingNow) {
+                    android.util.Log.i("WavyPlay", "no audio in 6s on " + cur.track.title + " state=" + pState + " err=" + lastError + " src=" + source)
+                    note = cur.track.title + " would not start, moving on"
+                    stuckTicks = 0
+                    skipNow(ctx)
+                }
                 // fifteen seconds without the clock moving is a stall, not a slow load: retry the song, then move on
                 if (stuckTicks == 75) {
                     android.util.Log.i("WavyPlay", "stalled at " + rel + "ms on " + cur.track.title + " err=" + lastError + " src=" + source)

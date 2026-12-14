@@ -177,7 +177,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 Row(Modifier.weight(1f, fill = false).clip(RoundedCornerShape(50)).border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
                     .clickable { sheet = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        (LangPick.current().take(2).joinToString(" · ").ifBlank { "Any language" }) + " · " +
+                        (LangPick.current().joinToString(" · ").ifBlank { "Any language" }) + " · " +
                             NightPick.chosen().ifBlank { "Any time of night" } +
                             " · " + CrowdPick.chosen().ifBlank { "Any crowd" } +
                             (OccasionPick.current().takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""),
@@ -209,7 +209,12 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Text("DECK " + (if (liveA) "A" else "B"), style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 3.sp, color = Color.White))
                 Spacer(Modifier.width(8.dp))
-                Text("· LIVE", style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 3.sp, color = accent))
+                // LIVE means the audio is actually moving. A player that was told to play but is not is "STARTING",
+                // so the screen can never claim sound that is not there (Ayush, 14 Dec: LIVE at 0:00, no audio).
+                Text(
+                    if (SetDeck.audioMoving) "· LIVE" else if (SetDeck.playing) "· STARTING" else "· PAUSED",
+                    style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 3.sp, color = if (SetDeck.audioMoving) accent else Color.White.copy(alpha = 0.45f))
+                )
                 Spacer(Modifier.width(16.dp))
                 Text("DECK " + (if (liveA) "B" else "A") + " · CUE", style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.35f)))
                 if (SetDeck.countdown > 0 && next != null) {
@@ -291,8 +296,9 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                     (if (SetDeck.note.isNotBlank()) SetDeck.note else "This deck cannot play the song") +
                         (if (SetDeck.lastError.isNotBlank()) "  ·  " + SetDeck.lastError else "") +
                         "  ·  " + SetDeck.source.ifBlank { "no source" },
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = accent))
+                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, end = 12.dp),
+                    style = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 17.sp, color = accent))
             }
 
             Spacer(Modifier.weight(1f))

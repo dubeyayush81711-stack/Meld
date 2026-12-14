@@ -484,6 +484,16 @@ object SetPlan {
             android.util.Log.i("WavySet", "artist pool " + g + " songs=" + list.size)
         }
         val guestIds = artistSongs.values.flatten().map { it.id }.toSet()
+        // A picked artist is the point of the set. While the quick pass is still fetching their songs, nothing else is
+        // allowed to stand in for them: the set used to open on a language fill by another artist while the picked
+        // artist's song sat in the queue behind it (Ayush, 14 Dec: "dusare artist ka song aa gaya").
+        if (guests.isNotEmpty() && guestIds.isEmpty()) {
+            android.util.Log.i("WavySet", "guest pool came back empty for " + guests.size + " artists, falling through to the fills")
+        }
+        if (guests.isNotEmpty() && fast && guestIds.isNotEmpty()) {
+            android.util.Log.i("WavySet", "fast pass: guest songs only (" + guestIds.size + ")")
+            return Pools(artistSongs, emptyList(), emptyList())
+        }
         val language = LinkedHashMap<String, Track>()
         for (l in langs) {
             // only the top of each language chart is good enough to fill a set: deeper than this is filler
@@ -570,7 +580,9 @@ object SetPlan {
         android.util.Log.i("WavySet", "picked=" + tracks.size + " from=" + scored.size)
         // the language lists can come back empty on a fresh account; the charts are always there
         if (tracks.isEmpty()) {
-            tracks = try { loadChart().take(want) } catch (e: Exception) { emptyList() }
+            // even the last resort stays inside the chosen languages
+            val chartNow = try { loadChart() } catch (e: Exception) { emptyList() }
+            tracks = (if (LangPick.current().isEmpty() || "any" in LangPick.current()) chartNow else LangGuard.strictFilter(chartNow, LangPick.current())).take(want)
             android.util.Log.i("WavySet", "plan fell back to the charts: " + tracks.size)
         }
         android.util.Log.i("WavySet", "plan langs=" + langs.joinToString(",") + " songs=" + tracks.size + " night=" + NightPick.chosen() + " crowd=" + CrowdPick.chosen())
