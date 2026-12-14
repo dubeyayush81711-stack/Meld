@@ -1,0 +1,41 @@
+#!/bin/bash
+# The four screens Main photographed, on a tablet profile, signed in on a fresh session.
+mkdir -p dumps-fix
+P=com.wavy.app
+snap(){ adb exec-out screencap -p > dumps-fix/$1.png; }
+tap(){ adb shell input tap $1 $2; }
+nav(){ dims=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); W=${dims%x*}; H=${dims#*x}; tap $((W * $1 / 8)) $((H - W * 200 / 1000)); sleep 3; }
+adb install -r wavy.apk | tail -1
+for pm in POST_NOTIFICATIONS BLUETOOTH_CONNECT; do adb shell pm grant $P android.permission.$pm 2>/dev/null; done
+adb shell settings put global wavy_ci_demo 1
+adb shell cmd statusbar collapse
+adb logcat -c
+sleep 10
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 12
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS" >/dev/null 2>&1
+sleep 30
+snap x1_home_30s
+sleep 30
+snap x2_home_60s
+nav 3; sleep 8; snap x3_search_browse
+nav 5; sleep 20; snap x4_music
+# the builder step that rendered blank for Bhojpuri
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_kind --es demo_lang bhojpuri >/dev/null 2>&1
+sleep 20
+snap x5_kind_bhojpuri
+# a real tone through the real decks, so a track is proven to start and be heard at volume 1.0
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_deck_audio >/dev/null 2>&1
+sleep 20
+snap x6_deck_playing
+adb logcat -d > dumps-fix/logcat.txt 2>&1
+{
+  echo "== kind step"; grep -a "ci kind step opened" dumps-fix/logcat.txt | tail -2
+  echo "== home feed deadline hits"; grep -ac "home feed gave no answer" dumps-fix/logcat.txt
+  echo "== browse failures"; grep -a "language_tiles" dumps-fix/logcat.txt | tail -3
+  echo "== deck audio"; grep -a "WavyAudio" dumps-fix/logcat.txt | tail -6
+  echo "== volume"; grep -a "WavyVol" dumps-fix/logcat.txt | tail -4
+  echo "== crashes"; grep -ac "FATAL EXCEPTION" dumps-fix/logcat.txt
+  echo "== anr"; grep -ac "ANR in" dumps-fix/logcat.txt
+} > dumps-fix/summary.txt
+cat dumps-fix/summary.txt
