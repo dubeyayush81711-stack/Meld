@@ -443,20 +443,20 @@ object SetDeck {
                 // three seconds of a player that will not start is a failure, not a slow load: retry it, then move on
                 // ready but silent for three seconds: the deck has the song and is not playing it, which is a failure
                 val pState = try { p.playbackState } catch (e: Exception) { -1 }
-                if (stuckTicks == 15 && !isPlayingNow && pState == Player.STATE_READY) {
+                if (stuckTicks == 15 && !isPlayingNow && pState == Player.STATE_READY && !userPaused) {
                     android.util.Log.i("WavyPlay", "ready but silent for 3s on " + cur.track.title + " src=" + source)
                     note = cur.track.title + " did not start, retrying"
                     recoverOrSkip(ctx, cur, "did not start")
                 }
                 // six seconds and still nothing at all: give the song up rather than sit on it
-                if (stuckTicks == 30 && !isPlayingNow) {
+                if (stuckTicks == 30 && !isPlayingNow && !userPaused) {
                     android.util.Log.i("WavyPlay", "no audio in 6s on " + cur.track.title + " state=" + pState + " err=" + lastError + " src=" + source)
                     note = cur.track.title + " would not start, moving on"
                     stuckTicks = 0
                     skipNow(ctx)
                 }
                 // fifteen seconds without the clock moving is a stall, not a slow load: retry the song, then move on
-                if (stuckTicks == 75) {
+                if (stuckTicks == 75 && !userPaused) {
                     android.util.Log.i("WavyPlay", "stalled at " + rel + "ms on " + cur.track.title + " err=" + lastError + " src=" + source)
                     stuckTicks = 0
                     recoverOrSkip(ctx, cur, "buffering stalled")
