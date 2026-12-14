@@ -12,7 +12,7 @@ adb shell cmd statusbar collapse
 sleep 8
 tapt '^Get Started$' >/dev/null 2>&1
 sleep 6
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS" >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS" >/dev/null 2>&1
 sleep 18
 snap probe_home
 
@@ -22,7 +22,7 @@ if [ -s /tmp/wavy_id.wav ]; then
   adb push /tmp/wavy_id.wav /sdcard/wavy_id.wav >/dev/null 2>&1
   adb shell am force-stop $P; sleep 2
   adb logcat -c
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file /sdcard/wavy_id.wav >/dev/null 2>&1
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file /sdcard/wavy_id.wav >/dev/null 2>&1
   sleep 45; snap probe_identify
   adb logcat -d | grep -aE "WavyFind|WavyNet|WavyGw" > dumps-probe/identify.txt
 fi
@@ -30,7 +30,7 @@ fi
 # ---- remix: seed two real songs, tap Export where the button reports itself, read the saved file ----
 adb shell am force-stop $P; sleep 2
 adb logcat -c
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_remix >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_remix >/dev/null 2>&1
 sleep 50; snap probe_remix
 XY=$(adb logcat -d | grep -a "export center=" | tail -1 | sed 's/.*export center=//')
 if [ -n "$XY" ]; then adb shell input tap ${XY%,*} ${XY#*,}; sleep 150; snap probe_export; fi

@@ -22,7 +22,7 @@ sleep 14
 step 01_home
 
 # --- sign in (real account, not guest): the app's own demo_login deep link ---
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
 sleep 14
 step 02_signed_in
 tapt '^Library$'; sleep 6; step 03_library

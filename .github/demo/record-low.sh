@@ -24,13 +24,13 @@ tapdiff(){ b=$(adb shell uiautomator dump /sdcard/d1.xml >/dev/null 2>&1; adb sh
 
 tapt '^Get Started$' >/dev/null 2>&1
 sleep 8
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
 sleep 18
 snap low_0_signed_in
 if python3 .github/demo/ui.py find '^Search$' >/dev/null 2>&1; then echo "gate=in_app" > dumps-low/gate.txt; else echo "gate=stuck_on_welcome" > dumps-low/gate.txt; fi
 # cold start: am start -W reports the launch timings on the device clock (host clock skew made the old number negative)
 adb shell am force-stop $P; sleep 2
-adb shell am start -W -n com.wavy.app/com.metrolist.music.wavy.WavyActivity 2>/dev/null | tr -d '\r' | grep -E "TotalTime|WaitTime|Status" > dumps-low/timings.txt
+adb shell am start -W -n com.wavy.app/com.wavy.music.wavy.WavyActivity 2>/dev/null | tr -d '\r' | grep -E "TotalTime|WaitTime|Status" > dumps-low/timings.txt
 sleep 12
 snap low_1_home
 # home -> a section -> back, three times: this is the path Ayush says freezes
@@ -76,7 +76,7 @@ curl -sL "https://jzamdwqmvvywxcjwodwy.supabase.co/storage/v1/object/public/app/
 if [ -s /tmp/fp_test.wav ]; then
   adb push /tmp/fp_test.wav /sdcard/wavy_fp.wav >/dev/null 2>&1
   adb logcat -c
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_fp --es wavy_fp_file /sdcard/wavy_fp.wav >/dev/null 2>&1
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_fp --es wavy_fp_file /sdcard/wavy_fp.wav >/dev/null 2>&1
   sleep 25
   adb logcat -d | grep -a "WavyFp" >> dumps-low/fp.txt
   snap fp_result
@@ -84,7 +84,7 @@ fi
 
 # ---- language: pick Hindi through Settings, then Home must be Hindi ----
 : > dumps-low/lang.txt
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 5
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 5
 tapt '^Content and display$' >/dev/null 2>&1; sleep 4
 tapt '^Languages for music$' >/dev/null 2>&1; sleep 4; snap lang_0_settings
 tapt '^Hindi$' >/dev/null 2>&1; sleep 2
@@ -116,7 +116,7 @@ done
 { echo "input_pairs=$tries responded=$resp"
   tapdiff 640 600 home_card | tee -a dumps-low/input.txt
   tapdiff 640 750 home_row2 | tee -a dumps-low/input.txt
-    adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 4
+    adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 4
   tapt '^Diagnostics$' >/dev/null 2>&1; sleep 3
   adb shell uiautomator dump /sdcard/dg.xml >/dev/null 2>&1
   echo "== diagnostics page text"
@@ -137,14 +137,14 @@ adb shell "ls /data/anr/ 2>/dev/null | wc -l" >> dumps-low/idle.txt
 : > dumps-low/onboarding.txt
 for r in usecase langpick kindpick nightpick crowdpick; do
   adb shell am force-stop $P; sleep 2
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route $r >/dev/null 2>&1
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route $r >/dev/null 2>&1
   sleep 14
   snap onb_$r
   { echo "== $r"; adb logcat -d | grep -aE "WavyLang|WavyHook" | tail -3; } >> dumps-low/onboarding.txt
 done
 # the language step's selected state: tap the first card, then the wedding pill
 adb shell am force-stop $P; sleep 2
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route langpick >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route langpick >/dev/null 2>&1
 sleep 12; adb shell input tap 320 700; sleep 2; snap onb_langpick_selected
 
 # ---- identify: a real recording goes through the whole recognition path and must come back as a track on screen ----
@@ -164,7 +164,7 @@ if [ -s /tmp/fp_test.wav ]; then
   # the recognition service throttles a burst of calls, so the clip gets two tries a minute apart
   for n in 1 2; do
     adb shell am force-stop $P; sleep 2
-    adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file $IDD/wavy_id.wav >/dev/null 2>&1
+    adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_identify --es wavy_id_file $IDD/wavy_id.wav >/dev/null 2>&1
     sleep 60
     if [ $n = 1 ]; then snap identify_result; else snap identify_result_$n; fi
     if ! adb logcat -d | grep -aq "ci result=none"; then echo "identify: hit on try $n" > /tmp/id_hit; break; fi
@@ -179,7 +179,7 @@ fi
 : > dumps-low/set.txt
 adb shell am force-stop $P; sleep 2
 adb logcat -c
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route set >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route set >/dev/null 2>&1
 sleep 100; snap set_list
 # the approve button publishes its own centre, so the tap lands on the real control instead of a guessed spot
 W=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | head -1 | cut -dx -f1)
@@ -201,7 +201,7 @@ sleep 90; snap set_player_3
 : > dumps-low/deck.txt
 adb shell am force-stop $P; sleep 2
 adb logcat -c
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_deck >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_deck >/dev/null 2>&1
 sleep 22; snap deck_1
 sleep 12; snap deck_2
 sleep 14; snap deck_3
@@ -212,7 +212,7 @@ sleep 14; snap deck_3
 # ---- remix: seed two real songs, open the editor, tap Export exactly where the button reports itself, read the file ----
 : > dumps-low/remix.txt
 adb shell am force-stop $P; sleep 2
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_remix >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_remix >/dev/null 2>&1
 sleep 45; snap remix_seeded
 adb logcat -d | grep -a "WavyRemix" > dumps-low/remix.txt
 XY=$(grep -a "export center=" dumps-low/remix.txt | tail -1 | sed 's/.*export center=//')
@@ -303,7 +303,7 @@ tapt '^Search$' >/dev/null 2>&1; sleep 6; scrolltest search 'Trending'
 tapq '^Home$' >/dev/null 2>&1; sleep 6
 tapt '^Library$' >/dev/null 2>&1; sleep 7; scrolltest library 'Playlists'
 # Settings has no label in the nav rail; the app's own widget route opens it deterministically
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 7
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route settings >/dev/null 2>&1; sleep 7
 # the node tree: is there a scrollable node on the page at all, and where are its bounds?
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > dumps-low/settings_tree.xml 2>/dev/null
 grep -o 'scrollable="[a-z]*"' dumps-low/settings_tree.xml | sort | uniq -c > dumps-low/settings_scrollable.txt 2>/dev/null

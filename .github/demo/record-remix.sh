@@ -17,11 +17,11 @@ adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12
 tapq 'Continue with Enhanced'; sleep 4
 tapq '^Get Started$'; sleep 6
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
 sleep 16
 for try in 1 2 3; do
   if python3 .github/demo/ui.py find 'Continue with Google' >/dev/null 2>&1; then
-    adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"; sleep 14
+    adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"; sleep 14
   else break; fi
 done
 c=$(python3 .github/demo/ui.py find 'Accept & continue' 2>/dev/null) && { tap $c; sleep 3; adb shell input keyevent 4; sleep 2; }
@@ -39,7 +39,7 @@ rot 0; sleep 3; tapq '^Allow$'; sleep 2
 for i in 1 2 3; do tapq '^Later$' && { sleep 3; break; }; sleep 2; done
 snap remix_0_before
 # 1. two real songs seeded into the draft, editor open
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_remix >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_remix >/dev/null 2>&1
 sleep 45; snap remix_1_editor
 adb logcat -d | grep -a "WavyRemix" | tail -12 > dumps-remix/seed_log.txt
 # 2. the add-songs sheet (which playlists it offers)

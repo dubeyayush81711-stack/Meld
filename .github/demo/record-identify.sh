@@ -6,7 +6,7 @@ snap(){ adb exec-out screencap -p > dumps-identify/$1.png; }
 tap(){ adb shell input tap $1 $2; }
 tapq(){ c=$(python3 .github/demo/ui.py find "$1") && { tap $c; return 0; }; return 1; }
 rot(){ adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation $1; sleep 5; }
-open_id(){ adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route identify >/dev/null 2>&1; sleep 6; }
+open_id(){ adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route identify >/dev/null 2>&1; sleep 6; }
 echo "case,result" > dumps-identify/checklist.txt
 adb install -r wavy.apk | tail -1
 for pm in POST_NOTIFICATIONS RECORD_AUDIO BLUETOOTH_CONNECT; do adb shell pm grant $P android.permission.$pm 2>/dev/null; done
@@ -16,7 +16,7 @@ adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12
 tapq 'Continue with Enhanced'; sleep 4
 tapq '^Get Started$'; sleep 6
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS" >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS" >/dev/null 2>&1
 sleep 16
 for k in $(seq 1 12); do
   sleep 3
@@ -44,7 +44,7 @@ echo "3 system back closes the screen,$([ -f dumps-identify/id_3_after_back.png 
 
 # 4. a real clip: the match opens the song's page
 adb root >/dev/null 2>&1; sleep 2; adb push fp_test8.wav /data/local/tmp/wavy_id.wav 2>&1 | tail -1
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route identify --es wavy_ci_file /data/local/tmp/wavy_id.wav >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route identify --es wavy_ci_file /data/local/tmp/wavy_id.wav >/dev/null 2>&1
 sleep 8; snap id_4_match
 adb logcat -d | grep -a "WavyFind" | tail -20 > dumps-identify/find_log.txt
 echo "4 a match opens the song page,see id_4_match.png and find_log.txt" >> dumps-identify/checklist.txt

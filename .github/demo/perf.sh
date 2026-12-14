@@ -11,7 +11,7 @@ adb shell input keyevent 82 >/dev/null 2>&1 || true
 echo "install: $(adb install -r -g wavy.apk 2>&1 | tail -1)" >> $OUT
 echo "apk: $(md5sum wavy.apk | cut -d' ' -f1) $(stat -c%s wavy.apk) bytes" >> $OUT
 COMP=$(adb shell cmd package resolve-activity --brief $PKG | tail -1 | tr -d '\r')
-if [ -z "$COMP" ] || [ "${COMP:0:2}" = "No" ]; then COMP="$PKG/com.metrolist.music.MainActivityAlias"; fi
+if [ -z "$COMP" ] || [ "${COMP:0:2}" = "No" ]; then COMP="$PKG/com.wavy.music.MainActivityAlias"; fi
 echo "component: $COMP" >> $OUT
 
 pss() { adb shell dumpsys meminfo $PKG | awk '/TOTAL PSS/ {print $3}'; }
