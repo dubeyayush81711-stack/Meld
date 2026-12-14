@@ -209,7 +209,15 @@ fun countryChartArtists(cc: String): List<String> {
 @Composable
 fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
     var chip by remember { mutableStateOf<String?>(null) }
-    val codes = remember { taste?.codes() ?: emptyList() }
+    // a guest has not chosen languages yet: fall back to the languages the app is already set to, then to India's
+    // own catalogue, so a Hindi or Punjabi listener never opens the picker onto a wall of Western artists
+    val codes = remember {
+        taste?.codes().orEmpty().ifEmpty {
+            val picked = try { LangPick.current().toList() } catch (e: Exception) { emptyList() }
+            val cc = S.s("country", "").lowercase()
+            if (picked.isNotEmpty()) picked else if (cc.isEmpty() || cc == "in") listOf("hindi", "punjabi") else emptyList()
+        }
+    }
     val scope = rememberCoroutineScope()
     var q by remember { mutableStateOf("") }
     var limit by remember { mutableIntStateOf(30) }
@@ -309,11 +317,11 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
                     }
                 }
                 if (err != null) Text(err!!, Modifier.align(Alignment.TopCenter).padding(horizontal = 22.dp), style = ts(13, color = W.Violet))
-                val ready = picked.size >= 3
+                val ready = true   // optional: picking nobody is a valid answer, the room still gets a full set
                 Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color(0xFF140A10), 1f to Color(0xFF0B0B0D))).padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (picked.size >= 3) "${picked.size} selected" else "${picked.size} of 3 selected", style = ts(14, FontWeight.SemiBold, Color(0xFF2E2830)))
+                    Text(if (picked.isEmpty()) "Optional \u00b7 pick a few or skip" else "${picked.size} selected", style = ts(14, FontWeight.SemiBold, Color(0xFF2E2830)))
                     Spacer(Modifier.weight(1f))
-                    HpGlassButton(if (busy) "Please wait" else "Continue", ready && !busy, {
+                    HpGlassButton(if (busy) "Please wait" else if (picked.isEmpty()) "Skip" else "Continue", ready && !busy, {
                         busy = true; err = null
                         scope.launch {
                             try {
