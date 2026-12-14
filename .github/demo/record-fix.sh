@@ -71,6 +71,11 @@ adb shell dumpsys media_session > dumps-fix/session.txt 2>&1
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 4
 snap x11_shade
 adb shell cmd statusbar collapse >/dev/null 2>&1
+# ---- changing the language must end the queue that was built for the old choice
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_lang_save --es demo_lang punjabi >/dev/null 2>&1
+sleep 6
+adb shell dumpsys media_session > dumps-fix/session_after_lang_change.txt 2>&1
+snap x13_after_lang_change
 # ---- the battery rule: pause, leave the app, wait past the grace period, and prove nothing is left running
 adb shell input keyevent 85 >/dev/null 2>&1
 sleep 2
@@ -94,6 +99,8 @@ adb logcat -d > dumps-fix/logcat.txt 2>&1
   echo "== notification while playing"; grep -aE "pkg=com.wavy.app|android.title=|android.subText=|channel=|NotificationChannel\{mId='music" dumps-fix/notif.txt | head -12
   echo "== notification after idle"; grep -acE "pkg=com.wavy.app" dumps-fix/notif_idle.txt
   echo "== media session label"; grep -aE "package=|metadata|title=" dumps-fix/session.txt | head -8
+  echo "== language change ends the queue"; grep -a "WavyLang" dumps-fix/logcat.txt | tail -4
+  echo "== media session after the change"; grep -aE "state=|description=|metadata" dumps-fix/session_after_lang_change.txt | head -6
   echo "== idle stop"; grep -a "WavyIdle" dumps-fix/logcat.txt | tail -6
   echo "== service after idle"; grep -aE "ServiceRecord|startRequested|isForeground" dumps-fix/services.txt | head -6
   echo "== process after idle"; cat dumps-fix/pid.txt
