@@ -94,7 +94,9 @@ object Collections {
 
     /** Real songs for one search, minus the noise versions (remix, karaoke, cover, sped up). */
     private suspend fun collect(query: String, take: Int = 10): List<Track> {
-        val r = try { Api.rpc("search_all", JSONObject().put("p_q", query).put("p_limit", take + 6)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        val r = try {
+            kotlinx.coroutines.withTimeoutOrNull(8_000) { Api.rpc("search_all", JSONObject().put("p_q", query).put("p_limit", take + 6)) }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
         val songs = (r as? JSONObject)?.optJSONArray("songs").tracks() ?: return emptyList()
         return songs.filter { !noisy.containsMatchIn(it.title) }.take(take)
     }
@@ -102,7 +104,9 @@ object Collections {
     /** One language card from the catalogue's own chart for that language. */
     private suspend fun langShelf(code: String): Shelf? {
         val rows = try {
-            Api.rpc("language_top", JSONObject().put("p_lang", code).put("p_limit", 100).put("p_offset", 0)) as? JSONArray
+            kotlinx.coroutines.withTimeoutOrNull(10_000) {
+                Api.rpc("language_top", JSONObject().put("p_lang", code).put("p_limit", 100).put("p_offset", 0))
+            } as? JSONArray
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
         val tracks = fill(rows.tracks())
         // a card of a dozen songs is not a playlist: only list a language that really has songs behind it
@@ -135,7 +139,9 @@ object Collections {
 
     /** Best real match for one seed: the closest title, clean studio version first. */
     private suspend fun pick(seed: String): Track? {
-        val r = try { Api.rpc("search_all", JSONObject().put("p_q", seed).put("p_limit", 6)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        val r = try {
+            kotlinx.coroutines.withTimeoutOrNull(8_000) { Api.rpc("search_all", JSONObject().put("p_q", seed).put("p_limit", 6)) }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
         val songs = (r as? JSONObject)?.optJSONArray("songs").tracks()
         if (songs.isNullOrEmpty()) return null
         val ns = norm(seed)
@@ -240,7 +246,7 @@ private fun CollectionCard(s: Collections.Shelf, pc: PlayerConnection?) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xB3000000))))
         Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
             Text(s.name, style = ts(17, FontWeight.Bold, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(s.tracks.size.toString() + " songs \u00B7 Play all", style = ts(11, color = Color(0xCCFFFFFF)), maxLines = 1)
+            Text((if (s.tracks.size == 1) "1 song" else s.tracks.size.toString() + " songs") + " \u00B7 Play all", style = ts(11, color = Color(0xCCFFFFFF)), maxLines = 1)
         }
     }
 }
