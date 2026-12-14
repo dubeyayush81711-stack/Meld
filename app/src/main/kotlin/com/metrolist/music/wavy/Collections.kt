@@ -119,6 +119,8 @@ object Collections {
     /** One card from the same vetted pool used by the set builder. */
     private suspend fun langShelf(code: String): Shelf? {
         val pool = LangPool.offered(LangPool.ensure(code))
+        // one line per card, so the number on the tile can be traced to the pool it was read from
+        android.util.Log.i("WavyPool", "card " + code + " offered=" + pool.size)
         if (pool.isEmpty()) return null
         return Shelf("lang_" + code, LANG_NAMES[code] ?: code, pool, group = "language")
     }
@@ -257,24 +259,23 @@ object Collections {
         }
         // Reject candidates with no positive language evidence.
         fun fits(t: Track) = if (lang == null) LangGuard.ok(t) else LangGuard.matches(t, lang)
-        val got = ArrayList<Track>()
-        picks.filterNotNull().forEach { t -> if (fits(t)) got.add(t) }
+        // the moment's own songs first: the famous seeds and the words the catalogue answers to, both gated
+        val concept = ArrayList<Track>()
+        picks.filterNotNull().forEach { t -> if (fits(t)) concept.add(t) }
         for (w in th.words) {
-            if (got.size >= 60) break
-            got.addAll(collect(w))
+            if (concept.size >= 60) break
+            concept.addAll(collect(w).filter { fits(it) })
         }
-        // the language's chart behind them: real songs of the same language, so the card is a playlist and not a sampler
-        if (got.size < 60 && lang != null) {
-            val chart = try {
-                val rows = Api.rpc("language_top", JSONObject().put("p_lang", lang).put("p_limit", 100).put("p_offset", 0)) as? JSONArray
-                rows.chartTracks(lang)
-            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
-            got.addAll(chart)
-        }
-        // nothing that clearly belongs to another language, so a Hindi card never carries a Punjabi song
-        val same = got.filter { fits(it) }
-        val done = fill(same)
-        if (done.size < 3) return null
+        // then that language's own ranked pool: every track in it already passed the language gate, so the card reaches a
+        // real length instead of dying at a handful (Ayush wants wedding, party, birthday and old Bollywood, 15 Dec)
+        val pool = if (lang == null) emptyList() else try {
+            LangPool.offered(LangPool.ensure(lang))
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+        val done = fill(fill(concept) + pool)
+        // one line per card, so the number on the tile can be traced to what it was built from
+        android.util.Log.i("WavyPool", "occasion " + th.id + " lang=" + lang + " concept=" + concept.size + " pool=" + pool.size + " shown=" + done.size)
+        // below the floor the card is not shown at all: an occasion he cannot get is better absent than padded
+        if (done.size < LangPool.MIN_GOOD) return null
         val label = if (splitByLanguage && lang != null) th.name + " \u00b7 " + (LANG_NAMES[lang] ?: lang) else th.name
         return Shelf("occ_" + th.id + (if (lang != null) "_" + lang else ""), label, done)
     }

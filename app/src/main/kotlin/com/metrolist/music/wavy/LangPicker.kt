@@ -187,6 +187,8 @@ fun LangPickerScreen(onDone: () -> Unit) {
                 Spacer(Modifier.height(16.dp))
             }
 
+            // the grid must never run under the sticky NEXT: leave the action bar's own height plus a gap below the last row
+            Spacer(Modifier.height(if (wide) 96.dp else 80.dp))
             Spacer(Modifier.height(28.dp))
         }
 
