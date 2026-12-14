@@ -15,8 +15,14 @@ adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_wi
 sleep 25
 adb exec-out screencap -p > dumps-soak/00_signed_in.png
 adb logcat -c
-# a real set, built and started by the app itself
-adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_set >/dev/null 2>&1
+# a real set: the app opens its own set screen, and the run taps the same button a person taps
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route set >/dev/null 2>&1
+sleep 25
+for i in $(seq 1 8); do
+  c=$(python3 .github/demo/ui.py find 'APPROVE' 2>/dev/null)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped approve at $c"; break; fi
+  sleep 6
+done
 sleep 40
 adb exec-out screencap -p > dumps-soak/01_set_started.png
 adb shell dumpsys meminfo $P > dumps-soak/mem_start.txt
@@ -37,7 +43,7 @@ adb logcat -d > dumps-soak/logcat.txt 2>&1
   echo "== recognition"; grep -a WavyFind dumps-soak/logcat.txt | tail -10
   echo "== blend"; grep -a WavyBlend dumps-soak/logcat.txt | tail -10
   echo "== set"; grep -a "WavySet" dumps-soak/logcat.txt | tail -30
-  echo "== code=2000 / source error lines"; grep -ac "code=2000\|Source error" dumps-soak/logcat.txt
-  echo "== fatal"; grep -ac "FATAL EXCEPTION" dumps-soak/logcat.txt
-  echo "== anr"; grep -ac "ANR in" dumps-soak/logcat.txt
+  echo "== code=2000 / source error lines"; grep -ac "code=2000\|Source error" dumps-soak/logcat.txt || true
+  echo "== fatal"; grep -ac "FATAL EXCEPTION" dumps-soak/logcat.txt || true
+  echo "== anr"; grep -ac "ANR in" dumps-soak/logcat.txt || true
 } > dumps-soak/summary.txt
