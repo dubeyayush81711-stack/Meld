@@ -711,6 +711,23 @@ class MusicService :
 
         playerInitialized.value = false
 
+        // Ayush, Dec 14: "song kabhi kabhi khud se band ho jata hai". If the player still wants to play but has gone
+        // quiet while it has focus and is not buffering or fading, nothing else is going to start it: this does, and
+        // says so. A deliberate pause clears playWhenReady, so this never fights the listener.
+        scope.launch {
+            while (isActive) {
+                delay(5000)
+                runCatching {
+                    if (player.playWhenReady && !player.isPlaying &&
+                        player.playbackState == Player.STATE_READY && hasAudioFocus && !isCrossfading
+                    ) {
+                        android.util.Log.i("WavyStop", "main player was silent at " + player.currentPosition + "ms with playWhenReady set, resuming")
+                        player.play()
+                    }
+                }
+            }
+        }
+
         // Call startForeground() as early as possible to satisfy the
         // 5-second timeout imposed by Context.startForegroundService().
         // On some OEMs (e.g. MIUI), even a DataStore read can be slow
