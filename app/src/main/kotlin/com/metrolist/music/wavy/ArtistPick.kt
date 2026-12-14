@@ -69,6 +69,12 @@ object ArtistPick {
         set(v) { forceState.value = v }
 }
 
+/** Nobody has chosen a language yet: an Indian listener gets India's catalogue first, never a wall of Western names. */
+private fun defaultLangs(): List<String> {
+    val cc = try { S.s("country", "").lowercase() } catch (e: Exception) { "" }
+    return if (cc.isEmpty() || cc == "in") listOf("hindi", "punjabi") else listOf("english")
+}
+
 /** The artists the app already has songs for, in the chosen languages: real names, never a made-up list. */
 private var catalogueCache: Pair<Long, List<String>>? = null
 private var byLangCache: Triple<Long, Map<String, List<String>>, String>? = null
@@ -79,7 +85,7 @@ suspend fun artistCatalogueByLang(force: Boolean = false): Map<String, List<Stri
     val langKey = LangPick.current().sorted().joinToString(",")
     val hit = byLangCache
     if (!force && hit != null && hit.third == langKey && System.currentTimeMillis() - hit.first < 6 * 3_600_000L && hit.second.isNotEmpty()) return hit.second
-    var langs = LangPick.current().toList().ifEmpty { listOf("any") }
+    var langs = LangPick.current().toList().ifEmpty { LangPick.saved().toList() }.ifEmpty { defaultLangs() }
     if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
     val out = LinkedHashMap<String, List<String>>()
     for (l in langs) {
@@ -99,7 +105,7 @@ suspend fun artistCatalogueByLang(force: Boolean = false): Map<String, List<Stri
 suspend fun artistCatalogue(force: Boolean = false): List<String> {
     val hit = catalogueCache
     if (!force && hit != null && System.currentTimeMillis() - hit.first < 6 * 3_600_000L && hit.second.isNotEmpty()) return hit.second
-    var langs = LangPick.current().toList().ifEmpty { listOf("any") }
+    var langs = LangPick.current().toList().ifEmpty { LangPick.saved().toList() }.ifEmpty { defaultLangs() }
     if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
     val out = LinkedHashMap<String, Int>()
     for (l in langs) {
