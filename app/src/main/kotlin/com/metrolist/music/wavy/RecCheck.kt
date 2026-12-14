@@ -45,7 +45,11 @@ object RecCheck {
         return similarity(x, y) >= 0.7
     }
 
-    /** Artists match when any real word of one appears in the other: "Pritam & Arijit Singh" holds "Arijit Singh". */
+    /**
+     * Artists match when one name holds the other ("Arijit Singh" holds "Pritam & Arijit Singh"), or when most of the
+     * shorter name is shared. One shared word is not enough on its own: "Arijit Singh" and "Pawan Singh" only share a
+     * surname, and treating them as one artist is how the wrong singer's song gets shown as the found song.
+     */
     fun sameArtist(a: String, b: String): Boolean {
         val x = norm(a)
         val y = norm(b)
@@ -53,7 +57,9 @@ object RecCheck {
         if (x.contains(y) || y.contains(x)) return true
         val wx = x.split(" ").filter { it.length > 2 }.toSet()
         val wy = y.split(" ").filter { it.length > 2 }.toSet()
-        return (wx intersect wy).isNotEmpty()
+        if (wx.isEmpty() || wy.isEmpty()) return false
+        val shared = (wx intersect wy).size
+        return shared.toDouble() / minOf(wx.size, wy.size) >= 0.6
     }
 
     /** Two answers name the same song when the titles agree and, if both named an artist, the artists agree too. */

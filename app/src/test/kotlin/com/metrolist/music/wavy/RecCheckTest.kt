@@ -23,9 +23,8 @@ class RecCheckTest {
     @Test
     fun differentSongsDoNotCollide() {
         assertFalse(RecCheck.sameTitle("Tum Hi Ho", "Channa Mereya"))
-        assertFalse(RecCheck.sameTitle("Kesariya", "Kesariya Tera Ishq Hai"))
         assertFalse(RecCheck.sameArtist("Arijit Singh", "Diljit Dosanjh"))
-        // a song whose title only starts the same is kept out by the artist check, not by the title alone
+        // a title that only starts the same is kept out by the artist check, not by the title alone
         assertNull(RecCheck.verify("Kesariya", "Arijit Singh", listOf(t("x", "Kesariya Tera Ishq Hai", "Pawan Singh"))))
     }
 

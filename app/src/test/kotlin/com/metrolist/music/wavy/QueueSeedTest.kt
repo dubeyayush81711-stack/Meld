@@ -81,10 +81,10 @@ class QueueSeedTest {
     }
 
     @Test
-    fun oneArtistAloneNeverFillsTheQueue() {
-        // a pool of one artist: three slots, then the rule wins over filling the queue with the same voice
+    fun oneArtistAloneNeverTakesThreeSlotsRunning() {
+        // a pool of one artist: two slots, then the rule wins over filling the queue with the same voice
         val pool = (0 until 12).map { cand(t("k$it", "Karan Aujla")) }
-        assertEquals(3, QueueSeed.plan(pool, seed, "hindi", want = 10, nowMs = now).size)
+        assertEquals(2, QueueSeed.plan(pool, seed, "hindi", want = 10, nowMs = now).size)
     }
 
     @Test

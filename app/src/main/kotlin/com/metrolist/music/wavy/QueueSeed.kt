@@ -120,8 +120,11 @@ object QueueSeed {
         val order = ArrayList<Cand>()
         var fi = 0
         var ri = 0
-        while (order.size < want && (fi < famous.size || ri < rest.size)) {
-            val takeFamous = if (fi < famous.size) (order.size < want && fi < target) || ri >= rest.size else false
+        // the merge runs well past [want] on purpose: the variety rule can hold an artist back, and a queue that stops
+        // at the first twenty candidates would come up short while the pool still had songs in it
+        val limit = want * 3
+        while (order.size < limit && (fi < famous.size || ri < rest.size)) {
+            val takeFamous = if (fi < famous.size) fi < target || ri >= rest.size else false
             if (takeFamous) order.add(famous[fi++]) else order.add(rest[ri++])
         }
         val reasonFor: (Track) -> String = { t ->
@@ -147,8 +150,10 @@ object QueueSeed {
         val left = ArrayList(ranked)
         val count = HashMap<String, Int>()
         while (out.size < want && left.isNotEmpty()) {
-            val recent = out.takeLast(perArtist - 1).map { artistKey(it.track.artist) }.toSet()
-            val idx = left.indexOfFirst { c -> val k = artistKey(c.track.artist); k !in recent && (count[k] ?: 0) < perArtist }
+            // the artist of the last two picks is held back, so nobody takes three slots running
+            val lastTwo = out.takeLast(2)
+            val blocked = if (lastTwo.size == 2 && artistKey(lastTwo[0].track.artist) == artistKey(lastTwo[1].track.artist)) artistKey(lastTwo[0].track.artist) else null
+            val idx = left.indexOfFirst { c -> val k = artistKey(c.track.artist); k != blocked && (count[k] ?: 0) < perArtist }
             if (idx < 0) break
             val pick = left.removeAt(idx)
             val k = artistKey(pick.track.artist)
