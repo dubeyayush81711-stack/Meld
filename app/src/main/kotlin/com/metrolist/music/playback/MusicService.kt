@@ -371,6 +371,30 @@ class MusicService :
     // No handler here used to mean one failed background task (e.g. the reconnect storm after a network drop,
     // Ayush Dec 4) went to the default uncaught handler and killed the whole app. Log and keep the service alive.
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob() + CoroutineExceptionHandler { _, e -> Timber.tag(TAG).e(e, "background task failed, kept alive") })
+    /**
+     * The app must not sit in the background when nothing is playing (Ayush, 14 Dec: "a person deletes an app that runs
+     * in the background all the time"). Pausing arms a short grace timer; if playback has not resumed when it fires, the
+     * foreground state and the service go away. Playing again disarms it.
+     */
+    private var idleStopJob: kotlinx.coroutines.Job? = null
+    private fun armIdleStop() {
+        idleStopJob?.cancel()
+        idleStopJob = scope.launch {
+            kotlinx.coroutines.delay(IDLE_STOP_MS)
+            val stillIdle = try { !player.isPlaying && !player.playWhenReady } catch (e: Exception) { true }
+            if (stillIdle) {
+                android.util.Log.i("WavyIdle", "nothing playing for " + (IDLE_STOP_MS / 1000) + " s: leaving the foreground and stopping the playback service")
+                try { stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE) } catch (e: Exception) { }
+                stopSelf()
+            }
+        }
+    }
+    private fun disarmIdleStop() { idleStopJob?.cancel(); idleStopJob = null }
+
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (isPlaying) { disarmIdleStop(); android.util.Log.i("WavyIdle", "playing: idle timer cleared") } else { armIdleStop() }
+    }
+
 
     private val binder = MusicBinder()
 
@@ -6326,6 +6350,8 @@ class MusicService :
         private const val INITIAL_BUFFER_RECOVERY_POSITION_MS = 5_000L
         private const val TAG = "MusicService"
         private const val PRECACHE_TAG = "MeldPreCache"
+        /** How long a paused player may keep the service alive before it shuts itself down. */
+        private const val IDLE_STOP_MS = 45_000L
 
         @Volatile
         var isRunning = false
