@@ -2993,6 +2993,9 @@ class MusicService :
             qualityRestore?.let { if (player.currentMediaItem?.mediaId == it.first) qualityRestore = null }
         }
         updateInitialBufferRecovery(playbackState)
+        // not playing and not about to (an error, a finished queue, a pause): the grace timer runs, whatever the reason
+        if (playbackState != Player.STATE_BUFFERING && playbackState != Player.STATE_READY && !player.playWhenReady) armIdleStop()
+        else if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) armIdleStop()
         // a real stop (nothing left in the player) ends everything now: no grace period, no notification, no timers
         if (playbackState == Player.STATE_IDLE && player.mediaItemCount == 0) {
             disarmIdleStop()

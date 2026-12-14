@@ -35,6 +35,16 @@ snap x9_home_later
 # the label every notification and the shade header read: the installed app's own name
 adb shell cmd package list packages >/dev/null 2>&1
 adb shell dumpsys package $P > dumps-fix/pkg.txt 2>&1
+# scroll down to the playlist cards and photograph them with the card names on screen
+dims=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); SW=${dims%x*}; SH=${dims#*x}
+for k in 1 2 3 4 5 6; do
+  python3 .github/demo/ui.py find 'By language' >/dev/null 2>&1 && break
+  adb shell input swipe $((SW*6/10)) $((SH*8/10)) $((SW*6/10)) $((SH*3/10)) 400; sleep 2
+done
+adb shell input swipe $((SW*6/10)) $((SH*6/10)) $((SW*6/10)) $((SH*4/10)) 400; sleep 3
+snap x9b_cards
+python3 .github/demo/ui.py dumpcards >/dev/null 2>&1
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml | grep -oE 'text="[^"]*songs[^"]*"' | head -24 > dumps-fix/card_counts.txt
 # ---- playback: tap the first language card, which plays that card through the app's own player
 python3 .github/demo/ui.py find '^Hindi$' > dumps-fix/tap.txt 2>/dev/null
 if [ -s dumps-fix/tap.txt ]; then
@@ -67,6 +77,7 @@ adb shell cmd statusbar collapse >/dev/null 2>&1
 adb logcat -d > dumps-fix/logcat.txt 2>&1
 {
   echo "== app label"; grep -aE "versionName|application-label|android:label" dumps-fix/pkg.txt | head -3
+  echo "== card counts on screen"; cat dumps-fix/card_counts.txt
   echo "== home cards"; grep -aE "WavyPool: (shelf row|build done|resolveAll|card |shelf hidden)" dumps-fix/logcat.txt | tail -16
   echo "== playing"; grep -aE "WavyPool: card |ExoPlayerImpl|Playback error|No media id" dumps-fix/logcat.txt | tail -6
   echo "== notification while playing"; grep -aE "pkg=com.wavy.app|android.title=|android.subText=|channel=|NotificationChannel\{mId='music" dumps-fix/notif.txt | head -12
