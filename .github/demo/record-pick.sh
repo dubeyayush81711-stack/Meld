@@ -11,7 +11,10 @@ adb logcat -c
 sleep 10
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 12
-# the app is running; this opens the taste picker live, with no language chosen and country India
+# signed in through the app's own demo door, so the picker has a real catalogue to show
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS" >/dev/null 2>&1
+sleep 25
+# then the taste picker opens live, with no language chosen and country India
 adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_artistpick --es demo_country in >/dev/null 2>&1
 sleep 30
 snap p1_picker_top
