@@ -54,7 +54,7 @@ object AiTools {
         val out = ArrayList<Track>()
         for (n in names.take(12)) {
             try {
-                val arr = (Api.rpc("search_all", JSONObject().put("p_q", n).put("p_limit", 3)) as? JSONObject)?.optJSONArray("tracks")?.tracks()
+                val arr = (Api.rpc("search_all", JSONObject().put("p_q", n).put("p_limit", 3)) as? JSONObject)?.optJSONArray("songs")?.tracks()
                 val t = arr?.firstOrNull() ?: continue
                 if (out.none { it.id == t.id }) out.add(t)
             } catch (e: Exception) { }
