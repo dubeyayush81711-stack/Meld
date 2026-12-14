@@ -45,7 +45,8 @@ object MixProbe {
                 val pcm = DjMix.decodePcm(f, 30)
                 val took = System.currentTimeMillis() - t0
                 val peak = usedMb()
-                Log.i("WavyMix", "probe: file=" + (f.length() / (1024 * 1024)) + " MB, samples=" + (pcm?.first?.size ?: 0) + ", rate=" + (pcm?.second ?: 0) +
+                val limitMb = Runtime.getRuntime().maxMemory() / (1024 * 1024)
+                Log.i("WavyMix", "probe: heapLimit=" + limitMb + " MB, file=" + (f.length() / (1024 * 1024)) + " MB, samples=" + (pcm?.first?.size ?: 0) + ", rate=" + (pcm?.second ?: 0) +
                     ", heap before=" + before + " MB after=" + peak + " MB, growth=" + (peak - before) + " MB, took=" + took + " ms")
             } catch (e: Throwable) {
                 Log.w("WavyMix", "probe failed: " + e)

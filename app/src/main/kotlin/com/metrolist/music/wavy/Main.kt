@@ -730,13 +730,16 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
             true
             }
             if (answered == null) {
-                err = "No answer from the music service. Check your internet and try again."
                 ErrorLog.report("home", "home feed gave no answer in 25 s (uid=" + Api.uid + ")")
-                // still show real songs: the public language charts need no account feed
+                // still show real songs: the public language charts need no account feed, and the line has to say so
+                // instead of reading like the page is empty while shelves are on it (Main, 14 Dec)
+                var showedChart = false
                 if (feed == null) try {
                     val chart = selectedChartPicks(18)
-                    if (chart.isNotEmpty()) { val f = Feed(listOf(Section("language_hits", "trending", "Hits in your languages", "From the language charts", chart.firstOrNull()?.cover, chart, emptyList(), emptyList())), null); feed = f; HomeMem.feed = f; HomeMem.at = System.currentTimeMillis() }
+                    if (chart.isNotEmpty()) { val f = Feed(listOf(Section("language_hits", "trending", "Hits in your languages", "From the language charts", chart.firstOrNull()?.cover, chart, emptyList(), emptyList())), null); feed = f; HomeMem.feed = f; HomeMem.at = System.currentTimeMillis(); showedChart = true }
                 } catch (e: Exception) { }
+                err = if (showedChart) "Your feed did not load, so this is the language charts. Check your internet and try again."
+                      else "Your feed did not load. The playlists below still work. Check your internet and try again."
             }
         } catch (e: ApiError) { err = humanErr(e) } catch (e: Exception) { err = "Something went wrong." }
         refreshing = false
