@@ -148,6 +148,10 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.KindPick.forceOpen = true
                 com.wavy.music.wavy.CiRoute.pending = "kindpick"
             }
+            // CI only: measure what analysing a long track costs the heap
+            if (route == "demo_mix" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.wavy.music.wavy.MixProbe.run(this)
+            }
             // CI only: open the set screen for its screenshots
             if (route == "set" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.wavy.music.wavy.SetPlan.forceOpen = true; com.wavy.music.wavy.CiRoute.pending = "set"

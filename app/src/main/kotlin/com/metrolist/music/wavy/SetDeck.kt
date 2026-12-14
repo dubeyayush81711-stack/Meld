@@ -247,7 +247,11 @@ object SetDeck {
         // track. A bad range used to cut a song off in the middle (Ayush, Dec 14)
         fun usable(a: Long, b: Long) = a >= 0L && b > a + MIN_HOOK_MS && (durMs == 0L || b <= durMs)
         if (usable(cue.entryMs, cue.exitMs)) return cue
-        val (a, b) = try { Hook.range(ctx, cue.track, cue.energy) } catch (e: Exception) { 0L to 0L }
+        // the analyser is a nicety, never a gate: it gets a few seconds, and if it cannot answer (slow phone, out of
+        // memory, broken file) the song simply plays whole instead of the deck waiting forever (Ayush, 14 Dec: OOM)
+        val (a, b) = try {
+            kotlinx.coroutines.withTimeoutOrNull(8_000L) { Hook.range(ctx, cue.track, cue.energy) } ?: (0L to 0L)
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { 0L to 0L }
         if (usable(a, b)) {
             android.util.Log.i("WavySet", "hook recomputed for " + cue.track.title + " " + a + "-" + b)
             return cue.copy(entryMs = a, exitMs = b)

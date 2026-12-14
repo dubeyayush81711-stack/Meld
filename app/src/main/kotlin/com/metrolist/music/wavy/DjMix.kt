@@ -39,7 +39,13 @@ object DjMix {
     data class Info(val bpm: Double, val confidence: Float, val hookStartMs: Long, val hookEndMs: Long)
 
     /** How much of a song is decoded for the analysis: enough for a tempo and a hook, short enough to stay quick. */
-    private const val ANALYSE_SECONDS = 75
+    // 75 s of float PCM is ~14 MB boxed and was the allocation that killed his phone (Ayush, 14 Dec: OOM on a
+    // 256 MB heap). 30 s at the highest rate we accept is under 6 MB as a primitive array, which is all the blend needs.
+    private const val ANALYSE_SECONDS = 30
+    /** Hard ceiling on the analysis working set, whatever the file's sample rate is. */
+    private const val MAX_SAMPLES = 30 * 48_000
+    /** Used heap, in MB, for the one line the log gets about the analyser. */
+    private fun usedMb(): Int { val r = Runtime.getRuntime(); return ((r.totalMemory() - r.freeMemory()) / (1024 * 1024)).toInt() }
     private const val PREF = "dc_dj_"
 
     fun cached(trackId: String): Info? {
@@ -58,10 +64,18 @@ object DjMix {
     /** Analyses a local audio file (a download, or a temporary copy of a stream). */
     suspend fun analyzeFile(trackId: String, file: File): Info? = withContext(Dispatchers.IO) {
         cached(trackId)?.let { return@withContext it }
-        val pcm = try { decodePcm(file, ANALYSE_SECONDS) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } ?: return@withContext null
-        val r = DjAnalysis.analyze(pcm.first, pcm.second) ?: return@withContext null
+        val before = usedMb()
+        val pcm = try { decodePcm(file, ANALYSE_SECONDS) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: OutOfMemoryError) {
+            android.util.Log.w("WavyMix", "analysis skipped: out of memory at " + usedMb() + " MB, the track plays without a blend"); null
+        } catch (e: Exception) { null } ?: return@withContext null
+        val afterDecode = usedMb()
+        val r = try { DjAnalysis.analyze(pcm.first, pcm.second) } catch (e: OutOfMemoryError) {
+            android.util.Log.w("WavyMix", "analysis skipped: out of memory while reading the beat at " + usedMb() + " MB"); null
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } ?: return@withContext null
         val info = Info(r.bpm, r.confidence, r.hookStartMs, r.hookEndMs)
         save(trackId, info)
+        // one line per analysis: what it cost, so the next memory report has a number instead of a guess
+        android.util.Log.i("WavyMix", "analysed " + trackId + " " + pcm.first.size + " samples at " + pcm.second + " Hz, heap " + before + "->" + afterDecode + "->" + usedMb() + " MB")
         info
     }
 
@@ -124,7 +138,9 @@ object DjMix {
     suspend fun analyzeTrack(ctx: Context, track: Track): Info? {
         cached(track.id)?.let { return it }
         val f = tempAudio(ctx, track) ?: return null
-        return try { analyzeFile(track.id, f) } finally { try { f.delete() } catch (e: Exception) { } }
+        return try { analyzeFile(track.id, f) } catch (e: OutOfMemoryError) {
+            android.util.Log.w("WavyMix", "analysis skipped for " + track.id + ": out of memory, the track plays without a blend"); null
+        } finally { try { f.delete() } catch (e: Exception) { } }
     }
 
     /** Decodes the first [seconds] of an audio file to mono float PCM at the file's own sample rate. */
@@ -134,33 +150,46 @@ object DjMix {
      * fingerprint step untestable; a WAV is trivial to read, so it never needs a codec.
      */
     private fun wavPcm(file: File, seconds: Int): Pair<FloatArray, Int>? = try {
-        val bytes = file.readBytes()
-        if (bytes.size < 44 || String(bytes, 0, 4, Charsets.US_ASCII) != "RIFF" || String(bytes, 8, 4, Charsets.US_ASCII) != "WAVE") null else {
-            var pos = 12; var rate = 44100; var ch = 1; var bits = 16; var dataAt = -1; var dataLen = 0
-            while (pos + 8 <= bytes.size) {
-                val id = String(bytes, pos, 4, Charsets.US_ASCII)
-                val len = (bytes[pos + 4].toInt() and 0xFF) or ((bytes[pos + 5].toInt() and 0xFF) shl 8) or ((bytes[pos + 6].toInt() and 0xFF) shl 16) or ((bytes[pos + 7].toInt() and 0xFF) shl 24)
-                if (id == "fmt ") {
-                    ch = (bytes[pos + 10].toInt() and 0xFF) or ((bytes[pos + 11].toInt() and 0xFF) shl 8)
-                    rate = (bytes[pos + 12].toInt() and 0xFF) or ((bytes[pos + 13].toInt() and 0xFF) shl 8) or ((bytes[pos + 14].toInt() and 0xFF) shl 16) or ((bytes[pos + 15].toInt() and 0xFF) shl 24)
-                    bits = (bytes[pos + 22].toInt() and 0xFF) or ((bytes[pos + 23].toInt() and 0xFF) shl 8)
-                } else if (id == "data") { dataAt = pos + 8; dataLen = minOf(len, bytes.size - dataAt); break }
-                pos += 8 + len + (len and 1)
-            }
-            if (dataAt < 0 || ch < 1 || bits != 16) null else {
-                val frames = dataLen / (2 * ch)
-                val want = minOf(frames.toLong(), rate.toLong() * seconds).toInt()
-                val out = FloatArray(want)
-                for (i in 0 until want) {
-                    var acc = 0f
-                    for (c in 0 until ch) {
-                        val o = dataAt + (i * ch + c) * 2
-                        val v = ((bytes[o].toInt() and 0xFF) or (bytes[o + 1].toInt() shl 8)).toShort()
-                        acc += v / 32768f
-                    }
-                    out[i] = acc / ch
+        // a WAV is read with a small bounded buffer: the old version read the entire file into a byte array first,
+        // which is the allocation that ran his phone out of memory on a long track
+        java.io.RandomAccessFile(file, "r").use { raf ->
+            val head = ByteArray(12)
+            if (raf.read(head) != 12 || String(head, 0, 4, Charsets.US_ASCII) != "RIFF" || String(head, 8, 4, Charsets.US_ASCII) != "WAVE") null else {
+                var rate = 44100; var ch = 1; var bits = 16; var dataAt = -1L; var dataLen = 0L
+                val chunk = ByteArray(8)
+                var pos = 12L
+                while (pos + 8 <= raf.length()) {
+                    raf.seek(pos); if (raf.read(chunk) != 8) break
+                    val id = String(chunk, 0, 4, Charsets.US_ASCII)
+                    val len = ((chunk[4].toInt() and 0xFF) or ((chunk[5].toInt() and 0xFF) shl 8) or ((chunk[6].toInt() and 0xFF) shl 16) or ((chunk[7].toInt() and 0xFF) shl 24)).toLong() and 0xFFFFFFFFL
+                    if (id == "fmt ") {
+                        val f = ByteArray(minOf(len, 16L).toInt()); raf.read(f)
+                        if (f.size >= 16) {
+                            ch = (f[2].toInt() and 0xFF) or ((f[3].toInt() and 0xFF) shl 8)
+                            rate = (f[4].toInt() and 0xFF) or ((f[5].toInt() and 0xFF) shl 8) or ((f[6].toInt() and 0xFF) shl 16) or ((f[7].toInt() and 0xFF) shl 24)
+                            bits = (f[14].toInt() and 0xFF) or ((f[15].toInt() and 0xFF) shl 8)
+                        }
+                    } else if (id == "data") { dataAt = pos + 8; dataLen = minOf(len, raf.length() - dataAt); break }
+                    pos += 8 + len + (len and 1L)
                 }
-                out to rate
+                if (dataAt < 0 || ch < 1 || bits != 16) null else {
+                    val frames = dataLen / (2L * ch)
+                    val want = minOf(frames, rate.toLong() * seconds, MAX_SAMPLES.toLong()).toInt()
+                    val out = FloatArray(want)
+                    raf.seek(dataAt)
+                    val row = ByteArray(2 * ch)
+                    for (i in 0 until want) {
+                        if (raf.read(row) != row.size) { if (i == 0) return null else break }
+                        var acc = 0f
+                        for (c in 0 until ch) {
+                            val o = c * 2
+                            val v = ((row[o].toInt() and 0xFF) or (row[o + 1].toInt() shl 8)).toShort()
+                            acc += v / 32768f
+                        }
+                        out[i] = acc / ch
+                    }
+                    out to rate
+                }
             }
         }
     } catch (e: Exception) { null }
@@ -247,8 +276,10 @@ object DjMix {
             codec = MediaCodec.createDecoderByType(mime)
             codec.configure(format, null, null, 0)
             codec.start()
-            val want = sampleRate.toLong() * seconds
-            val out = ArrayList<Float>((want).toInt().coerceAtMost(1 shl 22))
+            val want = minOf(sampleRate.toLong() * seconds, MAX_SAMPLES.toLong())
+            // a primitive array with a fixed ceiling: the old ArrayList<Float> boxed every sample (16 bytes each),
+            // which is why a long track needed tens of MB on a phone with a 256 MB heap
+            val out = FloatArray(want.toInt())
             val info = MediaCodec.BufferInfo()
             var eos = false
             var samples = 0L
@@ -266,9 +297,9 @@ object DjMix {
                     b.order(ByteOrder.LITTLE_ENDIAN)
                     val shorts = info.size / 2
                     for (i in 0 until shorts) {
-                        out.add(b.getShort(i * 2) / 32768f)
-                        samples++
                         if (samples >= want) break
+                        out[samples.toInt()] = b.getShort(i * 2) / 32768f
+                        samples++
                     }
                     codec.releaseOutputBuffer(outIdx, false)
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) eos = true
@@ -276,8 +307,8 @@ object DjMix {
                     outIdx = codec.dequeueOutputBuffer(info, 0)
                 }
             }
-            if (out.size < sampleRate) return null
-            return out.toFloatArray() to sampleRate
+            if (samples < sampleRate) return null
+            return (if (samples.toInt() == out.size) out else out.copyOf(samples.toInt())) to sampleRate
         } finally {
             try { codec?.stop() } catch (e: Exception) { }
             try { codec?.release() } catch (e: Exception) { }
