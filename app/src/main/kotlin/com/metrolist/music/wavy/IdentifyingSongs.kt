@@ -114,12 +114,22 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
     LaunchedEffect(Unit) { if (phase == 0) ask.launch(android.Manifest.permission.RECORD_AUDIO) }
     // wake the recognition backend while the listener gets ready, so the first request does not pay a cold start
     LaunchedEffect(Unit) { try { Gateway.warm() } catch (e: Exception) { } }
-    // the found song's artist, so the page has something under the result card
+    // the found song, and the songs around it, so the page has something under the result card
     LaunchedEffect(result) {
         val m = result ?: return@LaunchedEffect
-        tops = try {
-            (Api.rpc("search_all", JSONObject().put("p_q", m.artist.ifBlank { m.title }).put("p_limit", 12)) as? JSONObject)?.optJSONArray("songs").tracks()
+        // the song that was identified comes first, from the catalogue's own answer for its title and artist: the page
+        // used to open on the artist's most popular song, which is a different song whenever the match was not the
+        // artist's biggest hit (Ayush, 14 Dec: right song and artist)
+        val found = try {
+            (Api.rpc("search_all", JSONObject().put("p_q", (m.title + " " + m.artist).trim()).put("p_limit", 12)) as? JSONObject)?.optJSONArray("songs").tracks().orEmpty()
         } catch (e: Exception) { emptyList() }
+        val hit = found.firstOrNull { m.trackId != null && it.id == m.trackId }
+        tops = if (hit != null) listOf(hit) + found.filter { it.id != hit.id } else {
+            val around = try {
+                (Api.rpc("search_all", JSONObject().put("p_q", m.artist.ifBlank { m.title }).put("p_limit", 12)) as? JSONObject)?.optJSONArray("songs").tracks()
+            } catch (e: Exception) { emptyList() }
+            around
+        }
         // any match goes straight to the song's page, the way a search does (Ayush, Dec 13: "vo likh ke page khul jaye",
         // "ye na aaye" - no card). Nothing starts by itself: the page opens with the song loaded and paused. When the
         // match was only a lead, a short toast says so instead of a whole screen.
