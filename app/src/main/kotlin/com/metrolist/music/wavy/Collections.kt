@@ -203,7 +203,10 @@ object Collections {
                 langs.map { lang -> async { try { occasion(th, lang, langs.size > 1) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }
             }
             val langJobs = langs.map { code -> async { try { langShelf(code) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }
-            (occasionJobs.awaitAll().filterNotNull() + langJobs.awaitAll().filterNotNull()).also { save(it) }
+            val occ = occasionJobs.awaitAll().filterNotNull()
+            val lan = langJobs.awaitAll().filterNotNull()
+            android.util.Log.i("WavyPool", "resolveAll langs=" + langs.size + " occasions=" + occ.size + " languages=" + lan.size)
+            (occ + lan).also { save(it) }
         }
     }
 
@@ -278,11 +281,15 @@ fun CollectionsShelf(pc: PlayerConnection?) {
     // a pool that finishes building behind the cards bumps this, so the shelf redraws with the deeper numbers
     val poolVersion = LangPool.version
     LaunchedEffect(poolVersion) {
+        android.util.Log.i("WavyPool", "shelf start cached=" + shelves.size + " fresh=" + Collections.isFresh() + " version=" + poolVersion)
         if (poolVersion == 0 && shelves.isNotEmpty() && Collections.isFresh()) return@LaunchedEffect
-        val got = try { Collections.resolveAll() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+        val got = try { Collections.resolveAll() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            android.util.Log.w("WavyPool", "resolveAll threw: " + (e.message ?: "?")); emptyList()
+        }
+        android.util.Log.i("WavyPool", "shelf resolved=" + got.size + " (lang=" + got.count { it.group == "language" } + " occasion=" + got.count { it.group == "occasion" } + ")")
         if (got.isNotEmpty()) shelves = got
     }
-    if (shelves.isEmpty()) return
+    if (shelves.isEmpty()) { android.util.Log.i("WavyPool", "shelf hidden: nothing to show"); return }
     Column(Modifier.fillMaxWidth()) {
         Text("Playlists for you", Modifier.padding(start = 20.dp, bottom = 4.dp), style = ts(20, FontWeight.SemiBold))
         listOf("language" to "By language", "occasion" to "By occasion").forEach { (group, heading) ->
