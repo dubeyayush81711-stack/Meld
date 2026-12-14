@@ -115,6 +115,11 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.CiRoute.pending = "main"
                 com.wavy.music.wavy.DeckProof.run(this)
             }
+            // CI only: two real tones through the real decks, so the run can prove sound is produced at volume 1.0
+            if (route == "demo_deck_audio" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.wavy.music.wavy.CiRoute.pending = "main"
+                com.wavy.music.wavy.DeckProof.runAudible(this)
+            }
             // CI only: stop the deck proof, so the memory after a release can be measured too
             if (route == "demo_deck_stop" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.wavy.music.wavy.SetDeck.stop()

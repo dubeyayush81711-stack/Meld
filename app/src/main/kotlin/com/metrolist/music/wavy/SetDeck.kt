@@ -812,6 +812,12 @@ object SetDeck {
         android.util.Log.i("WavySet", "seek " + ms + "ms (correction)")
     }
 
+    /** The live deck's own volume, for the audible proof. */
+    fun deckVolume(): Float = try { live()?.volume ?: -1f } catch (e: Exception) { -1f }
+
+    /** Whether the live deck says it is playing, for the audible proof. */
+    fun deckPlaying(): Boolean = try { live()?.isPlaying ?: false } catch (e: Exception) { false }
+
     fun pauseDecks() { userPaused = true; try { deckA?.pause(); deckB?.pause() } catch (_: Exception) { } }
 
     fun resumeLive() { userPaused = false; try { live()?.play() } catch (_: Exception) { } }
