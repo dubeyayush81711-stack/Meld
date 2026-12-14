@@ -825,6 +825,18 @@ class MusicService :
             },
         )
         player = createExoPlayer(prefs = startupPrefs!!)
+        // The set that is playing was built for the languages chosen at the time. If the choice changes while something
+        // is queued, end that queue: a song from the old choice must not keep playing under the new one (Main, 15 Dec).
+        com.wavy.music.wavy.LangSwitch.onSelectionChanged = { _, _ ->
+            try {
+                val n = player.mediaItemCount
+                if (n > 0) {
+                    android.util.Log.i("WavyLang", "language choice changed: ending the current queue (" + n + " items) so nothing from the old choice keeps playing")
+                    player.stop()
+                    player.clearMediaItems()
+                }
+            } catch (e: Exception) { }
+        }
         player.addListener(this@MusicService)
         sleepTimer =
             SleepTimer(scope, player) { multiplier ->

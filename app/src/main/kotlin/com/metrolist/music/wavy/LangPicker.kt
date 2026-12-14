@@ -59,6 +59,11 @@ import kotlinx.coroutines.launch
  * quality-ranked pools the app plays. Languages under the minimum stay hidden
  * until the catalogue can support them.
  */
+/** Set by the player so a language change can end the queue that was built for the old choice. */
+object LangSwitch {
+    var onSelectionChanged: ((Set<String>, Set<String>) -> Unit)? = null
+}
+
 object LangPick {
     /** key -> label, in the order the cards appear. */
     val LANGS get() = ALL
@@ -73,11 +78,17 @@ object LangPick {
 
     fun save(sel: Set<String>) {
         val u = Api.uid ?: ""
+        val before = saved()
         // one list, written to both keys: the builder used to write only this one while the Music tab kept its own,
         // and the stale tab value won, so picking only Bhojpuri still gave Hindi and Punjabi (Ayush, 14 Dec)
         S.put("my_langs_$u", sel.joinToString(","))
         S.put("feed_langs", sel.joinToString(","))
         LangGuard.reset()
+        // a set is built for the languages chosen when it was built: when the choice itself changes, the player is told
+        // so a song from the old choice cannot keep playing under the new one (Main, 15 Dec)
+        if (before != sel.map { LangGuard.canonical(it) }.toSet()) {
+            try { LangSwitch.onSelectionChanged?.invoke(before, sel) } catch (e: Exception) { }
+        }
     }
 
     /** CI only: opens this step so both layouts can be photographed. */
