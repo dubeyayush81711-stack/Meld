@@ -182,6 +182,28 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         SNav("Diagnostics", "Tap count and main-thread stalls - share a report if a tap does nothing") { go("set:diag") }
         SNav("About and support", "Credits, licenses and support") { go("set:about") }
         SNav("Account", "Your profile, sign-in and playlist import accounts") { go("set:accounts") }
+        var resetAsk by remember { mutableStateOf(false) }
+        val resetCtx = LocalContext.current
+        val resetScope = rememberCoroutineScope()
+        SNav("Reset all settings", "Puts every setting back to how Wavy ships. Your history, likes and saved playlists stay.") { resetAsk = true }
+        if (resetAsk) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { resetAsk = false },
+                title = { Text("Reset all settings?", style = ts(18, FontWeight.Bold)) },
+                text = {
+                    Text(
+                        "Every setting goes back to how Wavy ships: DJ blend and crossfade on, tap sound with haptic on, and your other tweaks gone. Your listening history, likes, saved playlists and picked languages are not touched.",
+                        style = ts(14),
+                    )
+                },
+                confirmButton = {
+                    Text("Reset", Modifier.clickable { resetAsk = false; resetScope.launch { SettingsReset.run(resetCtx) } }.padding(12.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFFF6B8A)))
+                },
+                dismissButton = {
+                    Text("Cancel", Modifier.clickable { resetAsk = false }.padding(12.dp), style = ts(15))
+                },
+            )
+        }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
     }
 }
