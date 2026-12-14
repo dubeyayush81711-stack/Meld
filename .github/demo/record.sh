@@ -423,3 +423,9 @@ true
 adb logcat -d | grep WavyStorage | tail -40 > dumps/storage.txt 2>&1
 adb shell dumpsys diskstats 2>/dev/null | grep -i -E 'com.wavy|App Size' | head -20 >> dumps/storage.txt 2>&1
 echo "storage.txt lines: $(wc -l < dumps/storage.txt)"
+
+# Smoothness and memory, measured rather than felt: frame timing from the system, and the app's own memory use.
+adb shell dumpsys gfxinfo com.wavy.app > dumps/gfxinfo.txt 2>&1
+adb shell dumpsys gfxinfo com.wavy.app framestats > dumps/framestats.txt 2>&1
+adb shell dumpsys meminfo com.wavy.app > dumps/meminfo.txt 2>&1
+echo "gfxinfo/meminfo captured"
