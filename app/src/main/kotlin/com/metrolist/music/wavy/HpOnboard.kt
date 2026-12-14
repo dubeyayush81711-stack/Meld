@@ -125,17 +125,40 @@ private val HP_ALL: List<HpCountry> by lazy {
 }
 fun hpDefaultLangs(cc: String): List<String> = if (cc == "IN") listOf("Hindi", "Punjabi", "International") else listOf("International")
 
-/** makes the quiet guest account: random address and password kept encrypted on this phone, the display name set, the country remembered */
+/**
+ * Starts a guest. The quiet account is made when the phone can reach the server, because then his guest history can
+ * follow him if he signs in later. When it cannot, the same guest starts anyway and everything stays on the phone:
+ * a guest must never be blocked by a login or by the network (Ayush, Dec 14).
+ */
 suspend fun hpCreateGuest(name: String, cc: String, taste: Taste) {
     val r = java.security.SecureRandom()
     fun rnd(n: Int) = (1..n).map { "abcdefghjkmnpqrstuvwxyz23456789"[r.nextInt(31)] }.joinToString("")
     val email = "guest-" + rnd(12) + "@guest.wavy.app"; val pw = rnd(28)
-    Api.setRemember(true); Api.signUp(email, pw)
-    S.put("guest_cred", TokenVault.enc("$email|$pw")); S.put("country", cc); S.put("guest_name", name)
-    try { Api.rpc("set_profile", JSONObject().put("p_name", name)) } catch (_: Exception) { }
+    S.put("guest_mode", true)
+    S.put("country", cc); S.put("guest_name", name)
+    var online = true
+    try {
+        Api.setRemember(true)
+        Api.signUp(email, pw)
+        S.put("guest_cred", TokenVault.enc("$email|$pw"))
+    } catch (e: Exception) {
+        online = false
+    }
+    S.put("guest_offline", !online)
+    if (online) { try { Api.rpc("set_profile", JSONObject().put("p_name", name)) } catch (_: Exception) { } }
     // no default languages for a guest account either: he picks them, and only those count (Ayush, 14 Dec)
     taste.dob = ""; taste.langs.clear()
     try { taste.save() } catch (_: Exception) { }
+}
+
+/** True while the person is using Wavy without an account of their own. */
+fun guestMode(): Boolean = S.b("guest_mode", false)
+
+/** Guest entry from the first screen: no name, no country, no server call, straight into the app. */
+fun hpStartLocalGuest() {
+    S.put("guest_mode", true)
+    S.put("guest_offline", true)
+    if (S.s("country").isBlank()) S.put("country", "IN")
 }
 
 @Composable
@@ -185,6 +208,9 @@ fun HpNameScreen(taste: Taste, onDone: () -> Unit, onHaveAccount: () -> Unit) {
                     }, modifier = Modifier.fillMaxWidth())
                     if (err != null) Text(err!!, Modifier.padding(top = 12.dp), style = ts(13, color = Color(0xFFFFD0DA)), textAlign = TextAlign.Center)
                     Text("I already have an account", Modifier.padding(top = 22.dp).clickable(onClick = onHaveAccount).padding(8.dp), style = ts(13, FontWeight.Medium, Color(0xCCFFFFFF)))
+                    // Ayush, Dec 14: "continue as a guest ka option do jisme login na karna pade". No account, no server,
+                    // nothing blocked: the guest keeps his history, likes and sets on this phone.
+                    Text("Continue as guest", Modifier.padding(top = 10.dp).clickable { hpStartLocalGuest(); onDone() }.padding(10.dp), style = ts(14, FontWeight.SemiBold, Color(0xFFFFFFFF)))
                 }
             }
         }
