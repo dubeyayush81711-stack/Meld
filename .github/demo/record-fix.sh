@@ -24,6 +24,10 @@ nav 5; sleep 20; snap x4_music
 adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_kind --es demo_lang bhojpuri >/dev/null 2>&1
 sleep 20
 snap x5_kind_bhojpuri
+# what analysing a long track costs the heap (the OOM that broke his phone)
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_mix >/dev/null 2>&1
+sleep 40
+snap x5b_mix_probe
 # a real tone through the real decks, so a track is proven to start and be heard at volume 1.0
 adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_deck_audio >/dev/null 2>&1
 sleep 20
@@ -39,6 +43,7 @@ adb logcat -d > dumps-fix/logcat.txt 2>&1
   echo "== home feed deadline hits"; grep -ac "home feed gave no answer" dumps-fix/logcat.txt
   echo "== browse failures"; grep -a "language_tiles" dumps-fix/logcat.txt | tail -3
   echo "== full player"; cat dumps-fix/fullplayer.txt 2>/dev/null
+  echo "== analyser memory"; grep -a "WavyMix" dumps-fix/logcat.txt | tail -6
   echo "== deck audio"; grep -a "WavyAudio" dumps-fix/logcat.txt | tail -6
   echo "== volume"; grep -a "WavyVol" dumps-fix/logcat.txt | tail -4
   echo "== crashes"; grep -ac "FATAL EXCEPTION" dumps-fix/logcat.txt
