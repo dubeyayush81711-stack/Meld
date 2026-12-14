@@ -102,12 +102,17 @@ fun PlayerSettings(
     )
     val (crossfadeEnabled, onCrossfadeEnabledChange) = rememberPreference(
         CrossfadeEnabledKey,
-        defaultValue = false
+        defaultValue = true   // songs blend by default, the same 2.6 s the set has always used (Ayush, 14 Dec)
     )
     val (crossfadeDuration, onCrossfadeDurationChange) = rememberPreference(
         CrossfadeDurationKey,
-        defaultValue = 5f
+        defaultValue = 2.6f
     )
+    // the set player reads the same choice: one setting, both players
+    androidx.compose.runtime.LaunchedEffect(crossfadeEnabled, crossfadeDuration) {
+        com.wavy.music.wavy.S.put("blend_on", crossfadeEnabled)
+        com.wavy.music.wavy.S.put("blend_ms", (crossfadeDuration * 1000f).toInt().toString())
+    }
     val (crossfadeGapless, onCrossfadeGaplessChange) = rememberPreference(
         CrossfadeGaplessKey,
         defaultValue = true
@@ -308,7 +313,7 @@ fun PlayerSettings(
                 add(Material3SettingsItem(
                     icon = painterResource(R.drawable.linear_scale),
                     title = { Text(stringResource(R.string.crossfade)) },
-                    description = { Text(stringResource(R.string.crossfade_desc)) },
+                    description = { Text("Songs blend into each other. Off gives a clean cut.") },
                     trailingContent = {
                         Switch(
                             checked = crossfadeEnabled,
@@ -336,8 +341,8 @@ fun PlayerSettings(
                                 Slider(
                                     value = crossfadeDuration,
                                     onValueChange = onCrossfadeDurationChange,
-                                    valueRange = 1f..15f,
-                                    steps = 14
+                                    valueRange = 0.2f..8f,
+                                    steps = 38
                                 )
                             }
                         }

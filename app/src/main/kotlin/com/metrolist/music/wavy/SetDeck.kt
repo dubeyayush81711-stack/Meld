@@ -46,9 +46,17 @@ object SetDeck {
 
     private val FADE_MS = DeckClock.FADE_MS
     private val PRELOAD_MS = DeckClock.PRELOAD_MS
+
+    /** The blend he chose in Playback settings: off means a clean 200 ms join, on means his own 0.2-8 s. */
+    private fun chosenFadeMs(): Long {
+        val on = try { S.b("blend_on", true) } catch (e: Exception) { true }
+        val ms = try { S.s("blend_ms").toLongOrNull() ?: DeckClock.FADE_MS } catch (e: Exception) { DeckClock.FADE_MS }
+        return DeckClock.fadeMsFrom(on, ms)
+    }
+    private fun blendTailMs(): Long = chosenFadeMs() + 600L
     private const val TICK_MS = 200L
     /** Extra audio kept past the cut so the outgoing deck can be faded out while the next one comes in. */
-    private val BLEND_TAIL = FADE_MS + 600L
+    private val BLEND_TAIL get() = blendTailMs()
     /** A cut shorter than this is not a hook, it is a mistake in the data. */
     private const val MIN_HOOK_MS = 8_000L
     /** While a blend is running the deck that is fading out must not be reloaded. */
@@ -462,7 +470,7 @@ object SetDeck {
         val to = idle()
         val at = try { from?.currentPosition ?: 0L } catch (e: Exception) { 0L }
         try { Played.mark(next.track) } catch (_: Exception) { }   // heard once in this session: it will not come back
-        android.util.Log.i("WavySet", "crossfade " + (nowPlaying?.track?.title ?: "?") + " -> " + next.track.title + " at=" + at + "ms fade=" + FADE_MS + "ms")
+        android.util.Log.i("WavySet", "crossfade " + (nowPlaying?.track?.title ?: "?") + " -> " + next.track.title + " at=" + at + "ms fade=" + chosenFadeMs() + "ms")
         liveIsA = !liveIsA
         deck = if (liveIsA) "A" else "B"
         offsetMs = next.entryMs
@@ -479,8 +487,9 @@ object SetDeck {
                 " to.state=" + ready + " to.playing=" + (try { to?.isPlaying } catch (e: Exception) { false }))
             if (to == null || from == null) return@launch
             // equal-power ramp in 40 ms steps: A down and B up over the same window, so the room never goes quiet
-            blendUntil = android.os.SystemClock.uptimeMillis() + FADE_MS + 200L
-            val steps = (FADE_MS / 40L).toInt().coerceAtLeast(8)
+            blendUntil = android.os.SystemClock.uptimeMillis() + fadeNow + 200L
+            val fadeNow = chosenFadeMs()
+            val steps = (fadeNow / 40L).toInt().coerceAtLeast(2)
             for (i in 0..steps) {
                 val (a, b) = DeckClock.gain(i.toFloat() / steps)
                 try {

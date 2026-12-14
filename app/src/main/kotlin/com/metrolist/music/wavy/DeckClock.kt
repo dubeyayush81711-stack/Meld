@@ -13,6 +13,15 @@ object DeckClock {
     const val FADE_MS = 2_600L   // a DJ-length blend, not a quick swap (Ayush, Dec 13)
     const val PRELOAD_MS = 8_000L
 
+    /**
+     * The blend the listener actually chose, in milliseconds. Off means a clean cut with a short 200 ms fade so the
+     * join never clicks; on means his own 0.2-8 s, default 2.6 s. Both the set and the normal player read this.
+     */
+    fun fadeMsFrom(on: Boolean, chosenMs: Long): Long {
+        if (!on) return 200L
+        return chosenMs.coerceIn(200L, 8_000L)
+    }
+
     /** What the ticker should do this tick. */
     enum class Step { WAIT, PRELOAD, FADE, ENDED }
 
