@@ -317,7 +317,14 @@ fun CollectionsShelf(pc: PlayerConnection?) {
         Collections.ensure()
     }
     android.util.Log.i("WavyPool", "shelf row cards=" + shelves.size + " version=" + poolVersion)
-    if (shelves.isEmpty()) { android.util.Log.i("WavyPool", "shelf hidden: nothing to show"); return }
+    if (shelves.isEmpty()) {
+        android.util.Log.i("WavyPool", "shelf hidden: nothing to show")
+        // silence here read as a broken app: say why there is nothing and where it comes from (Ayush, 14 Dec)
+        val why = if (LangGuard.selected().isEmpty()) "Choose your languages in Settings, Music languages, and your playlists appear here."
+        else "Your playlists are being built. They appear here in a moment."
+        Text(why, Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp), style = ts(13, color = Color(0xFFB9B2C4)))
+        return
+    }
     Column(Modifier.fillMaxWidth()) {
         Text("Playlists for you", Modifier.padding(start = 20.dp, bottom = 4.dp), style = ts(20, FontWeight.SemiBold))
         listOf("language" to "By language", "occasion" to "By occasion").forEach { (group, heading) ->

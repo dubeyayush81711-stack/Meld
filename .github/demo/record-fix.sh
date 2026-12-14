@@ -35,6 +35,12 @@ snap x9_home_later
 # the label every notification and the shade header read: the installed app's own name
 adb shell cmd package list packages >/dev/null 2>&1
 adb shell dumpsys package $P > dumps-fix/pkg.txt 2>&1
+# choose one language the way a person does, so the cards have something honest to build from
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_kind --es demo_lang bhojpuri >/dev/null 2>&1
+sleep 8; adb shell input keyevent 4; sleep 2
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route main >/dev/null 2>&1
+sleep 5; nav 1; sleep 4
+waitfor 'By language' 120
 # scroll down to the playlist cards and photograph them with the card names on screen
 dims=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); SW=${dims%x*}; SH=${dims#*x}
 for k in 1 2 3 4 5 6; do
