@@ -26,8 +26,10 @@ snap x2b_cold_start
 python3 .github/demo/ui.py find 'What kind|Set up|Ready to build' >/dev/null 2>&1 && echo "cold start opened the builder (BAD)" > dumps-fix/coldstart.txt || echo "cold start landed outside the builder (OK)" > dumps-fix/coldstart.txt
 nav 3; sleep 8; snap x3_search_browse
 nav 5; sleep 20; snap x4_music
-# Home again after the deep pools have had time to build
-sleep 50; nav 1; sleep 8; snap x9_home_later
+# Home again, at the very end, once the shelves have resolved: wait until the cards are actually on screen
+nav 1; sleep 6
+for i in $(seq 1 12); do python3 .github/demo/ui.py find 'By language' >/dev/null 2>&1 && break; sleep 10; done
+snap x9_home_later
 # the builder step that rendered blank for Bhojpuri
 adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_kind --es demo_lang bhojpuri >/dev/null 2>&1
 sleep 20
@@ -49,6 +51,12 @@ python3 .github/demo/ui.py find '^PLAYING$' >/dev/null 2>&1 && echo "full player
 adb shell input keyevent 4; sleep 4
 snap x8_after_back
 python3 .github/demo/ui.py find 'SET ·|SET . PLAYING' >/dev/null 2>&1 && echo "set bar on Home: yes" > dumps-fix/setbar.txt || echo "set bar on Home: no" > dumps-fix/setbar.txt
+# and once more after everything else, so the settled numbers are on a screenshot
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route main >/dev/null 2>&1
+sleep 8
+nav 1; sleep 6
+for i in $(seq 1 12); do python3 .github/demo/ui.py find 'By language' >/dev/null 2>&1 && break; sleep 10; done
+snap x10_home_settled
 adb logcat -d > dumps-fix/logcat.txt 2>&1
 {
   echo "== kind step"; grep -a "ci kind step opened" dumps-fix/logcat.txt | tail -2
