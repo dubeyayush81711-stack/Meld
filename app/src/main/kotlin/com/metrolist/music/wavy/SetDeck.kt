@@ -178,7 +178,18 @@ object SetDeck {
             volume = 0f
             addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
-                    val line = "code=" + error.errorCode + " " + error.errorCodeName + " " + (error.message ?: "")
+                    // the real reason is at the bottom of the cause chain (the extractor's own words), and an HTTP
+                    // status is carried by the data-source exception: both go on screen, not just "Source error"
+                    var deep: Throwable? = error
+                    var http = ""
+                    while (deep != null) {
+                        val c = deep
+                        if (c is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) http = " HTTP " + c.responseCode
+                        if (c.cause != null) deep = c.cause else break
+                    }
+                    val real = generateSequence(error as Throwable?) { it.cause }.lastOrNull()?.message ?: ""
+                    val line = "code=" + error.errorCode + " " + error.errorCodeName + " " +
+                        (error.message ?: "") + (if (real.isNotBlank() && real != error.message) " · " + real.take(90) else "") + http
                     errState.value = line.take(120)
                     android.util.Log.i("WavyPlay", "player error " + line + " src=" + source + " engine=" + (if (dsf != null) "app" else "raw") + " url=" + hostOf(lastUrl))
                     if (error.errorCode == 2000 || error.errorCode == 2003) {
