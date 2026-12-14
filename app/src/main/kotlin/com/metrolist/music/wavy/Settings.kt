@@ -657,7 +657,10 @@ fun AccountsSettings(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String
                 Text("Sign out", Modifier.clip(RoundedCornerShape(50)).clickable { onSignOut() }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(14, FontWeight.Medium, Color(0xFFFF6B8A)))
             }
         } else {
-            SNote("Not signed in. Everything that does not need an account keeps working as a guest.")
+            SNote(
+                if (guestMode()) "You are using Wavy as a guest. Your history, likes and sets stay on this phone, and they are kept if you sign in later."
+                else "Not signed in. Everything that does not need an account keeps working as a guest.",
+            )
             SLoginWithAccount(onSignIn = { go("yt_signin") })
         }
         SSection("YouTube")
