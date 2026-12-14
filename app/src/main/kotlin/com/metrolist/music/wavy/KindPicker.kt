@@ -147,10 +147,11 @@ fun KindPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
 
             langs.forEach { lang ->
                 val kinds = KindPick.kinds(lang)
-                // a language with a single kind is not worth its own section
-                if (kinds.size > 1) {
+                // a language with a single kind still shows it: skipping the section left the whole step blank for
+                // anyone who picked one of those languages (Ayush, 14 Dec: Bhojpuri showed an empty "What kind?")
+                if (kinds.isNotEmpty()) {
                     Spacer(Modifier.height(32.dp))
-                    Text(lang.uppercase(), Modifier.padding(bottom = 12.dp),
+                    if (kinds.size > 1) Text(lang.uppercase(), Modifier.padding(bottom = 12.dp),
                         style = TextStyle(fontFamily = Anton, fontSize = 30.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.6f)))
                     kinds.chunked(cols).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {

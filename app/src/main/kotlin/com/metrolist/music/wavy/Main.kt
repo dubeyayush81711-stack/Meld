@@ -710,6 +710,8 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         if (reload == 0 && HomeMem.feed != null && System.currentTimeMillis() - HomeMem.at < 120_000L) { refreshing = false; return@LaunchedEffect }
         err = null
         try {
+            // a dead network must not leave Home on its shimmer forever: the whole load gets a hard deadline
+            val answered = kotlinx.coroutines.withTimeoutOrNull(25000L) {
             // the name request goes out together with the feed instead of after it: one round trip less on a cold open
             val nameJob = async(kotlinx.coroutines.Dispatchers.IO) {
                 try { (Api.get("profiles?id=eq.${Api.uid}&select=name") as? JSONArray)?.optJSONObject(0)?.optString("name").orEmpty() } catch (e: Exception) { "" }
@@ -725,6 +727,17 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                 try { val s = raw.toString(); if (s.length < 400_000) S.put("home_feed_cache_" + Api.uid, s) } catch (_: Exception) { }
             }
             name = nameJob.await().ifBlank { Api.email.substringBefore("@") }
+            true
+            }
+            if (answered == null) {
+                err = "No answer from the music service. Check your internet and try again."
+                ErrorLog.report("home", "home feed gave no answer in 25 s (uid=" + Api.uid + ")")
+                // still show real songs: the public language charts need no account feed
+                if (feed == null) try {
+                    val chart = selectedChartPicks(18)
+                    if (chart.isNotEmpty()) { val f = Feed(listOf(Section("language_hits", "trending", "Hits in your languages", "From the language charts", chart.firstOrNull()?.cover, chart, emptyList(), emptyList())), null); feed = f; HomeMem.feed = f; HomeMem.at = System.currentTimeMillis() }
+                } catch (e: Exception) { }
+            }
         } catch (e: ApiError) { err = humanErr(e) } catch (e: Exception) { err = "Something went wrong." }
         refreshing = false
     }

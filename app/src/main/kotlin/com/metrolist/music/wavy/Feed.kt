@@ -250,10 +250,11 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     if (tracks.isEmpty()) {
         Box(Modifier.fillMaxSize().background(Color.Black)) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (err == null || err!!.endsWith("...")) androidx.compose.material3.CircularProgressIndicator(Modifier.size(34.dp), color = W.Pink, strokeWidth = 3.dp)
+                // the spinner means "still working", never "gave up quietly": an error always shows with a retry
+                if (err == null) androidx.compose.material3.CircularProgressIndicator(Modifier.size(34.dp), color = W.Pink, strokeWidth = 3.dp)
                 Spacer(Modifier.height(14.dp))
                 Text(err ?: "Getting your songs ready...", style = ts(15, color = W.Dim))
-                if (err != null && !err!!.endsWith("...")) Text("Tap to retry", Modifier.padding(top = 12.dp).clickable { err = null; refreshN++ }, style = ts(15, FontWeight.SemiBold, W.Pink))
+                if (err != null) Text("Tap to retry", Modifier.padding(top = 12.dp).clickable { err = null; refreshN++ }, style = ts(15, FontWeight.SemiBold, W.Pink))
             }
         } }
         return

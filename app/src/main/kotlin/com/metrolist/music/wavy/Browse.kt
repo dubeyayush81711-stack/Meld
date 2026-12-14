@@ -92,9 +92,13 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
     var filter by remember { mutableStateOf("All") }
     val scopeS = rememberCoroutineScope()
     var err by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
+    var tilesTry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tilesTry) {
+        err = null
         try {
-            val arr = Api.rpc("language_tiles") as? JSONArray ?: return@LaunchedEffect
+            // a failed call must say so here instead of leaving the page with its six tiles and nothing under them
+            val arr = kotlinx.coroutines.withTimeoutOrNull(15000L) { Api.rpc("language_tiles") as? JSONArray }
+            if (arr == null) { err = "No answer from the music service. Check your internet and try again."; ErrorLog.report("browse", "language_tiles gave no answer in 15 s"); return@LaunchedEffect }
             tiles = coroutineScope {
                 (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
                     async {
@@ -103,7 +107,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                     }
                 }.map { it.await() }
             }
-        } catch (e: Exception) { }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { err = humanErr(e); ErrorLog.report("browse", "language_tiles failed: " + (e.message ?: "?")) }
     }
     var sugg by remember { mutableStateOf<List<String>>(emptyList()) }
     var trending by remember { mutableStateOf<List<Track>>(emptyList()) }
@@ -302,6 +306,10 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 }
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     tile(4, Modifier.weight(1f).height(70.dp)); tile(5, Modifier.weight(1f).height(70.dp))
+                }
+                if (err != null) Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(err!!, Modifier.weight(1f), style = ts(14, color = W.Dim))
+                    Text("Try again", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { tilesTry++ }.padding(16.dp, 8.dp), style = ts(13, FontWeight.SemiBold))
                 }
                 Spacer(Modifier.height(8.dp))
                 }
