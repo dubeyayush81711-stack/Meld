@@ -2,6 +2,7 @@
 package com.wavy.music.wavy
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -85,5 +86,16 @@ class SetFilterTest {
         val many = (1..400).map { track("m$it", "Karan Aujla") }
         val picks = SetFilter.select(answer, mapOf("Karan Aujla" to many), emptyList(), emptyList(), emptySet())
         assertEquals("the whole pool is used, not thirty songs", 400, picks.size)
+    }
+
+    @Test
+    fun aSongThatNamesAnotherLanguageIsRefused() {
+        val hindi = Track("1", "Chunnari Chunnari", "Anu Malik", null, 240, null, null)
+        val tamil = Track("2", "Nache Nache (From \"The RajaSaab\") (Tamil)", "Thaman S", null, 240, null, null)
+        assertTrue(SetFilter.fitsLanguage(hindi, setOf("hindi")))
+        assertFalse(SetFilter.fitsLanguage(tamil, setOf("hindi")))
+        // a south selection keeps it, and a song whose language cannot be read is never thrown out
+        assertTrue(SetFilter.fitsLanguage(tamil, setOf("tamil")))
+        assertTrue(SetFilter.fitsLanguage(Track("3", "Some Song", "Unknown", null, 200, null, null), setOf("hindi")))
     }
 }

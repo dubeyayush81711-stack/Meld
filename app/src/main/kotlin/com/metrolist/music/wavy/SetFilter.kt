@@ -81,6 +81,22 @@ object SetFilter {
     }
 
     /**
+     * True when a song belongs to the languages the listener picked. A song whose language cannot be read is kept
+     * (there is no language field, so silence must not throw a good song out), but a song that clearly names another
+     * language is refused: a Hindi-only set was picking up a Tamil song because the pool it came from was wide.
+     */
+    fun fitsLanguage(t: Track, languages: Set<String>): Boolean {
+        if (languages.isEmpty()) return true
+        val det = try { LangGuard.textLang(t) } catch (e: Exception) { null } ?: return true
+        val wanted = languages.map { LangGuard.canonical(it) }.toSet()
+        val d = LangGuard.canonical(det)
+        if (d in wanted) return true
+        val south = setOf("tamil", "telugu", "kannada", "malayalam", "south")
+        if (d in south && wanted.any { it in south }) return true
+        return false
+    }
+
+    /**
      * Builds the set. [artistSongs] is what was fetched for each picked artist, [languagePool] is every other song of
      * the chosen languages, [playedIds] are the songs this listener has already heard.
      */
@@ -99,7 +115,7 @@ object SetFilter {
         // used to mark a song as seen while merely checking it, so a song that failed the match was then dropped
         // instead of playing as the fallback, and a picked artist could vanish from the set entirely.
         fun take(pool: List<Track>, match: String, fallback: String) {
-            val free = pool.filter { it.id !in playedIds && it.id !in seen }
+            val free = pool.filter { it.id !in playedIds && it.id !in seen && fitsLanguage(it, answer.languages) }
             val fit = free.filter { fitsNight(answer.night, rating(it)) }
             val fitIds = fit.map { it.id }.toHashSet()
             val rest = free.filter { it.id !in fitIds }
