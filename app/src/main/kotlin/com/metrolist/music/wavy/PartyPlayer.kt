@@ -14,6 +14,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -87,6 +89,8 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
     var agentLine by remember { mutableStateOf("Cueing the next track") }
     // reduced motion: the same screen with the movement taken out (Ayush, Dec 13)
     val lite = S.b("lite", false)
+    // the row of the song that is playing opens the full player on it, so he lands where the music is (Ayush, 14 Dec)
+    var big by remember { mutableStateOf(false) }
 
     // one back leaves the player: the same step the X takes, never a surprise
     BackHandler { onClose() }
@@ -223,7 +227,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
             Spacer(Modifier.height(if (wide) 14.dp else 8.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             // the song block: this is what moves during a hand-over
-            Column(Modifier.weight(1f).graphicsLayer {
+            Column(Modifier.weight(1f).clickable { if (cur != null) big = true }.graphicsLayer {
                 translationX = (1f - p) * size.width * 1.18f
                 scaleX = 0.56f + 0.44f * p
                 scaleY = 0.56f + 0.44f * p
@@ -300,6 +304,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
 
             Spacer(Modifier.weight(1f))
             Text("NEXT · " + (next?.track?.title ?: "-"), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clickable { if (next != null) big = true },
                 style = TextStyle(fontFamily = Inter, fontSize = 14.sp, color = Color.White.copy(alpha = 0.5f)))
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -318,6 +323,9 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
             Text("MINIMISE", Modifier.align(Alignment.CenterHorizontally).clickable { onClose() }.padding(vertical = 6.dp),
                 style = TextStyle(fontFamily = Anton, fontSize = 13.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.45f)))
         }
+
+        // the full player for the song the set is on right now
+        if (big) BigSetPlayer(cur, next, accent, ink) { big = false }
 
         // the vibe sheet comes up on a spring and drops away quickly, so changing what plays next feels like one motion
         androidx.compose.animation.AnimatedVisibility(
@@ -482,6 +490,59 @@ private fun VibeChips(title: String, options: List<String>, accent: Color, ink: 
                     .border(2.dp, if (on) accent else Color.White.copy(alpha = 0.25f), RoundedCornerShape(50))
                     .clickable { tap(o) }.padding(horizontal = 14.dp, vertical = 8.dp),
                 style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 1.sp, color = if (on) ink else Color.White.copy(alpha = 0.85f)))
+        }
+    }
+}
+
+/** The full player for the track a set is playing: the same audio, nothing restarted, a bigger surface to land on. */
+@androidx.compose.runtime.Composable
+private fun BigSetPlayer(cur: SetDeck.Cue?, next: SetDeck.Cue?, accent: Color, ink: Color, onBack: () -> Unit) {
+    val pos = SetDeck.positionMs
+    val durMs = ((cur?.track?.dur ?: 0) * 1000L).coerceAtLeast(1L)
+    androidx.activity.compose.BackHandler { onBack() }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("PLAYING", Modifier.clickable { onBack() }, style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = accent))
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.size(42.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape).clickable { onBack() }, contentAlignment = Alignment.Center) {
+                    Text("✕", style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.85f)))
+                }
+            }
+            Spacer(Modifier.height(28.dp))
+            Box(Modifier.fillMaxWidth().heightIn(max = 380.dp).aspectRatio(1f).clip(RoundedCornerShape(28.dp)).background(Color(0xFF16121A))) {
+                val art = cur?.track?.cover
+                if (art != null) coil3.compose.AsyncImage(art, cur.track.title, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                else Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF2B0B3A), Color(0xFF070707)))))
+            }
+            Spacer(Modifier.height(24.dp))
+            Text((cur?.track?.title ?: "Nothing playing").uppercase(), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(fontFamily = Anton, fontSize = 34.sp, lineHeight = 34.sp, letterSpacing = 0.4.sp, color = Color.White),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(cur?.track?.artist.orEmpty(), Modifier.padding(top = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.7f)))
+            Spacer(Modifier.height(18.dp))
+            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.14f))) {
+                Box(Modifier.fillMaxWidth((pos.toFloat() / durMs.toFloat()).coerceIn(0f, 1f)).height(4.dp).background(accent))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(mmss2(pos), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.6f)))
+                Spacer(Modifier.weight(1f))
+                Text(mmss2(durMs), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.6f)))
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(22.dp)).background(accent).clickable { SetDeck.skip(androidx.compose.ui.platform.LocalContext.current) }, contentAlignment = Alignment.Center) {
+                    Text("SKIP", style = TextStyle(fontFamily = Anton, fontSize = 28.sp, letterSpacing = 3.sp, color = ink))
+                }
+                Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(22.dp)).border(2.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(22.dp)).clickable { if (SetDeck.playing) SetDeck.pauseDecks() else SetDeck.resumeLive() }, contentAlignment = Alignment.Center) {
+                    Text(if (SetDeck.playing) "PAUSE" else "PLAY", style = TextStyle(fontFamily = Anton, fontSize = 28.sp, letterSpacing = 3.sp, color = Color.White))
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("NEXT · " + (next?.track?.title ?: "-"), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(fontFamily = Inter, fontSize = 14.sp, color = Color.White.copy(alpha = 0.5f)))
+            Spacer(Modifier.height(24.dp))
         }
     }
 }
