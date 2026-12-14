@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 package com.wavy.music.wavy
 
+import com.wavy.music.extensions.metadata
 import com.wavy.music.extensions.toMediaItem
 import com.wavy.music.models.MediaMetadata
 import com.wavy.music.playback.PlayerConnection
@@ -25,11 +26,11 @@ fun playTracks(pc: PlayerConnection?, list: List<Track>, index: Int, title: Stri
     if (PartyState.active && PartyState.pid != null && title != "Party" && !PartyState.local) { PartyState.pick = PartyPick(list, i, title); return }
     // the room decides what comes next; a radio tail here would let the phone wander off to songs the room never chose
     if (title == "Party") { pc.playQueue(ListQueue(title, list.map { it.toMeta().toMediaItem() }, i)); return }
-    pc.playQueue(RadioTailQueue(title, list.map { it.toMeta().toMediaItem() }, i, list[i].id, LangGuard.seedLanguage(list[i])))
+    pc.playQueue(RadioTailQueue(title, list.map { it.toMeta().toMediaItem() }, i, list[i].id, LangGuard.seedLanguage(list[i]), list[i]))
 }
 
 /** The list the user tapped, then endless songs: YouTube Music's radio for the tapped song (popular songs of the same style), added when the list is nearly done. The player's own filters (language, heard, junk) still apply. Continues while the source has pages, stopping after two network failures. */
-class RadioTailQueue(val title: String?, val items: List<MediaItem>, val startIndex: Int, val seedId: String, val seedLanguage: String? = null) : Queue {
+class RadioTailQueue(val title: String?, val items: List<MediaItem>, val startIndex: Int, val seedId: String, val seedLanguage: String? = null, val seedTrack: Track? = null) : Queue {
     override val preloadItem: MediaMetadata? = null
     private var ep = WatchEndpoint(videoId = seedId, playlistId = "RDAMVM$seedId")
     private var cont: String? = null
@@ -46,11 +47,36 @@ class RadioTailQueue(val title: String?, val items: List<MediaItem>, val startIn
                 ep = r.endpoint; cont = r.continuation; failures = 0
                 exhausted = cont == null
                 val good = QueueGate.filter(r.items.map { it.toMediaItem() }.filter { it.mediaId !in have }, language = seedLanguage)
-                good.forEach { have.add(it.mediaId) }
-                if (good.isNotEmpty() || exhausted) return@withContext good
+                val planned = planTail(good)
+                planned.forEach { have.add(it.mediaId) }
+                if (planned.isNotEmpty() || exhausted) return@withContext planned
             }
             emptyList()
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Exception) { failures++; emptyList() }
+    }
+
+    /**
+     * The radio page, ordered by what this phone really knows: the songs he has played before that fit the song on
+     * screen first, a real share of famous songs mixed through, the rest as the radio served it, and never a repeat or
+     * a language he did not pick (Ayush, 14 Dec: queue from his own listening, related to the song playing).
+     */
+    private suspend fun planTail(page: List<MediaItem>): List<MediaItem> {
+        if (page.isEmpty()) return page
+        val byId = HashMap<String, MediaItem>()
+        page.forEach { byId[it.mediaId] = it }
+        val seed = seedTrack ?: Track(seedId, "", "", null, 0, null, null)
+        return try {
+            val tracks = page.mapNotNull { m ->
+                val md = m.metadata ?: return@mapNotNull null
+                Track(md.id, md.title, md.artists.joinToString { a -> a.name }, md.thumbnailUrl, md.duration, md.artists.firstOrNull()?.id, md.album?.title)
+            }
+            if (tracks.isEmpty()) return page
+            val pool = QueueSeedSource.pool(tracks, seed, seedLanguage, page.size)
+            val picks = QueueSeed.plan(pool, seed, seedLanguage, heard = have, want = page.size)
+            if (picks.isEmpty()) return page
+            picks.forEach { p -> android.util.Log.i("WavyQueue", "tail " + p.track.title + " · " + p.track.artist + " · " + p.reason) }
+            picks.map { p -> byId[p.track.id] ?: p.track.toMeta().toMediaItem() }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { page }
     }
 }
