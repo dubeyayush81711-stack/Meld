@@ -31,9 +31,10 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.awa
 /** Cheap press feedback: the card shrinks a little under the finger and springs back. Watches touches without consuming them, so taps and scrolls still work. */
 fun Modifier.pressScale(): Modifier = composed {
     if (PerfProfile.softGfx) return@composed this@composed
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var down by remember { mutableStateOf(false) }
     val s = animateFloatAsState(if (down) 0.985f else 1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium), label = "press")
-    this.pointerInput(Unit) { awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); down = true; awaitUpNoConsume(d.id); down = false } }
+    this.pointerInput(Unit) { awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); down = true; TapSound.tap(ctx); awaitUpNoConsume(d.id); down = false } }
         .graphicsLayer { scaleX = s.value; scaleY = s.value }
 }
 

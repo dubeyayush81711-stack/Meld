@@ -171,6 +171,7 @@ fun WavyApp(pc: PlayerConnection?) {
         dismissButton = { Text("Turn off", Modifier.clickable { S.put("send_errors2", false); S.put("se_notice_v1", true); seNotice = false }.padding(12.dp), style = ts(15, FontWeight.Medium, Color(0xFFB9B2C4))) })
     val d0 = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d0.density, minOf(d0.fontScale, 1f))) {
+    androidx.compose.runtime.LaunchedEffect(Unit) { try { com.wavy.music.wavy.TapSound.init(ctx0) } catch (e: Exception) { } }
     androidx.compose.runtime.key(SettingsSync.epoch) {
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         // the builder is a sequence of answers, so it moves sideways: forward slides in from the right, back from the

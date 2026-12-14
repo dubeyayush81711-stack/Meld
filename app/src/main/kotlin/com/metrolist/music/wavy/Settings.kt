@@ -201,6 +201,11 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
         SToggle("Share what I'm listening to", "People you follow see the song you are playing under Friends listening now. Off by default. Turning it off removes it right away.", object : MutableState<Boolean> {
             override var value: Boolean get() = shareNow.value; set(v) { shareNow.value = v; if (!v) NowPlaying.clearAsync() }
             override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        // a quiet click on a tap, heard with the haptic that already happens (Ayush, 14 Dec)
+        SToggle("Tap sound", "A quiet click when you tap, so a touch is heard as well as felt. Off in one switch.", boolPref("tap_sound", true))
+        if (S.b("tap_sound", true)) SSlider("Tap sound volume", (S.s("tap_vol").toFloatOrNull() ?: 0.35f)) { v ->
+            S.put("tap_vol", v.coerceIn(0f, 1f).toString())
+        }
         SToggle("Personalised picks", "Home learns from what you play, like, skip and mark not interested. It stays on this phone; nothing is uploaded. When off, Home shows only charts and language picks.", boolPref("recs_personal", true))
         val ctx0 = LocalContext.current
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(16.dp), 0.6f).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
