@@ -82,7 +82,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
         building = true
         buildError = ""
         cues = try {
-            kotlinx.coroutines.withTimeoutOrNull(35_000) { SetPlan.cues() }.orEmpty()
+            kotlinx.coroutines.withTimeoutOrNull(35_000) { SetPlan.cues(ctx) }.orEmpty()
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Exception) { emptyList() }
         android.util.Log.i("WavySet", "set built with " + cues.size + " songs try=" + buildTry)
@@ -390,7 +390,7 @@ object SetPlan {
         get() = forceState.value
         set(v) { forceState.value = v }
 
-    suspend fun cues(): List<SetDeck.Cue> {
+    suspend fun cues(ctx: android.content.Context): List<SetDeck.Cue> {
         val answer = Builder.answer()
         val kinds = KindPick.current()
         if (answer.languages.isEmpty()) return emptyList()
@@ -415,8 +415,40 @@ object SetPlan {
         }
         // Preserve each language's evidence order and interleave languages. Tracks never come from outside these pools.
         val candidates = (0 until (ranked.maxOfOrNull { it.size } ?: 0)).flatMap { i -> ranked.mapNotNull { it.getOrNull(i) } }
-        val picks = SetAdmission.select(candidates, answer, kinds, Played.ids())
-        android.util.Log.i("WavySet", "proven=${candidates.size} moodMatched=${picks.size} langs=${answer.languages}")
+        val played = Played.ids()
+        val available = candidates.filter { t -> t.id !in played && (answer.artists.isEmpty() || answer.artists.any { SetAdmission.sameCredit(it, t.artist) }) }
+        val profiles = available.mapNotNull { t -> SetMoodEvidence.cached(t.id)?.let { t.id to it } }.toMap().toMutableMap()
+        val moment = SetAdmission.key(answer.occasion)
+        val moodNeeded = moment.isNotBlank() || kinds.isNotEmpty() || answer.night.isNotBlank()
+        val membership = if (moodNeeded) kotlinx.coroutines.coroutineScope {
+            val requested = langs.flatMap { lang ->
+                val styles = kinds.mapNotNull { raw ->
+                    val code = LangGuard.canonical(raw.substringBefore('|'))
+                    raw.substringAfter('|', "").takeIf { code == lang || code == "any" || (code == "south" && lang in southern) }?.let(SetAdmission::key)
+                }
+                (styles + listOf(moment) + if (moment == "birthday") listOf("party") else emptyList())
+                    .filter { it.isNotBlank() }.distinct().map { lang to it }
+            }
+            val limit = kotlinx.coroutines.sync.Semaphore(3)
+            requested.map { pair -> async {
+                limit.acquire()
+                try { pair to SetMoodEvidence.membership(pair.first, pair.second) } finally { limit.release() }
+            } }.map { it.await() }.toMap()
+        } else emptyMap()
+        if (moodNeeded) {
+            val listed = membership.values.flatten().toSet()
+            val cold = available.filterNot { it.id in profiles }.distinctBy { it.id }
+                .sortedByDescending { it.id in listed }.take(SetMoodEvidence.COLD_LIMIT)
+            kotlinx.coroutines.withTimeoutOrNull(18_000) {
+                for (t in cold) kotlinx.coroutines.withTimeoutOrNull(3_000) { SetMoodEvidence.measure(ctx, t) }
+                    ?.let { profiles[t.id] = it }
+            }
+        }
+        val picks = SetAdmission.select(available, answer, kinds, played, profiles, membership)
+        langs.forEach { lang ->
+            val group = available.filter { LangGuard.verifiedLanguage(it) == lang }
+            android.util.Log.i("WavySet", "lang=$lang famous=${group.size} energy=${group.count { it.id in profiles }} occasion=$moment selected=${picks.count { LangGuard.verifiedLanguage(it.track) == lang }}")
+        }
         return picks.map { p -> SetDeck.Cue(p.track, 0L, 0L, p.energy, p.reason) }
     }
 

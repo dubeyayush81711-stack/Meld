@@ -374,7 +374,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                                 ArtistPick.save(vArtists)
                                 KindPick.save(vKinds)
                                 OccasionPick.save(vParty)
-                                val fresh = try { SetPlan.cues() } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                                val fresh = try { SetPlan.cues(ctx) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                                 catch (e: Exception) { emptyList() }
                                 if (fresh.isNotEmpty()) SetDeck.replan(ctx, fresh) else {
                                     SetDeck.stop()

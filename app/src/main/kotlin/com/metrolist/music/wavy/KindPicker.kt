@@ -81,7 +81,10 @@ object KindPick {
         get() = forceState.value
         set(v) { forceState.value = v }
 
-    suspend fun count(lang: String, kind: String): Int = LangPool.ensure(lang).count { SetAdmission.matchesKind(it, kind) }
+    suspend fun count(lang: String, kind: String): Int = LangPool.ensure(lang).let { pool ->
+        val listed = SetMoodEvidence.membership(LangGuard.canonical(lang), SetAdmission.key(kind))
+        pool.count { it.id in listed }
+    }
 
 }
 
