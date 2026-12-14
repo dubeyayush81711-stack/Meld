@@ -48,7 +48,7 @@ import java.text.Normalizer
  * a placeholder. Names and picks are Wavy's own: no other service's playlist is copied.
  */
 object Collections {
-    data class Shelf(val id: String, val name: String, val tracks: List<Track>)
+    data class Shelf(val id: String, val name: String, val tracks: List<Track>, val group: String = "occasion")
 
     /** search seeds, in the order they should appear on the card */
     private val themes = listOf(
@@ -66,6 +66,49 @@ object Collections {
             "Dum Maro Dum", "Abhi Na Jao Chhod Kar", "Tere Bina Zindagi Se", "Dil Kya Kare",
             "Mere Naina Sawan Bhadon")),
     )
+
+    /** The languages he can get a playlist for. Only the ones the catalogue really has songs for are shown. */
+    private val LANGS = listOf("hindi", "punjabi", "bhojpuri", "haryanvi", "rajasthani", "marathi", "tamil", "telugu", "gujarati")
+    private val LANG_NAMES = mapOf(
+        "hindi" to "Hindi", "punjabi" to "Punjabi", "bhojpuri" to "Bhojpuri", "haryanvi" to "Haryanvi",
+        "rajasthani" to "Rajasthani", "marathi" to "Marathi", "tamil" to "Tamil", "telugu" to "Telugu",
+        "gujarati" to "Gujarati",
+    )
+
+    /** Fills a card up to ~100 songs: no repeats, and no artist takes more than four of them. */
+    private fun fill(list: List<Track>, limit: Int = 100, perArtist: Int = 4): List<Track> {
+        val out = ArrayList<Track>(limit)
+        val seen = HashSet<String>()
+        val byArtist = HashMap<String, Int>()
+        for (t in list) {
+            if (t.id.isBlank() || !seen.add(t.id)) continue
+            val a = norm(t.artist)
+            val n = byArtist[a] ?: 0
+            if (a.isNotBlank() && n >= perArtist) continue
+            byArtist[a] = n + 1
+            out.add(t)
+            if (out.size >= limit) break
+        }
+        return out
+    }
+
+    /** Real songs for one search, minus the noise versions (remix, karaoke, cover, sped up). */
+    private suspend fun collect(query: String, take: Int = 10): List<Track> {
+        val r = try { Api.rpc("search_all", JSONObject().put("p_q", query).put("p_limit", take + 6)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        val songs = (r as? JSONObject)?.optJSONArray("songs").tracks() ?: return emptyList()
+        return songs.filter { !noisy.containsMatchIn(it.title) }.take(take)
+    }
+
+    /** One language card from the catalogue's own chart for that language. */
+    private suspend fun langShelf(code: String): Shelf? {
+        val rows = try {
+            Api.rpc("language_top", JSONObject().put("p_lang", code).put("p_limit", 100).put("p_offset", 0)) as? JSONArray
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        val tracks = fill(rows.tracks())
+        // a card of a dozen songs is not a playlist: only list a language that really has songs behind it
+        if (tracks.size < 25) return null
+        return Shelf("lang_" + code, LANG_NAMES[code] ?: code, tracks, group = "language")
+    }
 
     private const val KEY = "dc_coll_v1"   // dc_ = plain data cache, so writing it never reconfigures the audio chain
     private const val MAX_AGE_MS = 14L * 24 * 60 * 60 * 1000
@@ -104,16 +147,28 @@ object Collections {
     /** All four cards at once, and the seeds of each card at once: the first Home visit must not wait on 30 searches in a row. */
     suspend fun resolveAll(): List<Shelf> = withContext(Dispatchers.IO) {
         kotlinx.coroutines.coroutineScope {
-            val jobs = themes.map { (id, name, seeds) ->
+            val occasionJobs = themes.map { (id, name, seeds) ->
                 async {
                     val picks = seeds.map { seed -> async { try { pick(seed) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }.awaitAll()
                     val got = ArrayList<Track>()
-                    val seen = HashSet<String>()
-                    for (t in picks) { if (t != null && seen.add(t.id)) { got.add(t); if (got.size >= 12) break } }
-                    if (got.size < 3) null else Shelf(id, name, got)
+                    picks.filterNotNull().forEach { got.add(it) }
+                    // then real search results for the same moment, in the languages people actually ask for, until
+                    // the card reaches ~100 songs. Nothing invented: every song came back from a search.
+                    val fillers = listOf(
+                        "$name songs", "best $name songs", "$name hindi songs", "$name punjabi songs",
+                        "$name bhojpuri songs", "$name marathi songs", "$name tamil songs", "old $name songs",
+                        "$name dance songs", "$name songs 2025", "classic $name songs", "$name party songs",
+                    )
+                    for (q in fillers) {
+                        if (got.size >= 100) break
+                        got.addAll(collect(q))
+                    }
+                    val done = fill(got)
+                    if (done.size < 3) null else Shelf(id, name, done)
                 }
             }
-            jobs.awaitAll().filterNotNull().also { save(it) }
+            val langJobs = LANGS.map { code -> async { try { langShelf(code) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }
+            (occasionJobs.awaitAll().filterNotNull() + langJobs.awaitAll().filterNotNull()).also { save(it) }
         }
     }
 
@@ -126,7 +181,7 @@ object Collections {
                     tr.put(JSONObject().put("i", t.id).put("t", t.title).put("a", t.artist)
                         .put("c", t.cover ?: "").put("d", t.dur).put("ai", t.artistId ?: "").put("al", t.album ?: ""))
                 }
-                arr.put(JSONObject().put("id", s.id).put("name", s.name).put("tracks", tr))
+                arr.put(JSONObject().put("id", s.id).put("name", s.name).put("g", s.group).put("tracks", tr))
             }
             S.put(KEY, JSONObject().put("at", System.currentTimeMillis()).put("shelves", arr).toString())
         } catch (e: Exception) { }
@@ -144,12 +199,13 @@ object Collections {
                     t.optString("c").takeIf { it.isNotBlank() }, t.optInt("d"),
                     t.optString("ai").takeIf { it.isNotBlank() }, t.optString("al").takeIf { it.isNotBlank() })
             }
-            if (tracks.size < 3) null else Shelf(s.optString("id"), s.optString("name"), tracks)
+            if (tracks.size < 3) null else Shelf(s.optString("id"), s.optString("name"), tracks, s.optString("g", "occasion"))
         }
     }
 }
 
-/** The row of moment playlists. A tap queues the whole card with shuffle off and starts the first song. */
+/** Playlists for you, split into the two ways people look for them: by language and by occasion. A tap plays the
+ *  whole card from the first song, shuffle off, which is what "Play all" means here. */
 @Composable
 fun CollectionsShelf(pc: PlayerConnection?) {
     var shelves by remember { mutableStateOf(Collections.cached()) }
@@ -160,23 +216,31 @@ fun CollectionsShelf(pc: PlayerConnection?) {
     }
     if (shelves.isEmpty()) return
     Column(Modifier.fillMaxWidth()) {
-        Text("Playlists for you", Modifier.padding(start = 20.dp, bottom = 12.dp), style = ts(20, FontWeight.SemiBold))
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(shelves, key = { it.id }) { s ->
-                Box(Modifier.width(152.dp).height(152.dp).clip(RoundedCornerShape(18.dp)).clickable {
-                    val p = pc ?: return@clickable
-                    try { p.player.shuffleModeEnabled = false } catch (e: Exception) { }
-                    p.playQueue(ListQueue(s.name, s.tracks.map { it.toMeta().toMediaItem() }, 0))
-                }) {
-                    Cover(s.tracks.firstOrNull()?.cover, 152.dp, 18)
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xB3000000))))
-                    Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-                        Text(s.name, style = ts(17, FontWeight.Bold, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${s.tracks.size} songs", style = ts(11, color = Color(0xCCFFFFFF)), maxLines = 1)
-                    }
-                }
+        Text("Playlists for you", Modifier.padding(start = 20.dp, bottom = 4.dp), style = ts(20, FontWeight.SemiBold))
+        listOf("language" to "By language", "occasion" to "By occasion").forEach { (group, heading) ->
+            val list = shelves.filter { it.group == group }
+            if (list.isEmpty()) return@forEach
+            Text(heading, Modifier.padding(start = 20.dp, top = 14.dp, bottom = 10.dp), style = ts(16, FontWeight.SemiBold, color = Color(0xFFB9B2C4)))
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(list, key = { it.id }) { s -> CollectionCard(s, pc) }
             }
         }
         Spacer(Modifier.height(28.dp))
+    }
+}
+
+@Composable
+private fun CollectionCard(s: Collections.Shelf, pc: PlayerConnection?) {
+    Box(Modifier.width(152.dp).height(152.dp).clip(RoundedCornerShape(18.dp)).clickable {
+        val p = pc ?: return@clickable
+        try { p.player.shuffleModeEnabled = false } catch (e: Exception) { }
+        p.playQueue(ListQueue(s.name, s.tracks.map { it.toMeta().toMediaItem() }, 0))
+    }) {
+        Cover(s.tracks.firstOrNull()?.cover, 152.dp, 18)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xB3000000))))
+        Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
+            Text(s.name, style = ts(17, FontWeight.Bold, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(s.tracks.size.toString() + " songs \u00B7 Play all", style = ts(11, color = Color(0xCCFFFFFF)), maxLines = 1)
+        }
     }
 }
