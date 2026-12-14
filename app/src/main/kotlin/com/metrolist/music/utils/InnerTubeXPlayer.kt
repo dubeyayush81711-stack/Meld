@@ -103,7 +103,9 @@ object InnerTubeXPlayer {
 
     /** Backup stream finder (NewPipe Extractor). Only when the user turned it on in Settings > Playback. */
     private suspend fun newPipeBackup(videoId: String): Result<PlaybackData>? {
-        if (!com.wavy.music.wavy.S.b("newpipe_backup", false)) return null
+        // On by default since 14 Dec: YouTube started answering "This track is unavailable" to the first extractor for
+        // most songs, and nothing played at all without the second one (Ayush: "kuch play nahi ho raha hai").
+        if (!com.wavy.music.wavy.S.b("newpipe_backup", true)) return null
         val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.wavy.music.wavy.NewPipeFallback.find(videoId) } ?: return null
         return Result.success(PlaybackData(null, null, null, f.format, f.url, f.expiresInSeconds, "NewPipe", emptyMap(), false, 0L, false))
     }

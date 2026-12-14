@@ -307,7 +307,7 @@ fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -
         SDivider()
         SSection("YouTube extras (all off by default)")
         SToggle("Dislike count", "Shows the dislike count under the artist, from Return YouTube Dislike. Sends the video id to returnyoutubedislikeapi.com.", boolPref("ryd_on", false))
-        SToggle("Backup stream finder", "If a song will not play, Wavy tries a second method to find the audio. Off by default.", boolPref("newpipe_backup", false))
+        SToggle("Backup stream finder", "If a song will not play, Wavy tries a second method to find the audio. On by default since 14 Dec.", boolPref("newpipe_backup", true))
         SToggle("Better titles", "Uses clearer titles that the DeArrow community wrote, when there is one. Sends a short hash of the video id.", boolPref("dearrow_on", false))
         SDivider()
         SSection("Listening controls")
