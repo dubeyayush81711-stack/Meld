@@ -43,8 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * Onboarding step 3: what kind of songs inside each chosen language.
@@ -83,82 +81,8 @@ object KindPick {
         get() = forceState.value
         set(v) { forceState.value = v }
 
-    /** How many songs the catalogue really returns for one kind in one language. */
-    /**
-     * What the catalogue can actually draw for one language and kind, counted from the same pools the set builds from:
-     * the language chart, the curated famous list and a live search for the kind's own words. It used to be a single
-     * ten-result search, which is why a Bhojpuri tile said "2 ready" while the playlist for the same thing holds 39.
-     */
-    suspend fun count(lang: String, kind: String): Int {
-        val k = "kindcount2_${lang}_${kind.replace(" ", "").replace("/", "")}"
-        val stamp = S.s(k + "_t").toLongOrNull() ?: 0L
-        val cached = S.s(k).toIntOrNull()
-        if (cached != null && System.currentTimeMillis() - stamp < 24 * 3_600_000L) return cached
-        val n = try { pool(lang, kind).size } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { 0 }
-        if (n > 0) { S.put(k, n.toString()); S.put(k + "_t", System.currentTimeMillis().toString()) }
-        return n
-    }
+    suspend fun count(lang: String, kind: String): Int = LangPool.ensure(lang).count { SetAdmission.matchesKind(it, kind) }
 
-    /** The words a kind means, so a chart song can be counted under it. Latin and the way people actually type it. */
-    private val KIND_WORDS = mapOf(
-        "party" to listOf("party", "party", "dance", "club", "dj", "nachle", "nach", "bhangra", "celebration"),
-        "dance" to listOf("dance", "nachle", "nach", "club", "beat", "remix", "dj"),
-        "romantic" to listOf("love", "pyaar", "pyar", "ishq", "mohabbat", "romantic", "dil", "saath", "tere", "meri"),
-        "sad" to listOf("sad", "gam", "judaai", "bewafa", "alone", "tanha", "broken", "dukhi"),
-        "wedding" to listOf("wedding", "shaadi", "shadi", "sangeet", "mehndi", "baraat", "dulhan", "dulha", "vivah"),
-        "retro" to listOf("retro", "old", "classic", "kishore", "rd burman", "lata", "asha", "mohd rafi", "evergreen"),
-        "sufi" to listOf("sufi", "qawwali", "khuda", "maula", "rab", "nusrat", "rahat fateh"),
-        "desi hip-hop" to listOf("hip hop", "hip-hop", "rap", "divine", "emiway", "mc stan", "krsna", "seedhe maut"),
-        "gym / workout" to listOf("gym", "workout", "beast", "power", "motivation", "hard", "energy"),
-        "pop" to listOf("pop", "hit", "top", "chart"),
-        "garba" to listOf("garba", "dandiya", "navratri", "gujarati"),
-    )
-
-    private fun matchesKind(t: Track, kind: String): Boolean {
-        val words = KIND_WORDS[kind.lowercase()] ?: listOf(kind.lowercase())
-        val hay = (t.title + " " + t.artist).lowercase()
-        return words.any { hay.contains(it) }
-    }
-
-    /** Every song the catalogue can offer for this language and kind, de-duplicated, in the order the set would use it. */
-    suspend fun pool(lang: String, kind: String, want: Int = 120): List<Track> = kotlinx.coroutines.coroutineScope {
-        val out = LinkedHashMap<String, Track>()
-        val l = lang.lowercase()
-        // 1. the language chart, the same list the Music tab plays
-        try {
-            val code = if (l in setOf("tamil", "telugu", "kannada", "malayalam")) "south" else l
-            val args = JSONObject().put("p_lang", code).put("p_limit", 100).put("p_offset", 0)
-            if (code == "south") args.put("p_sublang", l)
-            (Api.rpc("language_top", args) as? JSONArray).chartTracks(code)
-                .filter { it.id.isNotBlank() && LangGuard.matches(it, lang) }
-                .forEach { out[it.id] = it }
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
-        // 2. the curated famous list for the language (the hand-written big hits)
-        try {
-            Curated.warmFamous(lang)
-            (Curated.famousCached(lang).ifEmpty { Curated.cached(lang) })
-                .filter { it.id.isNotBlank() && LangGuard.matches(it, lang) }
-                .forEach { if (out.size < want) out[it.id] = it }
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
-        // 3. a live search for the kind's own words, in that language
-        val queries = listOf("$kind $lang songs", "$kind $lang hits", "$lang $kind playlist")
-        for (q in queries) {
-            if (out.size >= want) break
-            try {
-                val got = (Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", 50)) as? JSONObject)?.optJSONArray("songs")?.tracks().orEmpty()
-                got.filter { it.id.isNotBlank() && LangGuard.matches(it, lang) && matchesKind(it, kind) }
-                    .forEach { if (out.size < want) out[it.id] = it }
-            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
-        }
-        // 4. anything else the language already has, so a thin kind still draws from real songs of that language
-        if (out.size < 25) {
-            try {
-                Curated.forLanguage(lang, 60).filter { it.id.isNotBlank() && LangGuard.matches(it, lang) }
-                    .forEach { if (out.size < want) out[it.id] = it }
-            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
-        }
-        out.values.toList()
-    }
 }
 
 @Composable

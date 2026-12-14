@@ -374,8 +374,12 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
                                 ArtistPick.save(vArtists)
                                 KindPick.save(vKinds)
                                 OccasionPick.save(vParty)
-                                val fresh = try { SetPlan.cues(ctx) } catch (e: Exception) { emptyList() }
-                                if (fresh.isNotEmpty()) SetDeck.replan(ctx, fresh)
+                                val fresh = try { SetPlan.cues() } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                                catch (e: Exception) { emptyList() }
+                                if (fresh.isNotEmpty()) SetDeck.replan(ctx, fresh) else {
+                                    SetDeck.stop()
+                                    android.widget.Toast.makeText(ctx, com.wavy.music.R.string.wavy_famous_set_empty, android.widget.Toast.LENGTH_LONG).show()
+                                }
                                 replanning = false
                                 sheet = false
                             }
