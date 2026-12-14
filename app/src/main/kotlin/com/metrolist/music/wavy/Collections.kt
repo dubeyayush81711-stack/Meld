@@ -122,16 +122,27 @@ object Collections {
         // never make the card wait on a cold build (about sixty requests): show what is cached, build behind it, and let
         // the next pass pick up the deeper pool
         val have = LangPool.cached(code)
-        val pool = if (have.size >= 25) have else try {
-            kotlinx.coroutines.withTimeoutOrNull(5_000) { LangPool.ensure(code, LangPool.WANT) } ?: have
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { have }
-        if (pool.size < LangPool.WANT) {
-            val bg = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-            bg.launch { try { LangPool.build(code, LangPool.WANT) } catch (e: Exception) { } }
+        var source = "cached"
+        var pool = have
+        if (have.size < LangPool.WANT) {
+            // a cold pool may still be building: ask for it briefly, and never leave the card empty because of it
+            val got = try { kotlinx.coroutines.withTimeoutOrNull(5_000) { LangPool.ensure(code, LangPool.WANT) } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+            if (got != null && got.size > pool.size) { pool = got; source = "pool" }
+            if (pool.isEmpty()) {
+                // last resort for this pass: the language chart, so the card exists while the deep pool builds
+                pool = try { Curated.forLanguage(code, 60) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+                source = "chart"
+            }
+            if (pool.size < LangPool.WANT) {
+                val bg = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+                bg.launch { try { LangPool.build(code, LangPool.WANT) } catch (e: Exception) { } }
+            }
         }
         val tracks = fill(pool)
-        // a card of a dozen songs is not a playlist: only list a language that really has songs behind it
-        if (tracks.size < 25) return null
+        // one log line per card: which pool it read and how many songs it holds, so the numbers on screen can be traced
+        android.util.Log.i("WavyPool", "card " + code + " source=" + source + " cached=" + have.size + " used=" + pool.size + " shown=" + tracks.size)
+        // a card with a handful of songs is not a playlist, but a card with nothing is a bug: keep the real ones
+        if (tracks.size < 8) return null
         return Shelf("lang_" + code, LANG_NAMES[code] ?: code, tracks, group = "language")
     }
 
