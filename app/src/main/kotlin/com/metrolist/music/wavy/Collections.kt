@@ -50,21 +50,32 @@ import java.text.Normalizer
 object Collections {
     data class Shelf(val id: String, val name: String, val tracks: List<Track>, val group: String = "occasion")
 
-    /** search seeds, in the order they should appear on the card */
+    /** One moment people build a playlist for: the songs everyone knows, and the single words the catalogue answers to. */
+    private data class Theme(val id: String, val name: String, val seeds: List<String>, val words: List<String>)
+
+    /**
+     * Seeds are song names, and they are asked for one by one. The words are the short queries the catalogue really
+     * answers: a phrase like "wedding hindi songs" comes back with nought to two rows, while "mehndi" or "sangeet"
+     * comes back with a dozen (measured against the live function, 14 Dec).
+     */
     private val themes = listOf(
-        Triple("wedding", "Wedding", listOf(
+        Theme("wedding", "Wedding", listOf(
             "Mehndi Laga Ke Rakhna", "Bole Chudiyan", "Suraj Hua Maddham", "Tujhe Dekha To",
-            "Kuch Kuch Hota Hai", "Aaj Hai Sagai", "Pehla Nasha", "Mere Yaar Ki Shaadi Hai")),
-        Triple("party", "Party", listOf(
+            "Kuch Kuch Hota Hai", "Aaj Hai Sagai", "Pehla Nasha", "Mere Yaar Ki Shaadi Hai"),
+            listOf("wedding", "sangeet", "mehndi", "baraat", "shaadi", "dulhan", "shaadi songs")),
+        Theme("party", "Party", listOf(
             "Kala Chashma", "Badtameez Dil", "Desi Girl", "Chammak Challo", "London Thumakda",
-            "Gallan Goodiyaan", "Tune Maari Entriyaan", "Ghungroo", "Kar Gayi Chull")),
-        Triple("birthday", "Birthday", listOf(
-            "Happy Birthday", "Birthday Bash", "Janamdin", "Birthday")),
-        Triple("old", "Old Bollywood", listOf(
+            "Gallan Goodiyaan", "Tune Maari Entriyaan", "Ghungroo", "Kar Gayi Chull"),
+            listOf("party", "club", "dance", "nachle", "bhangra", "dj", "party songs")),
+        Theme("birthday", "Birthday", listOf(
+            "Happy Birthday", "Birthday Bash", "Janamdin", "Birthday"),
+            listOf("birthday", "janamdin", "birthday songs")),
+        Theme("old", "Old Bollywood", listOf(
             "Lag Ja Gale", "Mera Joota Hai Japani", "Kahin Door Jab Din Dhal Jaye",
             "Zindagi Ek Safar Hai Suhana", "Chura Liya Hai Tumne", "O Mere Dil Ke Chain",
             "Dum Maro Dum", "Abhi Na Jao Chhod Kar", "Tere Bina Zindagi Se", "Dil Kya Kare",
-            "Mere Naina Sawan Bhadon")),
+            "Mere Naina Sawan Bhadon"),
+            listOf("old is gold", "kishore kumar", "lata mangeshkar", "retro", "mohammed rafi", "mukesh")),
     )
 
     /** The languages he can get a playlist for. Only the ones the catalogue really has songs for are shown. */
@@ -161,36 +172,41 @@ object Collections {
             val langs = allowedLangs()
             // one card per moment and per language: a wedding card that mixes Bhojpuri, Tamil and English is not the
             // playlist anyone asked for. When he picked one language (the usual case) this is the same four cards.
-            val occasionJobs = themes.flatMap { (id, name, seeds) ->
-                langs.map { lang -> async { try { occasion(id, name, seeds, lang, langs.size > 1) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }
+            val occasionJobs = themes.flatMap { th ->
+                langs.map { lang -> async { try { occasion(th, lang, langs.size > 1) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }
             }
             val langJobs = langs.map { code -> async { try { langShelf(code) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }
             (occasionJobs.awaitAll().filterNotNull() + langJobs.awaitAll().filterNotNull()).also { save(it) }
         }
     }
 
-    /** One card: the songs everybody knows for that moment, then real searches for the same moment in that language. */
-    private suspend fun occasion(id: String, name: String, seeds: List<String>, lang: String, splitByLanguage: Boolean): Shelf? {
-        val word = if (lang == "international") "english" else lang
-        val picks = seeds.map { seed -> async { try { pick(seed) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }.awaitAll()
+    /**
+     * One card: the songs everybody knows for that moment, the catalogue's short answers for that moment, and the
+     * language's own chart as the tail so the card really reaches about a hundred songs instead of stopping at a dozen.
+     */
+    private suspend fun occasion(th: Theme, lang: String, splitByLanguage: Boolean): Shelf? {
+        val picks = th.seeds.map { seed -> async { try { pick(seed) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }.awaitAll()
         val got = ArrayList<Track>()
         // a seed is only kept when it really is the song of this language's card, or when its language cannot be read
         picks.filterNotNull().forEach { t -> if (LangGuard.lang(t)?.let { LangGuard.canonical(it) == lang } != false) got.add(t) }
-        val fillers = listOf(
-            "$name $word songs", "best $name $word songs", "$name songs $word", "old $name $word songs",
-            "classic $name $word songs", "$name dance $word songs", "$name party $word songs",
-            "$name romantic $word songs", "$name $word songs 2025", "$name $word hits",
-        )
-        for (q in fillers) {
-            if (got.size >= 100) break
-            got.addAll(collect(q))
+        for (w in th.words) {
+            if (got.size >= 60) break
+            got.addAll(collect(w))
+        }
+        // the language's chart behind them: real songs of the same language, so the card is a playlist and not a sampler
+        if (got.size < 60) {
+            val chart = try {
+                val rows = Api.rpc("language_top", JSONObject().put("p_lang", lang).put("p_limit", 100).put("p_offset", 0)) as? JSONArray
+                rows.chartTracks(lang)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+            got.addAll(chart)
         }
         // nothing that clearly belongs to another language, so a Hindi card never carries a Punjabi song
         val same = got.filter { t -> LangGuard.lang(t)?.let { LangGuard.canonical(it) == lang } != false }
         val done = fill(same)
         if (done.size < 3) return null
-        val label = if (splitByLanguage) name + " \u00B7 " + (LANG_NAMES[lang] ?: lang) else name
-        return Shelf("occ_" + id + "_" + lang, label, done)
+        val label = if (splitByLanguage) th.name + " \u00B7 " + (LANG_NAMES[lang] ?: lang) else th.name
+        return Shelf("occ_" + th.id + "_" + lang, label, done)
     }
 
     private fun save(list: List<Shelf>) {
