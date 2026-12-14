@@ -36,7 +36,7 @@ snap x9_home_later
 adb shell cmd package list packages >/dev/null 2>&1
 adb shell dumpsys package $P > dumps-fix/pkg.txt 2>&1
 # choose one language the way a person does, so the cards have something honest to build from
-adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_lang_save --es demo_lang bhojpuri >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_lang_save --es demo_lang hindi >/dev/null 2>&1
 sleep 8
 # out of the builder and back to Home: two backs, then the main route, then confirm Home is really in front
 for k in 1 2 3; do adb shell input keyevent 4; sleep 2; python3 .github/demo/ui.py find 'What are we playing|What kind|Ready to build' >/dev/null 2>&1 || break; done
