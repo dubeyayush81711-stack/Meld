@@ -103,9 +103,10 @@ fun WavyApp(pc: PlayerConnection?) {
         val t0 = android.os.SystemClock.elapsedRealtime()
         // CI demo sign-in door (only ever set when nobody is signed in; see WavyActivity)
         DemoLogin.pending.getAndSet(null)?.let { (em, pw) -> if (!Api.signedIn) try { Api.setRemember(true); Api.signIn(em, pw) } catch (e: Exception) { } }
-        val dest = if (!Api.signedIn) "welcome" else try {
-            kotlinx.coroutines.withTimeoutOrNull(4000L) { if (onboardingDone()) "main" else "picker" } ?: "main"
-        } catch (e: Exception) { if (Api.signedIn) "main" else "welcome" }
+        // A cold start always lands on Home. It used to resume the onboarding step, which is the set builder, so
+        // opening the app dropped him straight into the builder (Ayush, 14 Dec). The builder now only opens when he
+        // starts one himself, from the Music tab or the set buttons.
+        val dest = if (!Api.signedIn) "welcome" else "main"
         // a phone that already knows where it is going does not need the long logo: 320 ms is enough to cover the first frame
         val known = Api.signedIn && S.b("onb_" + Api.uid)
         val left = (if (known) 320L else 650L) - (android.os.SystemClock.elapsedRealtime() - t0)
@@ -196,7 +197,10 @@ fun WavyApp(pc: PlayerConnection?) {
                 "logo" -> HpLogoReveal { stage = "login" }
                 "login", "signin" -> LoginScreen { needs ->
                     // no default languages: the picker starts empty and only what he ticks counts (Ayush, 14 Dec)
-                    greetNext = if (needs) (if (android.provider.Settings.Global.getString(ctx0.contentResolver, "wavy_ci_demo") == "1") "picker" else Onb.resume()) else "main"; stage = "greet" }
+                    val builderSteps = setOf("usecase", "langpick", "kindpick", "artistpick", "nightpick", "crowdpick", "setconfirm", "set", "done", "")
+                    val resume = if (android.provider.Settings.Global.getString(ctx0.contentResolver, "wavy_ci_demo") == "1") "picker" else Onb.resume()
+                    // an unfinished builder is not resumed on its own: Home first, the builder when he asks for it
+                    greetNext = if (needs && resume !in builderSteps) resume else "main"; stage = "greet" }
                 "greet" -> HpGreeting { stage = greetNext }
                 "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
                 "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
@@ -523,6 +527,14 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             // landscape tablet: the mini player docks as a full-width bar (Spotify-style now-playing bar), not a small floating pill
             // wide screens have no bottom NavBar (it owns the system-nav inset on phones), so the mini
             // player must clear the nav bar itself - else it docks half under it and taps die in the system zone (Ayush Dec 4: "mini player tap doesn't expand")
+            // a set that is playing keeps its own bar here, so leaving the set player never hides the music: tapping it
+            // goes straight back to where the set is (Ayush, 14 Dec: reopening the app must not lose the player)
+            val setBar = SetDeck.playing
+            if (setBar && !PartyPlayerState.open) Box(Modifier.fillMaxWidth().then(if (!barShown) Modifier.navigationBarsPadding() else Modifier), contentAlignment = Alignment.Center) {
+                Box(Modifier.widthIn(max = if (wide && !flushNav) 440.dp else Dp.Unspecified)) {
+                    SetMiniBar(onOpen = { PartyPlayerState.open = true })
+                }
+            }
             if (miniShown) Box(Modifier.fillMaxWidth().then(if (!barShown) Modifier.navigationBarsPadding() else Modifier), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide && !flushNav) 440.dp else Dp.Unspecified)) { MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null, docked = flushNav) { full = true } } }
 if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = Dp.Unspecified)) { NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } } } }
         } }
@@ -1299,4 +1311,24 @@ fun WideSidebar(sel: Int, modifier: Modifier = Modifier, flush: Boolean = false,
 @Composable
 fun Narrow(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 520.dp).fillMaxHeight()) { content() } }
+}
+
+/** The set's own mini bar: the track the set is on, a pause, and one tap back into the set player. */
+@Composable
+fun SetMiniBar(onOpen: () -> Unit) {
+    val cur = SetDeck.nowPlaying
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp))
+        .background(Color(0xE6141016)).clickable { onOpen() }.padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF231B2B)))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(cur?.track?.title ?: "Your set", maxLines = 1, overflow = TextOverflow.Ellipsis, style = ts(14, FontWeight.SemiBold))
+            Text(if (SetDeck.audioMoving) "SET · PLAYING" else "SET · " + (cur?.track?.artist ?: ""), maxLines = 1, overflow = TextOverflow.Ellipsis, style = ts(11, color = W.Dim))
+        }
+        Box(Modifier.size(36.dp).clip(CircleShape).clickable { if (SetDeck.playing) SetDeck.pauseDecks() else SetDeck.resumeLive() }, contentAlignment = Alignment.Center) {
+            Text(if (SetDeck.playing) "II" else "▶", style = ts(15, FontWeight.Bold, W.Pink))
+        }
+    }
 }
