@@ -20,6 +20,10 @@ object LangGuard {
         "punjabi" to rx("punjabi|jatt|jatti|bhangra|karan aujla|ap dhillon|diljit dosanjh|sidhu moose ?wala|shubh|avvy sra|jasmine sandlas|gurnam bhullar|ammy virk|sharry mann|babbu maan|jazzy b|gippy grewal|b praak|harrdy sandhu|navaan sandhu|sunanda sharma|ninja|tegi pannu|satinder sartaaj|sartaaj|goldie sohel|mxrci"),
         "haryanvi" to rx("haryanvi|harjeet deewana|khushi baliyan|ashu twinkle|gulshan music|dhanda nyoliwala|bintu pabra|manish sonipat aala|mitta ror|swara verma|vikram sarkar|vijay varma|sumit goswami|gulzaar chhaniwala|sandeep surila|amit saini rohtakiya|khasa aala chahar|ndee kundu|raj mawar|aman jaji|manisha sharma|renuka panwar|masoom sharma|sapna choudhary|ajay hooda|diler kharkiya|ruchika jangid|pranjal dahiya"),
         "bhojpuri" to rx("bhojpuri|pawan singh|khesari lal|neelkamal singh|dinesh lal yadav|golu gold|shilpi raj|samar singh|ritesh pandey|pramod premi|raushan rohi|khushi kakkar|ankush raja|srishti bharti|priyanshu singh"),
+        // Rajasthani shares Devanagari with Hindi, so only its own singers and its own words can tell it apart. Without
+        // this, a Rajasthani song is either unreadable (kept everywhere) or read as Hindi (Ayush, 14 Dec: Rajasthani is
+        // one of the languages that came up short)
+        "rajasthani" to rx("rajasthani|marwadi|mame khan|kutle khan|kalbeliya|ghoomar|padharo mhare|kesariya balam|nimbuda|chirmi|mangniyar|manganiyar|dhola maru|terah taali|gorbandh|chokhi dhani|langa"),
         "marathi" to rx("marathi|ajay-atul|ajay atul"))
     private val english = rx("ed sheeran|taylor swift|the weeknd|dua lipa|sabrina carpenter|ariana grande|billie eilish|bruno mars|lady gaga|miley cyrus|harry styles|justin bieber|selena gomez|post malone|olivia rodrigo|coldplay|imagine dragons|benson boone|tate mcrae|gracie abrams|chappell roan")
     private val hindi = rx("arijit singh|shreya ghoshal|jubin nautiyal|vishal mishra|sachet tandon|sachin.jigar|pritam|amit trivedi|atif aslam|sonu nigam|udit narayan|kumar sanu|alka yagnik")

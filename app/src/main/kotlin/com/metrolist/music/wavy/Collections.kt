@@ -112,15 +112,12 @@ object Collections {
         return songs.filter { !noisy.containsMatchIn(it.title) }.take(take)
     }
 
-    /** One language card from the catalogue's own chart for that language. */
+    /** One language card from that language's own pool: the same widened pool the set builder reads. */
     private suspend fun langShelf(code: String): Shelf? {
-        val rows = try {
-            Api.rpc("language_top", JSONObject().put("p_lang", code).put("p_limit", 100).put("p_offset", 0)) as? JSONArray
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
-        // the chart carries neighbours (the Hindi chart holds Punjabi and English hits), so the rows are read with their
-        // chart language attached and the ones that clearly belong to another language are left out (Ayush, Dec 14)
-        val tagged = rows.chartTracks(code)
-        val tracks = fill(tagged.filter { t -> LangGuard.lang(t)?.let { LangGuard.canonical(it) == LangGuard.canonical(code) } != false })
+        // the pool is built once per language and shared: the card used to read one chart page while the builder read
+        // another, so the two could disagree about how many songs a language really has (Ayush, 14 Dec)
+        val pool = try { LangPool.ensure(code, LangPool.WANT) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+        val tracks = fill(pool)
         // a card of a dozen songs is not a playlist: only list a language that really has songs behind it
         if (tracks.size < 25) return null
         return Shelf("lang_" + code, LANG_NAMES[code] ?: code, tracks, group = "language")

@@ -491,8 +491,12 @@ object SetPlan {
         }
         val language = LinkedHashMap<String, Track>()
         for (l in langs) {
-            // only the top of each language chart is good enough to fill a set: deeper than this is filler
-            val list = try { Curated.forLanguage(l, 25) } catch (e: Exception) { emptyList() }
+            // the same widened pool the language cards read, so a card and the builder never disagree about how many
+            // songs a language has. A cached pool is instant; a cold one is given a few seconds and then the chart.
+            val list = try {
+                kotlinx.coroutines.withTimeoutOrNull(6_000) { LangPool.ensure(l, LangPool.WANT) }
+                    ?: LangPool.cached(l).ifEmpty { Curated.forLanguage(l, 25) }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
             // strict: a chart carries neighbours (the Hindi chart holds Punjabi and English hits), and only the chosen
             // languages may reach the set. A song whose language cannot be read is left out rather than guessed in.
             val kept = if ("any" in langs) list else LangGuard.strictFilter(list, langs)
