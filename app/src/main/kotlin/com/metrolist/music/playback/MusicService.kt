@@ -2993,6 +2993,13 @@ class MusicService :
             qualityRestore?.let { if (player.currentMediaItem?.mediaId == it.first) qualityRestore = null }
         }
         updateInitialBufferRecovery(playbackState)
+        // a real stop (nothing left in the player) ends everything now: no grace period, no notification, no timers
+        if (playbackState == Player.STATE_IDLE && player.mediaItemCount == 0) {
+            disarmIdleStop()
+            android.util.Log.i("WavyIdle", "stopped with an empty queue: leaving the foreground and stopping the service now")
+            try { stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE) } catch (e: Exception) { }
+            stopSelf()
+        }
 
         if (playbackState == Player.STATE_ENDED) {
             player.currentMediaItem?.mediaId?.let { mediaId ->

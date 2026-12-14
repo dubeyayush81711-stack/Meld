@@ -62,7 +62,10 @@ import kotlinx.coroutines.launch
  */
 object LangPick {
     /** key -> label, in the order the cards appear. */
-    val LANGS = listOf(
+    val LANGS get() = ALL.filter { it.first !in THIN }
+    /** Measured under the strict language rule, 14 Dec: below 40 proven songs, so not offered until the catalogue is deeper. */
+    val THIN = setOf("marathi", "telugu", "gujarati")
+    private val ALL = listOf(
         "any" to "Any language",
         "hindi" to "Hindi", "punjabi" to "Punjabi", "bhojpuri" to "Bhojpuri", "marathi" to "Marathi",
         "haryanvi" to "Haryanvi", "tamil" to "Tamil", "telugu" to "Telugu", "gujarati" to "Garba / Gujarati",

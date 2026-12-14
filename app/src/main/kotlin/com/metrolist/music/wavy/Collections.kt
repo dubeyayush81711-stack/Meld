@@ -80,6 +80,8 @@ object Collections {
     )
 
     /** The languages he can get a playlist for. Only the ones the catalogue really has songs for are shown. */
+    /** A language card needs at least this many proven songs; fewer and it is not offered at all. */
+    const val MIN_CARD = 40
     private val LANGS = listOf("hindi", "punjabi", "bhojpuri", "haryanvi", "rajasthani", "marathi", "tamil", "telugu", "gujarati", "international")
     private val LANG_NAMES = mapOf(
         "hindi" to "Hindi", "punjabi" to "Punjabi", "bhojpuri" to "Bhojpuri", "haryanvi" to "Haryanvi",
@@ -147,7 +149,7 @@ object Collections {
         // one log line per card: which pool it read and how many songs it holds, so the numbers on screen can be traced
         android.util.Log.i("WavyPool", "card " + code + " source=" + source + " cached=" + have.size + " used=" + pool.size + " shown=" + tracks.size)
         // a card with a handful of songs is not a playlist, but a card with nothing is a bug: keep the real ones
-        if (tracks.size < 8) return null
+        if (tracks.size < MIN_CARD) return null  // below the floor a card is hidden, never shown thin (Main, 14 Dec)
         return Shelf("lang_" + code, LANG_NAMES[code] ?: code, tracks, group = "language")
     }
 
