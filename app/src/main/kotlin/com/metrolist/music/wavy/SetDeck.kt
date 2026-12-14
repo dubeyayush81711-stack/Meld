@@ -333,6 +333,8 @@ object SetDeck {
     }
 
     private var appCtx: Context? = null
+    /** True from the moment a handover starts until the new deck is live: one cut, one handover. */
+    @Volatile private var advancing = false
 
     /** Loads the next song on the idle deck and parks it on its own hook, volume down. */
     private suspend fun cueNext(ctx: Context): Boolean {
@@ -428,7 +430,8 @@ object SetDeck {
             when (DeckClock.step(rel, exitRel, index + 1 < queue.size, readyB != null, ended)) {
                 DeckClock.Step.FADE -> {
                     val n = readyB
-                    if (n != null) {
+                    if (n != null && !advancing) {
+                        advancing = true
                         crossfade(n)
                         index++
                         if (index + 1 >= queue.size) requestMore(ctx)
@@ -447,7 +450,7 @@ object SetDeck {
                     // the cut arrived before the next deck was ready: join the next song now rather than sit in silence
                     val n = readyB
                     android.util.Log.i("WavySet", "cut reached with next ready=" + (n != null) + " at " + (offsetMs + rel) + "ms (cut was " + exitAbs + ")")
-                    if (n != null) { crossfade(n); index++; cueNext(ctx) } else {
+                    if (n != null && !advancing) { advancing = true; crossfade(n); index++; cueNext(ctx) } else {
                         // the next deck is not ready: the song that is playing keeps going. It loops its hook rather
                         // than going silent, and the cue is retried until it lands (Ayush, Dec 14)
                         note = "Next song is still loading, holding this one"
@@ -501,6 +504,7 @@ object SetDeck {
             try { to.volume = 1f } catch (e: Exception) { }
             try { from.stop(); from.clearMediaItems() } catch (e: Exception) { }
             blendUntil = 0L
+            advancing = false
             android.util.Log.i("WavySet", "blend done, old deck stopped")
         }
     }
@@ -667,8 +671,20 @@ object SetDeck {
     /** Pause or resume the live deck from the player screen. */
     fun togglePause() {
         val p = live() ?: return
-        if (playing) { try { p.pause() } catch (e: Exception) { } ; playing = false }
-        else { try { p.play() } catch (e: Exception) { } ; playing = true }
+        if (playing) {
+            try { p.pause() } catch (e: Exception) { }
+            playing = false
+        } else {
+            try { p.playWhenReady = true; p.play() } catch (e: Exception) { }
+            playing = true
+            // the heartbeat stops when the set is paused, so it has to be started again here: without this the set
+            // stayed frozen after a pause and never advanced (Ayush, 14 Dec: "2 song play hua but ye ruk gaya")
+            val c = appCtx
+            if (c != null && (ticker == null || ticker?.isActive != true)) {
+                ticker = scope.launch { run(c) }
+                android.util.Log.i("WavySet", "heartbeat restarted after resume")
+            }
+        }
         android.util.Log.i("WavySet", "player pause toggled playing=" + playing)
     }
 
