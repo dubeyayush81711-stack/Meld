@@ -2805,6 +2805,15 @@ class MusicService :
             }
         }
         lastTransitionedMediaId = mediaItem?.mediaId
+        // Ayush, Dec 14: the volume the player really has at the start of every song, so "no sound" can be proven
+        // or ruled out from a run instead of guessed.
+        runCatching {
+            android.util.Log.i(
+                "WavyVol",
+                "track start vol=" + player.volume + " mult=" + audioFocusVolumeMultiplier.value +
+                    " crossfading=" + isCrossfading + " focus=" + hasAudioFocus + " playing=" + player.isPlaying,
+            )
+        }
         // Ayush, Dec 14: measured footprint, one line per song in logcat so a demo run can prove the caps hold.
         scope.launch(Dispatchers.IO) {
             runCatching {
@@ -6165,6 +6174,7 @@ class MusicService :
 
         crossfadeJob =
             scope.launch {
+              try {
                 val speed = fadingPlayer?.playbackParameters?.speed?.coerceAtLeast(0.01f) ?: 1f
                 val duration = (crossfadeDuration / speed).toLong()
                 val steps = 20
@@ -6214,6 +6224,14 @@ class MusicService :
                 }
 
                 cleanupCrossfade(fadingPlayerSessionId = previousAudioSessionId)
+              } finally {
+                // Ayush, Dec 14 ("avaj nhi aati"): a fade that is cancelled or throws used to skip the cleanup, so
+                // isCrossfading stayed true and every later volume change was ignored while the live player sat at a
+                // faded-down volume. The live player always ends the fade at full volume, and the old one is freed.
+                runCatching { player.volume = 1f }
+                runCatching { fadingPlayer?.volume = 0f }
+                runCatching { cleanupCrossfade(fadingPlayerSessionId = previousAudioSessionId) }
+              }
             }
     }
 
