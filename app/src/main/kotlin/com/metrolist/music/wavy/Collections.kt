@@ -79,6 +79,18 @@ object Collections {
             listOf("old is gold", "kishore kumar", "lata mangeshkar", "retro", "mohammed rafi", "mukesh")),
     )
 
+    /**
+     * Songs that belong to a moment in a particular language. A Punjabi wedding card cannot be built from Hindi film
+     * songs, which is why its card was the only one that never cleared the floor (measured 15 Dec: 7 real songs).
+     * Every name here is still only a search: a title the catalogue does not have simply adds nothing.
+     */
+    private val langSeeds = mapOf(
+        "punjabi" to mapOf(
+            "wedding" to listOf("Laung Gawacha", "Din Shagna Da", "Madhaniya", "Jind Mahi", "Boli"),
+            "party" to listOf("Proper Patola", "High Rated Gabru", "Suit Suit", "3 Peg", "Brown Munde", "Lahore"),
+        ),
+    )
+
     /** The languages he can get a playlist for. Only the ones the catalogue really has songs for are shown. */
     /** A language card needs at least this many proven songs; fewer and it is not offered at all. */
     private val LANGS = listOf("hindi", "punjabi", "bhojpuri", "haryanvi", "rajasthani", "marathi", "tamil", "telugu", "gujarati", "kannada", "malayalam", "international")
@@ -255,7 +267,8 @@ object Collections {
      */
     private suspend fun occasion(th: Theme, lang: String?, splitByLanguage: Boolean): Shelf? {
         val picks = kotlinx.coroutines.coroutineScope {
-            th.seeds.map { seed -> async { try { pick(seed) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }.awaitAll()
+            (th.seeds + (if (lang != null) langSeeds[lang]?.get(th.id).orEmpty() else emptyList()))
+                .map { seed -> async { try { pick(seed) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }.awaitAll()
         }
         // Reject candidates with no positive language evidence.
         fun fits(t: Track) = if (lang == null) LangGuard.ok(t) else LangGuard.matches(t, lang)
