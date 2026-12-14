@@ -156,7 +156,15 @@ fun LoginScreen(onDone: (needsPicker: Boolean) -> Unit) {
         { try { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Api.googleUrl()))) } catch (e: Exception) { say("No browser found to open sign-in.") } },
         { e -> if (e.isBlank()) say("Enter your email first") else scope.launch {
             try { Api.recover(e); say("If this email has an account, a reset link was sent.") } catch (x: ApiError) { say(humanErr(x)) } catch (x: Exception) { say("Something went wrong. Check your connection.") } } },
-        { toSignup, e -> prefill = e; signupMode = toSignup })
+        { toSignup, e -> prefill = e; signupMode = toSignup },
+        onGuest = {
+            if (!busy) {
+                busy = true
+                scope.launch {
+                    try { hpStartLocalGuest(Taste()) } catch (e: Exception) { } finally { busy = false; done(!onboardingDone()) }
+                }
+            }
+        })
 }
 
 /** Artists behind a language's top songs: the song rows carry artist names, which are matched to the artist catalog. */

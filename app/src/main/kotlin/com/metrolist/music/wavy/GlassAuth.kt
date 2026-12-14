@@ -132,7 +132,7 @@ private fun GlassField(value: String, onChange: (String) -> Unit, hint: String, 
 }
 
 @Composable
-fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, signup: Boolean, initialEmail: String, onLogin: (String, String, Boolean) -> Unit, onCreate: (String, String, String) -> Unit, onGoogle: () -> Unit, onForgot: (String) -> Unit, onSwitch: (Boolean, String) -> Unit) {
+fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, signup: Boolean, initialEmail: String, onLogin: (String, String, Boolean) -> Unit, onCreate: (String, String, String) -> Unit, onGoogle: () -> Unit, onForgot: (String) -> Unit, onSwitch: (Boolean, String) -> Unit, onGuest: (() -> Unit)? = null) {
     // Ayush (Dec 9): the old email + password page is back (classic dark glass), with Google on it. No account yet -> the sign-up page opens instead of a failed login.
     var em by remember(signup) { mutableStateOf(initialEmail) }; var pw by remember(signup) { mutableStateOf("") }
     var nm by remember(signup) { mutableStateOf("") }
@@ -204,6 +204,15 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, signup: Boolean, initialEm
             Row(Modifier.rise(enterT(700)).padding(top = if (land) 12.dp else 22.dp, bottom = if (land) 8.dp else 34.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (signup) "Already have an account? " else "New to Wavy? ", style = ts(13, color = Color.White))
                 Text(if (signup) "SIGN IN" else "SIGN UP", Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = !busy) { onSwitch(!signup, em.trim()) }.padding(horizontal = 4.dp, vertical = 2.dp), style = ts(13, FontWeight.SemiBold, W.Pink))
+            }
+            // Ayush, Dec 14: "continue as a guest ka option do jisme login na karna pade" - on the first screen, next to sign-in
+            if (onGuest != null && !signup) {
+                Text(
+                    "Continue as guest",
+                    Modifier.rise(enterT(760)).clip(RoundedCornerShape(50)).clickable(enabled = !busy) { onGuest() }
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                    style = ts(14, FontWeight.SemiBold, Color(0xE6FFFFFF)),
+                )
             }
             }
         }
