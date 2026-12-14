@@ -1,6 +1,9 @@
 name: Wavy lint
 on:
   workflow_dispatch:
+  push:
+    branches: [wavy]
+    paths: [".github/lint.trigger"]
 permissions:
   contents: read
 jobs:
