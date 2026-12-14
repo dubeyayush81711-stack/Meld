@@ -10,6 +10,9 @@ adb shell settings put global wavy_ci_demo 1
 adb shell cmd statusbar collapse
 adb logcat -c
 sleep 10
+# the app must actually be on screen: this script used to tap into the launcher
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 12
 snap g0_first
 # straight in as a guest, with nothing typed
 tapt '^Get Started$' >/dev/null 2>&1
