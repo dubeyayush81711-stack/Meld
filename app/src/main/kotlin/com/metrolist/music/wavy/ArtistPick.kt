@@ -154,31 +154,39 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
     var extra by remember { mutableStateOf<List<String>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf("") }
+    var elsewhere by remember { mutableStateOf<List<String>>(emptyList()) }
+    var nothing by remember { mutableStateOf(false) }
     LaunchedEffect(q) {
         val term = q.trim()
+        nothing = false; elsewhere = emptyList()
         if (term.length < 2) { extra = emptyList(); searching = false; return@LaunchedEffect }
         searching = true
         kotlinx.coroutines.delay(280)   // debounce: one request per pause in typing, not one per letter
         val found = LinkedHashSet<String>()
-        // 1. the artist table itself, case-insensitive and partial, so "aujla" finds Karan Aujla
+        // 1. the whole artist index, through the server-side search: a partial name in any case finds the artist, and
+        //    the answer is ranked by how many songs of the chosen languages that artist actually has. Reading the table
+        //    directly from the app was refused by its row rules, which is why search came back empty (Ayush, 14 Dec).
+        val chosen = LangPick.current().map { it.lowercase() }.filter { it.isNotBlank() }
         try {
-            val arr = Api.get("artists?name=ilike.*" + java.net.URLEncoder.encode(term, "UTF-8").replace("+", "%20") + "*&select=name&limit=20") as? org.json.JSONArray
+            val args = org.json.JSONObject().put("p_q", term).put("p_limit", 30)
+            if (chosen.isNotEmpty()) args.put("p_langs", org.json.JSONArray(chosen))
+            val arr = Api.rpc("search_artists_lang", args) as? org.json.JSONArray
             for (i in 0 until (arr?.length() ?: 0)) arr?.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let { found.add(it) }
-        } catch (e: Exception) { }
-        // 2. the catalogue already in memory, which is already limited to the chosen languages
+        } catch (e: Exception) { android.util.Log.i("WavySet", "artist search rpc failed: " + (e.message ?: "?")) }
+        // 2. the chips already loaded, which are already in the chosen languages
         all.filter { it.contains(term, true) }.take(10).forEach { found.add(it) }
-        // 3. YouTube's suggestions, kept only when the name really is in the chosen languages
-        try {
-            autocomplete(term).take(8).forEach { name ->
-                if (name.length > 2 && all.any { it.equals(name, true) || it.contains(name, true) }) found.add(name)
-            }
-        } catch (e: Exception) { }
-        // index hits are kept even when the charts have not seen them yet: the set fetches an artist by name, so a
-        // name that exists but is not in the chosen language's chart still gets its songs
+        // 3. nothing in these languages? then say so, and offer the names that do exist so he can tap one himself
+        if (found.isEmpty() && chosen.isNotEmpty()) {
+            try {
+                val arr = Api.rpc("search_artists", org.json.JSONObject().put("p_q", term).put("p_limit", 12)) as? org.json.JSONArray
+                for (i in 0 until (arr?.length() ?: 0)) arr?.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let { elsewhere = elsewhere + it }
+            } catch (e: Exception) { }
+        }
         extra = found.toList()
+        nothing = extra.isEmpty() && elsewhere.isEmpty()
         searched = term
         searching = false
-        android.util.Log.i("WavySet", "artist search '" + term + "' found=" + extra.size)
+        android.util.Log.i("WavySet", "artist search '" + term + "' found=" + extra.size + " elsewhere=" + elsewhere.size)
     }
     var showAll by remember { mutableStateOf(false) }
     // a phone should not compose 120 chips to show a list nobody reads: the first forty are the ones people pick from
@@ -235,6 +243,24 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
                 Modifier.padding(bottom = 10.dp), style = TextStyle(fontFamily = Inter, fontSize = 14.sp, color = accent))
             if (q.isNotBlank() && searching) {
                 Text("Searching artists…", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
+            } else if (names.isEmpty() && q.isNotBlank() && elsewhere.isNotEmpty()) {
+                Text("Not in " + LangPick.current().joinToString("/").ifBlank { "your languages" } + ". These exist, tap one to add it:",
+                    style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = accent))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    elsewhere.forEach { a ->
+                        Text(a.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clip(RoundedCornerShape(50))
+                                .border(2.dp, accent.copy(alpha = 0.6f), RoundedCornerShape(50))
+                                .clickable {
+                                    sel = sel + a
+                                    scope.launch { ArtistPick.save(sel) }
+                                    q = ""; extra = emptyList(); elsewhere = emptyList()
+                                }
+                                .pressScale()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            style = TextStyle(fontFamily = Anton, fontSize = if (wide) 18.sp else 15.sp, letterSpacing = 1.sp, color = Color.White.copy(alpha = 0.85f)))
+                    }
+                }
             } else if (names.isEmpty() && q.isNotBlank()) {
                 Text("No artist found for \"" + searched + "\". Check the spelling, or pick from the list.",
                     style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White.copy(alpha = 0.6f)))
@@ -251,6 +277,8 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
                             .clickable {
                                 sel = if (on) sel - a else sel + a
                                 scope.launch { ArtistPick.save(sel) }
+                                // a tap on a search result adds it and clears the box, so the chips show the choice
+                                if (q.isNotBlank()) { q = ""; extra = emptyList() }
                             }
                             .pressScale()
                             .padding(horizontal = 16.dp, vertical = 10.dp),
