@@ -57,6 +57,15 @@ sleep 8
 nav 1; sleep 6
 for i in $(seq 1 12); do python3 .github/demo/ui.py find 'By language' >/dev/null 2>&1 && break; sleep 10; done
 snap x10_home_settled
+# the battery rule: pause, wait past the grace period, and prove the service left
+adb shell input keyevent 87 >/dev/null 2>&1; sleep 2
+adb shell input keyevent 85 >/dev/null 2>&1
+sleep 60
+adb shell dumpsys activity services com.wavy.app > dumps-fix/services.txt 2>&1
+adb shell dumpsys notification --noredact > dumps-fix/notif.txt 2>&1
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 4
+snap x11_shade
+adb shell cmd statusbar collapse >/dev/null 2>&1
 adb logcat -d > dumps-fix/logcat.txt 2>&1
 {
   echo "== kind step"; grep -a "ci kind step opened" dumps-fix/logcat.txt | tail -2
@@ -65,6 +74,9 @@ adb logcat -d > dumps-fix/logcat.txt 2>&1
   echo "== full player"; cat dumps-fix/fullplayer.txt 2>/dev/null
   echo "== cold start"; cat dumps-fix/coldstart.txt 2>/dev/null
   echo "== set bar"; cat dumps-fix/setbar.txt 2>/dev/null
+  echo "== idle stop"; grep -a "WavyIdle" dumps-fix/logcat.txt | tail -6
+  echo "== service after idle"; grep -aE "MusicService|ServiceRecord" dumps-fix/services.txt | head -6
+  echo "== notification label"; grep -aE "pkg=com.wavy.app|android.title=|channel" dumps-fix/notif.txt | head -10
   echo "== pool cards"; grep -a "WavyPool" dumps-fix/logcat.txt | tail -12
   echo "== analyser memory"; grep -a "WavyMix" dumps-fix/logcat.txt | tail -6
   echo "== deck audio"; grep -a "WavyAudio" dumps-fix/logcat.txt | tail -6
