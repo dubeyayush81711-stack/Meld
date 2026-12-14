@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,18 +56,16 @@ import kotlinx.coroutines.launch
  * Onboarding step 2: which languages the room wants.
  *
  * Every card carries the real number of songs Wavy can serve in that language right now, worked out from the same
- * curated lists the app plays, so nothing here is invented: a language with nothing behind it shows as coming soon
- * instead of pretending. The choice is saved where the rest of the app already reads languages from.
+ * quality-ranked pools the app plays. Languages under the minimum stay hidden
+ * until the catalogue can support them.
  */
 object LangPick {
     /** key -> label, in the order the cards appear. */
-    val LANGS get() = ALL.filter { it.first !in THIN }
-    /** Measured under the strict language rule, 14 Dec: below 40 proven songs, so not offered until the catalogue is deeper. */
-    val THIN = setOf("marathi", "telugu", "gujarati")
+    val LANGS get() = ALL
     private val ALL = listOf(
         "any" to "Any language",
         "hindi" to "Hindi", "punjabi" to "Punjabi", "bhojpuri" to "Bhojpuri", "marathi" to "Marathi",
-        "haryanvi" to "Haryanvi", "tamil" to "Tamil", "telugu" to "Telugu", "gujarati" to "Garba / Gujarati",
+        "haryanvi" to "Haryanvi", "rajasthani" to "Rajasthani", "tamil" to "Tamil", "telugu" to "Telugu", "gujarati" to "Garba / Gujarati",
         "kannada" to "Kannada", "malayalam" to "Malayalam", "bengali" to "Bengali", "english" to "English",
         "spanish" to "Spanish", "korean" to "Korean", "japanese" to "Japanese",
     )
@@ -100,30 +97,37 @@ object LangPick {
 }
 
 @Composable
+internal fun rememberVettedLanguageCounts(): Map<String, Int> {
+    val counts = remember { mutableStateMapOf<String, Int>() }
+    LaunchedEffect(Unit) {
+        val limit = kotlinx.coroutines.sync.Semaphore(3)
+        LangPick.LANGS.filterNot { it.first == "any" }.forEach { (key, _) ->
+            launch {
+                limit.acquire()
+                try { counts[key] = LangPool.ensure(key).size }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (e: Exception) { counts[key] = LangPool.cached(key).size }
+                finally { limit.release() }
+            }
+        }
+    }
+    return counts
+}
+
+@Composable
 fun LangPickerScreen(onDone: () -> Unit) {
     val ink = Color(0xFF070707)
     val accent = Theming.cur().accent
-    val scope = rememberCoroutineScope()
     // Only what he ticked himself. The screen used to open on the guessed defaults, so tapping Bhojpuri left Hindi and
     // Punjabi ticked as well and the set came back mixed (Ayush, 14 Dec: "me bhojpuri ek hi select kar raha but punjabi
     // hindi auto select ho ja raha hai"). Nothing is pre-ticked now; Any language is a card he can choose.
     var sel by remember { mutableStateOf(LangPick.saved()) }
-    val counts = remember { mutableStateMapOf<String, Int>() }
+    val counts = rememberVettedLanguageCounts()
     val lite = PerfProfile.lite || Reduce.on
 
-    // real counts, once per language, from the lists the app actually plays
-    LaunchedEffect(Unit) {
-        LangPick.LANGS.forEach { (key, _) ->
-            launch {
-                // the count is the widened pool when the phone already has it; otherwise the cheap chart count, so
-                // opening the picker never starts ten heavy builds at once
-                val cachedPool = LangPool.cached(key).size
-                val n = if (key == "any") 60 else if (cachedPool > 0) cachedPool else try { Curated.forLanguage(key, 60).size } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { 0 }
-                counts[key] = n
-                android.util.Log.i("WavyLang", "count " + key + "=" + n)
-            }
-        }
-    }
+    val offered = LangPick.LANGS.filter { (key, _) -> key == "any" || (counts[key] ?: 0) >= LangPool.MIN_GOOD }
+    val availableKeys = offered.map { LangGuard.canonical(it.first) }.toSet()
+    val effective = sel.intersect(availableKeys)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
         val wide = maxWidth >= 600.dp
@@ -151,8 +155,9 @@ fun LangPickerScreen(onDone: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Text("Pick every language the room wants.", style = TextStyle(fontFamily = Inter, fontSize = if (wide) 24.sp else 20.sp, color = Color.White.copy(alpha = 0.6f)))
                 WeddingPill(wide, lite) {
-                    sel = LangPick.WEDDING.toSet()
-                    scope.launch { LangPick.save(sel) }
+                    sel = LangPick.WEDDING.toSet().intersect(availableKeys)
+                    if (sel.isEmpty()) return@WeddingPill
+                    Builder.setLangs(sel)
                     onDone()
                 }
             }
@@ -161,19 +166,20 @@ fun LangPickerScreen(onDone: () -> Unit) {
 
             // ---- language cards ----
             val cols = if (threeAcross) 3 else 2
-            val rows = LangPick.LANGS.chunked(cols)
+            val rows = offered.chunked(cols)
             rows.forEachIndexed { r, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     row.forEachIndexed { c, (key, label) ->
                         val n = counts[key]
                         val ready = n == null || n > 0
-                        val on = key in sel
+                        val canonical = LangGuard.canonical(key)
+                        val on = canonical in sel
                         LangCard(
                             label = label, count = n, selected = on, enabled = ready,
                             wide = wide, index = r * 2 + c, lite = lite, accent = accent,
                             mod = Modifier.weight(1f)
                         ) {
-                            sel = if (on) sel - key else sel + key
+                            sel = if (on) sel - canonical else if (key == "any") setOf("any") else sel - "any" + canonical
                         }
                     }
                     if (row.size == 1 && wide) Spacer(Modifier.weight(1f))
@@ -181,21 +187,11 @@ fun LangPickerScreen(onDone: () -> Unit) {
                 Spacer(Modifier.height(16.dp))
             }
 
-            // A thin language stays thin: the set gets shorter instead of quietly borrowing another language.
-            val thin = sel.filter { it != "any" }.mapNotNull { k -> counts[k]?.let { n -> if (n in 1..14) k to n else null } }
-            thin.forEach { (k, n) ->
-                Text("Only " + n + " " + k.replaceFirstChar { it.uppercase() } + " songs right now, so the set will be shorter. Nothing else gets mixed in.",
-                    Modifier.padding(top = 6.dp),
-                    style = TextStyle(fontFamily = Inter, fontSize = 17.sp, color = accent))
-            }
-            Text("Coming soon: Rajasthani, Kannada, Malayalam.", Modifier.padding(top = 4.dp),
-                style = TextStyle(fontFamily = Inter, fontSize = 18.sp, color = Color.White.copy(alpha = 0.45f)))
-
             Spacer(Modifier.height(28.dp))
         }
 
         // ---- sticky NEXT ----
-        val enabled = sel.isNotEmpty()
+        val enabled = effective.isNotEmpty()
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             val src = remember { MutableInteractionSource() }
             val pressed by src.collectIsPressedAsState()
@@ -205,7 +201,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
                     .clip(RoundedCornerShape(24.dp))
                     .background(if (enabled) accent else Color.White.copy(alpha = 0.12f))
                     .clickable(interactionSource = src, indication = null, enabled = enabled) {
-                        LangPick.save(sel)
+                        Builder.setLangs(effective)
                         onDone()
                     },
                 contentAlignment = Alignment.Center

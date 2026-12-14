@@ -4,88 +4,22 @@ package com.wavy.music.wavy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * One deep pool per language, so a language never has "a handful" of songs (Ayush, 14 Dec: "English, Rajasthani ye sab
- * songs aur songs ke language sab kamm").
- *
- * Three sources, in this order, because they are the only real ones Wavy has:
- *   1. the language's own chart, read to the end (the catalogue holds 147-196 rows for the languages it covers);
- *   2. the hand-written famous list for that language, resolved against the catalogue;
- *   3. live searches, starting from that language's own artists and moments, then from the artists those searches
- *      actually return, which is what carries a thin language (Rajasthani, Marathi, Tamil) to a hundred songs.
- *
- * Only tracks with positive evidence for the requested language are eligible. Duplicate uploads of one song count once,
- * and one artist takes at most four slots, so the pool has real variety.
- *
- * The pool is cached on the phone, so a card and the set builder read exactly the same songs.
- */
+/** Ranked song-level evidence shared by the language cards and set builder. */
 object LangPool {
     /** Bumped when a pool is written, so a shelf that showed the chart can redraw with the deep pool. */
     private val versionState = androidx.compose.runtime.mutableIntStateOf(0)
     var version: Int
         get() = versionState.intValue
         private set(v) { versionState.intValue = v }
-    private const val KEY = "dc_lang_pool_v4_"
+    private const val KEY = "dc_lang_pool_v5_"
     private const val MAX_AGE_MS = 7L * 24 * 3_600_000L
     const val WANT = 100
+    const val MIN_GOOD = 40
     private const val PER_ARTIST = 4
-
-    /** Artists and moments that belong to the language. Short words only: the catalogue answers phrases with nothing. */
-    private val seeds: Map<String, List<String>> = mapOf(
-        "rajasthani" to listOf(
-            "rajasthani folk", "mame khan", "kutle khan", "kalbeliya", "ghoomar", "padharo mhare desh",
-            "kesariya balam", "nimbuda", "chirmi", "mangniyar", "been music", "bhopa", "rajasthani songs",
-            "marwadi songs", "gorbandh", "banna", "chokhi dhani", "jaisalmer", "udaipur", "bikaner",
-            "folk rajasthan", "langa", "manganiyar", "dhola maru", "jhumar", "gavri", "terah taali",
-        ),
-        "marathi" to listOf(
-            "ajay atul", "marathi songs", "sairat", "lai bhari", "marathi hit", "ajay gogavale",
-            "ketaki mategaonkar", "shreya ghoshal marathi", "marathi romantic", "marathi lavani", "natya geet",
-            "bhakti marathi", "marathi folk", "pune", "marathi garba", "marathi old songs", "asha bhosle marathi",
-        ),
-        "tamil" to listOf(
-            "anirudh", "a r rahman", "yuvan shankar raja", "sid sriram", "harris jayaraj", "tamil hit",
-            "tamil melody", "ilayaraja", "tamil kuthu", "tamil love", "vijay songs", "ajith songs",
-            "tamil folk", "tamil old songs", "santhosh narayanan", "g v prakash",
-        ),
-        "telugu" to listOf(
-            "devi sri prasad", "thaman", "sid sriram telugu", "telugu hit", "telugu melody", "telugu mass",
-            "telugu love", "telugu folk", "keeravani", "telugu old songs", "telugu kuthu", "telugu romantic",
-        ),
-        "gujarati" to listOf(
-            "gujarati garba", "gujarati raas", "navratri", "gujarati songs", "gujarati folk", "kinjal dave",
-            "falguni pathak", "gujarati romantic", "gujarati old songs", "dandiya",
-        ),
-        "haryanvi" to listOf(
-            "haryanvi", "sapna choudhary", "masoom sharma", "renuka panwar", "amit saini rohtakiya",
-            "haryanvi dance", "haryanvi folk", "haryanvi romantic", "khasa aala chahar", "raj mawar",
-        ),
-        "bhojpuri" to listOf(
-            "bhojpuri", "pawan singh", "khesari lal", "neelkamal singh", "shilpi raj", "bhojpuri dance",
-            "bhojpuri romantic", "bhojpuri folk", "golu gold", "nirahua", "bhojpuri old songs", "pramod premi",
-        ),
-        "punjabi" to listOf(
-            "punjabi", "sidhu moose wala", "diljit dosanjh", "ap dhillon", "karan aujla", "shubh",
-            "punjabi romantic", "punjabi bhangra", "punjabi old songs", "jubin nautiyal punjabi", "ammy virk",
-            "guru randhawa", "b praak", "harrdy sandhu", "punjabi sad",
-        ),
-        "hindi" to listOf(
-            "arijit singh", "hindi songs", "hindi romantic", "hindi sad", "bollywood hit", "hindi old songs",
-            "kishore kumar", "lata mangeshkar", "shreya ghoshal", "jubin nautiyal", "hindi dance", "hindi 90s",
-            "hindi party", "atif aslam", "sonu nigam", "hindi melody",
-        ),
-        "international" to listOf(
-            "ed sheeran", "taylor swift", "the weeknd", "drake", "billie eilish", "post malone", "dua lipa",
-            "ariana grande", "bruno mars", "coldplay", "imagine dragons", "harry styles", "selena gomez",
-            "justin bieber", "rihanna", "eminem", "adele", "charlie puth", "pop hits", "english songs",
-            "hip hop", "rock classics", "english romantic", "edm",
-        ),
-    )
-
-    fun hasSeeds(lang: String): Boolean = seeds.containsKey(LangGuard.canonical(lang))
 
     private fun key(lang: String) = KEY + LangGuard.canonical(lang)
 
@@ -94,65 +28,61 @@ object LangPool {
 
     fun fresh(lang: String): Boolean {
         val raw = S.s(key(lang), "")
-        if (raw.length < 40) return false
+        if (raw.isBlank()) return false
         val at = try { JSONObject(raw).optLong("at", 0L) } catch (e: Exception) { 0L }
-        return System.currentTimeMillis() - at < MAX_AGE_MS
+        val size = try { JSONObject(raw).optJSONArray("tracks")?.length() ?: 0 } catch (e: Exception) { 0 }
+        val ttl = if (size >= MIN_GOOD) MAX_AGE_MS else 30 * 60_000L
+        return System.currentTimeMillis() - at < ttl
     }
 
-    /** The pool, built if the phone does not have a fresh one. A card and the set builder both call this. */
     suspend fun ensure(lang: String, want: Int = WANT): List<Track> {
         val have = cached(lang)
-        if (have.size >= want || (have.isNotEmpty() && fresh(lang))) return have
-        return build(lang, want)
+        if (fresh(lang)) return have
+        val code = LangGuard.canonical(lang)
+        return locks.getOrPut(code) { kotlinx.coroutines.sync.Mutex() }.withLock {
+            if (fresh(code)) cached(code) else build(code, want)
+        }
     }
 
-    /** Reads the whole language chart, page by page. */
-    private suspend fun chart(lang: String, pages: Int = 3): List<Track> {
-        val code = LangGuard.canonical(lang)
-        val out = ArrayList<Track>()
-        for (p in 0 until pages) {
-            val rows = try {
-                Api.rpc("language_top", JSONObject().put("p_lang", code).put("p_limit", 100).put("p_offset", p * 100)) as? JSONArray
-            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } ?: break
-            if (rows.length() == 0) break
-            out.addAll(rows.chartTracks(code))
+    private val locks = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.sync.Mutex>()
+    private val south = setOf("tamil", "telugu", "kannada", "malayalam")
+
+    private suspend fun chart(code: String): List<PoolQuality.Evidence> {
+        val out = ArrayList<PoolQuality.Evidence>()
+        for (p in 0 until 3) {
+            val args = JSONObject().put("p_lang", if (code in south) "south" else code)
+                .put("p_limit", 100).put("p_offset", p * 100)
+            if (code in south) args.put("p_sublang", code)
+            val rows = Api.rpc("language_top", args) as? JSONArray ?: break
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val track = row.toTrack()
+                LangGuard.rememberChart(row.optString("sublang").ifBlank { code }, listOf(track))
+                out.add(PoolQuality.Evidence(track, row.optInt("rank").takeIf { it > 0 }))
+            }
             if (rows.length() < 100) break
         }
         return out
     }
 
-    private suspend fun search(q: String, limit: Int = 24): List<Track> = try {
-        (Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", limit)) as? JSONObject)?.optJSONArray("songs")?.tracks().orEmpty()
-    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
-
-    /** Builds one language's pool: chart, famous list, then live searches and the artists those searches name. */
-    suspend fun build(lang: String, want: Int = WANT): List<Track> = withContext(Dispatchers.IO) {
-        val code = LangGuard.canonical(lang)
-        val got = ArrayList<Track>()
-        got.addAll(chart(code))
-        got.addAll(try { Curated.famous(code, 30) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() })
-        var pool = keep(got, code)
-        val words = seeds[code].orEmpty()
-        if (pool.size < want && words.isNotEmpty()) {
-            val first = kotlinx.coroutines.coroutineScope {
-                words.map { q -> async { search(q) } }.map { it.await() }
-            }
-            first.forEach { got.addAll(it) }
-            pool = keep(got, code)
-            // the artists the searches actually returned are the best seeds for the rest: a thin language has no chart
-            // to read, so this is what carries it to a hundred songs
-            if (pool.size < want) {
-                val used = words.map { it.lowercase() }.toSet()
-                val names = pool.map { QueueSeed.artistKey(it.artist) }.filter { it.length > 2 && it !in used }.distinct().take(14)
-                val more = kotlinx.coroutines.coroutineScope { names.map { n -> async { search(n, 20) } }.map { it.await() } }
-                more.forEach { got.addAll(it) }
-                pool = keep(got, code)
-            }
+    private suspend fun build(code: String, want: Int): List<Track> = withContext(Dispatchers.IO) {
+        val (chart, curated) = kotlinx.coroutines.coroutineScope {
+            val liveChart = async { chart(code) }
+            val verifiedCurated = async { Curated.verifiedFamous(code) }
+            liveChart.await() to verifiedCurated.await()
         }
-        if (pool.isNotEmpty()) { S.put(key(code), encode(pool, System.currentTimeMillis())); version++ }
-        android.util.Log.i("WavyLang", "pool " + code + " chart=" + got.size + " kept=" + pool.size + " want=" + want)
+        val ranked = PoolQuality.select(chart + curated, code, want) { t ->
+            val plays = SongStats.of(t.id)
+            PoolQuality.Listens(plays?.completions ?: 0, plays?.skips ?: 0)
+        }
+        val pool = ranked.map { it.track }
+        S.put(key(code), encode(pool, System.currentTimeMillis()))
+        version++
+        android.util.Log.i("WavyLang", "quality $code total=${pool.size} chart=${ranked.count { it.rank != null }} curated=${ranked.count { it.curated && it.rank == null }} searchOnly=0 visible=${pool.size >= MIN_GOOD}")
         pool
     }
+
+    fun offered(pool: List<Track>): List<Track> = pool.takeIf { it.size >= MIN_GOOD }.orEmpty()
 
     /**
      * Keeps only songs verified as this language, one entry per song, and at most four

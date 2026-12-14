@@ -578,8 +578,8 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 androidx.compose.material3.CircularProgressIndicator(Modifier.align(Alignment.Center).size(38.dp), color = Color.White.copy(alpha = 0.85f), strokeWidth = 3.dp)
         }
         if (showLang) CompositionLocalProvider(LocalSheetHaze provides sheetHaze) {
-            var titles by remember { mutableStateOf<List<String>>(emptyList()) }
-            LaunchedEffect(Unit) { titles = languageTiles().map { it.second } }
+            val counts = rememberVettedLanguageCounts()
+            val titles = LangPick.LANGS.filter { (counts[it.first] ?: 0) >= LangPool.MIN_GOOD }
             Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { showLang = false })
             val sdL = rememberSheetDrag { showLang = false }
             Column(Modifier.align(Alignment.BottomCenter).then(sdL.mod).widthIn(max = 560.dp).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 112.dp)) {
@@ -589,8 +589,8 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     @Composable fun Chip(label: String, on: Boolean, click: () -> Unit) = Text(label, Modifier.then(if (on) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f).lens()).clickable { click() }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium))
                     Chip("Mixed", langs == listOf("any")) { Builder.setLangs(setOf("any")); showLang = false }
-                    titles.forEach { t -> val key = LangGuard.canonical(t); val on = key in langs
-                        Chip(t, on) {
+                    titles.forEach { (code, label) -> val key = LangGuard.canonical(code); val on = key in langs
+                        Chip(label, on) {
                             Builder.setLangs((if (on) langs.filterNot { it == key } else langs.filterNot { it == "any" } + key).toSet())
                         } }
                 }

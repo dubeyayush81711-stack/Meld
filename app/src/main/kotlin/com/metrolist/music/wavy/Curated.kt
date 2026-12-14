@@ -95,6 +95,22 @@ object Curated {
      */
     fun famousCached(lang: String): List<Track> = decode(S.s(famKey(lang), ""))
 
+    /** Returns only checked title + artist matches, never an arbitrary search result or a chart fallback. */
+    internal suspend fun verifiedFamous(lang: String): List<PoolQuality.Evidence> = kotlinx.coroutines.coroutineScope {
+        seeds[LangGuard.canonical(lang)].orEmpty().map { seed ->
+            async {
+                val rows = try {
+                    kotlinx.coroutines.withTimeoutOrNull(6_000) {
+                        (Api.rpc("search_all", JSONObject().put("p_q", seed).put("p_limit", 8)) as? JSONObject)
+                            ?.optJSONArray("songs").tracks()
+                    }.orEmpty()
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+                PoolQuality.matchCurated(seed, rows, lang)
+                    ?.let { PoolQuality.Evidence(it, curated = true) }
+            }
+        }.mapNotNull { it.await() }
+    }
+
     /** Warms the all-time list in the background; the caller never waits. */
     fun warmFamous(lang: String) {
         if (seeds[lang] == null) return

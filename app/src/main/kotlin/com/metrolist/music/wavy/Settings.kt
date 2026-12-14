@@ -748,25 +748,28 @@ fun SoundProfiles(onBack: () -> Unit) {
 @Composable
 fun MusicLanguageSettings(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val choices = listOf("Hindi", "Punjabi", "Bhojpuri", "Haryanvi", "International", "Tamil", "Telugu", "Kannada", "Malayalam")
+    val counts = rememberVettedLanguageCounts()
+    val choices = LangPick.LANGS.filter { (counts[it.first] ?: 0) >= LangPool.MIN_GOOD }
+    val available = choices.map { LangGuard.canonical(it.first) }.toSet()
     val selected = remember { mutableStateListOf<String>().apply { addAll(LangGuard.selected().flatMap { if (it == "south") listOf("tamil", "telugu", "kannada", "malayalam") else listOf(it.lowercase()) }) } }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     SPage("Music languages", onBack) {
         SNote("Only these languages are used for recommendations.")
-        choices.forEach { name ->
-            SRadio(name, "", name.lowercase() in selected) {
-                val key = name.lowercase()
+        choices.forEach { (code, name) ->
+            val key = LangGuard.canonical(code)
+            SRadio(name, "", key in selected) {
                 if (key in selected) selected.remove(key) else selected.add(key)
             }
         }
         SNav(if (saving) "Saving..." else "Save languages", error ?: "Choose at least one language.") {
-            if (!saving && selected.isNotEmpty()) {
+            val visibleSelection = selected.filter { it in available }.toSet()
+            if (!saving && visibleSelection.isNotEmpty()) {
                 saving = true; error = null
                 scope.launch {
                     try {
-                        Api.post("user_prefs", org.json.JSONObject().put("user_id", Api.uid).put("languages", org.json.JSONArray(selected.toList())), true)
-                        S.put("feed_langs", selected.joinToString(",")); S.put("my_langs_" + Api.uid, selected.joinToString(","))
+                        if (Api.signedIn) Api.post("user_prefs", org.json.JSONObject().put("user_id", Api.uid).put("languages", org.json.JSONArray(visibleSelection.toList())), true)
+                        Builder.setLangs(visibleSelection)
                         resetLanguageCaches(); MusicRefresh.n++; onBack()
                     } catch (e: Exception) { error = "Could not save. Try again." }
                     saving = false

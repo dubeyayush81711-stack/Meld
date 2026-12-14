@@ -81,12 +81,11 @@ object Collections {
 
     /** The languages he can get a playlist for. Only the ones the catalogue really has songs for are shown. */
     /** A language card needs at least this many proven songs; fewer and it is not offered at all. */
-    const val MIN_CARD = 40
-    private val LANGS = listOf("hindi", "punjabi", "bhojpuri", "haryanvi", "rajasthani", "marathi", "tamil", "telugu", "gujarati", "international")
+    private val LANGS = listOf("hindi", "punjabi", "bhojpuri", "haryanvi", "rajasthani", "marathi", "tamil", "telugu", "gujarati", "kannada", "malayalam", "international")
     private val LANG_NAMES = mapOf(
         "hindi" to "Hindi", "punjabi" to "Punjabi", "bhojpuri" to "Bhojpuri", "haryanvi" to "Haryanvi",
         "rajasthani" to "Rajasthani", "marathi" to "Marathi", "tamil" to "Tamil", "telugu" to "Telugu",
-        "gujarati" to "Gujarati", "international" to "English",
+        "gujarati" to "Gujarati", "kannada" to "Kannada", "malayalam" to "Malayalam", "international" to "English",
     )
 
     /** Fills a card up to ~100 songs: no repeats (the same song uploaded twice counts once), and no artist takes more than four of them. */
@@ -117,40 +116,11 @@ object Collections {
         return songs.filter { !noisy.containsMatchIn(it.title) }.take(take)
     }
 
-    /** One language card from that language's own pool: the same widened pool the set builder reads. */
+    /** One card from the same vetted pool used by the set builder. */
     private suspend fun langShelf(code: String): Shelf? {
-        // the pool is built once per language and shared: the card used to read one chart page while the builder read
-        // another, so the two could disagree about how many songs a language really has (Ayush, 14 Dec)
-        // never make the card wait on a cold build (about sixty requests): show what is cached, build behind it, and let
-        // the next pass pick up the deeper pool
-        val have = LangPool.cached(code)
-        var source = "cached"
-        var pool = have
-        if (have.size < LangPool.WANT) {
-            // a cold pool may still be building: ask for it briefly, and never leave the card empty because of it
-            val got = try { kotlinx.coroutines.withTimeoutOrNull(5_000) { LangPool.ensure(code, LangPool.WANT) } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
-            if (got != null && got.size > pool.size) { pool = got; source = "pool" }
-            if (pool.isEmpty()) {
-                // no chart rows for this language (Gujarati, Rajasthani, Marathi have none): give the pool the time it
-                // needs rather than showing no card at all, then fall back to the chart for anything left
-                val built = try { kotlinx.coroutines.withTimeoutOrNull(12_000) { LangPool.build(code, LangPool.WANT) } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
-                if (built != null && built.size > pool.size) { pool = built; source = "pool" }
-                if (pool.isEmpty()) {
-                    pool = try { Curated.forLanguage(code, 60) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
-                    source = "chart"
-                }
-            }
-            if (pool.size < LangPool.WANT) {
-                val bg = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-                bg.launch { try { LangPool.build(code, LangPool.WANT) } catch (e: Exception) { } }
-            }
-        }
-        val tracks = fill(LangGuard.strictFilter(pool, listOf(code)))
-        // one log line per card: which pool it read and how many songs it holds, so the numbers on screen can be traced
-        android.util.Log.i("WavyPool", "card " + code + " source=" + source + " cached=" + have.size + " used=" + pool.size + " shown=" + tracks.size)
-        // a card with a handful of songs is not a playlist, but a card with nothing is a bug: keep the real ones
-        if (tracks.size < MIN_CARD) return null  // below the floor a card is hidden, never shown thin (Main, 14 Dec)
-        return Shelf("lang_" + code, LANG_NAMES[code] ?: code, tracks, group = "language")
+        val pool = LangPool.offered(LangPool.ensure(code))
+        if (pool.isEmpty()) return null
+        return Shelf("lang_" + code, LANG_NAMES[code] ?: code, pool, group = "language")
     }
 
     /** The languages the cards may speak: what the listener picked, and every language only when he asked for a mix. */
@@ -159,7 +129,7 @@ object Collections {
         return if (picked.isEmpty() && "any" in LangGuard.selected()) LANGS.filterNot { it == "international" } else picked
     }
 
-    private const val KEY = "dc_coll_v2"   // dc_ = plain data cache, so writing it never reconfigures the audio chain
+    private const val KEY = "dc_coll_v3"   // dc_ = plain data cache, so writing it never reconfigures the audio chain
     private const val MAX_AGE_MS = 14L * 24 * 60 * 60 * 1000
 
     private fun norm(s: String): String =
@@ -212,8 +182,10 @@ object Collections {
 
     /** What the cards should show right now: this run's cards first, then the saved ones. */
     fun current(): List<Shelf> = ready.ifEmpty { cached() }.mapNotNull { shelf ->
-        val tracks = LangGuard.filter(shelf.tracks)
-        shelf.copy(tracks = tracks).takeIf { tracks.isNotEmpty() }
+        val pool = if (shelf.group == "language") LangPool.cached(shelf.id.removePrefix("lang_")) else shelf.tracks
+        val tracks = LangGuard.filter(pool)
+        val min = if (shelf.group == "language") LangPool.MIN_GOOD else 1
+        shelf.copy(tracks = tracks).takeIf { tracks.size >= min }
     }
 
     fun ensure() {
