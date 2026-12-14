@@ -129,9 +129,14 @@ object Collections {
             val got = try { kotlinx.coroutines.withTimeoutOrNull(5_000) { LangPool.ensure(code, LangPool.WANT) } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
             if (got != null && got.size > pool.size) { pool = got; source = "pool" }
             if (pool.isEmpty()) {
-                // last resort for this pass: the language chart, so the card exists while the deep pool builds
-                pool = try { Curated.forLanguage(code, 60) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
-                source = "chart"
+                // no chart rows for this language (Gujarati, Rajasthani, Marathi have none): give the pool the time it
+                // needs rather than showing no card at all, then fall back to the chart for anything left
+                val built = try { kotlinx.coroutines.withTimeoutOrNull(12_000) { LangPool.build(code, LangPool.WANT) } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+                if (built != null && built.size > pool.size) { pool = built; source = "pool" }
+                if (pool.isEmpty()) {
+                    pool = try { Curated.forLanguage(code, 60) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+                    source = "chart"
+                }
             }
             if (pool.size < LangPool.WANT) {
                 val bg = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
