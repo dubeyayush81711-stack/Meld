@@ -145,6 +145,12 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.CiRoute.pending = "picker"
                 com.wavy.music.wavy.TastePick.forceOpen = true
             }
+            // CI only: save a language choice and nothing else, so a run can photograph Home afterwards
+            if (route == "demo_lang_save" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.wavy.music.wavy.LangPick.save(setOf(i?.getStringExtra("demo_lang") ?: "bhojpuri"))
+                com.wavy.music.wavy.HomeRefresh.n++
+                android.util.Log.i("WavySet", "ci language saved=" + com.wavy.music.wavy.LangPick.current())
+            }
             // CI only: open the builder's "What kind?" step for one language, the step that rendered blank for Bhojpuri
             if (route == "demo_kind" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.wavy.music.wavy.LangPick.save(setOf(i?.getStringExtra("demo_lang") ?: "bhojpuri"))
