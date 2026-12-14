@@ -497,6 +497,7 @@ private fun VibeChips(title: String, options: List<String>, accent: Color, ink: 
 /** The full player for the track a set is playing: the same audio, nothing restarted, a bigger surface to land on. */
 @androidx.compose.runtime.Composable
 private fun BigSetPlayer(cur: SetDeck.Cue?, next: SetDeck.Cue?, accent: Color, ink: Color, onBack: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val pos = SetDeck.positionMs
     val durMs = ((cur?.track?.dur ?: 0) * 1000L).coerceAtLeast(1L)
     androidx.activity.compose.BackHandler { onBack() }
@@ -532,7 +533,7 @@ private fun BigSetPlayer(cur: SetDeck.Cue?, next: SetDeck.Cue?, accent: Color, i
             }
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(22.dp)).background(accent).clickable { SetDeck.skip(androidx.compose.ui.platform.LocalContext.current) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(22.dp)).background(accent).clickable { SetDeck.skip(ctx) }, contentAlignment = Alignment.Center) {
                     Text("SKIP", style = TextStyle(fontFamily = Anton, fontSize = 28.sp, letterSpacing = 3.sp, color = ink))
                 }
                 Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(22.dp)).border(2.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(22.dp)).clickable { if (SetDeck.playing) SetDeck.pauseDecks() else SetDeck.resumeLive() }, contentAlignment = Alignment.Center) {
