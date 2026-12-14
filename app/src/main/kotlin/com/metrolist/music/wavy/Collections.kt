@@ -36,6 +36,7 @@ import com.wavy.music.playback.PlayerConnection
 import com.wavy.music.playback.queues.ListQueue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -124,8 +125,9 @@ object Collections {
         val pool = if (have.size >= 25) have else try {
             kotlinx.coroutines.withTimeoutOrNull(5_000) { LangPool.ensure(code, LangPool.WANT) } ?: have
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { have }
-        if (pool.size < LangPool.WANT) kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-            try { LangPool.build(code, LangPool.WANT) } catch (e: Exception) { }
+        if (pool.size < LangPool.WANT) {
+            val bg = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+            bg.launch { try { LangPool.build(code, LangPool.WANT) } catch (e: Exception) { } }
         }
         val tracks = fill(pool)
         // a card of a dozen songs is not a playlist: only list a language that really has songs behind it
