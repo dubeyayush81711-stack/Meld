@@ -217,7 +217,7 @@ object SetDeck {
                 allowBoundedRange = false,
             ).getOrNull()
             val primary = data?.streamUrl
-            if (primary != null) return@withContext primary
+            if (primary != null) { lastClient = data.streamClient; return@withContext primary }
             // The app's own resolver said no. Before this song is dropped from the set, the other extractor gets one
             // try: in the demo run two songs in a row came back "no stream" from the first one and were skipped
             // (Ayush, Dec 14: "kai baar to bilkul bhi nahi play hota hai"). Logged either way, so it stays visible.
@@ -344,6 +344,10 @@ object SetDeck {
     }
 
     private var appCtx: Context? = null
+    /** Which extraction client gave the last url, so a failure can rule it out and the retry gets a different one. */
+    @Volatile private var lastClient: String = ""
+    /** Songs that have already had their one alternate-upload try, so a bad song cannot loop. */
+    private val triedAlternate = java.util.Collections.synchronizedSet(HashSet<String>())
     /** True from the moment a handover starts until the new deck is live: one cut, one handover. */
     @Volatile private var advancing = false
 
@@ -554,6 +558,13 @@ object SetDeck {
      */
     private fun recoverOrSkip(ctx: Context, cue: Cue, why: String) {
         val tries = retries[cue.track.id] ?: 0
+        // the extractor that just failed is remembered, so the retry asks a different client instead of the same one
+        if (lastClient.isNotBlank()) {
+            try {
+                com.wavy.music.utils.InnerTubeXPlayer.markStreamClientFailed(cue.track.id, lastClient)
+                android.util.Log.i("WavyPlay", "ruling out client " + lastClient + " for " + cue.track.id)
+            } catch (e: Exception) { }
+        }
         if (tries < 2 && cue.localUri == null) {
             retries[cue.track.id] = tries + 1
             note = "Reloading " + cue.track.title + " (" + why + ")"
@@ -567,6 +578,50 @@ object SetDeck {
             }
             return
         }
+        // One more chance before the song is dropped: the same song, another upload. YouTube restricts individual
+        // uploads (Mashooqa's official videos answer "unavailable" on every client) while the song itself has several
+        // uploads that play fine (Ayush, 14 Dec).
+        if (cue.localUri == null && !triedAlternate.contains(cue.track.id)) {
+            triedAlternate.add(cue.track.id)
+            note = "Finding another upload of " + cue.track.title
+            scope.launch {
+                val alt = alternateFor(cue.track) ?: run {
+                    android.util.Log.i("WavyPlay", "no alternate upload for " + cue.track.title)
+                    giveUp(ctx, cue, tries); return@launch
+                }
+                android.util.Log.i("WavyPlay", "alternate upload for " + cue.track.title + ": " + alt.id + " (" + alt.title + ")")
+                val fixed = cue.copy(track = alt)
+                if (prepare(ctx, live(), fixed, fresh = true)) {
+                    nowPlaying = fixed
+                    queue = queue.toMutableList().also { if (index in it.indices) it[index] = fixed }
+                    note = ""
+                    android.util.Log.i("WavyPlay", "alternate upload plays: " + alt.title)
+                } else {
+                    giveUp(ctx, cue, tries)
+                }
+            }
+            return
+        }
+        giveUp(ctx, cue, tries)
+    }
+
+    /** The song by another upload: same title, similar length, different video id. */
+    private suspend fun alternateFor(t: Track): Track? = withContext(Dispatchers.IO) {
+        try {
+            val q = (t.title + " " + t.artist).trim()
+            val arr = (com.wavy.music.wavy.Api.rpc("search_all", org.json.JSONObject().put("p_q", q).put("p_limit", 12)) as? org.json.JSONObject)
+                ?.optJSONArray("tracks")?.tracks().orEmpty()
+            val want = Regex("[^\\p{L}\\p{N}]+").replace(t.title.lowercase(), " ").trim()
+            arr.firstOrNull { c ->
+                c.id != t.id &&
+                    Regex("[^\\p{L}\\p{N}]+").replace(c.title.lowercase(), " ").trim() == want &&
+                    (t.dur <= 0 || c.dur <= 0 || kotlin.math.abs(c.dur - t.dur) <= 10)
+            }
+        } catch (e: Exception) { null }
+    }
+
+    /** Out of chances: keep the song out of the next set for a day and move on. */
+    private fun giveUp(ctx: Context, cue: Cue, tries: Int) {
         note = cue.track.title + " will not play, skipping"
         android.util.Log.i("WavyPlay", "giving up on " + cue.track.title + " after " + tries + " tries: " + lastError + " src=" + source)
         // keep it out of the next set for a day, so the same dead source is not tried again and again
