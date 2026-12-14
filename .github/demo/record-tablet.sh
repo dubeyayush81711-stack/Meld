@@ -21,11 +21,11 @@ tapq '^Get Started$'; for i in 1 2 3 4 5 6 7 8; do adb exec-out screencap -p > d
 sleep 2; snap tab_e1b_signin
 snap tab_e2_login_form
 # sign-in is Google-only in the UI now; the demo uses the app's hidden sign-in door (works only when signed out)
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
 sleep 16
 for try in 1 2 3; do
   if python3 .github/demo/ui.py find 'Continue with Google' >/dev/null 2>&1; then
-    adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"; sleep 14
+    adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"; sleep 14
   else break; fi
 done
 c=$(python3 .github/demo/ui.py find 'Accept & continue' 2>/dev/null) && { tap $c; sleep 3; adb shell input keyevent 4; sleep 2; }
@@ -57,28 +57,28 @@ nav 5; snap tab_r0_music
 nav 7; snap tab_r0_library
 # dev-383/384: wide party room (two columns) and the two-pane playlist, then the same party room in the narrow rotation
 tapq '^Home$' >/dev/null; sleep 2
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route party; sleep 9; snap tab_r0_party
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route party; sleep 9; snap tab_r0_party
 adb shell input keyevent 4; sleep 3
 tapq '^Favourites$' >/dev/null && { sleep 6; snap tab_r0_favs; adb shell input keyevent 4; sleep 2; }
 # dev-396: artist page two-pane (wide) and single-pane (narrow) evidence
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route "artist::Arijit Singh"; sleep 10; snap tab_r0_artist
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route "artist::Arijit Singh"; sleep 10; snap tab_r0_artist
 adb shell input keyevent 4; sleep 2
 rot 1; tapq '^Home$' >/dev/null; sleep 2
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route party; sleep 9; snap tab_r1_party
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route party; sleep 9; snap tab_r1_party
 adb shell input keyevent 4; sleep 2
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route "artist::Arijit Singh"; sleep 10; snap tab_r1_artist
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route "artist::Arijit Singh"; sleep 10; snap tab_r1_artist
 adb shell input keyevent 4; sleep 2
 rot 1
 # dev-396: foldable inner display (~854dp wide at 2.0 density): rail + two-pane layouts at a foldable width
 adb shell wm size 1708x1440; sleep 5
 snap tab_fold_home
 tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 4; snap tab_fold_library
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route "artist::Arijit Singh"; sleep 10; snap tab_fold_artist
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route "artist::Arijit Singh"; sleep 10; snap tab_fold_artist
 adb shell input keyevent 4; sleep 2
 adb shell wm size reset
 # API 30 playlist check (dev-616): create a playlist from Library, then add the playing song through the
 # player 3-dot -> Add to playlist. Screenshots at each step; a crash log dump at the end.
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity >/dev/null 2>&1; sleep 12
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity >/dev/null 2>&1; sleep 12
 snap tab_pl_0_relaunched
 tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 5
 snap tab_pl_1_list
@@ -90,19 +90,19 @@ snap tab_pl_4_typed
 tapq '^Create$' >/dev/null; sleep 5; snap tab_pl_5_created
 # the two new screens, in both rotations
 adb shell input keyevent 4; sleep 2
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix; sleep 8; snap tab_remix_land
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route remix; sleep 8; snap tab_remix_land
 # ---- the new onboarding steps and the set screen, on the wide layout ----
 for r in usecase langpick kindpick nightpick crowdpick set; do
   adb shell am force-stop $P; sleep 2
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route $r >/dev/null 2>&1
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route $r >/dev/null 2>&1
   sleep 14
   snap tab_onb_$r
 done
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route identify; sleep 8; snap tab_identify_land
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route identify; sleep 8; snap tab_identify_land
 adb shell input keyevent 4; sleep 2
 rot 1
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route remix; sleep 8; snap tab_remix_port
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route identify; sleep 8; snap tab_identify_port
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route remix; sleep 8; snap tab_remix_port
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route identify; sleep 8; snap tab_identify_port
 adb shell input keyevent 4; sleep 2
 # playlist detail pane on the wide rotation (the iPad-style list + detail)
 rot 0; sleep 3
@@ -120,7 +120,7 @@ tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 3
 tapq '^Playlists$' >/dev/null; sleep 2
 tapq '^API30 Test$' >/dev/null; sleep 5; snap tab_pl_10_opened
 adb shell am force-stop com.wavy.app; sleep 2
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity >/dev/null 2>&1; sleep 12; snap tab_pl_11_restarted
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity >/dev/null 2>&1; sleep 12; snap tab_pl_11_restarted
 tapq '^Library$' >/dev/null || tapq '^Your Library$' >/dev/null; sleep 3
 tapq '^Playlists$' >/dev/null; sleep 2
 tapq '^API30 Test$' >/dev/null; sleep 5; snap tab_pl_12_after_restart
@@ -136,7 +136,7 @@ w.close()"
 adb shell pm grant com.wavy.app android.permission.READ_EXTERNAL_STORAGE 2>/dev/null
 adb push /tmp/wavy_fp.wav /sdcard/wavy_fp.wav >/dev/null 2>&1
 adb shell ls -l /sdcard/wavy_fp.wav >> dumps-tablet/fp.txt 2>&1
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_fp --es wavy_fp_file /sdcard/wavy_fp.wav >/dev/null 2>&1
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_fp --es wavy_fp_file /sdcard/wavy_fp.wav >/dev/null 2>&1
 sleep 15
 adb logcat -d | grep -a "WavyFp" > dumps-tablet/fp.txt 2>/dev/null
 adb logcat -d > dumps-tablet/logcat.txt 2>/dev/null; adb logcat -d -b crash > dumps-tablet/crash.txt 2>/dev/null

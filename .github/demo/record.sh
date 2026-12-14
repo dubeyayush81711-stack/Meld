@@ -39,16 +39,16 @@ snap s2_login_light
 { echo "screen after fresh install, before sign-in:"; python3 .github/demo/ui.py find 'Continue with Google' >/dev/null 2>&1 && echo "Continue with Google: PRESENT" || echo "Continue with Google: missing"; python3 .github/demo/ui.py find 'Password|Email|Sign up|Forgot' >/dev/null 2>&1 && echo "email/password UI: PRESENT (BAD)" || echo "email/password UI: absent"; } > dumps/fresh_install_login.txt 2>&1
 # control: the hook must do nothing when the CI flag is off
 adb shell settings put global wavy_ci_demo 0
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"; sleep 12
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"; sleep 12
 { python3 .github/demo/ui.py find 'Continue with Google' >/dev/null 2>&1 && echo "flag off: still signed out (hook blocked) OK" || echo "flag off: signed in (BAD)"; } > dumps/hook_flag_off.txt 2>&1
 snap hook_flag_off
 adb shell settings put global wavy_ci_demo 1
 # sign-in is Google-only in the UI now; the demo uses the app's hidden sign-in door (works only when signed out)
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"
 sleep 16
 for try in 1 2 3; do
   if python3 .github/demo/ui.py find 'Continue with Google' >/dev/null 2>&1; then
-    adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"; sleep 14
+    adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"; sleep 14
   else break; fi
 done
 python3 .github/demo/ui.py find 'Continue with Google' >/dev/null 2>&1 && { echo 'FAIL: demo sign-in did not happen'; exit 1; }
@@ -121,12 +121,12 @@ if [ -f .github/demo/quick ]; then
   adb shell am send-trim-memory $P RUNNING_CRITICAL; sleep 3; adb shell input keyevent 3; sleep 2; adb shell am kill $P; sleep 2; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; snap mx_after_kill
   adb shell svc wifi disable; adb shell svc data disable; sleep 4; tap $((SW*12/100)) $((SH - SW*200/1000)); sleep 3; tap $((SW*5/8)) $((SH - SW*200/1000)); sleep 5; snap mx_offline_music; tap $((SW*3/8)) $((SH - SW*200/1000)); sleep 4; snap mx_offline_search; tap $((SW*7/8)) $((SH - SW*200/1000)); sleep 4; snap mx_offline_library
   adb shell svc wifi enable; adb shell svc data enable; sleep 25; snap mx_online_again; tap $((SW*5/8)) $((SH - SW*200/1000)); sleep 8; snap mx_online_music; tap $((SW*7/8)) $((SH - SW*200/1000)); sleep 8; snap mx_online_library
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 4
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 4
   tapq 'Country and region'; sleep 2; snap country_sheet; adb shell input text 'United%sStates'; sleep 2; snap country_typed; tapq '^United States'; sleep 2; snap country_set
   adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; tap $((SW*7/8)) $((SH - SW*200/1000)); sleep 6
   tapq '^Artists$'; sleep 2; tap $((SW*91/100)) $((SH*10/100)); sleep 5; sleep 20; snap picker_open; tap $((SW/2)) $((SH*29/100)); sleep 2; adb shell input text 'taylor%sswift'; sleep 8; snap picker_search; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; snap picker_back
   # NORMAL look tour (t-543): switch in Settings > Display, then every main screen
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 4
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 4
   tapq '^Display$'; sleep 3; snap n_display
   adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12
   snap n_home; adb shell input swipe $((SW/2)) $((SH*70/100)) $((SW/2)) $((SH*25/100)) 400; sleep 2; snap n_home2; adb shell input swipe $((SW/2)) $((SH*25/100)) $((SW/2)) $((SH*80/100)) 400; sleep 1
@@ -143,7 +143,7 @@ if [ -f .github/demo/quick ]; then
   adb shell monkey -p $P --pct-syskeys 0 --pct-nav 0 --pct-appswitch 0 --throttle 60 -s 11 600 > dumps/monkey.txt 2>&1
   { echo "fatal: $(adb logcat -d | grep -c 'FATAL EXCEPTION')"; echo "anr: $(adb logcat -d | grep -c 'ANR in')"; adb logcat -d | grep -A6 'FATAL EXCEPTION' | head -30; } > dumps/stress.txt
   snap after_stress
-  for i in 1 2 3 4; do adb shell input keyevent 4; sleep 1; done; adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 5; snap n_settings_top; for i in 1 2 3 4 5 6 7 8; do tapq '^Sign out$' && break; adb shell input swipe $((SW/2)) $((SH*75/100)) $((SW/2)) $((SH*25/100)) 300; sleep 1; done; snap n_settings_bottom; sleep 8; snap n_welcome; tapq '^Get Started$'; sleep 8; snap n_login
+  for i in 1 2 3 4; do adb shell input keyevent 4; sleep 1; done; adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route settings; sleep 5; snap n_settings_top; for i in 1 2 3 4 5 6 7 8; do tapq '^Sign out$' && break; adb shell input swipe $((SW/2)) $((SH*75/100)) $((SW/2)) $((SH*25/100)) 300; sleep 1; done; snap n_settings_bottom; sleep 8; snap n_welcome; tapq '^Get Started$'; sleep 8; snap n_login
   # ---- auth flow check (Ayush Dec 9): email + password page, unknown email -> sign-up page, create account, then log in as an existing account
   adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1; adb shell settings put global airplane_mode_on 0; adb shell svc wifi enable; adb shell svc data enable; sleep 10; adb shell dumpsys connectivity | grep -c 'state: CONNECTED' > dumps/auth_net.txt
   AE="authdemo$(date +%s)@guest.wavy.app"; AP="Wv$(date +%s | rev)Xq"
@@ -233,7 +233,7 @@ true
 # additional checks are appended in the next combined-build run after Party assertions pass
 # Combined-build functional checks. Require destinations, not just taps.
 adb shell input keyevent 4; sleep 3
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route settings
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route settings
 sleep 3; assert_ui '^Settings$' settings_hub; snap settings_hub
 for page in 'Content and display' 'Display' 'Playback' 'Storage and offline' 'Backup and restore' 'DJ' 'Sound profiles' 'Pro audio' 'Advanced options' 'Ultron' 'Accounts' 'About and support'; do
   # Hub scroll position can survive returning from a page.
@@ -268,12 +268,12 @@ for page in 'Content and display' 'Display' 'Playback' 'Storage and offline' 'Ba
 # Snapshots only; the polish pass reviews them before any release.
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4
 for route in search recent party settings; do
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route "$route"; sleep 4; snap "land_$route"
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route "$route"; sleep 4; snap "land_$route"
 done
 adb shell settings put system user_rotation 0; sleep 3; snap land_sweep_back
 # New shortcut routes, including a second Intent delivered to the running activity.
 for route in search recent party; do
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route "$route"
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route "$route"
   sleep 3; snap "widget_route_$route"
   case "$route" in
     search) assert_ui 'Search|songs|artists' widget_search;;
@@ -295,7 +295,7 @@ adb shell dumpsys appwidget > dumps/appwidget.txt
 adb logcat -d > dumps/logcat_final.txt
 if grep -A15 'FATAL EXCEPTION' dumps/logcat_final.txt | grep -qE 'com\.metrolist|com\.wavy'; then echo 'FAIL: final crash'; exit 1; fi
 # Song/ringtone path after launcher checks.
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route search
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route search
 sleep 3
 c=$(python3 .github/demo/ui.py edit 0) && { tap $c; typeslow 'kesariya'; adb shell input keyevent 66; }
 sleep 10; snap final_search
@@ -303,7 +303,7 @@ sleep 10; snap final_search
 # Time is wall clock from pressing Enter until the result list shows, polled with uiautomator dumps (about 1 s resolution), on a CI emulator.
 : > dumps/search_probe.txt
 for q in 'tum hi ho' 'vaathi coming' 'excuse me ap dhillon' 'blinding lights' 'dynamite bts'; do
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route search; sleep 3
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route search; sleep 3
   c=$(python3 .github/demo/ui.py edit 0) && { tap $c; typeslow "$q"; }
   t0=$(date +%s.%N); adb shell input keyevent 66
   got=0
@@ -320,7 +320,7 @@ print('  texts:', ' | '.join(t[:22]))
 " >> dumps/search_probe.txt
 done
 cat dumps/search_probe.txt
-adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity --es wavy_widget_route search; sleep 3
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route search; sleep 3
 c=$(python3 .github/demo/ui.py edit 0) && { tap $c; typeslow 'kesariya'; adb shell input keyevent 66; }
 sleep 10
 # Song options is an explicit accessible target, not a guessed icon coordinate.
@@ -365,7 +365,7 @@ else echo 'FAIL: song options missing'; exit 1; fi
   # Dismiss the soft keyboard if it is up (it covers the mini player); back only closes the keyboard when it is showing.
   if adb shell dumpsys input_method | grep -q 'mInputShown=true'; then adb shell input keyevent 4; sleep 2; fi
   # If earlier back presses left the app, bring it back (no-op when it is already in front).
-  adb shell am start -n com.wavy.app/com.metrolist.music.wavy.WavyActivity >/dev/null 2>&1; sleep 3
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity >/dev/null 2>&1; sleep 3
   W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1); H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); D=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
   c=$(python3 .github/demo/ui.py find '^Song options$'); y=$(echo $c | awk '{print $2}')
   [ -n "$y" ] && tap 150 $y; sleep 10; snap land_p0_portrait
