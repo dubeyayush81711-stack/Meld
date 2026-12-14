@@ -25,8 +25,10 @@ import org.json.JSONObject
  */
 object LangPool {
     /** Bumped when a pool is written, so a shelf that showed the chart can redraw with the deep pool. */
-    var version by androidx.compose.runtime.mutableIntStateOf(0)
-        private set
+    private val versionState = androidx.compose.runtime.mutableIntStateOf(0)
+    var version: Int
+        get() = versionState.intValue
+        private set(v) { versionState.intValue = v }
     private const val KEY = "lang_pool_v2_"
     private const val MAX_AGE_MS = 7L * 24 * 3_600_000L
     const val WANT = 100
