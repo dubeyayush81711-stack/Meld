@@ -13,15 +13,15 @@ class LanguageGuardTest {
         assertEquals("haryanvi", LangGuard.lang(song("Boom Shaka", "KR\$NA & Dhanda Nyoliwala")))
         assertEquals("international", LangGuard.lang(song("Shape of You", "Ed Sheeran")))
         assertEquals("hindi", LangGuard.lang(song("Tum Hi Ho", "Arijit Singh")))
-        assertEquals("punjabi", LangGuard.lang(song("Softly", "Karan Aujla & Ikky")))
+        assertEquals("punjabi", LangGuard.lang(song("Kudi Punjab Di", "Karan Aujla & Ikky")))
     }
     @Test fun explicitLanguageWinsOverSharedSinger() {
         assertEquals("tamil", LangGuard.lang(song("Nache Nache (Tamil)", "Thaman S, Nakash Aziz & Brinda")))
     }
-    @Test fun chartProvenanceWinsOverSharedComposer() {
+    @Test fun anAmbiguousChartRowRemainsUnverified() {
         val track = song("Endhayya Saami", "Ajay-Atul & Karthik", "chart-test")
         LangGuard.rememberChart("telugu", listOf(track))
-        assertEquals("telugu", LangGuard.lang(track))
+        assertNull(LangGuard.verifiedLanguage(track))
     }
     @Test fun englishAliasAndJunk() {
         assertEquals(LangGuard.canonical("English"), LangGuard.canonical("International"))

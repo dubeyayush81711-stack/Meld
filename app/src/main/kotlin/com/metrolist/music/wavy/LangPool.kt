@@ -28,7 +28,7 @@ object LangPool {
     var version: Int
         get() = versionState.intValue
         private set(v) { versionState.intValue = v }
-    private const val KEY = "dc_lang_pool_v3_"
+    private const val KEY = "dc_lang_pool_v4_"
     private const val MAX_AGE_MS = 7L * 24 * 3_600_000L
     const val WANT = 100
     private const val PER_ARTIST = 4
@@ -180,7 +180,8 @@ object LangPool {
         val arr = JSONArray()
         list.forEach { t ->
             arr.put(JSONObject().put("i", t.id).put("t", t.title).put("a", t.artist)
-                .put("c", t.cover ?: "").put("d", t.dur).put("ai", t.artistId ?: "").put("al", t.album ?: ""))
+                .put("c", t.cover ?: "").put("d", t.dur).put("ai", t.artistId ?: "").put("al", t.album ?: "")
+                .put("cl", JSONArray(LangGuard.chartLanguages(t).toList())))
         }
         return JSONObject().put("at", at).put("tracks", arr).toString()
     }
@@ -194,7 +195,11 @@ object LangPool {
                 val id = t.optString("i")
                 if (id.isBlank()) null else Track(id, t.optString("t"), t.optString("a"),
                     t.optString("c").takeIf { it.isNotBlank() }, t.optInt("d"),
-                    t.optString("ai").takeIf { it.isNotBlank() }, t.optString("al").takeIf { it.isNotBlank() })
+                    t.optString("ai").takeIf { it.isNotBlank() }, t.optString("al").takeIf { it.isNotBlank() }).also { track ->
+                    t.optJSONArray("cl")?.let { labels ->
+                        for (index in 0 until labels.length()) LangGuard.rememberChart(labels.optString(index), listOf(track))
+                    }
+                }
             }
         } catch (e: Exception) { emptyList() }
     }

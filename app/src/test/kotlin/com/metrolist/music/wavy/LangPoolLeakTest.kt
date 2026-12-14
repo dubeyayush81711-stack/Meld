@@ -11,7 +11,7 @@ class LangPoolLeakTest {
     private val english = song("e", "Shape of You", "Ed Sheeran")
     private val englishWithRegionalArtist = song("ea", "Dance Tonight", "Pawan Singh")
     private val romanHindi = song("rh", "Tum Hi Ho", "Arijit Singh")
-    private val romanPunjabi = song("rp", "Softly", "Karan Aujla")
+    private val romanPunjabi = song("rp", "Kudi Punjab Di", "Karan Aujla")
     private val romanBhojpuri = song("rb", "Lollipop Lagelu (Bhojpuri)", "Pawan Singh")
     private val unknown = song("u", "Falling Stars", "Unknown")
     private val ambiguous = song("d", "सपना", "Unknown")
@@ -19,24 +19,29 @@ class LangPoolLeakTest {
     private val inputs = listOf(hindi, punjabi, bhojpuri, english, englishWithRegionalArtist,
         romanHindi, romanPunjabi, romanBhojpuri, unknown, ambiguous, mixedScript)
 
-    @Test fun hindiAndPunjabiRejectContaminatedPools() {
-        // Simulate chart pollution. Search, curated, and history candidates face the same gate.
-        LangGuard.rememberChart("hindi", inputs)
-        LangGuard.rememberChart("punjabi", inputs)
+    @Test fun hindiAndPunjabiKeepRomanizedSongsButRejectEnglishAndUnknown() {
+        LangGuard.rememberChart("hindi", listOf(english, englishWithRegionalArtist, romanHindi))
+        LangGuard.rememberChart("punjabi", listOf(english, romanPunjabi))
         val pool = LangPool.keep(inputs, "hindi") + LangPool.keep(inputs, "punjabi")
-        assertEquals(listOf("h", "p"), pool.map { it.id })
-        assertEquals(pool, LangGuard.strictFilter(inputs, setOf("hindi", "punjabi")))
-        assertTrue(pool.none { it.title.any { c -> c in 'A'..'Z' || c in 'a'..'z' } })
+        assertEquals(listOf("h", "rh", "p", "rp"), pool.map { it.id })
+        assertEquals(setOf("h", "rh", "p", "rp"), LangGuard.strictFilter(inputs, setOf("hindi", "punjabi")).map { it.id }.toSet())
     }
 
-    @Test fun bhojpuriRejectsMixedAndLatinEvenForBhojpuriArtists() {
-        LangGuard.rememberChart("bhojpuri", inputs)
+    @Test fun bhojpuriKeepsRomanizedSongsWithoutAdmittingEnglishByAKnownArtist() {
+        LangGuard.rememberChart("bhojpuri", listOf(english, englishWithRegionalArtist, romanBhojpuri))
         val pool = LangPool.keep(inputs, "bhojpuri")
-        assertEquals(listOf("b"), pool.map { it.id })
+        assertEquals(listOf("b", "rb"), pool.map { it.id })
         val picks = SetFilter.select(SetFilter.Answer(setOf("bhojpuri"), setOf("Pawan Singh"), "", ""),
             mapOf("Pawan Singh" to inputs), inputs, inputs, emptySet())
-        assertEquals(listOf("b"), picks.map { it.track.id })
-        assertTrue(pool.none { it.title.any { c -> c in 'A'..'Z' || c in 'a'..'z' } })
+        assertEquals(listOf("b", "rb"), picks.map { it.track.id })
+    }
+
+    @Test fun internationalChartEvidenceCannotBeOverwrittenByARegionalChart() {
+        val crossover = song("cross-listed", "Kudi Punjab Di", "Karan Aujla")
+        LangGuard.rememberChart("international", listOf(crossover))
+        LangGuard.rememberChart("punjabi", listOf(crossover))
+        assertFalse(LangGuard.eligible(crossover, setOf("punjabi")))
+        assertTrue(LangGuard.eligible(crossover, setOf("english")))
     }
 
     @Test fun englishNeedsExplicitOptInAndAnExactRegionalSelectionWinsOverMixed() {

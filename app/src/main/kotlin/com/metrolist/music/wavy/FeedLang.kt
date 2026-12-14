@@ -110,7 +110,9 @@ object Recent {
 internal fun JSONArray?.chartTracks(code: String): List<Track> {
     if (this == null) return emptyList()
     return (0 until length()).mapNotNull { i -> optJSONObject(i)?.let { row ->
-        row.toTrack().also { LangGuard.rememberChart(row.optString("sublang").ifBlank { code }, listOf(it)) }
+        row.toTrack().also { track ->
+            LangGuard.rememberChart(row.optString("sublang").ifBlank { code }, listOf(track))
+        }
     } }
 }
 
