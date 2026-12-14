@@ -488,11 +488,19 @@ object SetPlan {
         for (l in langs) {
             // only the top of each language chart is good enough to fill a set: deeper than this is filler
             val list = try { Curated.forLanguage(l, 25) } catch (e: Exception) { emptyList() }
-            list.forEach { if (it.id !in guestIds && alive(it)) language.putIfAbsent(it.id, it) }
+            // strict: a chart carries neighbours (the Hindi chart holds Punjabi and English hits), and only the chosen
+            // languages may reach the set. A song whose language cannot be read is left out rather than guessed in.
+            val kept = if ("any" in langs) list else LangGuard.strictFilter(list, langs)
+            kept.forEach { if (it.id !in guestIds && alive(it)) language.putIfAbsent(it.id, it) }
         }
         val hits = if (fast) emptySet<String>() else try { hitsChart() } catch (e: Exception) { emptySet<String>() }
         val chart = LinkedHashMap<String, Track>()
-        if (!fast) try { loadChart().forEach { if (it.id !in guestIds && it.id !in language) chart.putIfAbsent(it.id, it) } } catch (e: Exception) { }
+        if (!fast) try {
+            val national = loadChart()
+            // the national hits chart is every language at once, so it is filtered the same way before it can fill a set
+            val usable = if ("any" in langs) national else LangGuard.strictFilter(national, langs)
+            usable.forEach { if (it.id !in guestIds && it.id !in language) chart.putIfAbsent(it.id, it) }
+        } catch (e: Exception) { }
         android.util.Log.i("WavySet", "pools langs=" + langs.joinToString(",") + " artists=" + guests.size +
             " artistSongs=" + guestIds.size + " language=" + language.size + " chart=" + chart.size + " hits=" + hits.size)
         return Pools(artistSongs, language.values.toList(), chart.values.toList())

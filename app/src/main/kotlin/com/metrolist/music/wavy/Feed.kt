@@ -588,9 +588,13 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 Text("Pick one or more. The feed follows them.", Modifier.padding(top = 4.dp, bottom = 14.dp), style = ts(13, color = Color(0xFFB9B2C4)))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     @Composable fun Chip(label: String, on: Boolean, click: () -> Unit) = Text(label, Modifier.then(if (on) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f).lens()).clickable { click() }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium))
-                    Chip("Mixed", langs.isEmpty()) { langs = emptyList(); S.put("feed_langs", ""); showLang = false }
+                    Chip("Mixed", langs.isEmpty()) { langs = emptyList(); S.put("feed_langs", ""); S.put("my_langs_" + Api.uid, ""); showLang = false }
                     titles.forEach { t -> val on = langs.any { it.equals(t, true) }
-                        Chip(t, on) { langs = if (on) langs.filterNot { it.equals(t, true) } else langs + t; S.put("feed_langs", langs.joinToString(",")) } }
+                        Chip(t, on) {
+                            langs = if (on) langs.filterNot { it.equals(t, true) } else langs + t
+                            // the same list the builder writes, so the two can never disagree
+                            S.put("feed_langs", langs.joinToString(",")); S.put("my_langs_" + Api.uid, langs.joinToString(","))
+                        } }
                 }
             }
         }

@@ -73,7 +73,10 @@ object LangPick {
 
     fun save(sel: Set<String>) {
         val u = Api.uid ?: ""
+        // one list, written to both keys: the builder used to write only this one while the Music tab kept its own,
+        // and the stale tab value won, so picking only Bhojpuri still gave Hindi and Punjabi (Ayush, 14 Dec)
         S.put("my_langs_$u", sel.joinToString(","))
+        S.put("feed_langs", sel.joinToString(","))
         LangGuard.reset()
     }
 

@@ -52,8 +52,9 @@ object LangGuard {
         val histN = try { Recent.list.size } catch (e: Exception) { 0 }
         val key = u + "|" + feedSel + "|" + saved + "|" + histN
         if (keyed == key) return allowed
-        // The language chip on the Music tab is the live choice; the onboarding list is the fallback.
-        val raw = if (feedSel.isNotBlank()) feedSel else saved
+        // Both keys are written together now, so either can be read; the picker's list is read first because a stale
+        // tab value used to override a fresh pick and quietly bring other languages back.
+        val raw = if (saved.isNotBlank()) saved else feedSel
         var l = raw.split(",").map { canonical(it) }.filter { it.isNotBlank() }.toSet()
         // Nothing was ever picked: guess the languages from what the person actually plays, so recommendations stay same-language anyway.
         if (l.isEmpty()) l = derivedLangs().ifEmpty { localeLangs() }
@@ -120,6 +121,16 @@ object LangGuard {
     fun ok(t: Track): Boolean { if (!quality(t)) return false; return lang_ok(t) }
     private fun lang_ok(t: Track): Boolean { val a = allow() ?: return true; val l = lang(t) ?: return true; return l in a }
     fun filter(l: List<Track>): List<Track> = l.filter { ok(it) }
+    /**
+     * Strict, for the set: only the chosen languages, and a song whose language cannot be read is left out instead of
+     * being guessed in. A small set in the right language beats a full one with another language in it (Ayush, 14 Dec:
+     * "jo select kare bas wahi").
+     */
+    fun strictFilter(l: List<Track>, allowed: Collection<String>): List<Track> {
+        val a = allowed.map { canonical(it) }.toSet()
+        if (a.isEmpty()) return l
+        return l.filter { t -> quality(t) && lang(t)?.let { it in a || ("south" in a && it in south) } == true }
+    }
     /** Never reinsert known wrong-language songs when a recommendation source is empty. */
     fun filterKeep(l: List<Track>): List<Track> = filter(l)
 }
