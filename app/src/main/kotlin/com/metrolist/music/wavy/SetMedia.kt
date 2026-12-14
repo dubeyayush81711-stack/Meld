@@ -96,6 +96,29 @@ class SetMediaService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         attach(this)
+        // A foreground service has five seconds to post its notification or the system kills the process with
+        // RemoteServiceException. Media3 only posts once the player has something to show, and the deck is started
+        // before the first song is ready, so the app crashed right as the set began (seen in the demo run, 14 Dec).
+        // A quiet placeholder holds the slot; the real controls replace it a moment later.
+        try {
+            val nm = getSystemService(android.app.NotificationManager::class.java)
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                nm?.createNotificationChannel(
+                    android.app.NotificationChannel("wavy_set", "Set playing", android.app.NotificationManager.IMPORTANCE_LOW)
+                )
+            }
+            val n = androidx.core.app.NotificationCompat.Builder(this, "wavy_set")
+                .setSmallIcon(com.wavy.music.R.drawable.small_icon)
+                .setContentTitle("Wavy")
+                .setContentText("Starting the set")
+                .setOngoing(true)
+                .setSilent(true)
+                .build()
+            startForeground(PLACEHOLDER_ID, n)
+            android.util.Log.i("WavySet", "foreground slot taken while the set starts")
+        } catch (e: Exception) {
+            android.util.Log.i("WavySet", "could not take the foreground slot: " + (e.message ?: "?"))
+        }
         val p = SetDeckPlayer(this)
         player = p
         // the app's own MusicService already owns the default session id, and two sessions with the same id crash the
@@ -144,6 +167,12 @@ class SetMediaService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
+    /** The real controls are up: drop the placeholder so only one notification is left. */
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        super.onUpdateNotification(session, startInForegroundRequired)
+        try { getSystemService(android.app.NotificationManager::class.java)?.cancel(PLACEHOLDER_ID) } catch (e: Exception) { }
+    }
+
     /** Called by SetDeck while a set plays: keeps the clock in the notification honest. */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { SetDeck.stop(); stopSelf(); return START_NOT_STICKY }
@@ -160,6 +189,7 @@ class SetMediaService : MediaSessionService() {
 
     override fun onDestroy() {
         detach(this)
+        try { getSystemService(android.app.NotificationManager::class.java)?.cancel(PLACEHOLDER_ID) } catch (e: Exception) { }
         try { session?.release() } catch (e: Exception) { }
         session = null
         player = null
@@ -168,6 +198,7 @@ class SetMediaService : MediaSessionService() {
 
     companion object {
         const val ACTION_STOP = "com.wavy.music.wavy.STOP_SET"
+        private const val PLACEHOLDER_ID = 4711
 
         /** Starts the controls, but only when the phone will actually show them. */
         fun start(ctx: android.content.Context) {
