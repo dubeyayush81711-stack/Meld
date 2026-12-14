@@ -145,7 +145,13 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     var tint by remember { mutableStateOf(Color(0xFF55091F)) }
     var tint2 by remember { mutableStateOf(Color(0xFF3A0A1E)) }
     LaunchedEffect(m?.id, m?.thumbnailUrl) {
-        val u = m?.thumbnailUrl ?: return@LaunchedEffect
+        val u = m?.thumbnailUrl
+        if (u.isNullOrBlank()) {
+            // no artwork on this one: back to the plain player colour instead of wearing the last song's tint
+            tint = Color(0xFF55091F); tint2 = Color(0xFF3A0A1E)
+            android.util.Log.i("WavyTint", "song=" + (m?.id ?: "-") + " has no artwork, plain tint")
+            return@LaunchedEffect
+        }
         val key = "tint_" + (m?.id ?: "")
         val cached = S.s(key)
         if (cached.contains(",")) {
@@ -222,8 +228,11 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             // Display toggle (Ayush 5:43): the cover itself as the background, dimmed so text stays readable.
             // Crossfaded on the cover URL, so a new song brings its own backdrop in smoothly instead of swapping it.
             if ((bgMode == "cover" || coverBg.value) && !Reduce.on) {
-                androidx.compose.animation.Crossfade(hiRes(m?.thumbnailUrl), animationSpec = androidx.compose.animation.core.tween(240), label = "coverBg") { u ->
+                // keyed on the song, not only its url: a song with no cover used to leave the previous one on screen
+                androidx.compose.animation.Crossfade(m?.id to hiRes(m?.thumbnailUrl), animationSpec = androidx.compose.animation.core.tween(280), label = "coverBg") { key ->
+                    val u = key.second
                     if (u != null) AsyncImage(u, null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.62f }, contentScale = ContentScale.Crop)
+                    else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, bg2))))
                 }
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x22000000), 0.55f to Color(0x66000000), 1f to Color(0xCC000000))))
             }
