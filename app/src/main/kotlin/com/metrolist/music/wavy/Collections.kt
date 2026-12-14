@@ -259,18 +259,21 @@ object Collections {
         }
         // Reject candidates with no positive language evidence.
         fun fits(t: Track) = if (lang == null) LangGuard.ok(t) else LangGuard.matches(t, lang)
-        // the moment's own songs first: the famous seeds and the words the catalogue answers to, both gated
-        val concept = ArrayList<Track>()
-        picks.filterNotNull().forEach { t -> if (fits(t)) concept.add(t) }
-        for (w in th.words) {
-            if (concept.size >= 60) break
-            concept.addAll(collect(w).filter { fits(it) })
-        }
-        // then that language's own ranked pool: every track in it already passed the language gate, so the card reaches a
-        // real length instead of dying at a handful (Ayush wants wedding, party, birthday and old Bollywood, 15 Dec)
+        // that language's own ranked pool first: every track in it already passed the language gate, so membership in it
+        // is positive evidence and a moment's song is allowed on that basis alone
         val pool = if (lang == null) emptyList() else try {
             LangPool.offered(LangPool.ensure(lang))
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+        val poolIds = pool.mapTo(HashSet()) { it.id }
+        // the moment's own songs: the famous seeds and the words the catalogue answers to, kept when the gate accepts
+        // them or when they are already in that language's gated pool (a search result alone is not evidence)
+        fun keep(t: Track) = fits(t) || t.id in poolIds
+        val concept = ArrayList<Track>()
+        picks.filterNotNull().forEach { t -> if (keep(t)) concept.add(t) }
+        for (w in th.words) {
+            if (concept.size >= 60) break
+            concept.addAll(collect(w).filter { keep(it) })
+        }
         val done = fill(fill(concept) + pool)
         // one line per card, so the number on the tile can be traced to what it was built from
         android.util.Log.i("WavyPool", "occasion " + th.id + " lang=" + lang + " concept=" + concept.size + " pool=" + pool.size + " shown=" + done.size)
