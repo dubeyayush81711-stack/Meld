@@ -137,13 +137,18 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
             Text(
                 if (building) "Building the set..." else "The first " + cues.size + " songs · more keep coming all night, same vibe",
                 Modifier.padding(top = 8.dp),
-                style = TextStyle(fontFamily = Inter, fontSize = 20.sp, color = Color.White.copy(alpha = 0.6f))
+                style = TextStyle(fontFamily = Inter, fontSize = 20.sp, color = Color.White.copy(alpha = 0.6f)),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text("Best with the phone plugged into a speaker.", Modifier.padding(top = 6.dp),
-                style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.45f)))
+                style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.45f)),
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             // a song the room wants that the plan missed: search it and it joins the set (Ayush, Dec 13)
-            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Missing a song? Request it", style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.6f)))
+            // one line each on a narrow phone: the label gives way with an ellipsis, the button never gets pushed off
+            Row(Modifier.padding(top = 12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Missing a song? Request it", Modifier.weight(1f, fill = false), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.6f)),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(12.dp))
                 Text("+ SEARCH", Modifier.clip(RoundedCornerShape(50)).border(2.dp, accent, RoundedCornerShape(50))
                     .clickable { reqOpen = true }.padding(horizontal = 16.dp, vertical = 8.dp),
