@@ -44,6 +44,8 @@ adb logcat -d > dumps-soak/logcat.txt 2>&1
   echo "== blend"; grep -a WavyBlend dumps-soak/logcat.txt | tail -10
   echo "== set"; grep -a "WavySet" dumps-soak/logcat.txt | tail -30
   echo "== code=2000 / source error lines"; grep -ac "code=2000\|Source error" dumps-soak/logcat.txt || true
+  echo "== language leaks in picks (a pick that names another language)"; grep -a "WavySet : pick" dumps-soak/logcat.txt | grep -aiE "\((tamil|telugu|punjabi|bhojpuri|marathi|gujarati|kannada|malayalam)\)" | head -8 || true
+  echo "== plan lines"; grep -a "WavySet : plan answer" dumps-soak/logcat.txt | tail -3 || true
   echo "== fatal"; grep -ac "FATAL EXCEPTION" dumps-soak/logcat.txt || true
   echo "== anr"; grep -ac "ANR in" dumps-soak/logcat.txt || true
 } > dumps-soak/summary.txt
