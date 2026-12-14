@@ -2,6 +2,7 @@
 package com.wavy.music.wavy
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -110,7 +111,7 @@ object Curated {
         val seedsFor = seeds[lang] ?: return@withContext forLanguage(lang, want)
         val found = kotlinx.coroutines.coroutineScope {
             seedsFor.take(20).map { q ->
-                kotlinx.coroutines.async {
+                async {
                     try {
                         kotlinx.coroutines.withTimeoutOrNull(6_000) {
                             val arr = (Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", 3)) as? JSONObject)?.optJSONArray("songs")?.tracks()

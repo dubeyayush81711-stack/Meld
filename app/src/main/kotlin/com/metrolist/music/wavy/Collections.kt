@@ -191,7 +191,9 @@ object Collections {
      * language's own chart as the tail so the card really reaches about a hundred songs instead of stopping at a dozen.
      */
     private suspend fun occasion(th: Theme, lang: String, splitByLanguage: Boolean): Shelf? {
-        val picks = th.seeds.map { seed -> async { try { pick(seed) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }.awaitAll()
+        val picks = kotlinx.coroutines.coroutineScope {
+            th.seeds.map { seed -> async { try { pick(seed) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } } }.awaitAll()
+        }
         val got = ArrayList<Track>()
         // a seed is only kept when it really is the song of this language's card, or when its language cannot be read
         picks.filterNotNull().forEach { t -> if (LangGuard.lang(t)?.let { LangGuard.canonical(it) == lang } != false) got.add(t) }
