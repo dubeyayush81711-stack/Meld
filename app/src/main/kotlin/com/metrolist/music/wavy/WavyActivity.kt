@@ -125,6 +125,13 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.SetDeck.stop()
                 android.util.Log.i("WavySet", "deck proof stopped on request")
             }
+            // CI only: build a real set with Hindi as the only chosen language, so the log can show nothing else got in
+            if (route == "demo_set_hi" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.wavy.music.wavy.LangPick.save(setOf("hindi"))
+                android.util.Log.i("WavySet", "ci set requested with languages=[hindi] only")
+                com.wavy.music.wavy.CiRoute.pending = "set"
+                com.wavy.music.wavy.SetPlan.autoStart = true
+            }
             // CI only: open the set screen for its screenshots
             if (route == "set" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.wavy.music.wavy.SetPlan.forceOpen = true; com.wavy.music.wavy.CiRoute.pending = "set"
