@@ -113,7 +113,10 @@ fun LangPickerScreen(onDone: () -> Unit) {
     LaunchedEffect(Unit) {
         LangPick.LANGS.forEach { (key, _) ->
             launch {
-                val n = if (key == "any") 60 else try { Curated.forLanguage(key, 60).size } catch (e: Exception) { 0 }
+                // the count is the widened pool when the phone already has it; otherwise the cheap chart count, so
+                // opening the picker never starts ten heavy builds at once
+                val cachedPool = LangPool.cached(key).size
+                val n = if (key == "any") 60 else if (cachedPool > 0) cachedPool else try { Curated.forLanguage(key, 60).size } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { 0 }
                 counts[key] = n
                 android.util.Log.i("WavyLang", "count " + key + "=" + n)
             }
