@@ -53,6 +53,21 @@ object DeckClock {
         return ((left + 999L) / 1000L).toInt().coerceIn(1, 8)
     }
 
+    /**
+     * How fast the incoming deck should run so its pulse matches the outgoing song, the way a DJ nudges a record into
+     * time. Only when the two tempos are genuinely close: a big jump is not a blend, and forcing it would sound like a
+     * chipmunk. Returns 1.0 (leave it alone) when either tempo is unknown or they are too far apart.
+     */
+    fun tempoMatch(fromBpm: Double?, toBpm: Double?, maxPercent: Double = 0.06): Float {
+        if (fromBpm == null || toBpm == null || fromBpm <= 0.0 || toBpm <= 0.0) return 1f
+        val want = fromBpm / toBpm
+        // half and double time are the same pulse: a 70 and a 140 song can still blend
+        val options = listOf(want, want * 2.0, want / 2.0)
+        val best = options.minByOrNull { kotlin.math.abs(1.0 - it) } ?: return 1f
+        if (kotlin.math.abs(1.0 - best) > maxPercent) return 1f
+        return best.toFloat()
+    }
+
     /** Equal-power fade at point [t] of the fade: the outgoing deck and the incoming deck, neither dipping. */
     fun gain(t: Float): Pair<Float, Float> {
         val x = t.coerceIn(0f, 1f)

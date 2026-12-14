@@ -517,6 +517,8 @@ object SetDeck {
     private fun crossfade(next: Cue) {
         val from = live()
         val to = idle()
+        // the song that is leaving, kept before nowPlaying is replaced: its tempo is what the new one is nudged to
+        val outgoing = nowPlaying
         val at = try { from?.currentPosition ?: 0L } catch (e: Exception) { 0L }
         try { Played.mark(next.track) } catch (_: Exception) { }   // heard once in this session: it will not come back
         android.util.Log.i("WavySet", "crossfade " + (nowPlaying?.track?.title ?: "?") + " -> " + next.track.title + " at=" + at + "ms fade=" + chosenFadeMs() + "ms")
@@ -530,6 +532,17 @@ object SetDeck {
         countdown = 0
         scope.launch {
             // the next deck must be running before the ramp starts, otherwise the fade is silence into silence
+            // beat-matched entry: when the two songs are close in tempo, the incoming deck is nudged into time and
+            // returned to its own speed once the blend is done. Unknown or distant tempos stay untouched.
+            val fromBpm = try { outgoing?.track?.let { DjMix.cached(it.id)?.bpm } } catch (e: Exception) { null }
+            val toBpm = try { DjMix.cached(next.track.id)?.bpm } catch (e: Exception) { null }
+            val nudge = DeckClock.tempoMatch(fromBpm, toBpm)
+            if (nudge != 1f) {
+                try { to?.setPlaybackParameters(androidx.media3.common.PlaybackParameters(nudge)) } catch (e: Exception) { }
+                android.util.Log.i("WavyBlend", "tempo nudge " + fromBpm + " -> " + toBpm + " speed=" + nudge)
+            } else {
+                android.util.Log.i("WavyBlend", "tempo not matched (from=" + fromBpm + " to=" + toBpm + "), plain blend")
+            }
             try { to?.playWhenReady = true; to?.play() } catch (e: Exception) { }
             val ready = try { to?.playbackState } catch (e: Exception) { -1 }
             android.util.Log.i("WavySet", "blend start from.vol=" + (try { from?.volume } catch (e: Exception) { -1f }) +
@@ -553,6 +566,8 @@ object SetDeck {
                 delay(40L)
             }
             try { to.volume = 1f } catch (e: Exception) { }
+            // back to the song's own speed once it owns the room
+            if (nudge != 1f) try { to.setPlaybackParameters(androidx.media3.common.PlaybackParameters(1f)) } catch (e: Exception) { }
             try { from.stop(); from.clearMediaItems() } catch (e: Exception) { }
             blendUntil = 0L
             advancing = false

@@ -109,4 +109,25 @@ class DeckClockTest {
         // the last song of a set waits at its cut instead of fading into nothing
         assertEquals(DeckClock.Step.WAIT, DeckClock.step(59_900L, 60_000L, false, false))
     }
+
+    @Test
+    fun aCloseTempoIsNudgedIntoTime() {
+        // 120 into 124 is inside the usual window: the incoming deck runs slightly slower to match
+        val speed = DeckClock.tempoMatch(120.0, 124.0)
+        assertEquals(120.0 / 124.0, speed.toDouble(), 0.0005)
+    }
+
+    @Test
+    fun halfAndDoubleTimeCountAsTheSamePulse() {
+        val speed = DeckClock.tempoMatch(140.0, 70.0)
+        assertEquals(1f, speed, 0.0005f)
+    }
+
+    @Test
+    fun aDistantOrUnknownTempoIsLeftAlone() {
+        assertEquals(1f, DeckClock.tempoMatch(120.0, 90.0), 0.0005f)
+        assertEquals(1f, DeckClock.tempoMatch(null, 120.0), 0.0005f)
+        assertEquals(1f, DeckClock.tempoMatch(120.0, null), 0.0005f)
+        assertEquals(1f, DeckClock.tempoMatch(0.0, 120.0), 0.0005f)
+    }
 }
