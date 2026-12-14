@@ -37,9 +37,13 @@ adb shell cmd package list packages >/dev/null 2>&1
 adb shell dumpsys package $P > dumps-fix/pkg.txt 2>&1
 # choose one language the way a person does, so the cards have something honest to build from
 adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_kind --es demo_lang bhojpuri >/dev/null 2>&1
-sleep 8; adb shell input keyevent 4; sleep 2
+sleep 8
+# out of the builder and back to Home: two backs, then the main route, then confirm Home is really in front
+for k in 1 2 3; do adb shell input keyevent 4; sleep 2; python3 .github/demo/ui.py find 'What are we playing|What kind|Ready to build' >/dev/null 2>&1 || break; done
 adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route main >/dev/null 2>&1
-sleep 5; nav 1; sleep 4
+sleep 6; nav 1; sleep 5
+python3 .github/demo/ui.py find 'Home' >/dev/null 2>&1 || { adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity >/dev/null 2>&1; sleep 5; }
+python3 .github/demo/ui.py find 'What are we playing' >/dev/null 2>&1 && echo "still in the builder after back (BAD)" > dumps-fix/builder_escape.txt || echo "left the builder (OK)" > dumps-fix/builder_escape.txt
 waitfor 'By language' 120
 # scroll down to the playlist cards and photograph them with the card names on screen
 dims=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); SW=${dims%x*}; SH=${dims#*x}
@@ -84,6 +88,7 @@ adb logcat -d > dumps-fix/logcat.txt 2>&1
 {
   echo "== app label"; grep -aE "versionName|application-label|android:label" dumps-fix/pkg.txt | head -3
   echo "== card counts on screen"; cat dumps-fix/card_counts.txt
+  echo "== builder escape"; cat dumps-fix/builder_escape.txt
   echo "== home cards"; grep -aE "WavyPool: (shelf row|build done|resolveAll|card |shelf hidden)" dumps-fix/logcat.txt | tail -16
   echo "== playing"; grep -aE "WavyPool: card |ExoPlayerImpl|Playback error|No media id" dumps-fix/logcat.txt | tail -6
   echo "== notification while playing"; grep -aE "pkg=com.wavy.app|android.title=|android.subText=|channel=|NotificationChannel\{mId='music" dumps-fix/notif.txt | head -12
