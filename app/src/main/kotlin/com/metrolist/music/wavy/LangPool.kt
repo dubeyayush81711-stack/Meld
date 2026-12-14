@@ -24,6 +24,9 @@ import org.json.JSONObject
  * The pool is cached on the phone, so a card and the set builder read exactly the same songs.
  */
 object LangPool {
+    /** Bumped when a pool is written, so a shelf that showed the chart can redraw with the deep pool. */
+    var version by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
     private const val KEY = "lang_pool_v2_"
     private const val MAX_AGE_MS = 7L * 24 * 3_600_000L
     const val WANT = 100
@@ -145,7 +148,7 @@ object LangPool {
                 pool = keep(got, code)
             }
         }
-        if (pool.isNotEmpty()) S.put(key(code), encode(pool, System.currentTimeMillis()))
+        if (pool.isNotEmpty()) { S.put(key(code), encode(pool, System.currentTimeMillis())); version++ }
         android.util.Log.i("WavyLang", "pool " + code + " chart=" + got.size + " kept=" + pool.size + " want=" + want)
         pool
     }

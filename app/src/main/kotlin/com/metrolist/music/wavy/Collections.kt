@@ -270,8 +270,10 @@ object Collections {
 @Composable
 fun CollectionsShelf(pc: PlayerConnection?) {
     var shelves by remember { mutableStateOf(Collections.cached()) }
-    LaunchedEffect(Unit) {
-        if (shelves.isNotEmpty() && Collections.isFresh()) return@LaunchedEffect
+    // a pool that finishes building behind the cards bumps this, so the shelf redraws with the deeper numbers
+    val poolVersion = LangPool.version
+    LaunchedEffect(poolVersion) {
+        if (poolVersion == 0 && shelves.isNotEmpty() && Collections.isFresh()) return@LaunchedEffect
         val got = try { Collections.resolveAll() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
         if (got.isNotEmpty()) shelves = got
     }
