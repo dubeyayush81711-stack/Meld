@@ -339,6 +339,8 @@ class MusicService :
     private var audioFocusRequest: AudioFocusRequest? = null
     private var lastAudioFocusState = AudioManager.AUDIOFOCUS_NONE
     private var wasPlayingBeforeAudioFocusLoss = false
+    /** True when a call or another app took focus away from a running set: the decks come back when focus returns. */
+    private var pausedDecksForFocus = false
     private var hasAudioFocus = false
     @Volatile private var audioFocusEnabled = true
     private var reentrantFocusGain = false
@@ -1572,6 +1574,11 @@ class MusicService :
                 hasAudioFocus = true
                 audioFocusVolumeMultiplier.value = 1f
 
+                // a set runs on its own players, so focus coming back has to restart it explicitly
+                if (pausedDecksForFocus) {
+                    pausedDecksForFocus = false
+                    try { com.wavy.music.wavy.PlayGate.resumeDecks?.invoke() } catch (e: Exception) { }
+                }
                 if (wasPlayingBeforeAudioFocusLoss && !player.isPlaying && !reentrantFocusGain) {
                     reentrantFocusGain = true
                     scope.launch {
@@ -1593,6 +1600,11 @@ class MusicService :
             AudioManager.AUDIOFOCUS_LOSS -> {
                 hasAudioFocus = false
                 audioFocusVolumeMultiplier.value = 1f
+                // a call or another app takes the sound: a running set must stop too, not play over it
+                if (com.wavy.music.wavy.PlayGate.pauseDecks != null) {
+                    pausedDecksForFocus = true
+                    try { com.wavy.music.wavy.PlayGate.pauseDecks?.invoke() } catch (e: Exception) { }
+                }
                 wasPlayingBeforeAudioFocusLoss = player.isPlaying
                 if (player.isPlaying) {
                     player.pause()
@@ -1604,6 +1616,10 @@ class MusicService :
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 hasAudioFocus = false
                 audioFocusVolumeMultiplier.value = 1f
+                if (com.wavy.music.wavy.PlayGate.pauseDecks != null) {
+                    pausedDecksForFocus = true
+                    try { com.wavy.music.wavy.PlayGate.pauseDecks?.invoke() } catch (e: Exception) { }
+                }
                 wasPlayingBeforeAudioFocusLoss = player.isPlaying
                 if (player.isPlaying) {
                     player.pause()
