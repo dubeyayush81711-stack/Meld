@@ -104,7 +104,7 @@ object QueueSeed {
             val t = c.track
             if (t.id.isBlank() || t.title.isBlank()) continue
             if (t.id == seed.id || t.id in heard) continue
-            if (seedLanguage != null && c.language != null && c.language != seedLanguage) continue
+            if (c.language == null || (seedLanguage != null && c.language != seedLanguage)) continue
             if (!seen.add(t.id)) continue
             if (!seen.add(songKey(t))) continue
             taken.add(c)

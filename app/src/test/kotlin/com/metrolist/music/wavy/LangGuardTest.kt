@@ -13,9 +13,9 @@ class LangGuardTest {
 
     private fun t(id: String, title: String, artist: String) = Track(id, title, artist, null, 200, null, null)
 
-    private val bhojpuri = t("b1", "Saiyaan Ji", "Pawan Singh")
-    private val hindi = t("h1", "Kesariya", "Arijit Singh")
-    private val punjabi = t("p1", "Softly", "Karan Aujla")
+    private val bhojpuri = t("b1", "सइयाँ हमार", "Pawan Singh")
+    private val hindi = t("h1", "तुम ही हो", "Arijit Singh")
+    private val punjabi = t("p1", "ਪੰਜਾਬੀ ਗੀਤ", "Karan Aujla")
     private val unknown = t("u1", "Song 42", "Some Band")
 
     @Test
@@ -32,8 +32,8 @@ class LangGuardTest {
     }
 
     @Test
-    fun noSelectionKeepsEverything() {
+    fun noSelectionFailsClosed() {
         val pool = listOf(bhojpuri, hindi, punjabi, unknown)
-        assertEquals(4, LangGuard.strictFilter(pool, emptyList()).size)
+        assertEquals(0, LangGuard.strictFilter(pool, emptyList()).size)
     }
 }

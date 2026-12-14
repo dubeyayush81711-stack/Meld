@@ -92,8 +92,7 @@ object LangPick {
     fun saved(): Set<String> = try {
         val u = Api.uid ?: ""
         val mine = S.s("my_langs_$u")
-        val raw = if (mine.isNotBlank()) mine else S.s("feed_langs")
-        raw.split(",").map { it.trim() }.filter { it.isNotBlank() }.map { LangGuard.canonical(it) }.toSet()
+        mine.split(",").map { it.trim() }.filter { it.isNotBlank() }.map { LangGuard.canonical(it) }.toSet()
     } catch (e: Exception) { emptySet() }
 }
 

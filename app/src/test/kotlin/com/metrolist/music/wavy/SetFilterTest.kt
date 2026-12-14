@@ -12,7 +12,7 @@ import org.junit.Test
  */
 class SetFilterTest {
 
-    private fun track(id: String, artist: String, dur: Int = 200) = Track(id, "Song $id", artist, null, dur, null, null)
+    private fun track(id: String, artist: String, dur: Int = 200) = Track(id, "ਪੰਜਾਬੀ ਗੀਤ ${id.filter { it.isDigit() }}", artist, null, dur, null, null)
 
     private val answer = SetFilter.Answer(
         languages = setOf("punjabi"),
@@ -90,12 +90,12 @@ class SetFilterTest {
 
     @Test
     fun aSongThatNamesAnotherLanguageIsRefused() {
-        val hindi = Track("1", "Chunnari Chunnari", "Anu Malik", null, 240, null, null)
-        val tamil = Track("2", "Nache Nache (From \"The RajaSaab\") (Tamil)", "Thaman S", null, 240, null, null)
+        val hindi = Track("1", "तुम ही हो", "Arijit Singh", null, 240, null, null)
+        val tamil = Track("2", "நச்சே நச்சே (Tamil)", "Thaman S", null, 240, null, null)
         assertTrue(SetFilter.fitsLanguage(hindi, setOf("hindi")))
         assertFalse(SetFilter.fitsLanguage(tamil, setOf("hindi")))
-        // a south selection keeps it, and a song whose language cannot be read is never thrown out
+        // The selected language is allowed; an unreadable song is not.
         assertTrue(SetFilter.fitsLanguage(tamil, setOf("tamil")))
-        assertTrue(SetFilter.fitsLanguage(Track("3", "Some Song", "Unknown", null, 200, null, null), setOf("hindi")))
+        assertFalse(SetFilter.fitsLanguage(Track("3", "Some Song", "Unknown", null, 200, null, null), setOf("hindi")))
     }
 }

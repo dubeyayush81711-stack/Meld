@@ -270,15 +270,19 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                             reqBusy = true
                             scope.launch {
                                 val found = try { Gateway.search(reqQ, 6) } catch (e: Exception) { emptyList() }
-                                reqRes = found
+                                reqRes = found.filter { sg ->
+                                    val track = Track(sg.link.orEmpty().substringAfter("v=", "").substringBefore("&"), sg.title, sg.artist, sg.cover, 0, null, sg.album)
+                                    track.id.isNotBlank() && LangGuard.ok(track)
+                                }
                                 reqBusy = false
-                                if (found.isEmpty()) reqNote = "Nothing came back for that. Try the artist's name."
+                                if (reqRes.isEmpty()) reqNote = "Nothing came back for that. Try the artist's name."
                             }
                         }.padding(horizontal = 20.dp, vertical = 10.dp),
                         style = TextStyle(fontFamily = Anton, fontSize = 18.sp, letterSpacing = 2.sp, color = ink))
                     reqRes.forEach { sg ->
                         Row(Modifier.fillMaxWidth().padding(top = 10.dp).clickable {
                             val t = Track(sg.link.orEmpty().substringAfter("v=").substringBefore("&"), sg.title, sg.artist, sg.cover, 0, null, sg.album)
+                            if (!LangGuard.ok(t)) return@clickable
                             cues = cues + SetDeck.Cue(t, 0L, 0L, 6, "You asked for this one")
                             reqNote = "Got it. " + sg.title + " is in the set."
                             reqOpen = false; reqRes = emptyList(); reqQ = ""
@@ -414,7 +418,7 @@ object SetPlan {
      */
     suspend fun cues(ctx: android.content.Context, fast: Boolean = false): List<SetDeck.Cue> {
         val pools = buildPools(ctx, fast)
-        if (pools.language.isEmpty() && pools.artistSongs.values.all { it.isEmpty() }) return emptyList()
+        if (pools.language.isEmpty() && pools.chart.isEmpty() && pools.artistSongs.values.all { it.isEmpty() }) return emptyList()
         // one source of truth for the answers: the same object every screen shows
         val answer = Builder.answer()
         // the planner is asked for real ratings and a reason per song, with a ceiling; if it does not answer the chain
@@ -470,8 +474,9 @@ object SetPlan {
 
     suspend fun buildPools(ctx: android.content.Context, fast: Boolean = false): Pools {
         ArtistPick.load()
-        var langs = LangPick.current().toList().ifEmpty { listOf("any") }
-        if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
+        val selection = Builder.langs()
+        if (selection.isEmpty()) return Pools(emptyMap(), emptyList(), emptyList())
+        val langs = if (selection == setOf("any")) listOf("hindi", "punjabi", "tamil", "telugu") else selection.filterNot { it == "any" }
         val guests = ArtistPick.current().toList()
         val artistSongs = LinkedHashMap<String, List<Track>>()
         for (g in guests) {
@@ -480,7 +485,7 @@ object SetPlan {
                 val id = sg.link.orEmpty().substringAfter("v=", "").substringBefore("&")
                 if (id.isBlank()) null else Track(id, sg.title, sg.artist.ifBlank { g }, sg.cover, 0, null, sg.album)
             }
-            artistSongs[g] = list.filter { alive(it) }
+            artistSongs[g] = LangGuard.strictFilter(list, selection).filter(::alive)
             android.util.Log.i("WavySet", "artist pool " + g + " songs=" + list.size)
         }
         val guestIds = artistSongs.values.flatten().map { it.id }.toSet()
@@ -504,7 +509,7 @@ object SetPlan {
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
             // strict: a chart carries neighbours (the Hindi chart holds Punjabi and English hits), and only the chosen
             // languages may reach the set. A song whose language cannot be read is left out rather than guessed in.
-            val kept = if ("any" in langs) list else LangGuard.strictFilter(list, langs)
+            val kept = LangGuard.strictFilter(list, selection)
             kept.forEach { if (it.id !in guestIds && alive(it)) language.putIfAbsent(it.id, it) }
         }
         // the kinds the room picked widen the pool on purpose: each one asks the catalogue for its own songs in that
@@ -514,7 +519,7 @@ object SetPlan {
                 val lang = sel.substringBefore("|"); val kind = sel.substringAfter("|")
                 if (lang.isBlank() || kind.isBlank()) continue
                 val got = try { kotlinx.coroutines.withTimeoutOrNull(12_000) { KindPick.pool(lang, kind, 80) } ?: emptyList() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
-                val kept = if ("any" in langs) got else LangGuard.strictFilter(got, langs)
+                val kept = LangGuard.strictFilter(got, selection)
                 var added = 0
                 kept.forEach { if (it.id !in guestIds && alive(it) && language.putIfAbsent(it.id, it) == null) added++ }
                 android.util.Log.i("WavySet", "kind pool " + lang + "/" + kind + " got=" + got.size + " added=" + added)
@@ -525,7 +530,7 @@ object SetPlan {
         if (!fast) try {
             val national = loadChart()
             // the national hits chart is every language at once, so it is filtered the same way before it can fill a set
-            val usable = if ("any" in langs) national else LangGuard.strictFilter(national, langs)
+            val usable = LangGuard.strictFilter(national, selection)
             usable.forEach { if (it.id !in guestIds && it.id !in language) chart.putIfAbsent(it.id, it) }
         } catch (e: Exception) { }
         android.util.Log.i("WavySet", "pools langs=" + langs.joinToString(",") + " artists=" + guests.size +
@@ -537,9 +542,10 @@ object SetPlan {
     suspend fun build(ctx: android.content.Context): List<Track> {
         // the saved guest list has to be in memory before the set is built, not only while the artist screen is open
         ArtistPick.load()
-        var langs = LangPick.current().toList().ifEmpty { listOf("any") }
+        val selection = Builder.langs()
+        if (selection.isEmpty()) return emptyList()
+        val langs = if (selection == setOf("any")) listOf("hindi", "punjabi", "tamil", "telugu") else selection.filterNot { it == "any" }
         // "Any language" means a mix: the widest lists the app already has, not one language's charts
-        if ("any" in langs) langs = listOf("hindi", "punjabi", "english", "tamil", "telugu")
         val out = LinkedHashMap<String, Track>()
         // quality signal: where the song sits in its language chart, and whether it is on the national hits chart.
         // That is the only real popularity data the catalogue has (no play counts), so it decides the pool
@@ -547,7 +553,7 @@ object SetPlan {
         val want = 30
         for (l in langs) {
             val list = try { Curated.forLanguage(l, 60) } catch (e: Exception) { emptyList() }
-            list.forEachIndexed { i, t -> out.putIfAbsent(t.id, t); if (i < (pos[t.id] ?: 99)) pos[t.id] = i }
+            LangGuard.strictFilter(list, selection).forEachIndexed { i, t -> out.putIfAbsent(t.id, t); if (i < (pos[t.id] ?: 99)) pos[t.id] = i }
         }
         val hits = try { hitsChart() } catch (e: Exception) { emptySet<String>() }
         android.util.Log.i("WavySet", "pool=" + out.size + " hitsChart=" + hits.size)
@@ -568,7 +574,8 @@ object SetPlan {
             songs.forEach { sg ->
                 val id = sg.link.orEmpty().substringAfter("v=", "").substringBefore("&")
                 if (id.isNotBlank() && guestTracks.none { it.id == id } && out.values.none { it.id == id }) {
-                    guestTracks.add(Track(id, sg.title, sg.artist.ifBlank { g }, sg.cover, 0, null, sg.album))
+                    val candidate = Track(id, sg.title, sg.artist.ifBlank { g }, sg.cover, 0, null, sg.album)
+                    if (LangGuard.eligible(candidate, selection)) guestTracks.add(candidate)
                 }
             }
             android.util.Log.i("WavySet", "guest " + g + " songs=" + songs.size)
@@ -599,7 +606,7 @@ object SetPlan {
         if (tracks.isEmpty()) {
             // even the last resort stays inside the chosen languages
             val chartNow = try { loadChart() } catch (e: Exception) { emptyList() }
-            tracks = (if (LangPick.current().isEmpty() || "any" in LangPick.current()) chartNow else LangGuard.strictFilter(chartNow, LangPick.current())).take(want)
+            tracks = LangGuard.strictFilter(chartNow, selection).take(want)
             android.util.Log.i("WavySet", "plan fell back to the charts: " + tracks.size)
         }
         android.util.Log.i("WavySet", "plan langs=" + langs.joinToString(",") + " songs=" + tracks.size + " night=" + NightPick.chosen() + " crowd=" + CrowdPick.chosen())

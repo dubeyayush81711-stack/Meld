@@ -22,7 +22,7 @@ object QueueSeedSource {
                 id = t.id,
                 title = t.title,
                 artist = t.artist,
-                language = try { LangGuard.lang(t) } catch (e: Exception) { null },
+                language = try { LangGuard.verifiedLanguage(t) } catch (e: Exception) { null },
                 plays = maxOf(counts?.plays ?: 0, try { PlayCount.of(t.id) } catch (e: Exception) { 0 }),
                 completions = counts?.completions ?: 0,
                 skips = counts?.skips ?: 0,
@@ -38,7 +38,7 @@ object QueueSeedSource {
     /** One candidate with the facts attached. Unknown fame stays 0, never a guess. */
     fun cand(t: Track, hist: Map<String, QueueSeed.Play>): QueueSeed.Cand = QueueSeed.Cand(
         track = t,
-        language = try { LangGuard.lang(t) } catch (e: Exception) { null },
+        language = try { LangGuard.verifiedLanguage(t) } catch (e: Exception) { null },
         fame = try { Fame.score(listOf(t.artistId)) } catch (e: Exception) { 0f },
         play = hist[t.id],
     )
@@ -51,14 +51,14 @@ object QueueSeedSource {
     suspend fun pool(fetched: List<Track>, seed: Track, seedLanguage: String?, want: Int): List<QueueSeed.Cand> {
         val hist = history()
         val out = LinkedHashMap<String, QueueSeed.Cand>()
-        fun add(t: Track) { if (t.id.isNotBlank() && t.id != seed.id && !out.containsKey(t.id)) out[t.id] = cand(t, hist) }
+        fun add(t: Track) { if (t.id.isNotBlank() && t.id != seed.id && LangGuard.matches(t, seedLanguage) && !out.containsKey(t.id)) out[t.id] = cand(t, hist) }
 
         // what the radio returned for the song that is playing
         fetched.forEach { add(it) }
         // songs he has really played that fit the seed: same language, and the seed's artist first
         val seedArtist = QueueSeed.artistKey(seed.artist)
         val mine = heardTracks().filter { t ->
-            val l = try { LangGuard.lang(t) } catch (e: Exception) { null }
+            val l = try { LangGuard.verifiedLanguage(t) } catch (e: Exception) { null }
             seedLanguage == null || l == null || l == seedLanguage
         }
         mine.filter { QueueSeed.artistKey(it.artist) == seedArtist }.forEach { add(it) }

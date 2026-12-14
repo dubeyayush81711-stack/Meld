@@ -80,21 +80,7 @@ object SetFilter {
         return (base + bump).coerceIn(1, 10)
     }
 
-    /**
-     * True when a song belongs to the languages the listener picked. A song whose language cannot be read is kept
-     * (there is no language field, so silence must not throw a good song out), but a song that clearly names another
-     * language is refused: a Hindi-only set was picking up a Tamil song because the pool it came from was wide.
-     */
-    fun fitsLanguage(t: Track, languages: Set<String>): Boolean {
-        if (languages.isEmpty()) return true
-        val det = try { LangGuard.textLang(t) } catch (e: Exception) { null } ?: return true
-        val wanted = languages.map { LangGuard.canonical(it) }.toSet()
-        val d = LangGuard.canonical(det)
-        if (d in wanted) return true
-        val south = setOf("tamil", "telugu", "kannada", "malayalam", "south")
-        if (d in south && wanted.any { it in south }) return true
-        return false
-    }
+    fun fitsLanguage(t: Track, languages: Set<String>): Boolean = LangGuard.eligible(t, languages)
 
     /**
      * Builds the set. [artistSongs] is what was fetched for each picked artist, [languagePool] is every other song of
@@ -143,7 +129,7 @@ object SetFilter {
 
     /** True when every pick obeys the answers. Used by the test and by the plan's own log line. */
     fun obeys(answer: Answer, picks: List<Pick>, languageOf: (Track) -> Set<String> = { emptySet() }): Boolean {
-        if (picks.map { it.track.id }.toSet().size != picks.size) return false
+        if (picks.map { it.track.id }.toSet().size != picks.size || picks.any { !fitsLanguage(it.track, answer.languages) }) return false
         // while a picked artist still has songs in the set, no other artist may appear before them
         val artistsInSet = picks.map { it.track.artist }
         val onlyPicked = answer.artists.isEmpty() || picks.all { p ->

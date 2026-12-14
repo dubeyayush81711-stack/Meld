@@ -26,7 +26,11 @@ fun playTracks(pc: PlayerConnection?, list: List<Track>, index: Int, title: Stri
     if (PartyState.active && PartyState.pid != null && title != "Party" && !PartyState.local) { PartyState.pick = PartyPick(list, i, title); return }
     // the room decides what comes next; a radio tail here would let the phone wander off to songs the room never chose
     if (title == "Party") { pc.playQueue(ListQueue(title, list.map { it.toMeta().toMediaItem() }, i)); return }
-    pc.playQueue(RadioTailQueue(title, list.map { it.toMeta().toMediaItem() }, i, list[i].id, LangGuard.seedLanguage(list[i]), list[i]))
+    val picked = list[i]
+    // A song deliberately tapped in search can play. It never opts the listener in to a language for automatic additions.
+    val allowed = list.filterIndexed { n, t -> n == i || LangGuard.ok(t) }
+    val start = list.take(i).count { LangGuard.ok(it) }
+    pc.playQueue(RadioTailQueue(title, allowed.map { it.toMeta().toMediaItem() }, start, picked.id, LangGuard.seedLanguage(picked), picked))
 }
 
 /** The list the user tapped, then endless songs: YouTube Music's radio for the tapped song (popular songs of the same style), added when the list is nearly done. The player's own filters (language, heard, junk) still apply. Continues while the source has pages, stopping after two network failures. */

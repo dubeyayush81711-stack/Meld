@@ -1,12 +1,7 @@
 // Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
 package com.wavy.music.wavy
 
-/**
- * Strict "only my selected languages" filter for Home and recommendations.
- * Honest limit: there is no language field on a song, so this guesses from the script of the title/artist
- * (Tamil, Telugu, Kannada, Malayalam, Gurmukhi...), a list of well known artists and typical title words.
- * A song with a plain Latin title and an unknown artist cannot be told apart and is kept.
- */
+/** Track language hints are for display; eligibility requires positive evidence from the title. */
 object LangGuard {
     private val scripts = listOf(
         "tamil" to Regex("[\\u0B80-\\u0BFF]"), "telugu" to Regex("[\\u0C00-\\u0C7F]"), "kannada" to Regex("[\\u0C80-\\u0CFF]"),
@@ -45,57 +40,66 @@ object LangGuard {
         }
     }
     private val south = setOf("tamil", "telugu", "kannada", "malayalam")
-    @Volatile private var allowed: Set<String>? = null
-    @Volatile private var forUid: String? = null
+    private val explicitRegional = setOf("hindi", "punjabi", "bhojpuri", "haryanvi", "rajasthani", "marathi", "tamil", "telugu", "kannada", "malayalam", "bengali", "gujarati", "korean", "japanese", "spanish")
+    private val devanagari = setOf("hindi", "bhojpuri", "haryanvi", "rajasthani", "marathi")
+    private val devTitle = Regex("[\\p{InDevanagari}&&\\p{L}]")
+    private val latin = Regex("[A-Za-z\\u00C0-\\u024F\\u1E00-\\u1EFF]")
+    private val korean = Regex("[\\p{InHangulSyllables}&&\\p{L}]")
+    private val japanese = Regex("[\\p{InHiragana}\\p{InKatakana}]")
+    private val otherLetter = Regex("[\\p{L}&&[^A-Za-z\\u00C0-\\u024F\\u1E00-\\u1EFF]]")
+    private val languageTag = Regex("(?i)[(\\[]\\s*(" + (explicitRegional + setOf("english", "international")).joinToString("|") + ")(?:\\s+(?:version|song|audio))?\\s*[)\\]]")
+    private val titleMetadata = Regex("\\([^)]*\\)|\\[[^]]*\\]|(?i)\\s+[|–-]\\s+(?:official|lyric|video|audio).*$")
+    private val devHints = mapOf(
+        "bhojpuri" to Regex("भोजपुरी|लागेलु|लागेलू|बाड़[ूऽे]|हमार|तोहार|हमके|रउआ|होई"),
+        "rajasthani" to Regex("राजस्थानी|मारवाड़ी|म्हार[ोीे]|पधारो|घूमर|खम्मा"),
+        "haryanvi" to Regex("हरियाणवी|हरयाणवी|घणा|छोरी|छोरा|सै(?:$|\\s)"),
+        "marathi" to Regex("मराठी|लावणी|माझ[ेीा]|तुझ[ेीा]|[ळ]"),
+    )
 
-    @Volatile private var keyed: String? = null
-    private fun allow(): Set<String>? {
-        val u = Api.uid ?: return null
-        val feedSel = S.s("feed_langs", "")
-        val saved = S.s("my_langs_$u")
-        val histN = try { Recent.list.size } catch (e: Exception) { 0 }
-        val key = u + "|" + feedSel + "|" + saved + "|" + histN
-        if (keyed == key) return allowed
-        // Both keys are written together now, so either can be read; the picker's list is read first because a stale
-        // tab value used to override a fresh pick and quietly bring other languages back.
-        val raw = if (saved.isNotBlank()) saved else feedSel
-        var l = raw.split(",").map { canonical(it) }.filter { it.isNotBlank() }.toSet()
-        // Nothing was ever picked: guess the languages from what the person actually plays, so recommendations stay same-language anyway.
-        if (l.isEmpty()) l = derivedLangs().ifEmpty { localeLangs() }
-        keyed = key; allowed = if (l.isEmpty()) null else if ("south" in l) l + south else l
-        return allowed
-    }
-    /**
-     * Nothing picked and nothing played yet (a fresh install): the phone's own language decides, so an Indian phone
-     * opens on Hindi charts instead of global English ones. As soon as there is real history, the guess above wins.
-     */
-    fun localeLangs(loc: java.util.Locale = java.util.Locale.getDefault()): Set<String> {
-        val l = when (loc.language.lowercase()) {
-            "hi" -> "hindi"; "pa" -> "punjabi"; "ta" -> "tamil"; "te" -> "telugu"; "kn" -> "kannada"
-            "ml" -> "malayalam"; "bn" -> "bengali"; "gu" -> "gujarati"; "mr" -> "marathi"
-            else -> null
+    fun selected(): List<String> = LangPick.saved().toList()
+    fun reset() = Unit
+
+    fun lang(t: Track): String? = verifiedLanguage(t) ?: chartLang[t.id] ?: textLang(t)
+
+    /** A search query, chart label or singer name alone never makes a regional track eligible. */
+    fun verifiedLanguage(t: Track): String? {
+        val title = t.title.replace(titleMetadata, " ").trim()
+        val tag = languageTag.find(t.title)?.groupValues?.get(1)?.let(::canonical)
+        val detected = buildSet {
+            scripts.forEach { (lang, script) -> if (title.any { it.isLetter() && script.matches(it.toString()) }) add(lang) }
+            if (korean.containsMatchIn(title)) add("korean")
+            if (japanese.containsMatchIn(title)) add("japanese")
         }
-        if (l != null) return setOf(l)
-        if (loc.country.equals("IN", true)) return setOf("hindi")
-        return emptySet()
+        if (detected.size > 1 || (detected.isNotEmpty() && devTitle.containsMatchIn(title))) return null
+        if ((detected.isNotEmpty() || devTitle.containsMatchIn(title)) && latin.containsMatchIn(title)) return null
+        val native = detected.singleOrNull()
+        if (native != null) return native.takeIf { tag == null || tag == it }
+        if (devTitle.containsMatchIn(title)) {
+            if (tag != null && tag !in devanagari) return null
+            val hints = devHints.filterValues { it.containsMatchIn(title) }.keys
+            if (hints.size > 1) return null
+            val hint = hints.singleOrNull()
+            if (tag != null) return tag.takeIf { hint == null || hint == it }
+            // Devanagari is shared. Require a regional title marker, or a native title plus a known artist.
+            if (hint != null) return hint
+            return textLang(t)?.takeIf { it in devanagari }
+        }
+        // Latin-only titles do not qualify for regional pools, even if an artist or chart suggests a match.
+        if (!latin.containsMatchIn(title) || otherLetter.containsMatchIn(title)) return null
+        if (tag == "spanish") return tag
+        if (tag == "international" || (tag == null && english.containsMatchIn(t.artist))) return "international"
+        return null
     }
 
-    /** Languages guessed from recent plays. Needs enough history before it trusts the guess; a one-off song never changes it. */
-    private fun derivedLangs(): Set<String> {
-        val hist = try { Recent.load(); Recent.list } catch (e: Exception) { emptyList() }
-        // a few plays are enough to see which language someone listens to; waiting for a big history left a new listener
-        // with English artists on Home while everything else was Hindi (Ayush, Dec 12)
-        if (hist.size < 4) return emptySet()
-        val counts = HashMap<String, Int>(); var known = 0
-        for (t in hist) { val l = textLang(t) ?: continue; known++; counts[l] = (counts[l] ?: 0) + 1 }
-        if (known < 3) return emptySet()
-        return counts.filter { it.value >= 2 && it.value * 2 >= known }.keys.sortedByDescending { counts[it] }.take(3).toSet()
+    fun allowsLanguage(found: String?, selection: Collection<String>): Boolean {
+        if (found == null) return false
+        // Selection values are canonical at the storage boundary; explicit picks override the mixed option.
+        val chosen = selection.map(::canonical).filterNot { it == "any" || it.isBlank() }.toSet()
+        if (chosen.isEmpty()) return selection.any { canonical(it) == "any" } && found !in setOf("international", "spanish")
+        return found in chosen || ("south" in chosen && found in south)
     }
-    fun selected(): List<String> = allow()?.let { a -> if ("south" in a) a.filter { it !in south } else a.toList() }.orEmpty().toList()
-    /** Call after the saved language list changes. */
-    fun reset() { keyed = null }
 
-    fun lang(t: Track): String? = chartLang[t.id] ?: textLang(t)
+    fun eligible(t: Track, selection: Collection<String>): Boolean = quality(t) && allowsLanguage(verifiedLanguage(t), selection)
 
     /** The language guessed from the title and artist alone. */
     fun textLang(t: Track): String? {
@@ -111,30 +115,17 @@ object LangGuard {
         return null
     }
     fun matches(t: Track, language: String?): Boolean {
-        if (!ok(t)) return false
-        if (language == null) return true
-        val found = lang(t) ?: return true
-        return found == canonical(language) || (language == "south" && found in south)
+        val found = verifiedLanguage(t)
+        return quality(t) && allowsLanguage(found, selected()) &&
+            (language == null || allowsLanguage(found, listOf(language)))
     }
-    /** The language a recommendation seed speaks: detected from its text, else the listener's one selected language, so
-     *  radio/autoplay seeded by a song we cannot read still stays in his language instead of dropping the constraint
-     *  entirely (Ayush Dec 4: bad suggestions). No guess when he listens in several languages. */
-    fun seedLanguage(t: Track): String? = lang(t) ?: selected().singleOrNull()
+
+    fun seedLanguage(t: Track): String? = verifiedLanguage(t)?.takeIf { allowsLanguage(it, selected()) }
     private val junk = Regex("(?i)\\b(mashup|teaser|trailer|audio launch|jukebox|full album|status video|whatsapp status|reaction|making of|behind the scenes|promo|nightcore|bass boosted|8d audio|slowed|reverb|sped up|karaoke|cover version|lyrical video mashup|dialogue|ringtone|bgm|shorts?)\\b")
     fun quality(t: Track): Boolean = !junk.containsMatchIn(t.title) && (t.dur <= 0 || (t.dur in 75..600))
-    fun ok(t: Track): Boolean { if (!quality(t)) return false; return lang_ok(t) }
-    private fun lang_ok(t: Track): Boolean { val a = allow() ?: return true; val l = lang(t) ?: return true; return l in a }
-    fun filter(l: List<Track>): List<Track> = l.filter { ok(it) }
-    /**
-     * Strict, for the set: only the chosen languages, and a song whose language cannot be read is left out instead of
-     * being guessed in. A small set in the right language beats a full one with another language in it (Ayush, 14 Dec:
-     * "jo select kare bas wahi").
-     */
-    fun strictFilter(l: List<Track>, allowed: Collection<String>): List<Track> {
-        val a = allowed.map { canonical(it) }.toSet()
-        if (a.isEmpty()) return l
-        return l.filter { t -> quality(t) && lang(t)?.let { it in a || ("south" in a && it in south) } == true }
-    }
+    fun ok(t: Track): Boolean = eligible(t, selected())
+    fun filter(l: List<Track>): List<Track> = strictFilter(l, selected())
+    fun strictFilter(l: List<Track>, allowed: Collection<String>): List<Track> = l.filter { eligible(it, allowed) }
     /** Never reinsert known wrong-language songs when a recommendation source is empty. */
     fun filterKeep(l: List<Track>): List<Track> = filter(l)
 }

@@ -17,8 +17,7 @@ import org.json.JSONObject
  *   3. live searches, starting from that language's own artists and moments, then from the artists those searches
  *      actually return, which is what carries a thin language (Rajasthani, Marathi, Tamil) to a hundred songs.
  *
- * Every song is kept only when its language is either the one asked for or unreadable: a song that is clearly in
- * another language is dropped, so a card never carries a neighbour's song. Duplicate uploads of one song count once,
+ * Only tracks with positive evidence for the requested language are eligible. Duplicate uploads of one song count once,
  * and one artist takes at most four slots, so the pool has real variety.
  *
  * The pool is cached on the phone, so a card and the set builder read exactly the same songs.
@@ -29,7 +28,7 @@ object LangPool {
     var version: Int
         get() = versionState.intValue
         private set(v) { versionState.intValue = v }
-    private const val KEY = "lang_pool_v2_"
+    private const val KEY = "dc_lang_pool_v3_"
     private const val MAX_AGE_MS = 7L * 24 * 3_600_000L
     const val WANT = 100
     private const val PER_ARTIST = 4
@@ -91,7 +90,7 @@ object LangPool {
     private fun key(lang: String) = KEY + LangGuard.canonical(lang)
 
     /** The pool as it is already on the phone. Never waits on the network. */
-    fun cached(lang: String): List<Track> = decode(S.s(key(lang), ""))
+    fun cached(lang: String): List<Track> = keep(decode(S.s(key(lang), "")), lang)
 
     fun fresh(lang: String): Boolean {
         val raw = S.s(key(lang), "")
@@ -156,7 +155,7 @@ object LangPool {
     }
 
     /**
-     * Keeps only songs that are this language (or whose language cannot be read), one entry per song, and at most four
+     * Keeps only songs verified as this language, one entry per song, and at most four
      * songs per artist so the pool has real variety instead of one singer's discography.
      */
     fun keep(list: List<Track>, lang: String): List<Track> {
@@ -166,9 +165,7 @@ object LangPool {
         val per = HashMap<String, Int>()
         for (t in list) {
             if (t.id.isBlank() || t.title.isBlank()) continue
-            if (!LangGuard.quality(t)) continue
-            val l = try { LangGuard.lang(t) } catch (e: Exception) { null }
-            if (l != null && LangGuard.canonical(l) != code) continue
+            if (!LangGuard.eligible(t, listOf(code))) continue
             if (!seen.add(t.id)) continue
             if (!seen.add(QueueSeed.songKey(t))) continue
             val a = QueueSeed.artistKey(t.artist)

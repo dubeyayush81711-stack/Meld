@@ -183,7 +183,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     val scope = rememberCoroutineScope()
     val playing by (pc?.isPlaying ?: remember { MutableStateFlow(false) }).collectAsState()
     val meta by (pc?.mediaMetadata ?: remember { MutableStateFlow(null) }).collectAsState()
-    var feed by remember { mutableStateOf<List<Track>>(loadFeedCache(S.s("feed_langs", "Hindi,Punjabi,Haryanvi,International,Bhojpuri,South"))) }
+    var feed by remember { mutableStateOf<List<Track>>(loadFeedCache(LangGuard.selected().joinToString(","))) }
     var err by remember { mutableStateOf<String?>(null) }
     var seed by remember { mutableStateOf(System.currentTimeMillis().toString()) }
     var refreshN by remember { mutableIntStateOf(0) }
@@ -193,7 +193,7 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     var userMoved by remember { mutableStateOf(false) }
     var followed by remember { mutableStateOf<List<Track>>(emptyList()) }
     LaunchedEffect(Unit) { followed = followedSongs() }
-    var langs by remember { mutableStateOf(S.s("feed_langs", "Hindi,Punjabi,Haryanvi,International,Bhojpuri,South").split(",").filter { it.isNotBlank() }) }
+    val langs = remember(Builder.version, HomeRefresh.n) { LangGuard.selected() }
     var showLang by remember { mutableStateOf(false) }
     var feedGen by remember { mutableIntStateOf(0) }
     var reloading by remember { mutableStateOf(false) }
@@ -202,32 +202,26 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     LaunchedEffect(note) { if (note != null) { delay(3500); note = null } }
     LaunchedEffect(refreshN, langs) {
         var attempt = 0
-        // the languages this load asks for; a selection that maps to no list falls back once to the two defaults instead of showing a blank tab
-        var ask = langs
-        var fellBack = false
+        feed = LangGuard.filter(feed)
+        if (langs.isEmpty()) { reloading = false; return@LaunchedEffect }
+        val ask = if (langs == listOf("any")) emptyList() else langs.filterNot { it == "any" }
         reloading = refreshN > 0 || !langSkip
         while (true) {
             try {
                 if (refreshN > 0 && attempt == 0) TasteProfile.invalidate()
                 // one attempt may never hang the refresh: 25 s at most, then it counts as a failed try
-                val got = kotlinx.coroutines.withTimeoutOrNull(25000L) { TasteProfile.blend(mixFollowed(feedPage(ask, 0, seed), followedSongs()), TasteProfile.recommendQuick()) } ?: emptyList()
+                val got = kotlinx.coroutines.withTimeoutOrNull(25000L) { LangGuard.filter(TasteProfile.blend(mixFollowed(feedPage(ask, 0, seed), followedSongs()), TasteProfile.recommendQuick())) } ?: emptyList()
                 // a refresh must bring songs that are not on screen already; otherwise look deeper and try again
                 val curIds = feed.map { it.id }.toHashSet()
                 if (refreshN > 0 && got.isNotEmpty() && got.count { it.id !in curIds } < 3) { FeedRot.next(); attempt++; if (attempt >= 4) { note = "No new songs right now. Try again in a minute."; break }; delay(600L); continue }
                 if (got.isNotEmpty()) { if (refreshN > 0) { first = null; feedGen++; note = "Songs updated" }; feed = got; err = null; saveFeedCache(langs.joinToString(","), got); break }
-                // an empty answer is never left as a blank tab: ask once more with the two default languages, and write the reason to the error log
-                if (!fellBack && feed.isEmpty()) {
-                    fellBack = true; ask = listOf("Hindi", "Punjabi", "Haryanvi", "International", "Bhojpuri", "South"); attempt = 0
-                    ErrorLog.report("feed", "music tab came back empty (langs=" + langs.joinToString(",") + "), asking again with Punjabi,Haryanvi")
-                    delay(400L); continue
-                }
                 if (feed.isNotEmpty() && refreshN == 0) break
                 if (refreshN > 0) FeedRot.next()   // nothing new in this slice (all already heard): look deeper on the next try instead of repeating the same fetch
             } catch (e: ApiError) { err = humanErr(e) } catch (e: Exception) { err = "No connection. Retrying..." }
             attempt++; if (attempt >= 4) {
                 if (refreshN > 0) note = "Could not update. Try again."
                 if (feed.isEmpty()) err = err ?: "Wavy's song lists came back empty. Tap to retry."
-                ErrorLog.report("feed", "music tab still empty after 4 tries (langs=" + langs.joinToString(",") + " fellBack=" + fellBack + " shown=" + err + ")")
+                ErrorLog.report("feed", "music tab still empty after 4 tries (langs=" + langs.joinToString(",") + " shown=" + err + ")")
                 break
             }
             delay(1200L * attempt)
@@ -238,12 +232,12 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
         val m = meta ?: return@LaunchedEffect
         if (first?.id != m.id && feed.none { it.id == m.id }) first = Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, m.artists.firstOrNull()?.id, m.album?.title)
     }
-    val tracks = remember(feed, refreshN, first, meta?.id) {
+    val tracks = remember(feed, refreshN, first, meta?.id, langs) {
         val curId = meta?.id
-        val head = listOfNotNull(first); val hk = head.map { normKey(it) }.toSet()
-        val curKey = feed.firstOrNull { it.id == curId }?.let { normKey(it) }
-        // the song the player is actually on is never dropped, so the page can always follow it
-        head + feed.filter { it.id != first?.id && (it.id == curId || (normKey(it) !in hk && normKey(it) != curKey)) }.distinctBy { if (it.id == curId) "cur:" + it.id else normKey(it) }
+        val head = listOfNotNull(first).filter { LangGuard.eligible(it, langs) }; val hk = head.map { normKey(it) }.toSet()
+        val permitted = LangGuard.strictFilter(feed, langs)
+        val curKey = permitted.firstOrNull { it.id == curId }?.let { normKey(it) }
+        head + permitted.filter { it.id != first?.id && (it.id == curId || (normKey(it) !in hk && normKey(it) != curKey)) }.distinctBy { if (it.id == curId) "cur:" + it.id else normKey(it) }
     }
     // a very short list cannot scroll: say so in the error log, so a "the tab does not scroll" report has a reason next to it
     LaunchedEffect(tracks.size) { if (tracks.size in 1..2) ErrorLog.report("feed", "music tab has only " + tracks.size + " song(s) after a load (langs=" + langs.joinToString(",") + ")") }
@@ -251,9 +245,14 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
         Box(Modifier.fillMaxSize().background(Color.Black)) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 // the spinner means "still working", never "gave up quietly": an error always shows with a retry
-                if (err == null) androidx.compose.material3.CircularProgressIndicator(Modifier.size(34.dp), color = W.Pink, strokeWidth = 3.dp)
+                if (err == null && langs.isNotEmpty()) androidx.compose.material3.CircularProgressIndicator(Modifier.size(34.dp), color = W.Pink, strokeWidth = 3.dp)
                 Spacer(Modifier.height(14.dp))
-                Text(err ?: "Getting your songs ready...", style = ts(15, color = W.Dim))
+                if (langs.isEmpty()) {
+                    Text(androidx.compose.ui.res.stringResource(com.wavy.music.R.string.wavy_pick_language_for_music), style = ts(15, color = W.Dim))
+                    Text(androidx.compose.ui.res.stringResource(com.wavy.music.R.string.wavy_pick_mixed_music), Modifier.padding(top = 12.dp).clickable {
+                        Builder.setLangs(setOf("any"))
+                    }, style = ts(15, FontWeight.SemiBold, W.Pink))
+                } else Text(err ?: "Getting your songs ready...", style = ts(15, color = W.Dim))
                 if (err != null) Text("Tap to retry", Modifier.padding(top = 12.dp).clickable { err = null; refreshN++ }, style = ts(15, FontWeight.SemiBold, W.Pink))
             }
         } }
@@ -278,13 +277,13 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
     // going for as long as the source keeps giving songs. Three empty pages in a row means the source is exhausted.
     var emptyPages by remember { mutableIntStateOf(0) }
     LaunchedEffect(pager.settledPage, tracks.size) {
-        if (tracks.size - pager.settledPage <= 5 && !loadingMore && emptyPages < 3) {
+        if (langs.isNotEmpty() && tracks.size - pager.settledPage <= 5 && !loadingMore && emptyPages < 3) {
             loadingMore = true
             try {
-                val more = feedPage(langs, feed.size, seed)
+                val more = feedPage(langs.filterNot { it == "any" }, feed.size, seed)
                 val have = feed.map { normKey(it) }.toHashSet()
                 // the same song can come back under another video id: normKey catches that, so nothing repeats
-                val add = TasteProfile.blend(mixFollowed(more, followed, HashSet(have)), TasteProfile.cached(), have).filter { have.add(normKey(it)) }
+                val add = LangGuard.filter(TasteProfile.blend(mixFollowed(more, followed, HashSet(have)), TasteProfile.cached(), have)).filter { have.add(normKey(it)) }
                 if (add.isEmpty()) emptyPages++ else { emptyPages = 0; feed = feed + add; saveFeedCache(langs.joinToString(","), feed) }
                 android.util.Log.i("WavyFeed", "page got=" + more.size + " added=" + add.size + " total=" + feed.size + " emptyPages=" + emptyPages)
             } catch (e: Exception) { emptyPages++ }
@@ -589,12 +588,10 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 Text("Pick one or more. The feed follows them.", Modifier.padding(top = 4.dp, bottom = 14.dp), style = ts(13, color = Color(0xFFB9B2C4)))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     @Composable fun Chip(label: String, on: Boolean, click: () -> Unit) = Text(label, Modifier.then(if (on) Modifier.clip(RoundedCornerShape(50)).background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f).lens()).clickable { click() }.padding(horizontal = 18.dp, vertical = 10.dp), style = ts(15, FontWeight.Medium))
-                    Chip("Mixed", langs.isEmpty()) { langs = emptyList(); S.put("feed_langs", ""); S.put("my_langs_" + Api.uid, ""); showLang = false }
-                    titles.forEach { t -> val on = langs.any { it.equals(t, true) }
+                    Chip("Mixed", langs == listOf("any")) { Builder.setLangs(setOf("any")); showLang = false }
+                    titles.forEach { t -> val key = LangGuard.canonical(t); val on = key in langs
                         Chip(t, on) {
-                            langs = if (on) langs.filterNot { it.equals(t, true) } else langs + t
-                            // the same list the builder writes, so the two can never disagree
-                            S.put("feed_langs", langs.joinToString(",")); S.put("my_langs_" + Api.uid, langs.joinToString(","))
+                            Builder.setLangs((if (on) langs.filterNot { it == key } else langs.filterNot { it == "any" } + key).toSet())
                         } }
                 }
             }
@@ -690,7 +687,7 @@ suspend fun squareArt(t: Track): String? {
 
 internal fun loadFeedCache(langs: String): List<Track> = try {
     val a = org.json.JSONArray(S.s("feed_cache_" + langs, "[]"))
-    (0 until a.length()).map { val o = a.getJSONObject(it); Track(o.getString("i"), o.getString("t"), o.getString("a"), o.optString("c").ifBlank { null }, o.optInt("d"), o.optString("x").ifBlank { null }, o.optString("l").ifBlank { null }) }
+    LangGuard.filter((0 until a.length()).map { val o = a.getJSONObject(it); Track(o.getString("i"), o.getString("t"), o.getString("a"), o.optString("c").ifBlank { null }, o.optInt("d"), o.optString("x").ifBlank { null }, o.optString("l").ifBlank { null }) })
 } catch (e: Exception) { emptyList() }
 private fun saveFeedCache(langs: String, l: List<Track>) { try {
     val a = org.json.JSONArray(); l.take(60).forEach { a.put(org.json.JSONObject().put("i", it.id).put("t", it.title).put("a", it.artist).put("c", it.cover ?: "").put("d", it.dur).put("x", it.artistId ?: "").put("l", it.album ?: "")) }
