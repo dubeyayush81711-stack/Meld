@@ -155,10 +155,15 @@ suspend fun Feed.withLanguageCharts(): Feed {
     val newOnes = chart.filter { NewRelease.isRecent(it) }
     // only the languages this listener actually plays: a Bhojpuri listener never gets an English hit here
     val langs = LangGuard.selected().map { LangGuard.canonical(it) }.distinct()
-    // cache only here: the shelf must never wait on catalogue lookups while the app is opening
+    // cache only here: the shelf must never wait on catalogue lookups while the app is opening. "All-time hits" is the
+    // hand-written famous list, not this week's chart: the chart is mostly new releases, so calling it all-time was wrong
     val allTime = try {
         val l = ArrayList<Track>()
-        for (code in langs) { Curated.warm(code); for (t in Curated.cached(code)) if (l.none { it.id == t.id }) l.add(t) }
+        for (code in langs) {
+            Curated.warmFamous(code)
+            val src = Curated.famousCached(code).ifEmpty { Curated.cached(code) }
+            for (t in src) if (l.none { it.id == t.id }) l.add(t)
+        }
         l.take(18)
     } catch (e: Exception) { emptyList() }
     val extra = ArrayList<Section>()

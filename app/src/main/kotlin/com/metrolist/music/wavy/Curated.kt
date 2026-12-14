@@ -86,6 +86,50 @@ object Curated {
     /** Cached famous songs only. Never waits on the network, so a shelf can call this on the startup path. */
     fun cached(lang: String): List<Track> = decode(S.s(key(lang), ""))
 
+    private fun famKey(lang: String) = "curated_fam_" + lang
+
+    /**
+     * The all-time famous songs of a language, resolved from the hand-written list and cached: this is what "All-time
+     * hits" means, while the language chart is this week's list. Read-only and network-free, for a shelf opening.
+     */
+    fun famousCached(lang: String): List<Track> = decode(S.s(famKey(lang), ""))
+
+    /** Warms the all-time list in the background; the caller never waits. */
+    fun warmFamous(lang: String) {
+        if (seeds[lang] == null) return
+        val stamp = S.s(famKey(lang) + "_ts").toLongOrNull() ?: 0L
+        if (S.s(famKey(lang), "").length > 20 && System.currentTimeMillis() - stamp < 3 * 24 * 3_600_000L) return
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { try { famous(lang, 20) } catch (e: Exception) { } }
+    }
+
+    /** The songs everybody knows in this language, from the hand-written list, checked against the catalogue. */
+    suspend fun famous(lang: String, want: Int = 20): List<Track> = withContext(Dispatchers.IO) {
+        val stamp = S.s(famKey(lang) + "_ts").toLongOrNull() ?: 0L
+        val kept = famousCached(lang)
+        if (kept.size >= 8 && System.currentTimeMillis() - stamp < 3 * 24 * 3_600_000L) return@withContext kept.take(want)
+        val seedsFor = seeds[lang] ?: return@withContext forLanguage(lang, want)
+        val found = kotlinx.coroutines.coroutineScope {
+            seedsFor.take(20).map { q ->
+                kotlinx.coroutines.async {
+                    try {
+                        kotlinx.coroutines.withTimeoutOrNull(6_000) {
+                            val arr = (Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", 3)) as? JSONObject)?.optJSONArray("songs")?.tracks()
+                            arr?.firstOrNull { t -> LangGuard.matches(t, lang) } ?: arr?.firstOrNull()
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+                }
+            }.map { it.await() }
+        }
+        val out = found.filterNotNull().distinctBy { QueueSeed.songKey(it) }
+        if (out.size >= 8) {
+            S.put(famKey(lang), encode(out))
+            S.put(famKey(lang) + "_ts", System.currentTimeMillis().toString())
+            return@withContext out.take(want)
+        }
+        // the list is a wish, not a promise: whatever the catalogue does not have falls back to the chart
+        forLanguage(lang, want)
+    }
+
     /** Warms the cache in the background; the caller never waits. */
     fun warm(lang: String) {
         if (seeds[lang] == null) return
@@ -114,7 +158,7 @@ object Curated {
         for (q in seedsFor) {
             if (found.size >= want) break
             try {
-                val arr = (Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", 3)) as? JSONObject)?.optJSONArray("tracks")?.tracks()
+                val arr = (Api.rpc("search_all", JSONObject().put("p_q", q).put("p_limit", 3)) as? JSONObject)?.optJSONArray("songs")?.tracks()
                 val hit = arr?.firstOrNull { t -> LangGuard.matches(t, lang) } ?: arr?.firstOrNull()
                 if (hit != null && found.none { it.id == hit.id }) found.add(hit)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { }
