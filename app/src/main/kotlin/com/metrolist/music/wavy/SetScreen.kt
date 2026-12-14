@@ -36,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 
 /**
  * Tonight's set: the songs the onboarding answers produced, each with the part that will play and how hard it hits.
@@ -66,29 +66,27 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
     val view = androidx.compose.ui.platform.LocalView.current
     val ink = Color(0xFF070707)
     val accent = Theming.cur().accent
-    val scope = rememberCoroutineScope()
     var cues by remember { mutableStateOf<List<SetDeck.Cue>>(emptyList()) }
     var building by remember { mutableStateOf(true) }
     var editIdx by remember { mutableStateOf(-1) }   // the row whose hook is being edited
     var reqOpen by remember { mutableStateOf(false) }
     var reqQ by remember { mutableStateOf("") }
-    var reqRes by remember { mutableStateOf<List<Gateway.Song>>(emptyList()) }
-    var reqBusy by remember { mutableStateOf(false) }
+    var reqRes by remember { mutableStateOf<List<SetDeck.Cue>>(emptyList()) }
     var reqNote by remember { mutableStateOf("") }
 
+    val emptyMessage = androidx.compose.ui.res.stringResource(com.wavy.music.R.string.wavy_famous_set_empty)
+    val requestEmpty = androidx.compose.ui.res.stringResource(com.wavy.music.R.string.wavy_famous_request_empty)
     var buildError by remember { mutableStateOf("") }
     var buildTry by remember { mutableStateOf(0) }
     LaunchedEffect(buildTry) {
         building = true
         buildError = ""
-        // the picked artists' songs are a quick fetch, so the set shows up in seconds and the rest fills in behind it
-        val quick = try { kotlinx.coroutines.withTimeoutOrNull(15_000) { SetPlan.cues(ctx, fast = true) } ?: emptyList() } catch (e: Exception) { emptyList() }
-        if (quick.isNotEmpty()) { cues = quick; building = false }
-        android.util.Log.i("WavySet", "quick set " + quick.size + " songs try=" + buildTry)
-        val full = try { kotlinx.coroutines.withTimeoutOrNull(35_000) { SetPlan.cues(ctx) } ?: emptyList() } catch (e: Exception) { emptyList() }
-        if (full.isNotEmpty()) cues = full
-        android.util.Log.i("WavySet", "set built with " + cues.size + " songs try=" + buildTry + " full=" + full.size)
-        if (cues.isEmpty()) buildError = "The set did not come together. Check the connection and try again."
+        cues = try {
+            kotlinx.coroutines.withTimeoutOrNull(35_000) { SetPlan.cues(ctx) }.orEmpty()
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { emptyList() }
+        android.util.Log.i("WavySet", "set built with " + cues.size + " songs try=" + buildTry)
+        if (cues.isEmpty()) buildError = emptyMessage
         building = false
         // the list opens at once and the hooks fill in behind it, so nobody waits for thirty analyses before seeing the set
         if (cues.isNotEmpty()) {
@@ -108,7 +106,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
         }
         if (SetPlan.autoStart && cues.isNotEmpty()) {
             SetPlan.autoStart = false
-            SetDeck.start(ctx, cues, moreSongs = { c -> SetPlan.cues(c) })
+            SetDeck.start(ctx, cues)
             PartyPlayerState.open = true
             android.util.Log.i("WavySet", "ci autostart with " + cues.size + " songs")
         }
@@ -135,7 +133,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
             Spacer(Modifier.height(20.dp))
             Text("Tonight's set", style = TextStyle(fontFamily = Anton, fontSize = h1, lineHeight = h1 * 0.9f, color = Color.White))
             Text(
-                if (building) "Building the set..." else "The first " + cues.size + " songs · more keep coming all night, same vibe",
+                if (building) "Building the set..." else androidx.compose.ui.res.stringResource(com.wavy.music.R.string.wavy_famous_set_count, cues.size),
                 Modifier.padding(top = 8.dp),
                 style = TextStyle(fontFamily = Inter, fontSize = 20.sp, color = Color.White.copy(alpha = 0.6f)),
                 maxLines = 2,
@@ -147,7 +145,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
             // a song the room wants that the plan missed: search it and it joins the set (Ayush, Dec 13)
             // one line each on a narrow phone: the label gives way with an ellipsis, the button never gets pushed off
             Row(Modifier.padding(top = 12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Missing a song? Request it", Modifier.weight(1f, fill = false), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.6f)),
+                Text(androidx.compose.ui.res.stringResource(com.wavy.music.R.string.wavy_search_matched_set), Modifier.weight(1f, fill = false), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.6f)),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(12.dp))
                 Text("+ SEARCH", Modifier.clip(RoundedCornerShape(50)).border(2.dp, accent, RoundedCornerShape(50))
@@ -250,12 +248,12 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
             }
         }
 
-        // requesting a song: search the same catalogue the app plays from, and the pick joins tonight's set
+        // Search can reorder approved tracks, never add an unverified one.
         if (reqOpen) {
             androidx.compose.ui.window.Dialog(onDismissRequest = { reqOpen = false }) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF141014)).padding(20.dp)) {
-                    Text("REQUEST A SONG", style = TextStyle(fontFamily = Anton, fontSize = 26.sp, letterSpacing = 2.sp, color = Color.White))
-                    Text("Search it, tap it, and it goes into the set.", Modifier.padding(top = 4.dp),
+                    Text(androidx.compose.ui.res.stringResource(com.wavy.music.R.string.wavy_search_matched_set), style = TextStyle(fontFamily = Anton, fontSize = 26.sp, letterSpacing = 2.sp, color = Color.White))
+                    Text(androidx.compose.ui.res.stringResource(com.wavy.music.R.string.wavy_search_matched_set_help), Modifier.padding(top = 4.dp),
                         style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.55f)))
                     Box(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(14.dp))
                         .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -264,36 +262,30 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                             textStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(accent), modifier = Modifier.fillMaxWidth())
                     }
-                    Text(if (reqBusy) "SEARCHING…" else "SEARCH", Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).background(accent)
+                    Text("SEARCH", Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).background(accent)
                         .clickable {
                             if (reqQ.isBlank()) return@clickable
-                            reqBusy = true
-                            scope.launch {
-                                val found = try { Gateway.search(reqQ, 6) } catch (e: Exception) { emptyList() }
-                                reqRes = found.filter { sg ->
-                                    val track = Track(sg.link.orEmpty().substringAfter("v=", "").substringBefore("&"), sg.title, sg.artist, sg.cover, 0, null, sg.album)
-                                    track.id.isNotBlank() && LangGuard.ok(track)
-                                }
-                                reqBusy = false
-                                if (reqRes.isEmpty()) reqNote = "Nothing came back for that. Try the artist's name."
-                            }
+                            val query = reqQ.trim()
+                            reqRes = cues.filter { it.track.title.contains(query, true) || it.track.artist.contains(query, true) }.take(8)
+                            reqNote = if (reqRes.isEmpty()) requestEmpty else ""
                         }.padding(horizontal = 20.dp, vertical = 10.dp),
                         style = TextStyle(fontFamily = Anton, fontSize = 18.sp, letterSpacing = 2.sp, color = ink))
-                    reqRes.forEach { sg ->
+                    reqRes.forEach { candidate ->
+                        val sg = candidate.track
                         Row(Modifier.fillMaxWidth().padding(top = 10.dp).clickable {
-                            val t = Track(sg.link.orEmpty().substringAfter("v=").substringBefore("&"), sg.title, sg.artist, sg.cover, 0, null, sg.album)
-                            if (!LangGuard.ok(t)) return@clickable
-                            cues = cues + SetDeck.Cue(t, 0L, 0L, 6, "You asked for this one")
-                            reqNote = "Got it. " + sg.title + " is in the set."
+                            if (cues.none { it.track.id == sg.id }) return@clickable
+                            val first = cues.firstOrNull()?.track?.id
+                            if (first != sg.id) cues = listOf(candidate) + cues.filterNot { it.track.id == sg.id }
+                            reqNote = sg.title
                             reqOpen = false; reqRes = emptyList(); reqQ = ""
                         }, verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(sg.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White))
                                 Text(sg.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.55f)))
                             }
-                            Text("+ ADD", style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 1.sp, color = accent))
                         }
                     }
+                    if (reqRes.isEmpty() && reqNote == requestEmpty) Text(requestEmpty, Modifier.padding(top = 10.dp), style = TextStyle(color = accent))
                     Text("Close", Modifier.padding(top = 16.dp).clickable { reqOpen = false },
                         style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White.copy(alpha = 0.6f)))
                 }
@@ -344,8 +336,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
                 }
                 .background(if (enabled) accent else accent.copy(alpha = 0.4f))
                 .clickable(enabled = enabled) {
-                    // the set asks for more of the same when it runs out, so a long night never stops at a cut
-                    SetDeck.start(ctx, cues, moreSongs = { c -> SetPlan.cues(c) })
+                    SetDeck.start(ctx, cues)
                     PartyPlayerState.open = true
                 }, contentAlignment = Alignment.Center) {
                 Text("APPROVE & PLAY", style = TextStyle(
@@ -399,218 +390,68 @@ object SetPlan {
         get() = forceState.value
         set(v) { forceState.value = v }
 
-    /** Energy curve by night stage: warming builds, peak stays high, winding down eases off. */
-    fun energyFor(i: Int, n: Int): Int {
-        val stage = NightPick.chosen()
-        val x = if (n <= 1) 0f else i.toFloat() / (n - 1)
-        return when (stage) {
-            "Only bangers" -> 9
-            "Warming up" -> (4 + 6 * x).toInt().coerceIn(1, 10)
-            "Peak" -> (8 + (if (i % 3 == 0) 2 else 1)).coerceIn(1, 10)
-            "Winding down" -> (10 - 6 * x).toInt().coerceIn(1, 10)
-            else -> (6 + (if (i % 2 == 0) 1 else 0)).coerceIn(1, 10)
-        }
-    }
-
-    /**
-     * The set as the player will play it: songs for the chosen languages, ordered by the backend's planner when it
-     * answers, with each song's hook range worked out locally (the planner never hears audio).
-     */
-    suspend fun cues(ctx: android.content.Context, fast: Boolean = false): List<SetDeck.Cue> {
-        val pools = buildPools(ctx, fast)
-        if (pools.language.isEmpty() && pools.chart.isEmpty() && pools.artistSongs.values.all { it.isEmpty() }) return emptyList()
-        // one source of truth for the answers: the same object every screen shows
+    suspend fun cues(ctx: android.content.Context): List<SetDeck.Cue> {
         val answer = Builder.answer()
-        // the planner is asked for real ratings and a reason per song, with a ceiling; if it does not answer the chain
-        // still runs, on the room's own energy curve (Ayush, Dec 14)
-        val candidates = (pools.artistSongs.values.flatten() + pools.language + pools.chart).distinctBy { it.id }
-        val rows = if (fast) null else try {
-            kotlinx.coroutines.withTimeoutOrNull(20_000) {
-                Gateway.plan(
-                    languages = answer.languages.toList(),
-                    kinds = KindPick.current().map { it.substringAfter("|") },
-                    night = answer.night,
-                    crowd = answer.crowd,
-                    songs = candidates.map { Gateway.Song(it.title, it.artist, "", it.cover, it.id) },
-                    party = answer.occasion,
-                )
-            }
-        } catch (e: Exception) { android.util.Log.i("WavySet", "planner failed: " + (e.message ?: "?")); null }
-        val ratingById = HashMap<String, Int>()
-        val whyById = HashMap<String, String>()
-        rows?.forEach { r ->
-            val t = r.id.toIntOrNull()?.let { candidates.getOrNull(it) } ?: candidates.firstOrNull { it.id == r.id }
-            t?.let { ratingById[it.id] = r.energy; if (r.why.isNotBlank()) whyById[it.id] = r.why }
+        val kinds = KindPick.current()
+        if (answer.languages.isEmpty()) return emptyList()
+        val selected = answer.languages - "any"
+        val southern = listOf("tamil", "telugu", "kannada", "malayalam")
+        val regional = listOf("hindi", "punjabi", "bhojpuri", "haryanvi") + southern
+        val langs = when {
+            selected.isEmpty() -> regional
+            "south" in selected -> (selected - "south") + southern
+            else -> selected
+        }.toList()
+        val ranked = kotlinx.coroutines.coroutineScope {
+            val limit = kotlinx.coroutines.sync.Semaphore(3)
+            langs.map { lang -> async {
+                limit.acquire()
+                try {
+                    kotlinx.coroutines.withTimeoutOrNull(8_000) { LangPool.ensure(lang) } ?: LangPool.cached(lang)
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (e: Exception) { LangPool.cached(lang) }
+                finally { limit.release() }
+            } }.map { it.await() }
         }
-        val picks = SetFilter.select(
-            answer = answer,
-            artistSongs = pools.artistSongs,
-            languagePool = pools.language,
-            chartPool = pools.chart,
-            playedIds = Played.ids(),
-            rating = { ratingById[it.id] },
-        )
-        val reasons = picks.groupingBy { it.reason }.eachCount()
-        android.util.Log.i("WavySet", "plan answer langs=" + answer.languages + " artists=" + answer.artists +
-            " night=" + answer.night + " crowd=" + answer.crowd + " occasion=" + answer.occasion +
-            " rated=" + ratingById.size + " picks=" + picks.size + " reasons=" + reasons +
-            " obeys=" + SetFilter.obeys(answer, picks))
-        picks.take(10).forEach { android.util.Log.i("WavySet", "pick " + it.track.title + " · " + it.track.artist + " · " + it.reason + " · e" + it.energy) }
-        // only the first few hooks are worked out now: the deck works a song out when it is about to load it
-        return picks.mapIndexed { i, p ->
-            val (a, b) = if (i < 3) try { Hook.range(ctx, p.track, p.energy) } catch (e: Exception) { 0L to 0L } else 0L to 0L
-            SetDeck.Cue(p.track, a, b, p.energy, whyById[p.track.id] ?: p.reason)
-        }
-    }
-
-    /** The three pools the chain draws from, in its own order of preference. */
-    class Pools(val artistSongs: Map<String, List<Track>>, val language: List<Track>, val chart: List<Track>)
-
-    /** A song whose source refused to play in the last day is left out of the pools. */
-    fun alive(t: Track): Boolean {
-        val at = try { S.s("dead_" + t.id).toLongOrNull() ?: 0L } catch (e: Exception) { 0L }
-        return at == 0L || System.currentTimeMillis() - at > 24 * 3_600_000L
-    }
-
-    suspend fun buildPools(ctx: android.content.Context, fast: Boolean = false): Pools {
-        ArtistPick.load()
-        val selection = Builder.langs()
-        if (selection.isEmpty()) return Pools(emptyMap(), emptyList(), emptyList())
-        val langs = if (selection == setOf("any")) listOf("hindi", "punjabi", "tamil", "telugu") else selection.filterNot { it == "any" }
-        val guests = ArtistPick.current().toList()
-        val artistSongs = LinkedHashMap<String, List<Track>>()
-        for (g in guests) {
-            val found = try { kotlinx.coroutines.withTimeoutOrNull(7_000) { Gateway.recommend(g, 20) } } catch (e: Exception) { null }
-            val list = (found ?: emptyList()).mapNotNull { sg ->
-                val id = sg.link.orEmpty().substringAfter("v=", "").substringBefore("&")
-                if (id.isBlank()) null else Track(id, sg.title, sg.artist.ifBlank { g }, sg.cover, 0, null, sg.album)
-            }
-            artistSongs[g] = LangGuard.strictFilter(list, selection).filter(::alive)
-            android.util.Log.i("WavySet", "artist pool " + g + " songs=" + list.size)
-        }
-        val guestIds = artistSongs.values.flatten().map { it.id }.toSet()
-        // A picked artist is the point of the set. While the quick pass is still fetching their songs, nothing else is
-        // allowed to stand in for them: the set used to open on a language fill by another artist while the picked
-        // artist's song sat in the queue behind it (Ayush, 14 Dec: "dusare artist ka song aa gaya").
-        if (guests.isNotEmpty() && guestIds.isEmpty()) {
-            android.util.Log.i("WavySet", "guest pool came back empty for " + guests.size + " artists, falling through to the fills")
-        }
-        if (guests.isNotEmpty() && fast && guestIds.isNotEmpty()) {
-            android.util.Log.i("WavySet", "fast pass: guest songs only (" + guestIds.size + ")")
-            return Pools(artistSongs, emptyList(), emptyList())
-        }
-        val language = LinkedHashMap<String, Track>()
-        for (l in langs) {
-            // the same widened pool the language cards read, so a card and the builder never disagree about how many
-            // songs a language has. A cached pool is instant; a cold one is given a few seconds and then the chart.
-            val list = try {
-                LangPool.offered(kotlinx.coroutines.withTimeoutOrNull(8_000) { LangPool.ensure(l) } ?: LangPool.cached(l))
-            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
-            // strict: a chart carries neighbours (the Hindi chart holds Punjabi and English hits), and only the chosen
-            // languages may reach the set. A song whose language cannot be read is left out rather than guessed in.
-            val kept = LangGuard.strictFilter(list, selection)
-            kept.forEach { if (it.id !in guestIds && alive(it)) language.putIfAbsent(it.id, it) }
-        }
-        // the kinds the room picked widen the pool on purpose: each one asks the catalogue for its own songs in that
-        // language, so a tile that offers a kind has a real pool behind it (Main, 14 Dec: a tile said "2 ready")
-        if (!fast) {
-            for (sel in KindPick.current()) {
-                val lang = sel.substringBefore("|"); val kind = sel.substringAfter("|")
-                if (lang.isBlank() || kind.isBlank()) continue
-                val got = try { kotlinx.coroutines.withTimeoutOrNull(12_000) { KindPick.pool(lang, kind, 80) } ?: emptyList() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
-                val kept = LangGuard.strictFilter(got, selection)
-                var added = 0
-                kept.forEach { if (it.id !in guestIds && alive(it) && language.putIfAbsent(it.id, it) == null) added++ }
-                android.util.Log.i("WavySet", "kind pool " + lang + "/" + kind + " got=" + got.size + " added=" + added)
-            }
-        }
-        val hits = if (fast) emptySet<String>() else try { hitsChart() } catch (e: Exception) { emptySet<String>() }
-        val chart = LinkedHashMap<String, Track>()
-        if (!fast) try {
-            val national = loadChart()
-            // the national hits chart is every language at once, so it is filtered the same way before it can fill a set
-            val usable = LangGuard.strictFilter(national, selection)
-            usable.forEach { if (it.id !in guestIds && it.id !in language) chart.putIfAbsent(it.id, it) }
-        } catch (e: Exception) { }
-        android.util.Log.i("WavySet", "pools langs=" + langs.joinToString(",") + " artists=" + guests.size +
-            " artistSongs=" + guestIds.size + " language=" + language.size + " chart=" + chart.size + " hits=" + hits.size)
-        return Pools(artistSongs, language.values.toList(), chart.values.toList())
-    }
-
-    /** Songs for the chosen languages, from the same lists the app already plays. */
-    suspend fun build(ctx: android.content.Context): List<Track> {
-        // the saved guest list has to be in memory before the set is built, not only while the artist screen is open
-        ArtistPick.load()
-        val selection = Builder.langs()
-        if (selection.isEmpty()) return emptyList()
-        val langs = if (selection == setOf("any")) listOf("hindi", "punjabi", "tamil", "telugu") else selection.filterNot { it == "any" }
-        // "Any language" means a mix: the widest lists the app already has, not one language's charts
-        val out = LinkedHashMap<String, Track>()
-        // quality signal: where the song sits in its language chart, and whether it is on the national hits chart.
-        // That is the only real popularity data the catalogue has (no play counts), so it decides the pool
-        val pos = HashMap<String, Int>()
-        val want = 30
-        for (l in langs) {
-            val list = try { LangPool.offered(LangPool.ensure(l)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
-            LangGuard.strictFilter(list, selection).forEachIndexed { i, t -> out.putIfAbsent(t.id, t); if (i < (pos[t.id] ?: 99)) pos[t.id] = i }
-        }
-        val hits = try { hitsChart() } catch (e: Exception) { emptySet<String>() }
-        android.util.Log.i("WavySet", "pool=" + out.size + " hitsChart=" + hits.size)
-        // the guest list comes first and it is fetched, not just reordered: the charts rarely hold the artists picked,
-        // so the set used to ignore the answer entirely (Ayush, Dec 14: "jo artist select kiye uske according nahi aaya")
-        val guests = ArtistPick.current().toList()
-        val guestTracks = ArrayList<Track>()
-        // asked one by one with a ceiling each and a ceiling on the whole round, so a slow artist cannot hold the
-        // build up and the set still opens
-        val found = ArrayList<Pair<String, List<Gateway.Song>>>()
-        val guestStart = android.os.SystemClock.uptimeMillis()
-        for (g in guests.take(6)) {
-            if (android.os.SystemClock.uptimeMillis() - guestStart > 12_000L) break
-            val r = try { kotlinx.coroutines.withTimeoutOrNull(6_000) { Gateway.recommend(g, 6) } } catch (e: Exception) { null }
-            found.add(g to (r ?: emptyList()))
-        }
-        for ((g, songs) in found) {
-            songs.forEach { sg ->
-                val id = sg.link.orEmpty().substringAfter("v=", "").substringBefore("&")
-                if (id.isNotBlank() && guestTracks.none { it.id == id } && out.values.none { it.id == id }) {
-                    val candidate = Track(id, sg.title, sg.artist.ifBlank { g }, sg.cover, 0, null, sg.album)
-                    if (LangGuard.eligible(candidate, selection)) guestTracks.add(candidate)
+        // Preserve each language's evidence order and interleave languages. Tracks never come from outside these pools.
+        val candidates = (0 until (ranked.maxOfOrNull { it.size } ?: 0)).flatMap { i -> ranked.mapNotNull { it.getOrNull(i) } }
+        val played = Played.ids()
+        val available = candidates.filter { t -> t.id !in played && (answer.artists.isEmpty() || answer.artists.any { SetAdmission.sameCredit(it, t.artist) }) }
+        val profiles = available.mapNotNull { t -> SetMoodEvidence.cached(t.id)?.let { t.id to it } }.toMap().toMutableMap()
+        val moment = SetAdmission.key(answer.occasion)
+        val moodNeeded = moment.isNotBlank() || kinds.isNotEmpty() || answer.night.isNotBlank()
+        val membership = if (moodNeeded) kotlinx.coroutines.coroutineScope {
+            val requested = langs.flatMap { lang ->
+                val styles = kinds.mapNotNull { raw ->
+                    val code = LangGuard.canonical(raw.substringBefore('|'))
+                    raw.substringAfter('|', "").takeIf { code == lang || code == "any" || (code == "south" && lang in southern) }?.let(SetAdmission::key)
                 }
+                (styles + listOf(moment) + if (moment == "birthday") listOf("party") else emptyList())
+                    .filter { it.isNotBlank() }.distinct().map { lang to it }
             }
-            android.util.Log.i("WavySet", "guest " + g + " songs=" + songs.size)
-        }
-        // nothing already heard in this session comes back (Ayush, Dec 13): a song plays once, then the set picks past it
-        var tracks = Played.filter(out.values.toList()).ifEmpty { out.values.toList() }
-        if (guestTracks.isNotEmpty()) {
-            // the picked artists lead, the charts fill in behind them
-            tracks = Played.filter(guestTracks).ifEmpty { guestTracks } + tracks.filter { t -> guestTracks.none { it.id == t.id } }
-        }
-        android.util.Log.i("WavySet", "guest list=" + guests.joinToString(",") + " guestSongs=" + guestTracks.size + " total=" + tracks.size)
-        // score every candidate: a picked artist wins, then a national hit, then a high chart position
-        val scored = tracks.map { t ->
-            val guest = guests.any { g -> t.artist.contains(g, true) }
-            val rank = pos[t.id] ?: 60
-            val score = (if (guest) 400 else 0) + (if (t.id in hits) 150 else 0) + (120 - rank.coerceIn(0, 60))
-            val why = when {
-                guest -> "picked artist"
-                t.id in hits -> "hits chart"
-                else -> "chart #" + (rank + 1)
+            val limit = kotlinx.coroutines.sync.Semaphore(3)
+            requested.map { pair -> async {
+                limit.acquire()
+                try { pair to SetMoodEvidence.membership(pair.first, pair.second) } finally { limit.release() }
+            } }.map { it.await() }.toMap()
+        } else emptyMap()
+        if (moodNeeded) {
+            val listed = membership.values.flatten().toSet()
+            val cold = available.filterNot { it.id in profiles }.distinctBy { it.id }
+                .sortedByDescending { it.id in listed }.take(SetMoodEvidence.COLD_LIMIT)
+            kotlinx.coroutines.withTimeoutOrNull(18_000) {
+                for (t in cold) kotlinx.coroutines.withTimeoutOrNull(3_000) { SetMoodEvidence.measure(ctx, t) }
+                    ?.let { profiles[t.id] = it }
             }
-            Triple(t, score, why)
-        }.sortedByDescending { it.second }
-        scored.take(12).forEach { android.util.Log.i("WavySet", "pick " + it.first.title + " why=" + it.third + " score=" + it.second) }
-        tracks = scored.map { it.first }.take(want)
-        android.util.Log.i("WavySet", "picked=" + tracks.size + " from=" + scored.size)
-        // the language lists can come back empty on a fresh account; the charts are always there
-        if (tracks.isEmpty()) {
-            // even the last resort stays inside the chosen languages
-            val chartNow = try { loadChart() } catch (e: Exception) { emptyList() }
-            tracks = LangGuard.strictFilter(chartNow, selection).take(want)
-            android.util.Log.i("WavySet", "plan fell back to the charts: " + tracks.size)
         }
-        android.util.Log.i("WavySet", "plan langs=" + langs.joinToString(",") + " songs=" + tracks.size + " night=" + NightPick.chosen() + " crowd=" + CrowdPick.chosen())
-        return tracks
+        val picks = SetAdmission.select(available, answer, kinds, played, profiles, membership)
+        langs.forEach { lang ->
+            val group = available.filter { LangGuard.verifiedLanguage(it) == lang }
+            android.util.Log.i("WavySet", "lang=$lang famous=${group.size} energy=${group.count { it.id in profiles }} occasion=$moment selected=${picks.count { LangGuard.verifiedLanguage(it.track) == lang }}")
+        }
+        return picks.map { p -> SetDeck.Cue(p.track, 0L, 0L, p.energy, p.reason) }
     }
+
 }
 
 /**

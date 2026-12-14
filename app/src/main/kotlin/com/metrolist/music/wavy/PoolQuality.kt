@@ -3,6 +3,9 @@ package com.wavy.music.wavy
 /** Song-level evidence only. Search relevance and artist fame are not song popularity. */
 internal object PoolQuality {
     data class Evidence(val track: Track, val rank: Int? = null, val curated: Boolean = false)
+    const val FAME_RANK = 50
+    fun strong(e: Evidence): Boolean = e.curated || (e.rank != null && e.rank in 1..FAME_RANK)
+
     data class Listens(val completions: Int = 0, val skips: Int = 0)
     private val videoId = Regex("[A-Za-z0-9_-]{11}")
     private val suspect = Regex("(?i)\\b(cover|karaoke|mashup|reprise|re.?recorded|sped up|slowed|reverb|lofi|lo-fi)\\b")
@@ -25,7 +28,7 @@ internal object PoolQuality {
         val byId = linkedMapOf<String, Evidence>()
         input.forEach { e ->
             val rank = e.rank?.takeIf { it > 0 }
-            if ((rank == null && !e.curated) || !qualifies(e.track, lang)) return@forEach
+            if (!strong(e.copy(rank = rank)) || !qualifies(e.track, lang)) return@forEach
             val prior = byId[e.track.id]
             byId[e.track.id] = Evidence(prior?.track ?: e.track,
                 listOfNotNull(prior?.rank, rank).minOrNull(), e.curated || prior?.curated == true)

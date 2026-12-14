@@ -15,7 +15,7 @@ class PoolQualityTest {
         val foreign = song(5, "Shape of You", "Ed Sheeran")
         val output = PoolQuality.select(listOf(PoolQuality.Evidence(chart, rank = 1),
             PoolQuality.Evidence(curated, curated = true), PoolQuality.Evidence(search),
-            PoolQuality.Evidence(badId, rank = 2), PoolQuality.Evidence(foreign, rank = 3)), "hindi", 100)
+            PoolQuality.Evidence(song(6), rank = 51), PoolQuality.Evidence(badId, rank = 2), PoolQuality.Evidence(foreign, rank = 3)), "hindi", 100)
         assertEquals(listOf(chart, curated), output.map { it.track })
     }
 
@@ -35,7 +35,7 @@ class PoolQualityTest {
     @Test fun repeatListeningSeparatesComparableTracksAndWeakPoolsStayHidden() {
         val a = song(1)
         val b = song(2)
-        val ranked = PoolQuality.select(listOf(PoolQuality.Evidence(a, rank = 99), PoolQuality.Evidence(b, rank = 100)), "hindi", 100) {
+        val ranked = PoolQuality.select(listOf(PoolQuality.Evidence(a, rank = 49), PoolQuality.Evidence(b, rank = 50)), "hindi", 100) {
             if (it.id == a.id) PoolQuality.Listens(skips = 3) else PoolQuality.Listens(completions = 3)
         }
         assertEquals(b, ranked.first().track)

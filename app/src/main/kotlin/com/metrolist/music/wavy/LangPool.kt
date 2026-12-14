@@ -15,7 +15,7 @@ object LangPool {
     var version: Int
         get() = versionState.intValue
         private set(v) { versionState.intValue = v }
-    private const val KEY = "dc_lang_pool_v5_"
+    private const val KEY = "dc_lang_pool_v6_"
     private const val MAX_AGE_MS = 7L * 24 * 3_600_000L
     const val WANT = 100
     const val MIN_GOOD = 40

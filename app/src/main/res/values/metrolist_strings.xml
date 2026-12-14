@@ -1205,4 +1205,9 @@
     <string name="discord_information_warning">Wavy uses Discord\'s public OAuth2 and Gateway APIs to share what you\'re listening to. Authorization happens through a local browser session that closes itself after capturing the code — nothing is sent to third-party servers. Your token is stored on this device in encrypted preferences and is never shared. Wavy connects directly to wss://gateway.discord.gg to publish your activity, and only requests the minimum scope required (sdk.social_layer_presence).</string>
     <string name="wavy_pick_language_for_music">Choose your music languages in Settings.</string>
     <string name="wavy_pick_mixed_music">Listen to a regional mix</string>
+    <string name="wavy_famous_set_empty">No proven hits match these choices right now. Try changing the mood or artist.</string>
+    <string name="wavy_famous_set_count">%1$d matched hits. The set stops when they run out.</string>
+    <string name="wavy_famous_request_empty">No matching track in this set.</string>
+    <string name="wavy_search_matched_set">Find a song in this set</string>
+    <string name="wavy_search_matched_set_help">Search the matched hits. Tap a result to move it to the front.</string>
 </resources>

@@ -126,7 +126,16 @@ object DjMix {
                 .build()
             client.newCall(req).execute().use { r ->
                 if (!r.isSuccessful && r.code != 206) return@withContext null
-                r.body?.byteStream()?.use { input -> out.outputStream().use { o -> input.copyTo(o, 64 * 1024) } }
+                r.body?.byteStream()?.use { input -> out.outputStream().use { o ->
+                    val chunk = ByteArray(64 * 1024)
+                    var left = 2_000_001
+                    while (left > 0) {
+                        val read = input.read(chunk, 0, minOf(chunk.size, left))
+                        if (read <= 0) break
+                        o.write(chunk, 0, read)
+                        left -= read
+                    }
+                } }
             }
             if (out.length() < 256 * 1024) { out.delete(); return@withContext null }
             out
