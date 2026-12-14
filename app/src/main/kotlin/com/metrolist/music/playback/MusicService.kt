@@ -3543,6 +3543,16 @@ class MusicService :
         Timber
             .tag(TAG)
             .w(error, "Player error occurred for $mediaId: errorCode=${error.errorCode}, message=${error.message}")
+        // The same error in our own log, so a failure on his phone reaches the project instead of staying in logcat
+        // (Ayush, 14 Dec: nothing would play and there was no record of why).
+        try {
+            com.wavy.music.wavy.ErrorLog.report(
+                "playback",
+                "code=" + error.errorCode + " " + error.errorCodeName + " " + (error.message ?: "") +
+                    " media=" + (mediaId ?: "-") + " src=" + (failedStreamClient ?: "-"),
+                error,
+            )
+        } catch (e: Exception) { }
 
         /*
          * error.message is always "Source error" and the code is often a re-classification, so
