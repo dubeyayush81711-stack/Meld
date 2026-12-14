@@ -273,7 +273,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
             HpPageIn {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Choose Your Favorite Artists", Modifier.padding(start = 24.dp, top = 36.dp, end = 24.dp), style = ts(30, FontWeight.Bold, Color(0xFF2E2830)).copy(lineHeight = 36.sp), textAlign = TextAlign.Center)
-                    Text("Optional. Pick a few artists you love, or skip. We tune the music around them.",, Modifier.padding(start = 28.dp, top = 8.dp, end = 28.dp), style = ts(14, color = Color(0xFF7A6E76)), textAlign = TextAlign.Center)
+                    Text("Optional. Pick a few artists you love, or skip. We tune the music around them.", Modifier.padding(start = 28.dp, top = 8.dp, end = 28.dp), style = ts(14, color = Color(0xFF7A6E76)), textAlign = TextAlign.Center)
                 }
             }
             Row(Modifier.padding(22.dp, 20.dp, 22.dp, 12.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50)).background(Color(0x47FFFFFF)).border(1.dp, Color(0x80FFFFFF), RoundedCornerShape(50)).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
