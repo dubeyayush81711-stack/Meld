@@ -69,6 +69,14 @@ object ArtistPick {
         set(v) { forceState.value = v }
 }
 
+/** CI only: opens the taste picker so it can be photographed on the real build. */
+object TastePick {
+    private val f = androidx.compose.runtime.mutableStateOf(false)
+    var forceOpen: Boolean
+        get() = f.value
+        set(v) { f.value = v }
+}
+
 /** Nobody has chosen a language yet: an Indian listener gets India's catalogue first, never a wall of Western names. */
 private fun defaultLangs(): List<String> {
     val cc = try { S.s("country", "").lowercase() } catch (e: Exception) { "" }

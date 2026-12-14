@@ -139,6 +139,7 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.LangPick.save(emptySet())
                 android.util.Log.i("WavySet", "ci artist picker opened, country=" + com.wavy.music.wavy.S.s("country", ""))
                 com.wavy.music.wavy.CiRoute.pending = "picker"
+                com.wavy.music.wavy.TastePick.forceOpen = true
             }
             // CI only: open the set screen for its screenshots
             if (route == "set" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {

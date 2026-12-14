@@ -128,6 +128,7 @@ fun WavyApp(pc: PlayerConnection?) {
     LaunchedEffect(NightPick.forceOpen) { if (NightPick.forceOpen) { NightPick.forceOpen = false; stage = "nightpick" } }
     LaunchedEffect(CrowdPick.forceOpen) { if (CrowdPick.forceOpen) { CrowdPick.forceOpen = false; stage = "crowdpick" } }
     LaunchedEffect(SetPlan.forceOpen) { if (SetPlan.forceOpen) { SetPlan.forceOpen = false; stage = "set" } }
+    LaunchedEffect(TastePick.forceOpen) { if (TastePick.forceOpen) { TastePick.forceOpen = false; stage = "picker" } }
     // the builder takes the speakers while it is open, the same way the party room does (Ayush, Dec 13): the song pauses
     // and picks up again when the flow closes - unless a set is now playing through the decks
     var resumeAfterBuilder by remember { mutableStateOf(false) }
