@@ -40,4 +40,4 @@ jobs:
         if: always()
         with:
           name: wavy-feed
-          path: dumps-pick
+          path: dumps-feed
