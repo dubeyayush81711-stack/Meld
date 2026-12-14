@@ -132,6 +132,13 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.CiRoute.pending = "set"
                 com.wavy.music.wavy.SetPlan.autoStart = true
             }
+            // CI only: open the taste artist picker the way an Indian guest sees it (no languages chosen yet)
+            if (route == "demo_artistpick" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.wavy.music.wavy.S.put("country", i?.getStringExtra("demo_country") ?: "in")
+                com.wavy.music.wavy.LangPick.save(emptySet())
+                android.util.Log.i("WavySet", "ci artist picker opened, country=" + com.wavy.music.wavy.S.s("country", ""))
+                com.wavy.music.wavy.CiRoute.pending = "picker"
+            }
             // CI only: open the set screen for its screenshots
             if (route == "set" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.wavy.music.wavy.SetPlan.forceOpen = true; com.wavy.music.wavy.CiRoute.pending = "set"
