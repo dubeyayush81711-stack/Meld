@@ -265,20 +265,29 @@ object Collections {
             LangPool.offered(LangPool.ensure(lang))
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
         val poolIds = pool.mapTo(HashSet()) { it.id }
-        // the moment's own songs: the famous seeds and the words the catalogue answers to, kept when the gate accepts
-        // them or when they are already in that language's gated pool (a search result alone is not evidence)
+        // the moment's own songs: the famous seeds, the words the catalogue answers to, and the songs YouTube Music's
+        // featured playlist for this language and moment carries. Each is kept only with positive language evidence:
+        // the gate accepts it, or it is already in that language's gated pool.
         fun keep(t: Track) = fits(t) || t.id in poolIds
-        val concept = ArrayList<Track>()
-        picks.filterNotNull().forEach { t -> if (keep(t)) concept.add(t) }
+        val concept = LinkedHashMap<String, Track>()
+        picks.filterNotNull().forEach { t -> if (keep(t)) concept[t.id] = t }
         for (w in th.words) {
             if (concept.size >= 60) break
-            concept.addAll(collect(w).filter { keep(it) })
+            collect(w).filter { keep(it) }.forEach { concept[it.id] = it }
         }
-        val done = fill(fill(concept) + pool)
-        // one line per card, so the number on the tile can be traced to what it was built from
-        android.util.Log.i("WavyPool", "occasion " + th.id + " lang=" + lang + " concept=" + concept.size + " pool=" + pool.size + " shown=" + done.size)
-        // below the floor the card is not shown at all: an occasion he cannot get is better absent than padded
-        if (done.size < LangPool.MIN_GOOD) return null
+        val featured = if (lang == null) emptySet() else try {
+            SetMoodEvidence.membership(lang, th.id)
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptySet() }
+        val featuredHere = featured.count { it in poolIds }
+        pool.filter { it.id in featured }.forEach { concept[it.id] = it }
+        // a moment only gets a card for this language when a real share of it is genuinely that moment: eight songs at
+        // least, and the pool fill may never outnumber them, so the card is majority the moment (Main, 15 Dec)
+        val real = concept.values.toList()
+        val fillCount = minOf(real.size, LangPool.WANT - real.size).coerceAtLeast(0)
+        val done = fill(fill(real) + pool.filter { it.id !in concept }.take(fillCount))
+        val realInDone = done.count { it.id in concept }
+        android.util.Log.i("WavyPool", "occasion " + th.id + " lang=" + lang + " concept=" + realInDone + " featured=" + featuredHere + " poolFill=" + (done.size - realInDone) + " shown=" + done.size)
+        if (real.size < 8 || done.size < LangPool.MIN_GOOD) return null
         val label = if (splitByLanguage && lang != null) th.name + " \u00b7 " + (LANG_NAMES[lang] ?: lang) else th.name
         return Shelf("occ_" + th.id + (if (lang != null) "_" + lang else ""), label, done)
     }
