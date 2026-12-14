@@ -63,7 +63,10 @@ object Collections {
         Theme("wedding", "Wedding", listOf(
             "Mehndi Laga Ke Rakhna", "Bole Chudiyan", "Suraj Hua Maddham", "Tujhe Dekha To",
             "Kuch Kuch Hota Hai", "Aaj Hai Sagai", "Pehla Nasha", "Mere Yaar Ki Shaadi Hai"),
-            listOf("wedding", "sangeet", "mehndi", "baraat", "shaadi", "dulhan", "shaadi songs")),
+            listOf("wedding", "sangeet", "mehndi", "baraat", "shaadi", "dulhan", "shaadi songs",
+                // the Punjabi words for the same moment: the English ones come back Hindi-dominant, which is why the
+                // Punjabi wedding card never reached the floor (measured 15 Dec)
+                "gidha", "boliyan", "jugni", "viah")),
         Theme("party", "Party", listOf(
             "Kala Chashma", "Badtameez Dil", "Desi Girl", "Chammak Challo", "London Thumakda",
             "Gallan Goodiyaan", "Tune Maari Entriyaan", "Ghungroo", "Kar Gayi Chull"),
@@ -86,7 +89,8 @@ object Collections {
      */
     private val langSeeds = mapOf(
         "punjabi" to mapOf(
-            "wedding" to listOf("Laung Gawacha", "Din Shagna Da", "Madhaniya", "Jind Mahi", "Boli"),
+            "wedding" to listOf("Laung Gawacha", "Din Shagna Da", "Madhaniya", "Jind Mahi", "Boli",
+                "Chitta Kukkar", "Boliyan", "Jugni", "Dhola Ve"),
             "party" to listOf("Proper Patola", "High Rated Gabru", "Suit Suit", "3 Peg", "Brown Munde", "Lahore"),
         ),
     )
