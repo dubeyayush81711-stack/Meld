@@ -662,9 +662,9 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
             Row(Modifier.fillMaxWidth().padding(4.dp)) {
                 tabs.forEachIndexed { i, (name, icon) ->
                     val on = i == sel
-                    val col by animateColorAsState(if (near > 0.5f) W.Pink else Color(0xFFD2CDD9), tween(160), label = "c")
                     // the icon grows as the indicator arrives over it, whichever way it is arriving
                     val near = (1f - (kotlin.math.abs(ind.value - tabW.value * i) / tabW.value)).coerceIn(0f, 1f)
+                    val col by animateColorAsState(if (near > 0.5f) W.Pink else Color(0xFFD2CDD9), tween(160), label = "c")
                     val sc = 1f + 0.14f * near
                 Column(Modifier.weight(1f).height(56.dp).pressSwell().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { hapticTick(hap, androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); val now = System.currentTimeMillis(); onSel(i); if (lastTap.first == i && now - lastTap.second < 400) { onDouble(i); lastTap = -1 to 0L } else lastTap = i to now }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(painterResource(if (i == 0 && on) R.drawable.wi_home_filled else icon), null, Modifier.size(26.dp).graphicsLayer { scaleX = sc; scaleY = sc }, tint = col)
