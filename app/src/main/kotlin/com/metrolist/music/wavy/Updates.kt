@@ -41,9 +41,16 @@ fun UpdatesPage(onBack: () -> Unit) {
         } catch (e: Exception) { failed = true }
     }
     SPage("Updates", onBack) {
+        // the version on screen is the version actually installed, read from the package, not a constant that can
+        // drift behind it (found on the 1280x800 picture, 16 Dec: the page said 0.1 while the build was 0.9.28)
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val installed = androidx.compose.runtime.remember {
+            runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty()
+                .ifBlank { WAVY_VERSION }
+        }
         Column(Modifier.padding(20.dp, 14.dp)) {
             Text("This phone", style = ts(13, color = W.Dim))
-            Text("Wavy  ·  version $WAVY_VERSION", Modifier.padding(top = 4.dp), style = ts(20, FontWeight.Bold))
+            Text("Wavy  ·  version $installed", Modifier.padding(top = 4.dp), style = ts(20, FontWeight.Bold))
         }
         UpdateSettingsRows()
         Text("Past updates", Modifier.padding(20.dp, 6.dp, 20.dp, 8.dp), style = ts(13, color = W.Dim))
