@@ -71,6 +71,16 @@ adb shell dumpsys media_session > dumps-fix/session.txt 2>&1
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 4
 snap x11_shade
 adb shell cmd statusbar collapse >/dev/null 2>&1
+# ---- the bottom nav indicator follows a finger: catch it mid-drag, then settled
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route main >/dev/null 2>&1
+sleep 6; nav 1; sleep 3
+dims=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); SW=${dims%x*}; SH=${dims#*x}
+( adb shell input swipe $((SW*28/100)) $((SH-70)) $((SW*72/100)) $((SH-70)) 1400 >/dev/null 2>&1 ) &
+sleep 0.7
+snap x22_nav_middrag
+wait
+sleep 2
+snap x23_nav_settled
 # ---- portrait and landscape layout proof, at his tablet size and a phone's
 for SZ in 768x1280 1080x1920 1280x800; do
   adb shell wm size $SZ >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 3

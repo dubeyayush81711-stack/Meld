@@ -578,12 +578,48 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
     val gap = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() }.let { inset -> if (inset >= 40.dp) inset + 2.dp else inset * 0.3f + 2.dp }   // gesture bar: sit close to the edge; three-button bar: stay clear of the system buttons
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val tabW = (maxWidth - 36.dp - 8.dp) / tabs.size
-        val ind by androidx.compose.animation.core.animateDpAsState(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 150f, visibilityThreshold = 0.05.dp), label = "ind")   // a calm glide: soft start, soft landing, barely any bounce
+        // The indicator follows a finger dragged across the bar and settles on a tab when it is let go (Main, 15 Dec).
+        // One Animatable is the single source of truth: the spring can be interrupted at any moment by a new drag,
+        // which is what makes it feel like a liquid rather than a snap.
+        val navScope = rememberCoroutineScope()
+        val rest = tabW * sel
+        val offset = remember(tabW) { androidx.compose.animation.core.Animatable(rest, androidx.compose.ui.unit.Dp.VectorConverter) }
+        var dragging by remember { mutableStateOf(false) }
+        var crossed by remember { mutableStateOf(sel) }
+        LaunchedEffect(rest, dragging) {
+            if (!dragging) offset.animateTo(rest, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 150f, visibilityThreshold = 0.05.dp))
+        }
+        val ind = offset.value
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = gap).fillMaxWidth()
             .then(if (bdG != null) Modifier.clip(pill).backdropGlass(bdG, pill) else Modifier)
             .then(if (haze != null && bdG == null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
             .then(if (haze != null && bdG == null) Modifier.lensMagnify(pill) else Modifier)
-            .background(Color(if (haze != null) 0x70141414L else 0xEE141414L), pill).glassClassic(pill, 0.9f).liquidPress()) {
+            .background(Color(if (haze != null) 0x70141414L else 0xEE141414L), pill).glassClassic(pill, 0.9f).liquidPress()
+            .pointerInput(tabW, tabs.size) {
+                detectHorizontalDragGestures(
+                    onDragStart = { dragging = true; crossed = (offset.value.value / tabW.value).roundToInt().coerceIn(0, tabs.size - 1) },
+                    onDragEnd = {
+                        dragging = false
+                        val target = (offset.value.value / tabW.value).roundToInt().coerceIn(0, tabs.size - 1)
+                        navScope.launch {
+                            offset.animateTo(tabW * target, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 320f, visibilityThreshold = 0.05.dp))
+                        }
+                        if (target != sel) { hapticTick(hap, androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onSel(target) }
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        navScope.launch { offset.animateTo(tabW * sel, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 200f)) }
+                    },
+                ) { change, amount ->
+                    change.consume()
+                    val max = (tabW * (tabs.size - 1)).value
+                    val next = (offset.value.value + amount / density).coerceIn(0f, max)
+                    navScope.launch { offset.snapTo(next.dp) }
+                    // a tick as the indicator passes each tab, so the finger feels where it is without looking
+                    val at = (next / tabW.value).roundToInt().coerceIn(0, tabs.size - 1)
+                    if (at != crossed) { crossed = at; hapticTick(hap, androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) }
+                }
+            }) {
             // Colour follows what is actually behind the bar: the blurred page content is sampled from the recorded
             // screen layer (a thin strip behind the bar, averaged to one colour, twice a second, only while blur is on).
             // Without blur there is no recorded layer, so it falls back to the song's own tint.
@@ -620,14 +656,16 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
             val bubble = RoundedCornerShape(28.dp)
             Box(Modifier.padding(4.dp).offset(x = ind).width(tabW).height(56.dp)
                 // while it travels the lens stretches a little and flattens, like a drop of liquid in motion
-                .graphicsLayer { val d = (kotlin.math.abs(ind.toPx() - (tabW * sel).toPx()) / tabW.toPx()).coerceIn(0f, 1f); scaleX = 1f + 0.12f * d; scaleY = 1f - 0.04f * d }
+                .graphicsLayer { val nearest = (ind.value / tabW.value).roundToInt().coerceIn(0, tabs.size - 1); val d = (kotlin.math.abs(ind.value - tabW.value * nearest) / tabW.value).coerceIn(0f, 1f); scaleX = 1f + 0.14f * d; scaleY = 1f - 0.05f * d }
                 .then(if (haze != null) Modifier.lensMagnify(bubble, 1.3f) else Modifier)
                 .glassClassic(bubble, if (haze != null) 0.35f else 0.6f))
             Row(Modifier.fillMaxWidth().padding(4.dp)) {
                 tabs.forEachIndexed { i, (name, icon) ->
                     val on = i == sel
-                    val col by animateColorAsState(if (on) W.Pink else Color(0xFFD2CDD9), tween(200), label = "c")
-                    val sc by androidx.compose.animation.core.animateFloatAsState(if (on) 1.12f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f), label = "sc")
+                    val col by animateColorAsState(if (near > 0.5f) W.Pink else Color(0xFFD2CDD9), tween(160), label = "c")
+                    // the icon grows as the indicator arrives over it, whichever way it is arriving
+                    val near = (1f - (kotlin.math.abs(ind.value - tabW.value * i) / tabW.value)).coerceIn(0f, 1f)
+                    val sc = 1f + 0.14f * near
                 Column(Modifier.weight(1f).height(56.dp).pressSwell().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { hapticTick(hap, androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); val now = System.currentTimeMillis(); onSel(i); if (lastTap.first == i && now - lastTap.second < 400) { onDouble(i); lastTap = -1 to 0L } else lastTap = i to now }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(painterResource(if (i == 0 && on) R.drawable.wi_home_filled else icon), null, Modifier.size(26.dp).graphicsLayer { scaleX = sc; scaleY = sc }, tint = col)
                         Text(name, style = ts(11, FontWeight.Medium, col), maxLines = 1)
