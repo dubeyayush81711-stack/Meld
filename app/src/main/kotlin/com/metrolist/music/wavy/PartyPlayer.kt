@@ -508,9 +508,9 @@ private fun BigSetPlayer(cur: SetDeck.Cue?, next: SetDeck.Cue?, accent: Color, i
     val pos = SetDeck.positionMs
     val durMs = ((cur?.track?.dur ?: 0) * 1000L).coerceAtLeast(1L)
     androidx.activity.compose.BackHandler { onBack() }
-    // The artwork is sized from the space that is actually there, so portrait gets a square that fits the width and
-    // leaves room for the words and the controls, and landscape gets the same treatment instead of a squeezed copy
-    // (Ayush's tablet, 15 Dec: cropped art, title printed over it, progress bar off the edge, half the screen empty).
+    // The artwork is sized from the space that is actually there: a square from the width and 42% of the height, so
+    // portrait fits it and still leaves room for the words and the controls (Ayush's tablet, 15 Dec: cropped art with
+    // the title printed over it, a progress bar off the edge, and half the screen empty).
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val side = 24.dp
         val art = minOf(maxWidth - side * 2, maxHeight * 0.42f)
@@ -519,7 +519,7 @@ private fun BigSetPlayer(cur: SetDeck.Cue?, next: SetDeck.Cue?, accent: Color, i
                 Text("PLAYING", Modifier.clickable { onBack() }, style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = accent))
                 Spacer(Modifier.weight(1f))
                 Box(Modifier.size(42.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape).clickable { onBack() }, contentAlignment = Alignment.Center) {
-                    Text("✕", style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.85f)))
+                    Text("\u2715", style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.85f)))
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -556,237 +556,9 @@ private fun BigSetPlayer(cur: SetDeck.Cue?, next: SetDeck.Cue?, accent: Color, i
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text("NEXT · " + (next?.track?.title ?: "-"), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text("NEXT \u00b7 " + (next?.track?.title ?: "-"), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(fontFamily = Inter, fontSize = 14.sp, color = Color.White.copy(alpha = 0.5f)))
             Spacer(Modifier.height(18.dp))
-        }
-    }
-}
-
-        // the full player for the song the set is on right now
-        if (big) BigSetPlayer(cur, next, accent, ink) { big = false }
-
-        // the vibe sheet comes up on a spring and drops away quickly, so changing what plays next feels like one motion
-        androidx.compose.animation.AnimatedVisibility(
-            visible = sheet,
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) +
-                if (Reduce.on) androidx.compose.animation.EnterTransition.None
-                else androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 340f)) { it },
-            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)) +
-                if (Reduce.on) androidx.compose.animation.ExitTransition.None
-                else androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(180)) { it / 2 },
-        ) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)).clickable { sheet = false }) {
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().widthIn(max = 760.dp)
-                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Color(0xFF121012))
-                    .padding(20.dp).verticalScroll(rememberScrollState())) {
-                    Text("CHANGE THE VIBE", style = TextStyle(fontFamily = Anton, fontSize = 28.sp, letterSpacing = 2.sp, color = Color.White))
-                    Text("The song keeps playing. Whatever you change here changes what comes next.",
-                        Modifier.padding(top = 4.dp),
-                        style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.55f)))
-
-                    VibeChips("WHICH IN THE NIGHT", NightPick.OPTIONS.map { it.first }, accent, ink, { it == vNight }) { vNight = it }
-                    VibeChips("HOW MANY GUESTS", CrowdPick.OPTIONS.map { it.first }, accent, ink, { it == vCrowd }) { vCrowd = it }
-                    VibeChips("LANGUAGES", LangPick.LANGS.map { it.first }, accent, ink, { it in vLangs }) { k -> vLangs = if (k in vLangs) vLangs - k else vLangs + k }
-                    if (catalogue.isNotEmpty()) VibeChips("ARTIST (OPTIONAL)", catalogue.take(24), accent, ink, { it in vArtists }) { a -> vArtists = if (a in vArtists) vArtists - a else vArtists + a }
-                    val styleOpts = vLangs.flatMap { l -> KindPick.kinds(l) }.distinct().map { it.substringAfter("|") }
-                    if (styleOpts.isNotEmpty()) VibeChips("STYLE (OPTIONAL)", styleOpts, accent, ink, { k -> vKinds.any { it.substringAfter("|").equals(k, true) } }) { k ->
-                        vKinds = if (vKinds.any { it.substringAfter("|").equals(k, true) }) vKinds.filterNot { it.substringAfter("|").equals(k, true) }.toSet()
-                        else vKinds + (vLangs.firstOrNull() ?: "hindi") + "|" + k
-                    }
-                    VibeChips("PARTY", OccasionPick.OPTIONS, accent, ink, { it == vParty }) { vParty = if (vParty == it) "" else it }
-
-                    val label = when {
-                        replanning -> "RE-PLANNING…"
-                        !changed -> "NO CHANGES YET"
-                        else -> "APPLY · KEEP PLAYING"
-                    }
-                    Text(label, Modifier.padding(top = 20.dp).fillMaxWidth()
-                        .clip(RoundedCornerShape(50))
-                        .background(if (changed && !replanning) accent else Color.White.copy(alpha = 0.12f))
-                        .clickable(enabled = changed && !replanning) {
-                            replanning = true
-                            scope.launch {
-                                NightPick.save(vNight)
-                                CrowdPick.save(vCrowd)
-                                LangPick.save(vLangs)
-                                ArtistPick.save(vArtists)
-                                KindPick.save(vKinds)
-                                OccasionPick.save(vParty)
-                                val fresh = try { SetPlan.cues(ctx) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                                catch (e: Exception) { emptyList() }
-                                if (fresh.isNotEmpty()) SetDeck.replan(ctx, fresh) else {
-                                    SetDeck.stop()
-                                    android.widget.Toast.makeText(ctx, com.wavy.music.R.string.wavy_famous_set_empty, android.widget.Toast.LENGTH_LONG).show()
-                                }
-                                replanning = false
-                                sheet = false
-                            }
-                        }.padding(vertical = 16.dp),
-                        style = TextStyle(fontFamily = Anton, fontSize = 20.sp, letterSpacing = 2.sp, color = if (changed && !replanning) ink else Color.White.copy(alpha = 0.5f)),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                }
-            }
-        }
-
-        // the slab rides over everything for about a second, then it is gone
-        if (slab.value > 0.001f) {
-            Box(Modifier.matchParentSize().clipToBounds()) {
-                val w = slabWidth
-                Box(Modifier.fillMaxHeight().width(w * 0.10f).offset(x = (slab.value * (w.value * 1.35f) - w.value * 0.2f).dp)
-                    .graphicsLayer { rotationZ = -18f }.background(accent)) {
-                    Text((next?.track?.title ?: "").uppercase(), maxLines = 3, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.align(Alignment.Center).graphicsLayer { rotationZ = 18f }.padding(6.dp),
-                        style = TextStyle(fontFamily = Anton, fontSize = 18.sp, letterSpacing = 1.sp, color = ink))
-                }
-            }
-        }
-    }
-}
-
-/** The wave, with the part that will play marked between IN and OUT and the playhead where the deck really is. */
-@Composable
-private fun Waveform(cue: SetDeck.Cue?, accent: Color, mod: Modifier, onHook: (Long, Long) -> Unit = { _, _ -> }) {
-    val ctx = LocalContext.current
-    val view = androidx.compose.ui.platform.LocalView.current
-    var bars by remember(cue?.track?.id) { mutableStateOf<FloatArray?>(null) }
-    LaunchedEffect(cue?.track?.id) {
-        val t = cue?.track ?: return@LaunchedEffect
-        bars = try { RemixAudio.cached(ctx, t.id) } catch (e: Exception) { null }
-    }
-    val total = ((cue?.track?.dur ?: 0) * 1000L).coerceAtLeast(1L)
-    // dragging: whichever marker the finger is closer to follows it, and the cut is handed to the deck on release
-    var aMs by remember(cue?.track?.id) { mutableStateOf(cue?.entryMs ?: 0L) }
-    var bMs by remember(cue?.track?.id) { mutableStateOf(cue?.exitMs ?: 0L) }
-    var dragW by remember { mutableStateOf(0f) }
-    var dragging by remember { mutableStateOf(0) }   // 0 none, 1 in, 2 out
-    fun at(x: Float): Long = ((x / dragW.coerceAtLeast(1f)) * total).toLong().coerceIn(0L, total)
-    Canvas(mod.background(Color.White.copy(alpha = 0.03f)).clip(RoundedCornerShape(18.dp))
-        .onSizeChanged { dragW = it.width.toFloat() }
-        .pointerInput(cue?.track?.id) {
-            detectDragGestures(
-                onDragStart = { o ->
-                    dragging = if (kotlin.math.abs(o.x - (aMs.toFloat() / total * size.width)) <= kotlin.math.abs(o.x - (bMs.toFloat() / total * size.width))) 1 else 2
-                    view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-                },
-                onDrag = { ch, d ->
-                    ch.consume()
-                    val x = ch.position.x
-                    // magnetic markers: close to the start, the end, the other marker or the part playing right now,
-                    // and the marker snaps to it instead of stopping a few pixels short (Ayush, Dec 14)
-                    val tol = (total / 80).coerceAtLeast(400L)
-                    fun magnet(v: Long, vararg targets: Long): Long {
-                        var best = v
-                        var gap = tol
-                        for (t in targets) { val g = kotlin.math.abs(v - t); if (g < gap) { gap = g; best = t } }
-                        return best
-                    }
-                    if (dragging == 1) {
-                        aMs = magnet(at(x), 0L, bMs - 3_000L, SetDeck.positionMs).coerceAtMost(bMs - 3_000L).coerceAtLeast(0L)
-                    } else {
-                        bMs = magnet(at(x), total, aMs + 3_000L, SetDeck.positionMs).coerceAtLeast(aMs + 3_000L).coerceAtMost(total)
-                    }
-                },
-                onDragEnd = { dragging = 0; view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); onHook(aMs, bMs) },
-                onDragCancel = { dragging = 0 }
-            )
-        }) {
-        val n = 64
-        val w = size.width / n
-        val data = bars
-        val posX = (SetDeck.positionMs.toFloat() / total * size.width).coerceIn(0f, size.width)
-        val inX = (aMs.toFloat() / total * size.width).coerceIn(0f, size.width)
-        val outX = (bMs.toFloat() / total * size.width).coerceIn(0f, size.width)
-        for (i in 0 until n) {
-            val x = i * w
-            val h = data?.let { d -> (d[(i * d.size / n).coerceIn(0, d.size - 1)]).coerceIn(0.05f, 1f) } ?: (0.25f + 0.5f * ((i * 37) % 11) / 11f)
-            val bh = size.height * h * 0.9f
-            val inHook = x in inX..outX
-            val colour = when {
-                inHook && x <= posX -> Color.White.copy(alpha = 0.7f)
-                inHook -> accent.copy(alpha = 0.85f)
-                x <= posX -> Color.White.copy(alpha = 0.3f)
-                else -> Color.White.copy(alpha = 0.12f)
-            }
-            drawRoundRect(colour, topLeft = Offset(x + w * 0.15f, (size.height - bh) / 2), size = androidx.compose.ui.geometry.Size(w * 0.7f, bh),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f, 3f))
-        }
-        drawLine(accent, Offset(inX, 0f), Offset(inX, size.height), strokeWidth = if (dragging == 1) 5f else 3f)
-        drawLine(accent, Offset(outX, 0f), Offset(outX, size.height), strokeWidth = if (dragging == 2) 5f else 3f)
-        drawLine(Color.White, Offset(posX, 0f), Offset(posX, size.height), strokeWidth = 3f)
-    }
-}
-
-private fun mmss2(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + (s % 60).toString().padStart(2, '0') }
-
-/** One titled row of chips inside the change-the-vibe sheet. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun VibeChips(title: String, options: List<String>, accent: Color, ink: Color, isOn: (String) -> Boolean, tap: (String) -> Unit) {
-    Text(title, Modifier.padding(top = 16.dp), style = TextStyle(fontFamily = Anton, fontSize = 15.sp, letterSpacing = 2.sp, color = accent))
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { o ->
-            val on = isOn(o)
-            Text(o.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clip(RoundedCornerShape(50))
-                    .background(if (on) accent else Color.Transparent)
-                    .border(2.dp, if (on) accent else Color.White.copy(alpha = 0.25f), RoundedCornerShape(50))
-                    .clickable { tap(o) }.padding(horizontal = 14.dp, vertical = 8.dp),
-                style = TextStyle(fontFamily = Anton, fontSize = 14.sp, letterSpacing = 1.sp, color = if (on) ink else Color.White.copy(alpha = 0.85f)))
-        }
-    }
-}
-
-/** The full player for the track a set is playing: the same audio, nothing restarted, a bigger surface to land on. */
-@androidx.compose.runtime.Composable
-private fun BigSetPlayer(cur: SetDeck.Cue?, next: SetDeck.Cue?, accent: Color, ink: Color, onBack: () -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val pos = SetDeck.positionMs
-    val durMs = ((cur?.track?.dur ?: 0) * 1000L).coerceAtLeast(1L)
-    androidx.activity.compose.BackHandler { onBack() }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("PLAYING", Modifier.clickable { onBack() }, style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = accent))
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.size(42.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape).clickable { onBack() }, contentAlignment = Alignment.Center) {
-                    Text("✕", style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.85f)))
-                }
-            }
-            Spacer(Modifier.height(28.dp))
-            Box(Modifier.fillMaxWidth().heightIn(max = 380.dp).aspectRatio(1f).clip(RoundedCornerShape(28.dp)).background(Color(0xFF16121A))) {
-                val art = cur?.track?.cover
-                if (art != null) coil3.compose.AsyncImage(art, cur.track.title, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                else Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF2B0B3A), Color(0xFF070707)))))
-            }
-            Spacer(Modifier.height(24.dp))
-            Text((cur?.track?.title ?: "Nothing playing").uppercase(), maxLines = 3, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(fontFamily = Anton, fontSize = 34.sp, lineHeight = 34.sp, letterSpacing = 0.4.sp, color = Color.White),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Text(cur?.track?.artist.orEmpty(), Modifier.padding(top = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.7f)))
-            Spacer(Modifier.height(18.dp))
-            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.14f))) {
-                Box(Modifier.fillMaxWidth((pos.toFloat() / durMs.toFloat()).coerceIn(0f, 1f)).height(4.dp).background(accent))
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(mmss2(pos), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.6f)))
-                Spacer(Modifier.weight(1f))
-                Text(mmss2(durMs), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color.White.copy(alpha = 0.6f)))
-            }
-            Spacer(Modifier.height(18.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(22.dp)).background(accent).clickable { SetDeck.skip(ctx) }, contentAlignment = Alignment.Center) {
-                    Text("SKIP", style = TextStyle(fontFamily = Anton, fontSize = 28.sp, letterSpacing = 3.sp, color = ink))
-                }
-                Box(Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(22.dp)).border(2.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(22.dp)).clickable { if (SetDeck.playing) SetDeck.pauseDecks() else SetDeck.resumeLive() }, contentAlignment = Alignment.Center) {
-                    Text(if (SetDeck.playing) "PAUSE" else "PLAY", style = TextStyle(fontFamily = Anton, fontSize = 28.sp, letterSpacing = 3.sp, color = Color.White))
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Text("NEXT · " + (next?.track?.title ?: "-"), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(fontFamily = Inter, fontSize = 14.sp, color = Color.White.copy(alpha = 0.5f)))
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
