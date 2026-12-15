@@ -93,6 +93,22 @@ sleep 10
 snap t3_player
 dump; adb exec-out cat /sdcard/u.xml > dumps-shots/player_ui.xml
 
+# ---- the party player with nothing queued: its header must not claim to be playing
+adb shell am force-stop $P >/dev/null 2>&1; sleep 2
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route party >/dev/null 2>&1
+sleep 8
+snap t4_party_empty
+
+# ---- a real track playing, then the player, so the header can be seen saying the right thing
+adb shell am force-stop $P >/dev/null 2>&1; sleep 3
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_play --es demo_q "Kesariya Arijit Singh" >/dev/null 2>&1
+sleep 22
+snap t5_playing
+dump; adb exec-out cat /sdcard/u.xml > dumps-shots/playing_ui.xml
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_bigplayer >/dev/null 2>&1
+sleep 8
+snap t6_player_with_track
+
 # ---- recognition: the search screen with the microphone in the field, and the listening screen
 adb shell am force-stop $P >/dev/null 2>&1; sleep 2
 adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route search >/dev/null 2>&1
