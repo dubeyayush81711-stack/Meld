@@ -176,7 +176,14 @@ fun LicensesPage(onBack: () -> Unit) {
     )
     SPage("Licenses", onBack) {
         SNote("Wavy is free software under the GNU General Public License v3.0. These open-source parts are used, with thanks to their authors.")
-        rows.forEach { (n, l) -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(n, style = ts(16, FontWeight.Medium)); Text(l, style = ts(13, color = Color(0xFFB9B2C4))) } }
+        // One quiet style for the whole screen: no name leads, nothing is bold, every line reads at the same weight and
+        // colour (Ayush, 15 Dec: the bright bold name over a dim licence line is the treatment he wants gone).
+        rows.forEach { (n, l) ->
+            Text(
+                n + " - " + l,
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).padding(horizontal = 16.dp, vertical = 12.dp),
+                style = ts(14, FontWeight.Normal, Color(0xFFB9B2C4)),
+            )
+        }
     }
 }
