@@ -33,7 +33,6 @@ object DiagUp {
             }
             if (running) return
             running = true
-            S.put("diag_up_at", now.toString())
             Thread {
                 try {
                     send(c, reason, detail, trackId)
@@ -104,6 +103,9 @@ object DiagUp {
     }
 
     private fun send(c: Context, reason: String, detail: String, trackId: String) {
+        // the throttle is armed only after a send that really landed, so one failed insert cannot silence the next ten
+        // minutes of failures (Main, 15 Dec: his log showed "not sent" for two minutes and the table stayed empty)
+        var landed = false
         val build = runCatching {
             val pi = c.packageManager.getPackageInfo(c.packageName, 0)
             val code = if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
@@ -134,9 +136,13 @@ object DiagUp {
         try {
             conn.outputStream.use { it.write(payload) }
             val code = conn.responseCode
-            WavyLog.i("WavyDiag", "failure sent http=" + code + " bytes=" + payload.size + " reason=" + reason.take(80))
+            landed = code in 200..299
+            WavyLog.i("WavyDiag", "failure sent http=" + code + " landed=" + landed + " bytes=" + payload.size + " reason=" + reason.take(80))
+        } catch (t: Throwable) {
+            WavyLog.w("WavyDiag", "failure insert threw: " + t.javaClass.simpleName + " " + (t.message ?: "-"))
         } finally {
             runCatching { conn.disconnect() }
+            if (landed) S.put("diag_up_at", System.currentTimeMillis().toString())
         }
     }
 }

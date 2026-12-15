@@ -5198,8 +5198,7 @@ class MusicService :
             }
 
             Timber.tag(TAG).i("FETCHING STREAM: $mediaId | quality=$audioQuality")
-            val playbackData =
-                runBlocking(Dispatchers.IO) {
+            val resolved = runBlocking(Dispatchers.IO) {
                     val song = database.songEntity(mediaId)
                     InnerTubeXPlayer.playerResponseForPlayback(
                         mediaId,
@@ -5210,7 +5209,18 @@ class MusicService :
                             isUploaded = song?.isUploaded,
                         ),
                     )
-                }.getOrElse { throwable ->
+                }
+            resolved.onFailure { t ->
+                com.wavy.music.wavy.WavyLog.w("WavyUrl", "no playback data media=" + mediaId + " type=" + t.javaClass.name +
+                    " message=" + (t.message ?: "-") + " cause=" + (t.cause?.let { it.javaClass.simpleName + ": " + (it.message ?: "-") } ?: "-"))
+            }
+            resolved.onSuccess { pd ->
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "playback data media=" + mediaId + " produced=true urlEmpty=" + pd.streamUrl.isBlank() +
+                    " host=" + runCatching { java.net.URI(pd.streamUrl).host ?: "-" }.getOrDefault("-") +
+                    " len=" + pd.streamUrl.length + " client=" + pd.streamClient)
+            }
+            val playbackData =
+                resolved.getOrElse { throwable ->
                     when (throwable) {
                         is PlaybackException -> {
                             throw throwable

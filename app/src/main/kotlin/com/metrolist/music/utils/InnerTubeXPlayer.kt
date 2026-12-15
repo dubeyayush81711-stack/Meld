@@ -89,7 +89,17 @@ object InnerTubeXPlayer {
                     ),
                 ) { "InnerTubeX returned no playable stream" }
             check(stream.sabrBootstrap == null) { "SABR is not supported by this playback engine" }
-            Result.success(stream.toPlaybackData())
+            // the one line that answers "why is there no URL": what the extractor produced, from which client, over
+            // which transport, and what the URL actually looks like (Main, 15 Dec)
+            run {
+                val pd = stream.toPlaybackData()
+                val u = pd.streamUrl
+                val host = runCatching { java.net.URI(u).host ?: "-" }.getOrDefault("-")
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "extract ok video=" + videoId + " client=" + pd.streamClient +
+                    " transport=progressive urlEmpty=" + u.isBlank() + " host=" + host + " len=" + u.length +
+                    " headers=" + pd.streamHeaders.size + " expiry=" + pd.streamExpiresInSeconds + "s")
+                Result.success(pd)
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: StreamResolveException) {
@@ -227,14 +237,24 @@ object InnerTubeXPlayer {
                 videoId: String,
                 visitorData: String,
                 cookie: String?,
-            ): PoTokenResult? =
-                poTokenGenerator.getWebClientPoToken(videoId, visitorData)?.let { token ->
+            ): PoTokenResult? = try {
+                val token = poTokenGenerator.getWebClientPoToken(videoId, visitorData)
+                if (token == null) {
+                    com.wavy.music.wavy.WavyLog.w("WavyUrl", "token: failed video=" + videoId + " reason=the web view returned nothing")
+                    null
+                } else {
+                    com.wavy.music.wavy.WavyLog.i("WavyUrl", "token: minted video=" + videoId +
+                        " player=" + token.playerRequestPoToken.isNotBlank() + " stream=" + token.streamingDataPoToken.isNotBlank())
                     PoTokenResult(
                         playerRequestToken = token.playerRequestPoToken,
                         streamingDataToken = token.streamingDataPoToken,
                         visitorData = visitorData,
                     )
                 }
+            } catch (t: Throwable) {
+                com.wavy.music.wavy.WavyLog.w("WavyUrl", "token: failed video=" + videoId + " reason=" + (t.message ?: t.javaClass.simpleName))
+                null
+            }
 
             override suspend fun close() {
                 poTokenGenerator.close()
