@@ -149,62 +149,46 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
                 Column(Modifier.padding(start = 14.dp)) { Text(nm, style = ts(18, FontWeight.Bold), maxLines = 1); Text(if (ct.isNotBlank()) ct else "Your Wavy account", style = ts(13, color = Color(0xFFB9B2C4))) }
             }
         }
-        if (hpEnh()) run {
-            val ds = boolPref("datasaver_on", false); val pv = boolPref("private_listening", false)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(Triple("Data saver", ds, "Half-size artwork"), Triple("Private session", pv, "No history saved")).forEach { (t, st, d) ->
-                    Column(Modifier.weight(1f).glass(RoundedCornerShape(20.dp), if (st.value) 1.4f else 0.8f).pressScale().clickable { st.value = !st.value }.padding(16.dp)) {
-                        Text(t, style = ts(15, FontWeight.SemiBold)); Text(if (st.value) "On" else "Off", style = ts(13, FontWeight.Medium, if (st.value) W.Pink else Color(0xFFB9B2C4))); Text(d, style = ts(11, color = Color(0x88FFFFFF)))
-                    }
-                }
-            }
+        // search sits above the sections, the way it does in the app this arrangement came from
+        var q by remember { mutableStateOf("") }
+        val hits = remember(q) { SettingsSearch.query(q) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("\u2315", style = ts(17, color = W.Dim))
+            androidx.compose.foundation.text.BasicTextField(
+                value = q,
+                onValueChange = { q = it },
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
+                textStyle = ts(15, color = Color.White),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(W.Pink),
+                singleLine = true,
+                decorationBox = { inner -> Box { if (q.isEmpty()) Text("Search settings", style = ts(15, color = W.Dim)); inner() } },
+            )
+            if (q.isNotEmpty()) Text("Clear", Modifier.clickable { q = "" }.padding(start = 10.dp), style = ts(13, FontWeight.Medium, W.Pink))
         }
-        UpdateSettingsRows()
-        Spacer(Modifier.height(6.dp))
-        // one tap sends me what the app itself recorded, so a failure on his tablet stops being a guessing game
-        val shareCtx = androidx.compose.ui.platform.LocalContext.current
-        SNav("Share diagnostics", "Send the last few thousand app log lines") {
-            try {
-                val dir = java.io.File(shareCtx.cacheDir, "diag").apply { mkdirs() }
-                val f = java.io.File(dir, "wavy-diagnostics.txt")
-                val head = "Wavy diagnostics\nbuild=" + com.wavy.music.BuildConfig.VERSION_NAME +
-                    " device=" + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL +
-                    " android=" + android.os.Build.VERSION.SDK_INT +
-                    " langs=" + LangGuard.selected().joinToString(",") +
-                    " lines=" + WavyLog.size() + "\n\n"
-                f.writeText(WavyLog.dump(head))
-                val uri = androidx.core.content.FileProvider.getUriForFile(shareCtx, shareCtx.packageName + ".FileProvider", f)
-                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                    putExtra(android.content.Intent.EXTRA_SUBJECT, "Wavy diagnostics")
-                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                shareCtx.startActivity(android.content.Intent.createChooser(send, "Send diagnostics"))
-            } catch (e: Exception) {
-                android.widget.Toast.makeText(shareCtx, "Could not prepare the file: " + (e.message ?: "?"), android.widget.Toast.LENGTH_LONG).show()
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        SNav("Display", "Theme, font and look of Wavy") { go("set:display") }
-        Spacer(Modifier.height(6.dp))
-        SNav("Content and display", "Videos, languages, explicit content, proxy") { go("set:content") }
-        Spacer(Modifier.height(6.dp))
+        if (q.isNotBlank()) {
+            if (hits.isEmpty()) SNote("No setting matches \"" + q + "\".")
+            else hits.forEach { e -> SNav(e.title, e.page) { q = ""; go(e.route) } }
+            Spacer(Modifier.height(30.dp))
+        } else {
+        SSection("Interface")
+        SNav("Appearance", "Theme, font, wallpaper and the look of Wavy") { go("set:display") }
+        SNav("Content", "Videos, languages, explicit content and proxy") { go("set:content") }
+        SSection("Playback")
+        SNav("Player and audio", "Quality, sound effects, equalizer, queue and SponsorBlock") { go("set:playback") }
+        SNav("Lyrics", "Timing offset and where lyrics come from") { go("set:lyrics") }
         SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
-        Spacer(Modifier.height(6.dp))
-        SNav("Playback", "Quality, sound effects, equalizer, queue and SponsorBlock") { go("set:playback") }
-        Spacer(Modifier.height(6.dp))
-        Spacer(Modifier.height(6.dp))
-        SNav("Storage and offline", "Data saver, cache, smart downloads") { go("set:data") }
-        Spacer(Modifier.height(6.dp))
-        SNav("Listening history", "Private listening, clear history, downloads from likes") { go("set:history") }
+        SSection("Privacy and security")
+        SNav("Privacy", "Listening history, search history, screenshots and error reports") { go("set:privacy") }
+        SSection("Storage and data")
+        SNav("Storage", "Cache, downloads and the space Wavy uses") { go("set:data") }
         SNav("Backup and restore", "Save or restore the library data on this phone") { go("set:backup") }
-        Spacer(Modifier.height(6.dp))
-        Spacer(Modifier.height(6.dp))
-        SNav("Advanced options", "Sleep timer, privacy, smart controls and more") { go("set:adv") }
+        SSection("Application and about")
+        SNav("Updates", "Check for a newer Wavy build") { go("set:updates") }
+        SNav("Supported links", "Which links open in Wavy") { go("set:links") }
+        SNav("About and support", "Credits, licenses and support") { go("set:about") }
+        SNav("Advanced options", "Sleep timer, party, smart controls and more") { go("set:adv") }
         SNav("Ultron AI", "Style, voice reply and chat history") { go("set:ultron") }
         SNav("Diagnostics", "Tap count and main-thread stalls - share a report if a tap does nothing") { go("set:diag") }
-        SNav("About and support", "Credits, licenses and support") { go("set:about") }
         SNav("Account", "Your profile, sign-in and playlist import accounts") { go("set:accounts") }
         var resetAsk by remember { mutableStateOf(false) }
         val resetCtx = LocalContext.current
@@ -229,33 +213,23 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
             )
         }
         SNav("Sign out", "Leave this account on this phone") { onSignOut() }
+        }
     }
 }
 
 @Composable
 fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
     var explicit by rememberPreference(HideExplicitKey, false)
-    SPage("Content and display", onBack) {
-        SSection("Videos and Canvas")
-        SToggle("Song videos", "Play the music video behind the song in the Music tab and the big player. Off by default.", boolPref("reel_video", false))
-        SNote("When off, Music tab plays audio only.")
-        SDivider()
-        SSection("Content preferences")
+    val ctx0 = LocalContext.current
+    SPage("Content", onBack) {
+        SSection("Language and region")
         SNav("Languages for music", "Set your preferred languages for music recommendations.") { onLanguages() }
+        SDivider()
+        SSection("Filtering")
         SToggle("Allow explicit content", "Explicit content (labeled with the E tag) is playable. When off, explicit songs are skipped.", object : MutableState<Boolean> {
             override var value: Boolean get() = !explicit; set(v) { explicit = !v }
             override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        val shareNow = boolPref("share_now", false)
-        SToggle("Share what I'm listening to", "People you follow see the song you are playing under Friends listening now. Off by default. Turning it off removes it right away.", object : MutableState<Boolean> {
-            override var value: Boolean get() = shareNow.value; set(v) { shareNow.value = v; if (!v) NowPlaying.clearAsync() }
-            override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        // a quiet click on a tap, heard with the haptic that already happens (Ayush, 14 Dec)
-        SToggle("Tap sound", "A quiet click when you tap, so a touch is heard as well as felt. Off in one switch.", boolPref("tap_sound", true))
-        if (S.b("tap_sound", true)) SSlider("Tap sound volume", (S.s("tap_vol").toFloatOrNull() ?: 0.35f)) { v ->
-            S.put("tap_vol", v.coerceIn(0f, 1f).toString())
-        }
-        SToggle("Personalised picks", "Home learns from what you play, like, skip and mark not interested. It stays on this phone; nothing is uploaded. When off, Home shows only charts and language picks.", boolPref("recs_personal", true))
-        val ctx0 = LocalContext.current
+        SToggle("Hide video-only songs", "Songs that only exist as a music video are left out of lists and the endless queue.", dsBool(HideVideoSongsKey, false))
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(16.dp), 0.6f).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text("Clear what Wavy learned about your taste", style = ts(15, FontWeight.Medium)); Text("Forgets every play, skip, like and not-interested signal, plus the hidden-songs list. Charts stay.", style = ts(12, color = Color(0xFFB9B2C4))) }
             Text("Clear", Modifier.border(1.dp, Color(0xFFFF6B8A), RoundedCornerShape(50)).clip(RoundedCornerShape(50)).clickable {
@@ -265,12 +239,21 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
             }.padding(horizontal = 18.dp, vertical = 8.dp), style = ts(14, FontWeight.SemiBold, Color(0xFFFF6B8A)))
         }
         SDivider()
-        SToggle("Hide video-only songs", "Songs that only exist as a music video are left out of lists and the endless queue.", dsBool(HideVideoSongsKey, false))
+        SSection("Videos")
+        SToggle("Song videos", "Play the music video behind the song in the Music tab and the big player. Off by default.", boolPref("reel_video", false))
+        SNote("When off, Music tab plays audio only.")
+        SDivider()
+        SSection("Home")
+        SToggle("Personalised picks", "Home learns from what you play, like, skip and mark not interested. It stays on this phone; nothing is uploaded. When off, Home shows only charts and language picks.", boolPref("recs_personal", true))
+        SDivider()
+        SSection("Sharing")
+        val shareNow = boolPref("share_now", false)
+        SToggle("Share what I'm listening to", "People you follow see the song you are playing under Friends listening now. Off by default. Turning it off removes it right away.", object : MutableState<Boolean> {
+            override var value: Boolean get() = shareNow.value; set(v) { shareNow.value = v; if (!v) NowPlaying.clearAsync() }
+            override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        SDivider()
         SSection("Network")
         ProxySettingsRows()
-        SDivider()
-        SSection("Display preferences")
-        SToggle("Reduce animations", "Disables various autoplaying animations that can be distracting.", Reduce.state)
     }
 }
 
@@ -345,23 +328,23 @@ fun SoundFxSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) ->
 fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -> Unit = {}) {
     var auto by rememberPreference(AutoLoadMoreKey, true)
     var gap by rememberPreference(CrossfadeGaplessKey, true)
-    SPage("Playback", onBack) {
+    SPage("Player and audio", onBack) {
         SSection("Audio quality")
         QualityPick("Streaming quality on Wi-Fi", "Used when you are on a Wi-Fi network.", AudioQualityWifiKey)
         QualityPick("Streaming quality on mobile data", "Used when you are on mobile data.", AudioQualityMobileKey)
         QualityPick("Download quality", "Applies to new downloads. A song already downloaded plays from its saved copy.", DownloadAudioQualityKey)
         SDivider()
-        SSection("SponsorBlock")
-        run {
-            var sb by rememberPreference(SponsorBlockEnabledKey, false)
-            SToggle("SponsorBlock", "Skips sponsor, intro and non-music parts that people marked on YouTube videos. Sends only a short hash of the video id.", object : MutableState<Boolean> {
-                override var value: Boolean get() = sb; set(v) { sb = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        }
+        SSection("Sound")
+        SToggle("Gapless playback", "Removes any gaps or pauses that may occur in between tracks.", object : MutableState<Boolean> {
+            override var value: Boolean get() = gap; set(v) { gap = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
         SDivider()
-        SSection("YouTube extras (all off by default)")
-        SToggle("Dislike count", "Shows the dislike count under the artist, from Return YouTube Dislike. Sends the video id to returnyoutubedislikeapi.com.", boolPref("ryd_on", false))
-        SToggle("Backup stream finder", "If a song will not play, Wavy tries a second method to find the audio. On by default since 14 Dec.", boolPref("newpipe_backup", true))
-        SToggle("Better titles", "Uses clearer titles that the DeArrow community wrote, when there is one. Sends a short hash of the video id.", boolPref("dearrow_on", false))
+        SSection("Queue and sessions")
+        SToggle("Remember my queue", "Wavy restores the songs you were playing when you open it again.", dsBool(PersistentQueueKey, true))
+        SToggle("No repeats in the queue", "Songs already in the queue are not added a second time.", dsBool(PreventDuplicateTracksInQueueKey, false))
+        SToggle("Keep the playlist first when shuffling", "Shuffle mixes the playlist you started from before songs that were added later.", dsBool(ShufflePlaylistFirstKey, false))
+        SToggle("No endless queue on repeat all", "When repeat all is on, Wavy loops your queue instead of adding new songs.", dsBool(DisableLoadMoreWhenRepeatAllKey, false))
+        SToggle("Skip songs that fail to play", "If a song cannot play, Wavy moves to the next one by itself.", dsBool(AutoSkipNextOnErrorKey, false))
+        SToggle("Stop after the current song when the sleep timer ends", "The sleep timer lets the song finish before it stops.", dsBool(SleepTimerStopAfterCurrentSongKey, false))
         SDivider()
         SSection("Listening controls")
         run {
@@ -386,23 +369,23 @@ fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -
         }
         SToggle("Show queue history", "Show previously played songs in the queue.", boolPref("queue_show_history", true))
         SDivider()
+        SSection("SponsorBlock")
+        run {
+            var sb by rememberPreference(SponsorBlockEnabledKey, false)
+            SToggle("SponsorBlock", "Skips sponsor, intro and non-music parts that people marked on YouTube videos. Sends only a short hash of the video id.", object : MutableState<Boolean> {
+                override var value: Boolean get() = sb; set(v) { sb = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+        }
+        SDivider()
+        SSection("YouTube extras (all off by default)")
+        SToggle("Dislike count", "Shows the dislike count under the artist, from Return YouTube Dislike. Sends the video id to returnyoutubedislikeapi.com.", boolPref("ryd_on", false))
+        SToggle("Backup stream finder", "If a song will not play, Wavy tries a second method to find the audio. On by default since 14 Dec.", boolPref("newpipe_backup", true))
+        SToggle("Better titles", "Uses clearer titles that the DeArrow community wrote, when there is one. Sends a short hash of the video id.", boolPref("dearrow_on", false))
+        SDivider()
         SSection("Party")
         // Ayush Dec 4: the room volume control belongs in Settings and appears in the room only when switched on (the always-on slider lagged the app)
         SToggle("Party volume control", "Show a volume slider in the Party room. The room follows the host's volume on every phone that has this on.", boolPref("party_volume_ctrl", false))
         SToggle("Endless queue", "When the queue runs out, Wavy keeps adding songs related to what is playing, in your languages, without repeats.", object : MutableState<Boolean> {
             override var value: Boolean get() = auto; set(v) { auto = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        SDivider()
-        SSection("Track transitions")
-        SToggle("Gapless playback", "Removes any gaps or pauses that may occur in between tracks.", object : MutableState<Boolean> {
-            override var value: Boolean get() = gap; set(v) { gap = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
-        SDivider()
-        SSection("Queue and sessions")
-        SToggle("Remember my queue", "Wavy restores the songs you were playing when you open it again.", dsBool(PersistentQueueKey, true))
-        SToggle("No repeats in the queue", "Songs already in the queue are not added a second time.", dsBool(PreventDuplicateTracksInQueueKey, false))
-        SToggle("Keep the playlist first when shuffling", "Shuffle mixes the playlist you started from before songs that were added later.", dsBool(ShufflePlaylistFirstKey, false))
-        SToggle("No endless queue on repeat all", "When repeat all is on, Wavy loops your queue instead of adding new songs.", dsBool(DisableLoadMoreWhenRepeatAllKey, false))
-        SToggle("Skip songs that fail to play", "If a song cannot play, Wavy moves to the next one by itself.", dsBool(AutoSkipNextOnErrorKey, false))
-        SToggle("Stop after the current song when the sleep timer ends", "The sleep timer lets the song finish before it stops.", dsBool(SleepTimerStopAfterCurrentSongKey, false))
         SDivider()
         SSection("Beat effects")
         SNote("Beat effects listen to the song's own sound. Android asks for the microphone permission for that, nothing is recorded.")
@@ -421,8 +404,6 @@ fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -
         SToggle("Skip silence instantly", "When skip silence is on, jump past quiet parts at once instead of fading.", dsBool(SkipSilenceInstantKey, false))
         SToggle("SponsorBlock notice", "Shows a small message when a part is skipped.", dsBool(SponsorBlockShowToastKey, false))
         SDivider()
-        SNav("Lyrics", "Timing offset and sources") { go("set:lyrics") }
-        Spacer(Modifier.height(6.dp))
         SNav("Music alarm", "Wake up to a playlist") { go("set:alarm") }
     }
 }
@@ -434,7 +415,8 @@ fun DataSettings(onBack: () -> Unit) {
     var cleared by remember { mutableIntStateOf(0) }
     var freed by remember { mutableStateOf(0L) }
     fun gb(b: Long) = if (b > 1_000_000_000) "%.1f GB".format(b / 1e9) else "%.1f MB".format(b / 1e6)
-    SPage("Storage and offline", onBack) {
+    SPage("Storage", onBack) {
+        SSection("Downloads")
         SToggle("Smart downloads", "On Wi-Fi, saves the songs you play most (up to 10 a day) so they play offline. Off by default.", boolPref("smart_dl", false))
         SSection("Storage")
         Text("Space used by Wavy", Modifier.padding(horizontal = 20.dp), style = ts(17, FontWeight.Medium))
@@ -523,8 +505,6 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
             }.padding(vertical = 5.dp), style = ts(16, FontWeight.Normal, Color(0xFFB9B2C4)))
         }
         SDivider()
-        SToggle("Send error reports", "On by default so problems get fixed. Sends crashes and errors (app version, screen, error text, phone model). No personal data. Turn off anytime.", boolPref("send_errors2", true))
-        SToggle("Show what the player is doing", "A small line on the party player with the hook in, the cut, the position and which deck is live. For reporting a problem; off by default.", boolPref("dbg_player", false))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(20.dp), 0.8f)) {
         SNav("Alternate website", "bangersongs.vercel.app") { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://bangersongs.vercel.app"))) } catch (_: Exception) {} }
         SNav("Licenses", "Open-source parts Wavy is built on") { go("set:licenses") }
@@ -824,4 +804,33 @@ fun InstallHelpPage(onBack: () -> Unit) {
         }
         Text("Nothing in Wavy asks for money, ads or a login to a third-party account. If a screen does, it is not Wavy.", Modifier.padding(20.dp, 16.dp), style = ts(13, color = W.Dim))
     }
+}
+
+
+/** One tap sends what the app itself recorded; lives in Settings > Privacy > Diagnostics. */
+@Composable
+fun ShareDiagnosticsRow() {
+        val shareCtx = androidx.compose.ui.platform.LocalContext.current
+        SNav("Share diagnostics", "Send the last few thousand app log lines") {
+            try {
+                val dir = java.io.File(shareCtx.cacheDir, "diag").apply { mkdirs() }
+                val f = java.io.File(dir, "wavy-diagnostics.txt")
+                val head = "Wavy diagnostics\nbuild=" + com.wavy.music.BuildConfig.VERSION_NAME +
+                    " device=" + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL +
+                    " android=" + android.os.Build.VERSION.SDK_INT +
+                    " langs=" + LangGuard.selected().joinToString(",") +
+                    " lines=" + WavyLog.size() + "\n\n"
+                f.writeText(WavyLog.dump(head))
+                val uri = androidx.core.content.FileProvider.getUriForFile(shareCtx, shareCtx.packageName + ".FileProvider", f)
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                    putExtra(android.content.Intent.EXTRA_SUBJECT, "Wavy diagnostics")
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                shareCtx.startActivity(android.content.Intent.createChooser(send, "Send diagnostics"))
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(shareCtx, "Could not prepare the file: " + (e.message ?: "?"), android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
 }

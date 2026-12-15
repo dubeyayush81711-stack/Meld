@@ -40,11 +40,12 @@ fun UpdatesPage(onBack: () -> Unit) {
             }
         } catch (e: Exception) { failed = true }
     }
-    SPage("See updates", onBack) {
+    SPage("Updates", onBack) {
         Column(Modifier.padding(20.dp, 14.dp)) {
             Text("This phone", style = ts(13, color = W.Dim))
             Text("Wavy  ·  version $WAVY_VERSION", Modifier.padding(top = 4.dp), style = ts(20, FontWeight.Bold))
         }
+        UpdateSettingsRows()
         Text("Past updates", Modifier.padding(20.dp, 6.dp, 20.dp, 8.dp), style = ts(13, color = W.Dim))
         val l = rows
         if (l == null) Text(if (failed) "Could not load the update list. Check your connection." else "Loading...", Modifier.padding(20.dp, 4.dp), style = ts(14, color = W.Dim))

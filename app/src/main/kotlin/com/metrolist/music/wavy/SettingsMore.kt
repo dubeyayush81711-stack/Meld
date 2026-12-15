@@ -74,14 +74,16 @@ fun LyricsSettings(onBack: () -> Unit) {
 
 @Composable
 fun ListeningHistorySettings(onBack: () -> Unit, go: (String) -> Unit) {
-    SPage("Listening history", onBack) {
-        SSection("History on this phone")
+    SPage("Privacy", onBack) {
+        SSection("Listening history")
         SToggle("Private listening", "Pauses your listening history: songs you play are not saved to Recently played and do not shape recommendations until you turn this back off.", boolPref("private_listening", false))
         var recentCleared by remember { mutableStateOf(false) }
         SNav("Clear recently played", if (recentCleared) "Cleared" else "Removes the Recently played list on this phone. Your liked songs stay.") {
             if (!recentCleared) { S.clearPrefix("recent_tracks_"); Recent.reset(); PlayCount.reset(); recentCleared = true }
         }
         SNav("Most played", "Your most played songs on this phone, by real play count") { go("set:mostplayed") }
+        SToggle("Pause search history", "Searches are not saved on this phone while this is on.", dsBool(PauseSearchHistoryKey, false))
+        SToggle("Block screenshots", "Hides Wavy from screenshots and the recent apps view.", dsBool(DisableScreenshotKey, false))
         SDivider()
         SSection("Downloads from likes")
         var dl by rememberPreference(AutoDownloadOnLikeKey, false)
@@ -89,9 +91,10 @@ fun ListeningHistorySettings(onBack: () -> Unit, go: (String) -> Unit) {
             override var value: Boolean get() = dl; set(v) { dl = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
         SToggle("Smart downloads", "On Wi-Fi, saves the songs you play most (up to 10 a day) so they play offline. Off by default.", boolPref("smart_dl", false))
         SDivider()
-        SSection("Privacy")
-        SToggle("Pause search history", "Searches are not saved on this phone while this is on.", dsBool(PauseSearchHistoryKey, false))
-        SToggle("Block screenshots", "Hides Wavy from screenshots and the recent apps view.", dsBool(DisableScreenshotKey, false))
+        SSection("Diagnostics")
+        SToggle("Send error reports", "On by default so problems get fixed. Sends crashes and errors (app version, screen, error text, phone model). No personal data. Turn off anytime.", boolPref("send_errors2", true))
+        SToggle("Show what the player is doing", "A small line on the party player with the hook in, the cut, the position and which deck is live. For reporting a problem; off by default.", boolPref("dbg_player", false))
+        ShareDiagnosticsRow()
     }
 }
 
@@ -142,13 +145,14 @@ fun StorageExtraRows() {
     var pre by rememberPreference(PreCacheTracksKey, 0)
     var preWifi by rememberPreference(PreCacheOnlyWifiKey, true)
     var img by rememberPreference(MaxImageCacheSizeKey, StorageGuard.IMAGE_CAP_MB)
-    SSection("Caching")
+    SSection("Song cache")
     SToggle("Cache songs while playing", "Keeps recently played songs on this phone so they start faster and replay without data.", object : MutableState<Boolean> {
         override var value: Boolean get() = songCache; set(v) { songCache = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
     SToggle("Get the next songs ready", "Loads the next songs in the queue ahead of time. Uses some extra data.", object : MutableState<Boolean> {
         override var value: Boolean get() = pre > 0; set(v) { pre = if (v) 2 else 0 }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
     if (pre > 0) SToggle("Only on Wi-Fi", "Skips getting songs ready on mobile data.", object : MutableState<Boolean> {
         override var value: Boolean get() = preWifi; set(v) { preWifi = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
+    SSection("Picture cache")
     SNote("Picture cache limit: $img MB. Wavy never keeps more than 128 MB of pictures. Applies the next time you open Wavy.")
     SSlider("Picture cache", ((img - 16).coerceIn(0, 112)) / 112f) { img = (16 + it * 112).toInt() / 8 * 8 }
 }
