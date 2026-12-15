@@ -20,17 +20,29 @@ fun Track.toMeta() = MediaMetadata(
     album = album?.let { MediaMetadata.Album(id = "wavy:" + it.hashCode(), title = it) },
 )
 
+/**
+ * The one path every tap uses: a card, a row, a search result, a play button. The list the listener tapped is played as
+ * it is, because it was already gated when it was built; filtering it again here emptied cards and rows and made the tap
+ * do nothing at all (Ayush's tablet, 15 Dec). Only the endless tail is gated, by the tapped song's own language.
+ */
 fun playTracks(pc: PlayerConnection?, list: List<Track>, index: Int, title: String?) {
-    if (pc == null || list.isEmpty()) return
-    val i = index.coerceIn(0, list.size - 1)
-    if (PartyState.active && PartyState.pid != null && title != "Party" && !PartyState.local) { PartyState.pick = PartyPick(list, i, title); return }
+    if (pc == null) {
+        android.util.Log.w("WavyPlay", "no player connection yet, nothing started for " + (title ?: "-"))
+        return
+    }
+    val playable = list.filter { it.id.isNotBlank() }
+    if (playable.isEmpty()) {
+        android.util.Log.w("WavyPlay", "nothing to play for " + (title ?: "-") + ": the list had no playable ids")
+        try { ErrorLog.report("play", "empty list title=" + (title ?: "-") + " given=" + list.size) } catch (e: Exception) { }
+        return
+    }
+    val i = index.coerceIn(0, playable.size - 1)
+    if (PartyState.active && PartyState.pid != null && title != "Party" && !PartyState.local) { PartyState.pick = PartyPick(playable, i, title); return }
     // the room decides what comes next; a radio tail here would let the phone wander off to songs the room never chose
-    if (title == "Party") { pc.playQueue(ListQueue(title, list.map { it.toMeta().toMediaItem() }, i)); return }
-    val picked = list[i]
-    // A song deliberately tapped in search can play. It never opts the listener in to a language for automatic additions.
-    val allowed = list.filterIndexed { n, t -> n == i || LangGuard.ok(t) }
-    val start = list.take(i).count { LangGuard.ok(it) }
-    pc.playQueue(RadioTailQueue(title, allowed.map { it.toMeta().toMediaItem() }, start, picked.id, LangGuard.seedLanguage(picked), picked))
+    if (title == "Party") { pc.playQueue(ListQueue(title, playable.map { it.toMeta().toMediaItem() }, i)); return }
+    val picked = playable[i]
+    android.util.Log.i("WavyPlay", "start title=" + (title ?: "-") + " tracks=" + playable.size + " at=" + i + " first=" + picked.id)
+    pc.playQueue(RadioTailQueue(title, playable.map { it.toMeta().toMediaItem() }, i, picked.id, LangGuard.seedLanguage(picked), picked))
 }
 
 /** The list the user tapped, then endless songs: YouTube Music's radio for the tapped song (popular songs of the same style), added when the list is nearly done. The player's own filters (language, heard, junk) still apply. Continues while the source has pages, stopping after two network failures. */
