@@ -3609,6 +3609,21 @@ class MusicService :
      * URI that is just the bare mediaId (no scheme), which is interpreted as a
      * local file path and fails to open.
      */
+    /**
+     * A dead or expired stream URL, as opposed to a track that cannot be played at all: the file is gone (ENOENT), the
+     * CDN refuses the request (403), the id no longer exists (404/410), or the answer carries no bytes. These must be
+     * re-resolved, never shown to the listener as an error (Main, 15 Dec: his tablet showed FILE_NOT_FOUND instead of
+     * recovering).
+     */
+    private fun isStaleUrlError(error: PlaybackException): Boolean {
+        if (isFileNotFoundError(error)) return true
+        val http = error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
+        if (http != null && http.responseCode in setOf(403, 404, 410)) return true
+        if (error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) return true
+        if (error.errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE) return true
+        return false
+    }
+
     private fun isFileNotFoundError(error: PlaybackException): Boolean =
         error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ||
             (error.cause as? PlaybackException)?.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
@@ -3748,9 +3763,9 @@ class MusicService :
                 return
             }
 
-            isFileNotFoundError(error) -> {
-                Timber.tag(TAG).d("Cache file missing (ENOENT) detected, refreshing stream")
-                handleFileNotFoundError(mediaId)
+            isStaleUrlError(error) -> {
+                Timber.tag(TAG).d("Dead or expired stream URL detected, re-resolving instead of skipping")
+                recoverStaleUrl(mediaId, failedStreamClient)
                 return
             }
 
@@ -3805,6 +3820,51 @@ class MusicService :
         }
     }
 
+    /** How many routes one track may try before the error is real: fresh URL, next client, alternate source, cache off. */
+    private val staleUrlAttempts = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val MAX_STALE_URL_ATTEMPTS = 4
+
+    /**
+     * Re-resolve a dead URL instead of skipping the song: drop the cached URL, refuse the client that just failed, turn
+     * the player cache off for this one track, refresh the cipher table on the third route, then resume where it was.
+     */
+    private fun recoverStaleUrl(mediaId: String?, failedStreamClient: String?) {
+        if (mediaId == null) { handleFinalFailure(); return }
+        val attempt = (staleUrlAttempts[mediaId] ?: 0) + 1
+        staleUrlAttempts[mediaId] = attempt
+        Timber.tag(TAG).w("Stale stream URL for " + mediaId + " (attempt " + attempt + "/" + MAX_STALE_URL_ATTEMPTS + ", client=" + (failedStreamClient ?: "-") + "): re-resolving")
+        android.util.Log.i("WavyUrl", "stale url media=" + mediaId + " attempt=" + attempt + " client=" + (failedStreamClient ?: "-"))
+        if (attempt > MAX_STALE_URL_ATTEMPTS) {
+            staleUrlAttempts.remove(mediaId)
+            markSongAsFailed(mediaId)
+            handleFinalFailure()
+            return
+        }
+        songUrlCache.invalidate(mediaId)
+        failedStreamClient?.let { InnerTubeXPlayer.markStreamClientFailed(mediaId, it) }
+        // the cache can hold a half-written or zero-byte entry for this track: read around it for this attempt
+        bypassCacheForQualityChange.add(mediaId)
+        if (attempt >= 3) {
+            scope.launch {
+                if (InnerTubeXPlayer.refreshAfterStreamRejection()) InnerTubeXPlayer.clearStreamClientFailures()
+            }
+        }
+        val position = player.currentPosition
+        val index = player.currentMediaItemIndex
+        retryJob?.cancel()
+        retryJob = scope.launch {
+            delay(if (attempt <= 2) 350L else 900L)
+            if (player.currentMediaItem?.mediaId != mediaId || player.currentMediaItemIndex != index) {
+                Timber.tag(TAG).d("Stale retry skipped for $mediaId: the queue moved on")
+                return@launch
+            }
+            player.seekTo(index, position)
+            player.prepare()
+            player.play()
+            android.util.Log.i("WavyUrl", "re-resolved and resumed media=" + mediaId + " at=" + position + "ms attempt=" + attempt)
+        }
+    }
+
     /**
      * Checks if a song has exceeded the retry limit.
      */
@@ -3826,6 +3886,7 @@ class MusicService :
      * Resets the retry count for a song (called on successful playback).
      */
     private fun resetRetryCount(mediaId: String) {
+        staleUrlAttempts.remove(mediaId)
         currentMediaIdRetryCount.remove(mediaId)
         recentlyFailedSongs.remove(mediaId)
     }

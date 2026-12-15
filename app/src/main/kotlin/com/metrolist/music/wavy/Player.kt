@@ -469,8 +469,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         if (pErr != null) {
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xCC2A0A12)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
+                    // plain words, no error codes: by the time this shows, every route for this track has been tried
                     Text("This song would not play", style = ts(13, FontWeight.SemiBold))
-                    Text("code " + pErr!!.errorCodeName + " - the stream did not load. Try the next song.", style = ts(11, color = Color(0xFFB9B2C4)), maxLines = 2)
+                    Text(plainPlaybackCause(pErr!!), style = ts(11, color = Color(0xFFB9B2C4)), maxLines = 2)
                 }
                 Text("Next", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { try { pc.seekToNext(); pc.play() } catch (e: Exception) { } }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(12, FontWeight.SemiBold))
             }
@@ -494,6 +495,21 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         if (showAdv) AdvancedPlayer(pc) { showAdv = false }
         if (showEq) EqualizerPage(pc) { showEq = false }
     }
+}
+
+/** The cause of a playback failure in words a listener can act on, without codes or stack talk. */
+private fun plainPlaybackCause(e: androidx.media3.common.PlaybackException): String = when {
+    e.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ->
+        "Its audio is no longer at that link, and the fresh links did not work either."
+    e.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
+        "The music service refused to send this one, and the retries did not get through."
+    e.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+        e.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
+        "The connection dropped and did not come back."
+    e.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FAILED ||
+        e.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ->
+        "This phone could not decode it."
+    else -> "Its audio did not load, after every route was tried."
 }
 
 @Composable
