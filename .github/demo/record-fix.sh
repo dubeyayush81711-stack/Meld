@@ -98,6 +98,26 @@ for SZ in 768x1280 1080x1920 1280x800; do
   snap "x23_nav_settled_$SZ"
 done
 adb shell wm size reset >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 3
+# ---- a card tap must queue the card and start it: Old Bollywood, Party and Wedding
+for CARD in "Old Bollywood" "Party" "Wedding"; do
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route main >/dev/null 2>&1
+  sleep 4; nav 1; sleep 3
+  dims=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); SW=${dims%x*}; SH=${dims#*x}
+  for k in 1 2 3 4 5 6; do
+    python3 .github/demo/ui.py find "By occasion" >/dev/null 2>&1 && break
+    adb shell input swipe $((SW*6/10)) $((SH*8/10)) $((SW*6/10)) $((SH*3/10)) 400; sleep 2
+  done
+  POS=$(python3 .github/demo/ui.py find "^$CARD$" 2>/dev/null)
+  if [ -n "$POS" ]; then
+    adb shell input tap $POS
+    sleep 7
+    adb shell dumpsys media_session > "dumps-fix/session_card_${CARD// /_}.txt" 2>&1
+    snap "x30_card_${CARD// /_}"
+    echo "tapped $CARD at $POS" >> dumps-fix/card_taps.txt
+  else
+    echo "card $CARD not on screen" >> dumps-fix/card_taps.txt
+  fi
+done
 # ---- changing the language must end the queue that was built for the old choice
 adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_lang_save --es demo_lang punjabi >/dev/null 2>&1
 sleep 6
@@ -126,6 +146,8 @@ adb logcat -d > dumps-fix/logcat.txt 2>&1
   echo "== notification while playing"; grep -aE "pkg=com.wavy.app|android.title=|android.subText=|channel=|NotificationChannel\{mId='music" dumps-fix/notif.txt | head -12
   echo "== notification after idle"; grep -acE "pkg=com.wavy.app" dumps-fix/notif_idle.txt
   echo "== media session label"; grep -aE "package=|metadata|title=" dumps-fix/session.txt | head -8
+  echo "== card taps"; cat dumps-fix/card_taps.txt 2>/dev/null
+  echo "== card queue lines"; grep -a "WavyCard" dumps-fix/logcat.txt | tail -12
   echo "== picker layout lines"; grep -a "WavyPicker" dumps-fix/logcat.txt | tail -6
   echo "== picker tiles per size"; for f in dumps-fix/picker_tiles_*.txt; do echo "$f: $(cat $f)"; done
   echo "== language change ends the queue"; grep -a "WavyLang" dumps-fix/logcat.txt | tail -4
