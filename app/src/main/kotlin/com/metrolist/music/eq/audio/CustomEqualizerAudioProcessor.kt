@@ -51,6 +51,9 @@ class CustomEqualizerAudioProcessor : BaseAudioProcessor() {
 
     fun isEnabled(): Boolean = equalizerEnabled
 
+    /** One line for the audio log: whether the equalizer is in the chain and what preamp it applies. */
+    fun stateLine(): String = "eqEnabled=" + equalizerEnabled + " preampGain=" + preampGain + " bands=" + filters.size
+
     private fun createFilters(bands: List<ParametricEQBand>) {
         filters =
             bands

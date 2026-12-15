@@ -492,6 +492,7 @@ class MusicService :
                 " amMode=" + am.mode +
                 " attrs=USAGE_MEDIA/CONTENT_TYPE_MUSIC(configured)" +
                 " focusEnabled=" + audioFocusEnabled + " hasFocus=" + hasAudioFocus +
+                " " + (if (::player.isInitialized) (playerEqualizerProcessors[player]?.stateLine() ?: "eq=-") else "eq=-") +
                 " outputs=" + outs)
         }
     }
