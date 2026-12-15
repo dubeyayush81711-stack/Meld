@@ -48,6 +48,61 @@ object DiagUp {
         }
     }
 
+    /**
+     * One row on the first launch after an install (Main, 15 Dec): build, device model, API level, commit sha and a
+     * timestamp, nothing else. It says an install is alive and that the upload path reaches us from that phone, and it
+     * never repeats for the same build. No account, no library, no listening history, no log.
+     */
+    fun helloOnce(ctx: Context?) {
+        try {
+            val c = ctx?.applicationContext ?: return
+            val sha = com.wavy.music.BuildConfig.GIT_SHA
+            if (S.s("diag_hello_sha", "") == sha) return
+            S.put("diag_hello_sha", sha)
+            Thread {
+                try {
+                    val body = org.json.JSONObject()
+                        .put("build", versionOf(c))
+                        .put("device", (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).trim())
+                        .put("android", android.os.Build.VERSION.SDK_INT)
+                        .put("reason", "launch")
+                        .put("detail", "sha=" + sha)
+                    post(c, body)
+                    WavyLog.i("WavyDiag", "hello sent sha=" + sha)
+                } catch (t: Throwable) {
+                    WavyLog.w("WavyDiag", "hello not sent: " + (t.message ?: t.javaClass.simpleName))
+                }
+            }.apply { isDaemon = true; name = "wavy-diag-hello" }.start()
+        } catch (t: Throwable) {
+        }
+    }
+
+    private fun versionOf(c: Context): String = runCatching {
+        val pi = c.packageManager.getPackageInfo(c.packageName, 0)
+        val code = if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
+        (pi.versionName ?: "?") + " (" + code + ")"
+    }.getOrNull() ?: "?"
+
+    private fun post(c: Context, json: org.json.JSONObject) {
+        val payload = json.toString().toByteArray()
+        val conn = (java.net.URL(Api.URL + TABLE).openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 8_000
+            readTimeout = 8_000
+            doOutput = true
+            setRequestProperty("apikey", Api.KEY)
+            setRequestProperty("Authorization", "Bearer " + Api.KEY)
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Prefer", "return=minimal")
+        }
+        try {
+            conn.outputStream.use { it.write(payload) }
+            WavyLog.i("WavyDiag", "posted http=" + conn.responseCode + " bytes=" + payload.size)
+        } finally {
+            runCatching { conn.disconnect() }
+        }
+    }
+
     private fun send(c: Context, reason: String, detail: String, trackId: String) {
         val build = runCatching {
             val pi = c.packageManager.getPackageInfo(c.packageName, 0)
