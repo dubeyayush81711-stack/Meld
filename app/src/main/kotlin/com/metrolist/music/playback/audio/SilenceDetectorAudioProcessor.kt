@@ -47,6 +47,12 @@ class SilenceDetectorAudioProcessor(
         return inputAudioFormat
     }
 
+    // The peak of the samples we are handing on, once a second. This is the one number that separates "the decoder
+    // is consuming audio and we are producing silence" from "the audio is fine and the silence is downstream"
+    // (Main, 15 Dec: he hears nothing while the position advances).
+    @Volatile private var peakSinceLog = 0
+    @Volatile private var lastPeakLogAt = 0L
+
     override fun queueInput(inputBuffer: ByteBuffer) {
         if (!inputBuffer.hasRemaining()) return
 
@@ -54,6 +60,29 @@ class SilenceDetectorAudioProcessor(
             detectSilence(inputBuffer)
         } else {
             clearSilenceState()
+        }
+
+        // read the peak before the copy moves the buffer's position
+        if (channelCount > 0) {
+            runCatching {
+                val dup = inputBuffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+                val base = dup.position()
+                var peak = 0
+                var i = base
+                while (i + 1 < dup.limit()) {
+                    val v = kotlin.math.abs(dup.getShort(i).toInt())
+                    if (v > peak) peak = v
+                    i += 2
+                }
+                if (peak > peakSinceLog) peakSinceLog = peak
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastPeakLogAt >= 1_000L) {
+                    lastPeakLogAt = now
+                    com.wavy.music.wavy.WavyLog.i("WavyAudioOut", "pcm peak=" + peakSinceLog + "/32767 sr=" + sampleRate +
+                        " ch=" + channelCount + " instant=" + instantModeEnabled)
+                    peakSinceLog = 0
+                }
+            }
         }
 
         replaceOutputBuffer(inputBuffer.remaining()).apply {

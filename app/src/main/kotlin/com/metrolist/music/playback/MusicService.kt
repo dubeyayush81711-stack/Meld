@@ -392,6 +392,7 @@ class MusicService :
     private fun disarmIdleStop() { idleStopJob?.cancel(); idleStopJob = null }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        logAudioPath(if (isPlaying) "playing-started" else "playing-stopped")
         if (isPlaying) {
             disarmIdleStop()
             // music is playing, so the service must outlive the screen that started it: a started service keeps going
@@ -460,9 +461,45 @@ class MusicService :
         return (volume * sleepTimerMultiplier * focusMultiplier).coerceIn(0f, 1f)
     }
 
+    /**
+     * Control build (Main, 15 Dec): he hears nothing while the decoder runs and the position advances. Our own volume
+     * path is switched off and the player starts at full volume. If sound comes back, the silence was ours; if it stays
+     * silent, it is not ours. The device's own volume is untouched.
+     */
+    private val FORCE_FULL_VOLUME = true
+
+    /**
+     * The whole output path in one line: our volume, the preference behind it, the device's stream volume, the route,
+     * the focus multiplier and the player's own audio attributes. So "no sound" is answered from the log, not guessed
+     * (Main, 15 Dec).
+     */
+    private fun logAudioPath(where: String) {
+        runCatching {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val outs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                .joinToString("|") { d -> d.type.toString() + ":" + (d.productName ?: "-") }
+            val idx = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            val streamMuted = am.isStreamMute(AudioManager.STREAM_MUSIC)
+            val dev = try { com.wavy.music.wavy.WavyFx.device.value } catch (e: Exception) { null }
+            com.wavy.music.wavy.WavyLog.i("WavyAudioOut", where +
+                " player.volume=" + (if (::player.isInitialized) player.volume else -1f) +
+                " pref=" + playerVolume.value + " muted=" + isMuted.value +
+                " sleepMult=" + sleepTimerVolumeMultiplier.value + " focusMult=" + audioFocusVolumeMultiplier.value +
+                " stream=" + idx + "/" + max + " streamMuted=" + streamMuted +
+                " forced=" + FORCE_FULL_VOLUME +
+                " route=" + (dev?.first ?: "-") + "/" + (dev?.second ?: "-") +
+                " amMode=" + am.mode +
+                " attrs=USAGE_MEDIA/CONTENT_TYPE_MUSIC(configured)" +
+                " focusEnabled=" + audioFocusEnabled + " hasFocus=" + hasAudioFocus +
+                " outputs=" + outs)
+        }
+    }
+
     private fun applyEffectiveVolume() {
         if (!::player.isInitialized || isCrossfading) return
-        player.volume = calculateEffectiveVolume()
+        player.volume = if (FORCE_FULL_VOLUME) 1f else calculateEffectiveVolume()
+        logAudioPath("apply")
     }
 
     var sleepTimer: SleepTimer? = null
@@ -1102,7 +1139,8 @@ class MusicService :
             )
         }.collectLatest(scope) {
             if (!isCrossfading) {
-                player.volume = it
+                player.volume = if (FORCE_FULL_VOLUME) 1f else it
+                logAudioPath("volume-collect")
             }
         }
 
@@ -5409,6 +5447,7 @@ class MusicService :
                 // the URL is handed to the player and nowhere else: no cache entry, no expiry bookkeeping (Main, 15 Dec)
                 com.wavy.music.wavy.WavyLog.i("WavyUrl", "handing url to the player media=" + mediaId + " client=" + servedBy +
                     " len=" + streamUrl.length + " expires=" + nonNullPlayback.streamExpiresInSeconds + "s")
+                logAudioPath("handoff")
 
                 nonNullPlayback.playbackTracking?.videostatsPlaybackUrl?.baseUrl?.let {
                     playbackUrlCache[cacheKey(mediaId)] = it
