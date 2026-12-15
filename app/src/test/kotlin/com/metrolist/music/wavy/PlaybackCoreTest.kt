@@ -70,8 +70,8 @@ class PlaybackCoreTest {
         val started: PlayResult = PlayResult.Started(12, "abc")
         assertTrue(started is PlayResult.Started)
         assertEquals(12, (started as PlayResult.Started).queued)
-        assertTrue(PlayResult.EmptyList is PlayResult.EmptyList)
-        assertTrue(PlayResult.NoPlayer is PlayResult.NoPlayer)
-        assertEquals("no ids", (PlayResult.Failed("no ids") as PlayResult.Failed).reason)
+        assertTrue(PlayResult.EmptyList === PlayResult.EmptyList)
+        assertTrue(PlayResult.NoPlayer === PlayResult.NoPlayer)
+        assertEquals("no ids", PlayResult.Failed("no ids").reason)
     }
 }

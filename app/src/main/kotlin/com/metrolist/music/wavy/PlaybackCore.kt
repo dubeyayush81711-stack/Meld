@@ -30,7 +30,8 @@ object PlaybackRules {
      */
     fun shouldArmIdle(playbackState: Int, playWhenReady: Boolean, isPlaying: Boolean): Boolean {
         if (isPlaying || playWhenReady) return false
-        return playbackState != STATE_BUFFERING && playbackState != STATE_READY
+        // READY with nothing playing is a pause, which is exactly when the timer must run; only preparing is exempt
+        return playbackState != STATE_BUFFERING
     }
 
     /** The idle timer must never stop the service while something is playing or about to. */
