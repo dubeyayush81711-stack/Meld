@@ -1640,6 +1640,12 @@ interface DatabaseDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insert(recognitionHistory: RecognitionHistory): Long
 
+    @Query("UPDATE recognition_history SET youtubeVideoId = :videoId WHERE trackId = :trackId")
+    fun updateRecognitionHistoryVideoId(
+        trackId: String,
+        videoId: String,
+    )
+
     @Delete
     fun delete(recognitionHistory: RecognitionHistory)
 

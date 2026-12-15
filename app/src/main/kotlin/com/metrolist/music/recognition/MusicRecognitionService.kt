@@ -133,6 +133,7 @@ object MusicRecognitionService {
                 onSuccess = { recognitionResult ->
                     Timber.tag(TAG).i("Recognition successful: '%s' by %s", recognitionResult.title, recognitionResult.artist)
                     _recognitionStatus.value = RecognitionStatus.Success(recognitionResult)
+                    resolvePlayable(recognitionResult)
                 },
                 onFailure = { error ->
                     val message = error.message ?: "Unknown error"
@@ -155,6 +156,24 @@ object MusicRecognitionService {
         }
     }
     
+    /**
+     * Attaches a video id we can play to an already published result.
+     *
+     * The card is shown first so the user sees the match immediately; the catalogue lookup fills
+     * in the play action behind it. Nothing is published when the lookup finds no confident match,
+     * so the play button falls back to the search screen instead of playing a different song.
+     */
+    private suspend fun resolvePlayable(result: RecognitionResult) {
+        if (!result.youtubeVideoId.isNullOrBlank()) return
+        val song = RecognitionResolver.resolve(result) ?: return
+        val enriched = result.copy(youtubeVideoId = song.id)
+        val current = _recognitionStatus.value
+        if (current is RecognitionStatus.Success && current.result == result) {
+            Timber.tag(TAG).i("Resolved playable videoId=%s for '%s'", song.id, result.title)
+            _recognitionStatus.value = RecognitionStatus.Success(enriched)
+        }
+    }
+
     @SuppressLint("MissingPermission")
     private suspend fun recordAudio(): ByteArray = withContext(Dispatchers.IO) {
         val bufferSize = AudioRecord.getMinBufferSize(

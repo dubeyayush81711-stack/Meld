@@ -768,6 +768,7 @@
     <string name="recognition_notification_no_match">No match found</string>
     <string name="recognition_notification_failed">Recognition failed</string>
     <string name="listen_on_metrolist">Listen on Wavy</string>
+    <string name="search_by_voice">Search by voice</string>
 
     <!-- CSV Import Strings -->
     <string name="map_csv_columns">Map CSV columns</string>

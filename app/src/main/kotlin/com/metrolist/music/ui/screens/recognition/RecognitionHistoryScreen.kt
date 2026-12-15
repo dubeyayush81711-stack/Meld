@@ -51,11 +51,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import com.metrolist.innertube.models.WatchEndpoint
 import com.wavy.music.LocalDatabase
 import com.wavy.music.LocalPlayerAwareWindowInsets
+import com.wavy.music.LocalPlayerConnection
 import com.wavy.music.R
 import com.wavy.music.constants.ThumbnailCornerRadius
 import com.wavy.music.db.entities.RecognitionHistory
+import com.wavy.music.playback.queues.YouTubeQueue
 import com.wavy.music.ui.component.DefaultDialog
 import com.wavy.music.ui.component.IconButton
 import com.wavy.music.ui.component.LocalMenuState
@@ -69,6 +72,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun RecognitionHistoryScreen(navController: NavController) {
     val database = LocalDatabase.current
+    val playerConnection = LocalPlayerConnection.current
     val menuState = LocalMenuState.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -217,9 +221,13 @@ fun RecognitionHistoryScreen(navController: NavController) {
                     RecognitionHistoryItem(
                         item = item,
                         onClick = {
-                            // Search for the track on YouTube Music
-                            val searchQuery = "${item.title} ${item.artist}"
-                            navController.navigate(SearchRoutes.resultRoute(searchQuery))
+                            val videoId = item.youtubeVideoId
+                            if (!videoId.isNullOrBlank() && playerConnection != null) {
+                                playerConnection.playQueue(YouTubeQueue(WatchEndpoint(videoId = videoId)))
+                            } else {
+                                val searchQuery = "${item.title} ${item.artist}"
+                                navController.navigate(SearchRoutes.resultRoute(searchQuery))
+                            }
                         },
                         onDelete = {
                             itemToDelete = item

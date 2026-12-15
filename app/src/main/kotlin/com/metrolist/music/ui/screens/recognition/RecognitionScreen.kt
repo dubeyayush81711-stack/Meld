@@ -80,9 +80,13 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import com.metrolist.innertube.models.WatchEndpoint
 import com.wavy.music.LocalDatabase
+import com.wavy.music.LocalPlayerConnection
 import com.wavy.music.R
 import com.wavy.music.db.entities.RecognitionHistory
+import com.wavy.music.playback.queues.YouTubeQueue
+import com.wavy.music.recognition.historyTrackId
 import com.wavy.music.ui.component.IconButton
 import com.wavy.music.ui.utils.backToMain
 import com.wavy.music.utils.SearchRoutes
@@ -90,6 +94,7 @@ import com.metrolist.shazamkit.models.RecognitionResult
 import com.metrolist.shazamkit.models.RecognitionStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,7 +105,12 @@ fun RecognitionScreen(
 ) {
     val context = LocalContext.current
     val database = LocalDatabase.current
+    val playerConnection = LocalPlayerConnection.current
     val coroutineScope = rememberCoroutineScope()
+
+    // Track the row this screen saved so the playable id can be attached when it arrives later.
+    var savedTrackId by remember { mutableStateOf<String?>(null) }
+    var savedVideoId by remember { mutableStateOf<String?>(null) }
 
     // Only reset in Ready state: Listening/Processing belong to a running widget-service
     // recognition that must not be cancelled; Success/NoMatch/Error are results pending
@@ -173,11 +183,14 @@ fun RecognitionScreen(
     fun saveToHistory(result: RecognitionResult) {
         // Skip if the widget service already persisted this result to avoid a duplicate entry
         if (com.wavy.music.recognition.MusicRecognitionService.resultSavedExternally) return
+        val trackId = result.historyTrackId
+        savedTrackId = trackId
+        savedVideoId = result.youtubeVideoId
         coroutineScope.launch(Dispatchers.IO) {
             database.query {
                 insert(
                     RecognitionHistory(
-                        trackId = result.trackId,
+                        trackId = trackId,
                         title = result.title,
                         artist = result.artist,
                         album = result.album,
@@ -194,6 +207,22 @@ fun RecognitionScreen(
                         recognizedAt = LocalDateTime.now(),
                     ),
                 )
+            }
+        }
+    }
+
+    // The result card is shown before the catalogue lookup finishes. When the playable id lands
+    // after the row was saved, attach it so the same song plays from history too.
+    LaunchedEffect(recognitionStatus) {
+        val success = recognitionStatus as? RecognitionStatus.Success ?: return@LaunchedEffect
+        val trackId = success.result.historyTrackId
+        val videoId = success.result.youtubeVideoId
+        if (trackId == savedTrackId && videoId != null && savedVideoId == null) {
+            savedVideoId = videoId
+            withContext(Dispatchers.IO) {
+                database.query {
+                    updateRecognitionHistoryVideoId(trackId, videoId)
+                }
             }
         }
     }
@@ -235,6 +264,7 @@ fun RecognitionScreen(
         ) {
             AnimatedContent(
                 targetState = recognitionStatus,
+                contentKey = { it::class },
                 transitionSpec = {
                     (fadeIn() + scaleIn()).togetherWith(fadeOut() + scaleOut())
                 },
@@ -262,9 +292,15 @@ fun RecognitionScreen(
                         SuccessState(
                             result = status.result,
                             onPlayOnApp = { result ->
-                                // Search for the track on YouTube Music
-                                val searchQuery = "${result.title} ${result.artist}"
-                                navController.navigate(SearchRoutes.resultRoute(searchQuery))
+                                val videoId = result.youtubeVideoId
+                                if (!videoId.isNullOrBlank() && playerConnection != null) {
+                                    playerConnection.playQueue(YouTubeQueue(WatchEndpoint(videoId = videoId)))
+                                    navController.navigateUp()
+                                } else {
+                                    // Nothing in the catalogue matched: show the search results for it.
+                                    val searchQuery = "${result.title} ${result.artist}"
+                                    navController.navigate(SearchRoutes.resultRoute(searchQuery))
+                                }
                             },
                             onTryAgain = {
                                 startRecognition()

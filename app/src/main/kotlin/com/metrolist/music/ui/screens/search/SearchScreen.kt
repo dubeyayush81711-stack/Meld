@@ -64,6 +64,7 @@ import com.wavy.music.constants.SearchSourceKey
 import com.wavy.music.db.entities.SearchHistory
 import com.wavy.music.playback.queues.YouTubeQueue
 import com.wavy.music.ui.component.HideOnScrollFAB
+import com.wavy.music.ui.component.VoiceSearchAction
 import com.wavy.music.utils.SearchRoutes
 import com.wavy.music.utils.rememberEnumPreference
 import com.wavy.music.utils.rememberPreference
@@ -200,23 +201,37 @@ fun SearchScreen(
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             singleLine = true,
                             decorationBox = { innerTextField ->
-                                if (query.text.isEmpty()) {
-                                    Text(
-                                        text =
-                                            stringResource(
-                                                when (searchSource) {
-                                                    SearchSource.LOCAL -> R.string.search_library
-                                                    SearchSource.ONLINE -> R.string.search_yt_music
-                                                },
-                                            ),
-                                        style =
-                                            TextStyle(
-                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                                fontSize = 16.sp,
-                                            ),
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        if (query.text.isEmpty()) {
+                                            Text(
+                                                text =
+                                                    stringResource(
+                                                        when (searchSource) {
+                                                            SearchSource.LOCAL -> R.string.search_library
+                                                            SearchSource.ONLINE -> R.string.search_yt_music
+                                                        },
+                                                    ),
+                                                style =
+                                                    TextStyle(
+                                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                                        fontSize = 16.sp,
+                                                    ),
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                    VoiceSearchAction(
+                                        onPartialText = { query = TextFieldValue(it) },
+                                        onResult = { text ->
+                                            query = TextFieldValue(text)
+                                            onSearch(text)
+                                        },
                                     )
                                 }
-                                innerTextField()
                             },
                             keyboardOptions =
                                 KeyboardOptions(
@@ -308,8 +323,8 @@ fun SearchScreen(
 
             HideOnScrollFAB(
                 lazyListState = lazyListState,
-                icon = R.drawable.mic,
-                onClick = { navController.navigate("recognition") },
+                icon = R.drawable.graphic_eq,
+                onClick = { navController.navigate("recognition?autoStart=true") },
             )
         }
     }
