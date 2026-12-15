@@ -78,6 +78,7 @@ for SZ in 768x1280 1080x1920 1280x800; do
   adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route langpick >/dev/null 2>&1
   sleep 12
   snap "x20_picker_$SZ"
+  adb logcat -d 2>/dev/null | grep -a "WavyPicker" | tail -8 > "dumps-fix/picker_heights_$SZ.txt"
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml | grep -oE 'text="(ANY LANGUAGE|HINDI|PUNJABI|BHOJPURI|HARYANVI|KANNADA|MALAYALAM|ENGLISH|NEXT)"' | sort -u | tr '\n' ' ' > "dumps-fix/picker_tiles_$SZ.txt"
   echo >> "dumps-fix/picker_tiles_$SZ.txt"
   adb shell input keyevent 4; sleep 2
@@ -115,6 +116,7 @@ for CARD in "Hindi" "Old Bollywood" "Party" "Wedding"; do
     sleep 7
     adb shell dumpsys media_session > "dumps-fix/session_card_${CARD// /_}.txt" 2>&1
     snap "x30_card_${CARD// /_}"
+    adb logcat -d 2>/dev/null | grep -aE "WavyCard|WavyPlay:" | tail -10 > "dumps-fix/card_log_${CARD// /_}.txt"
     echo "tapped $CARD at $POS" >> dumps-fix/card_taps.txt
   else
     echo "card $CARD not on screen" >> dumps-fix/card_taps.txt
@@ -159,6 +161,8 @@ adb logcat -d > dumps-fix/logcat.txt 2>&1
   echo "== card queue lines"; grep -a "WavyCard" dumps-fix/logcat.txt | tail -12
   echo "== picker layout lines"; grep -a "WavyPicker" dumps-fix/logcat.txt | tail -6
   echo "== picker tiles per size"; for f in dumps-fix/picker_tiles_*.txt; do echo "$f: $(cat $f)"; done
+  echo "== picker heights per size"; for f in dumps-fix/picker_heights_*.txt; do echo "-- $f"; cat $f; done
+  echo "== per-card play logs"; for f in dumps-fix/card_log_*.txt; do echo "-- $f"; cat $f; done
   echo "== language change ends the queue"; grep -a "WavyLang" dumps-fix/logcat.txt | tail -4
   echo "== media session after the change"; grep -aE "state=|description=|metadata" dumps-fix/session_after_lang_change.txt | head -6
   echo "== idle stop"; grep -a "WavyIdle" dumps-fix/logcat.txt | tail -6
