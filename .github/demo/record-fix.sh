@@ -154,9 +154,20 @@ adb shell dumpsys alarm > dumps-fix/alarm.txt 2>&1
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 4
 snap x12_shade_idle
 adb shell cmd statusbar collapse >/dev/null 2>&1
+# ---- the discriminator: does the track that died on his tablet play here, and two others from the pool?
+for Q in "Aeroplane Paal Dabba" "Kesariya Arijit Singh" "Believer Imagine Dragons"; do
+  SAFE=$(echo "$Q" | tr ' ' '_')
+  adb shell am force-stop $P >/dev/null 2>&1; sleep 3
+  adb logcat -c
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_play --es demo_q "$Q" >/dev/null 2>&1
+  sleep 18
+  snap "x40_disc_$SAFE"
+  adb shell dumpsys media_session > "dumps-fix/disc_session_$SAFE.txt" 2>&1
+  adb logcat -d > "dumps-fix/disc_log_$SAFE.txt" 2>&1
+  echo "ran $Q" >> dumps-fix/disc_ran.txt
+done
 adb logcat -d > dumps-fix/logcat.txt 2>&1
-{
-  echo "== app label"; grep -aE "versionName|application-label|android:label" dumps-fix/pkg.txt | head -3
+{  echo "== app label"; grep -aE "versionName|application-label|android:label" dumps-fix/pkg.txt | head -3
   echo "== card counts on screen"; cat dumps-fix/card_counts.txt
   echo "== builder escape"; cat dumps-fix/builder_escape.txt
   echo "== home cards"; grep -aE "WavyPool: (shelf row|build done|resolveAll|card |shelf hidden)" dumps-fix/logcat.txt | tail -16
@@ -179,6 +190,13 @@ adb logcat -d > dumps-fix/logcat.txt 2>&1
   echo "== alarms"; grep -ac "com.wavy.app" dumps-fix/alarm.txt
   echo "== deck audio"; grep -a "WavyAudio" dumps-fix/logcat.txt | tail -4
   echo "== analyser memory"; grep -a "WavyMix" dumps-fix/logcat.txt | tail -2
+  echo "== discriminator per track"
+  for f in dumps-fix/disc_log_*.txt; do
+    echo "-- $f"
+    grep -aE "WavyCiPlay|WavyPlay:|WavyUrl|WavyAlt|AltSource|PlaybackException|Playback error" "$f" | tail -14
+    sf=${f/disc_log_/disc_session_}
+    echo "   session: $(grep -aE 'state=PlaybackState|metadata:' "$sf" | head -4 | tr -s ' ' ' ' | tr '\n' '|')"
+  done
   echo "== crashes"; grep -ac "FATAL EXCEPTION" dumps-fix/logcat.txt
   echo "== anr"; grep -ac "ANR in" dumps-fix/logcat.txt
 } > dumps-fix/summary.txt

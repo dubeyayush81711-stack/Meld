@@ -13,6 +13,17 @@ import com.metrolist.innertube.models.WatchEndpoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/**
+ * CI only: the one door the probe uses to play a named track, so a failure can be pinned on the track rather than on
+ * a tap that missed. WavyActivity fills it in from an intent extra that only the CI emulator can set; Main consumes it
+ * once the player connection exists.
+ */
+object CiPlay {
+    val q = androidx.compose.runtime.mutableStateOf("")
+    val tick = androidx.compose.runtime.mutableStateOf(0)
+    val done = androidx.compose.runtime.mutableStateOf(0)
+}
+
 fun Track.toMeta() = MediaMetadata(
     id = id, title = title,
     artists = listOf(MediaMetadata.Artist(artistId, artist)),

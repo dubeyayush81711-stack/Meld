@@ -144,6 +144,12 @@ class WavyActivity : ComponentActivity() {
                     }
                 }
             }
+            // CI only: play one named track, so the probe can tell a dead track from a dead device
+            if (route == "demo_play" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.wavy.music.wavy.CiPlay.q.value = i.getStringExtra("demo_q").orEmpty()
+                com.wavy.music.wavy.CiPlay.tick.value++
+                android.util.Log.i("WavyCiPlay", "asked q=" + com.wavy.music.wavy.CiPlay.q.value)
+            }
             // CI only: open the full player for the song the set is on, for the portrait and landscape screenshots
             if (route == "demo_bigplayer" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.wavy.music.wavy.PartyPlayerState.openBig = true

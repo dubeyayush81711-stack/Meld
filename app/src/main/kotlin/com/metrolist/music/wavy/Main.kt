@@ -123,6 +123,21 @@ fun WavyApp(pc: PlayerConnection?) {
             if (Api.signedIn && stage != "main") stage = try { if (onboardingDone()) "main" else "picker" } catch (e: Exception) { "main" }
         }
     }
+    // CI only: play the track a probe named, through the same play path a tap uses, and log what it resolved to
+    LaunchedEffect(CiPlay.tick.value, pc != null) {
+        val qq = CiPlay.q.value.trim()
+        if (qq.isEmpty() || pc == null || CiPlay.done.value == CiPlay.tick.value) return@LaunchedEffect
+        CiPlay.done.value = CiPlay.tick.value
+        val hits = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                com.metrolist.innertube.YouTube.search(qq, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty()
+                    .mapNotNull { it.asTrack() }.take(5)
+            } catch (e: Exception) { emptyList<Track>() }
+        }
+        android.util.Log.i("WavyCiPlay", "q=" + qq + " found=" + hits.size + " first=" +
+            (hits.firstOrNull()?.let { it.title + " | " + it.artist + " | " + it.id } ?: "none"))
+        if (hits.isNotEmpty()) playTracks(pc, listOf(hits.first()), 0, "CiPlay")
+    }
     LaunchedEffect(UseCase.forceOpen) { if (UseCase.forceOpen) { UseCase.forceOpen = false; stage = "usecase" } }
     LaunchedEffect(LangPick.forceOpen) { if (LangPick.forceOpen) { LangPick.forceOpen = false; stage = "langpick" } }
     LaunchedEffect(KindPick.forceOpen) { if (KindPick.forceOpen) { KindPick.forceOpen = false; stage = "kindpick" } }
