@@ -628,6 +628,13 @@ class MusicService :
      * then forgotten. Nothing else of ours sits between the player and the resolver (Main, 15 Dec).
      */
     private val recoveredStreams = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
+    /**
+     * What we actually handed the player for a track: url, headers, client and when. The player's own error is logged
+     * against this, so a line can never again claim a URL was stale when it had just been handed over fresh
+     * (Main, 15 Dec: the invented "stale" line sent three builds in circles).
+     */
+    private data class Handed(val url: String, val headers: Map<String, String>, val client: String, val atMs: Long)
+    private val handedUrls = java.util.concurrent.ConcurrentHashMap<String, Handed>()
 
     // While a quality-change reload is in flight, an error must restore the same song
     // (same queue index and position) instead of auto-skipping to the next one.
@@ -3693,6 +3700,63 @@ class MusicService :
         Timber
             .tag(TAG)
             .w(error, "Player error occurred for $mediaId: errorCode=${error.errorCode}, message=${error.message}")
+        // A: the player's own facts, not a cause we invented. "stale" is reserved for a URL a cache really discarded.
+        try {
+            val h = mediaId?.let { handedUrls[it] }
+            val ageSec = if (h == null) -1L else (System.currentTimeMillis() - h.atMs) / 1000L
+            com.wavy.music.wavy.WavyLog.w("WavyPlay", "player error code=" + error.errorCode + " name=" + error.errorCodeName +
+                " msg=" + (error.message ?: "-") + " media=" + (mediaId ?: "-") + " pos=" + player.currentPosition +
+                " urlAge=" + ageSec + "s client=" + (h?.client ?: "-") + " url=" + (if (h == null) "none" else "fresh-handover"))
+            // B: ask the resolved URL itself what it answers, with the player's own headers
+            if (h != null && mediaId != null) {
+                scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    try {
+                        var target = h.url
+                        var hop = 0
+                        var chain = StringBuilder()
+                        while (hop < 4) {
+                            val c = (java.net.URL(target).openConnection() as java.net.HttpURLConnection).apply {
+                                requestMethod = "HEAD"
+                                connectTimeout = 8_000
+                                readTimeout = 8_000
+                                instanceFollowRedirects = false
+                                h.headers.forEach { (k, v) -> setRequestProperty(k, v) }
+                            }
+                            val code = c.responseCode
+                            chain.append(code).append(" ").append(runCatching { java.net.URI(target).host }.getOrDefault("-")).append(" -> ")
+                            val loc = c.getHeaderField("Location")
+                            val ct = c.contentType ?: "-"
+                            val cl = c.contentLengthLong
+                            c.disconnect()
+                            if (code in 300..399 && !loc.isNullOrBlank()) { target = loc; hop++; continue }
+                            com.wavy.music.wavy.WavyLog.i("WavyUrl", "head media=" + mediaId + " status=" + code +
+                                " type=" + ct + " len=" + cl + " hops=" + chain.toString().trimEnd(' ', '>') +
+                                " client=" + h.client + " age=" + ((System.currentTimeMillis() - h.atMs) / 1000L) + "s")
+                            break
+                        }
+                    } catch (t: Throwable) {
+                        com.wavy.music.wavy.WavyLog.w("WavyUrl", "head failed media=" + mediaId + ": " + (t.message ?: t.javaClass.simpleName))
+                    }
+                }
+            }
+            // C: rotate the extraction client - the one that actually produced the URL is the one that failed
+            if (mediaId != null) {
+                val client = h?.client
+                if (!client.isNullOrBlank()) {
+                    InnerTubeXPlayer.markStreamClientFailed(mediaId, client)
+                    com.wavy.music.wavy.WavyLog.i("WavyUrl", "client failed media=" + mediaId + " client=" + client + ": the next resolve excludes it")
+                }
+            }
+            // E: the failure reports itself, with the player's own error facts, from the place a real error arrives
+            com.wavy.music.wavy.DiagUp.onPlaybackFailure(
+                com.wavy.music.wavy.AppCtx.ctx,
+                "player error " + error.errorCode + " " + error.errorCodeName,
+                "msg=" + (error.message ?: "-") + " media=" + (mediaId ?: "-") + " pos=" + player.currentPosition +
+                    " client=" + (h?.client ?: "-") + " urlAge=" + (if (h == null) -1L else (System.currentTimeMillis() - h.atMs) / 1000L) + "s",
+                mediaId ?: "",
+            )
+        } catch (t: Throwable) { }
+
         // The same error in our own log, so a failure on his phone reaches the project instead of staying in logcat
         // (Ayush, 14 Dec: nothing would play and there was no record of why).
         try {
@@ -3902,8 +3966,8 @@ class MusicService :
         val client = failedStreamClient ?: songUrlCache.clientName(mediaId) ?: "-"
         Timber.tag(TAG).w("Stale stream URL for " + mediaId + " (attempt " + attempt + "/" + MAX_STALE_URL_ATTEMPTS + ", client=" + client + "): re-resolving")
         // every route says why it was taken and where the song was, so a rate limit or an IP block is visible in the log
-        com.wavy.music.wavy.WavyLog.i("WavyUrl", "stale url media=" + mediaId + " route=" + attempt + "/" + MAX_STALE_URL_ATTEMPTS +
-            " client=" + client + " at=" + atMs + "ms of " + durMs + "ms left=" + songUrlCache.remainingSeconds(mediaId) + "s")
+        com.wavy.music.wavy.WavyLog.i("WavyUrl", "recovery media=" + mediaId + " route=" + attempt + "/" + MAX_STALE_URL_ATTEMPTS +
+            " client=" + client + " at=" + atMs + "ms of " + durMs + "ms (no cache in front of the player, so nothing was discarded)")
         // the cap is checked before anything else is started: no extra resolve, no alt lookup, no fifth route
         if (!com.wavy.music.wavy.PlaybackRules.staleRouteAllowed(attempt)) {
             staleUrlAttempts.remove(mediaId)
@@ -5232,6 +5296,7 @@ class MusicService :
 
                 val streamUrl = nonNullPlayback.streamUrl
                 currentStreamClient.value = nonNullPlayback.streamClient
+                handedUrls[mediaId] = Handed(streamUrl, nonNullPlayback.streamHeaders, nonNullPlayback.streamClient, System.currentTimeMillis())
                 // the URL is handed to the player and nowhere else: no cache entry, no expiry bookkeeping (Main, 15 Dec)
                 com.wavy.music.wavy.WavyLog.i("WavyUrl", "handing url to the player media=" + mediaId + " client=" + nonNullPlayback.streamClient +
                     " len=" + streamUrl.length + " expires=" + nonNullPlayback.streamExpiresInSeconds + "s")

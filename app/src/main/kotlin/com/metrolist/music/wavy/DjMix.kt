@@ -62,7 +62,18 @@ object DjMix {
     }
 
     /** Analyses a local audio file (a download, or a temporary copy of a stream). */
+    /**
+     * Off for this build on purpose (Main, 15 Dec): analysis of 1.44 M samples on a 256 MB phone competes with the
+     * stream, and tracks were dying at 0 ms. With it off, a track that then plays proves the analysis was the
+     * competition; a track that still dies proves it was not. It stays off until that is settled.
+     */
+    const val ANALYSIS_OFF = true
+
     suspend fun analyzeFile(trackId: String, file: File): Info? = withContext(Dispatchers.IO) {
+        if (ANALYSIS_OFF) {
+            com.wavy.music.wavy.WavyLog.i("WavyMix", "analysis disabled for this build: heap " + usedMb() + " MB, the track plays without a blend")
+            return@withContext null
+        }
         cached(trackId)?.let { return@withContext it }
         val before = usedMb()
         val pcm = try { decodePcm(file, ANALYSE_SECONDS) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: OutOfMemoryError) {
@@ -145,6 +156,10 @@ object DjMix {
 
     /** Full path for one song: audio, analysis, cache. Null means "no honest answer", and the mix uses a plain blend. */
     suspend fun analyzeTrack(ctx: Context, track: Track): Info? {
+        if (ANALYSIS_OFF) {
+            com.wavy.music.wavy.WavyLog.i("WavyMix", "analysis disabled for this build: heap " + usedMb() + " MB, " + track.id + " plays without a blend")
+            return null
+        }
         cached(track.id)?.let { return it }
         val f = tempAudio(ctx, track) ?: return null
         return try { analyzeFile(track.id, f) } catch (e: OutOfMemoryError) {
