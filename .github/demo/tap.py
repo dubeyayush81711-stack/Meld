@@ -13,7 +13,8 @@ try:
 except Exception:
     sys.exit(1)
 for node in root.iter("node"):
-    if node.get("text") == name:
+    labels = [(node.get("text") or "").strip(), (node.get("content-desc") or "").strip()]
+    if name in labels:
         m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
         if m:
             x = (int(m.group(1)) + int(m.group(3))) // 2
