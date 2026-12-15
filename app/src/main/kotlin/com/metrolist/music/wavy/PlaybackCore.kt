@@ -41,13 +41,17 @@ object PlaybackRules {
     fun isRealStop(playbackState: Int, mediaItemCount: Int): Boolean = playbackState == STATE_IDLE && mediaItemCount == 0
 
     /**
-     * One recovery attempt per track, and no more (Main, 15 Dec: "one recovery attempt, logged, then the track fails
-     * and the player moves on"). His log reached route=5/4 and kept going, so the rule is a constant the tests pin:
-     * 1 is allowed, 2 and beyond are not.
+     * Two routes per track, and no more (Main, 15 Dec: "one recovery attempt, logged, then the track fails and the
+     * player moves on"; then, an hour later: "if YouTube gives no URL the app plays the track from JioSaavn").
+     * Route 1 re-resolves YouTube; route 2 asks the second source, JioSaavn first and the iTunes preview last. A third
+     * is refused, so a track can never spin: his log reached route=5/4 and kept going, and the tests pin the cap.
      */
-    const val MAX_STALE_ROUTES = 1
+    const val MAX_STALE_ROUTES = 2
 
     fun staleRouteAllowed(attempt: Int): Boolean = attempt in 1..MAX_STALE_ROUTES
+
+    /** True when this route is the second source rather than another try at YouTube. */
+    fun isSecondSourceRoute(attempt: Int): Boolean = attempt >= 2
 
     /** A language change ends the queue only when the choice really changed. */
     fun selectionChanged(before: Set<String>, after: Set<String>): Boolean = before != after

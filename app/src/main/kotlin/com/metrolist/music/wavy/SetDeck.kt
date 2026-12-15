@@ -232,7 +232,32 @@ object SetDeck {
                 com.wavy.music.wavy.WavyLog.i("WavyPlay", "backup extractor for " + t.id + " via " + backup.format)
                 return@withContext backup.url
             }
-            android.util.Log.i("WavySet", "no stream for " + t.id + " (both extractors said no)")
+            // The chain continues off YouTube (Main, 15 Dec): JioSaavn for the full song, then the iTunes preview last.
+            // Matched on title plus artist, so a wrong song is never played to fill a gap, and the log says which
+            // provider served the track.
+            val saavn = try {
+                com.wavy.music.wavy.Saavn.find(t.title, t.artist, t.dur)
+            } catch (e: Exception) {
+                null
+            }
+            com.wavy.music.wavy.WavyLog.i("WavyPlay", "provider=saavn " + t.id + " found=" + (saavn != null) +
+                " http=" + com.wavy.music.wavy.Saavn.lastHttp + " results=" + com.wavy.music.wavy.Saavn.lastCount)
+            if (!saavn.isNullOrBlank()) {
+                com.wavy.music.wavy.WavyLog.i("WavyPlay", "provider=saavn served " + t.id + " (full song)")
+                lastClient = "saavn-full"
+                return@withContext saavn
+            }
+            val preview = try {
+                com.wavy.music.wavy.AltSource.find(t.title, t.artist, t.dur)
+            } catch (e: Exception) {
+                null
+            }
+            if (!preview.isNullOrBlank()) {
+                com.wavy.music.wavy.WavyLog.i("WavyPlay", "provider=itunes served " + t.id + " (30 second preview)")
+                lastClient = "itunes-preview-30s"
+                return@withContext preview
+            }
+            android.util.Log.i("WavySet", "no stream for " + t.id + " (both extractors and both providers said no)")
             return@withContext null
         } catch (e: Exception) {
             android.util.Log.i("WavySet", "stream failed " + t.id + ": " + (e.message ?: "?"))

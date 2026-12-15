@@ -3982,39 +3982,34 @@ class MusicService :
         failedStreamClient?.let { InnerTubeXPlayer.markStreamClientFailed(mediaId, it) }
         // the cache can hold a half-written or zero-byte entry for this track: read around it for this attempt
         bypassCacheForQualityChange.add(mediaId)
-        if (attempt >= 3) {
-            scope.launch {
-                if (InnerTubeXPlayer.refreshAfterStreamRejection()) InnerTubeXPlayer.clearStreamClientFailures()
-            }
-            // route 3: a source that is not YouTube at all, accepted only when title and artist really match
+        if (com.wavy.music.wavy.PlaybackRules.isSecondSourceRoute(attempt)) {
+            // route 2: a source that is not YouTube at all, accepted only when title and artist really match.
+            // This is what makes the chain reachable at all: it used to sit behind attempt >= 3, and with a cap of one
+            // route it could never run, so the app still failed with url=none (found 15 Dec, after the first build).
+            val title = try { player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "" } catch (e: Exception) { "" }
+            val artist = try { player.currentMediaItem?.mediaMetadata?.artist?.toString() ?: "" } catch (e: Exception) { "" }
+            val wantSec = try { (player.duration / 1000L).toInt() } catch (e: Exception) { 0 }
             scope.launch {
                 val t0 = android.os.SystemClock.elapsedRealtime()
-                val title = try { player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "" } catch (e: Exception) { "" }
-                val artist = try { player.currentMediaItem?.mediaMetadata?.artist?.toString() ?: "" } catch (e: Exception) { "" }
-                val wantSec = try { (player.duration / 1000L).toInt() } catch (e: Exception) { 0 }
-                // chain: YouTube (the routes above), then JioSaavn for a full song, then the iTunes preview last
-                // (Main, 15 Dec). Each provider says which one served the track.
-                val fromSaavn = try { com.wavy.music.wavy.Saavn.find(title, artist, wantSec) } catch (e: Exception) { null }
-                com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=saavn media=" + mediaId + " found=" + (fromSaavn != null) +
-                    " http=" + com.wavy.music.wavy.Saavn.lastHttp + " results=" + com.wavy.music.wavy.Saavn.lastCount +
-                    " top=" + com.wavy.music.wavy.Saavn.lastTop)
-                val alt = if (!fromSaavn.isNullOrBlank()) fromSaavn
-                    else try { com.wavy.music.wavy.AltSource.find(title, artist, wantSec) } catch (e: Exception) { null }
-                if (!fromSaavn.isNullOrBlank()) com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=saavn served media=" + mediaId + " (full song)")
-                else if (alt != null) com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=itunes served media=" + mediaId + " (30 second preview)")
+                val alt = alternativeFor(mediaId, title, artist, wantSec)
                 com.wavy.music.wavy.WavyLog.i("WavyUrl", "route=alt media=" + mediaId + " title=" + title + " artist=" + artist +
-                    " found=" + (alt != null) + " provider=" + com.wavy.music.wavy.AltSource.lastProvider +
-                    " query=" + com.wavy.music.wavy.AltSource.lastQuery +
-                    " results=" + com.wavy.music.wavy.AltSource.lastCount + " http=" + com.wavy.music.wavy.AltSource.lastHttp +
-                    " top=" + com.wavy.music.wavy.AltSource.lastTop +
+                    " found=" + (alt != null) + " provider=" + (alt?.second ?: "-") +
                     " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
                 if (alt != null) {
-                    // labelled plainly: this is a 30 second preview, never served silently as the full track
-                    com.wavy.music.wavy.WavyLog.i("WavyUrl", "alt preview=30s media=" + mediaId + " — this is a preview, not the full track")
-                    recoveredStreams[mediaId] = alt to "alt-preview-30s"
+                    // labelled plainly: a full song says so, and a 30 second preview says it is a preview
+                    com.wavy.music.wavy.WavyLog.i("WavyUrl", "second source playing media=" + mediaId + " provider=" + alt.second +
+                        (if (alt.second == "itunes-preview-30s") " - this is a 30 second preview, not the full track" else " - full song"))
+                    recoveredStreams[mediaId] = alt
                     try { player.prepare() } catch (e: Exception) { }
+                    try { player.play() } catch (e: Exception) { }
+                } else {
+                    markSongAsFailed(mediaId)
+                    showFailureLine("This track would not play. Skipping.")
+                    com.wavy.music.wavy.WavyLog.w("WavyUrl", "gave up media=" + mediaId + " with no source left")
+                    handleFinalFailure()
                 }
             }
+            return
         }
         val position = player.currentPosition
         val index = player.currentMediaItemIndex
@@ -4063,6 +4058,66 @@ class MusicService :
     /**
      * Marks a song as failed to prevent further retry attempts.
      */
+    /**
+     * The second source, asked when YouTube has produced no URL at all or when its URL keeps failing (Main, 15 Dec):
+     * JioSaavn first, because it serves the full song, then the iTunes preview last. Returns the URL together with the
+     * label of the provider that served it, or null when neither really matches this track, so a wrong song is never
+     * played to fill a gap.
+     */
+    private suspend fun alternativeFor(
+        mediaId: String,
+        title: String,
+        artist: String,
+        wantSec: Int,
+    ): Pair<String, String>? = withContext(Dispatchers.IO) {
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val saavn = try {
+            com.wavy.music.wavy.Saavn.find(title, artist, wantSec)
+        } catch (e: Exception) {
+            null
+        }
+        com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=saavn media=" + mediaId + " found=" + (saavn != null) +
+            " http=" + com.wavy.music.wavy.Saavn.lastHttp + " results=" + com.wavy.music.wavy.Saavn.lastCount +
+            " top=" + com.wavy.music.wavy.Saavn.lastTop)
+        if (!saavn.isNullOrBlank()) {
+            com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=saavn served media=" + mediaId + " (full song) took=" +
+                (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
+            return@withContext saavn to "saavn-full"
+        }
+        val preview = try {
+            com.wavy.music.wavy.AltSource.find(title, artist, wantSec)
+        } catch (e: Exception) {
+            null
+        }
+        if (!preview.isNullOrBlank()) {
+            com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=itunes served media=" + mediaId + " (30 second preview) took=" +
+                (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
+            return@withContext preview to "itunes-preview-30s"
+        }
+        com.wavy.music.wavy.WavyLog.w("WavyUrl", "no alternative media=" + mediaId + " title=" + title + " artist=" + artist +
+            " saavnHttp=" + com.wavy.music.wavy.Saavn.lastHttp + " itunesHttp=" + com.wavy.music.wavy.AltSource.lastHttp +
+            " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
+        null
+    }
+
+    @Volatile private var lastFailureLineAt = 0L
+
+    /**
+     * One short line on screen when a track cannot be played, at most once every 20 seconds so a card full of dead
+     * tracks says what is wrong without shouting over the music (Main, 15 Dec: "mark it failed with a visible
+     * one-line reason and move on").
+     */
+    private fun showFailureLine(text: String) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastFailureLineAt < 20_000L) return
+        lastFailureLineAt = now
+        runCatching {
+            android.os.Handler(mainLooper).post {
+                android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun markSongAsFailed(mediaId: String) {
         recentlyFailedSongs.add(mediaId)
         currentMediaIdRetryCount.remove(mediaId)
@@ -5207,8 +5262,10 @@ class MusicService :
             }
 
             Timber.tag(TAG).i("FETCHING STREAM: $mediaId | quality=$audioQuality")
+            var songTitle = ""
             val resolved = runBlocking(Dispatchers.IO) {
                     val song = database.songEntity(mediaId)
+                    songTitle = song?.title.orEmpty()
                     InnerTubeXPlayer.playerResponseForPlayback(
                         mediaId,
                         audioQuality = audioQuality,
@@ -5313,11 +5370,36 @@ class MusicService :
                     Timber.tag(TAG).d("Cleared bypass cache flag for $mediaId after fresh fetch")
                 }
 
-                val streamUrl = nonNullPlayback.streamUrl
-                currentStreamClient.value = nonNullPlayback.streamClient
-                handedUrls[mediaId] = Handed(streamUrl, nonNullPlayback.streamHeaders, nonNullPlayback.streamClient, System.currentTimeMillis())
+                var streamUrl = nonNullPlayback.streamUrl
+                var servedBy = nonNullPlayback.streamClient
+                if (streamUrl.isBlank()) {
+                    // Main, 15 Dec: the player is never handed a null URL. YouTube produced nothing for this track, so
+                    // the second source is asked before the player sees anything at all. This is the exact failure his
+                    // phone reported: code=2005 url=none pos=0, the player given an empty URI.
+                    var title = try { player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "" } catch (e: Exception) { "" }
+                    val artist = try { player.currentMediaItem?.mediaMetadata?.artist?.toString() ?: "" } catch (e: Exception) { "" }
+                    if (title.isBlank()) title = songTitle
+                    com.wavy.music.wavy.WavyLog.w("WavyUrl", "resolver returned no url media=" + mediaId +
+                        " client=" + nonNullPlayback.streamClient + " title=" + title + " artist=" + artist +
+                        ": asking the second source before the player is given anything")
+                    val alt = runBlocking { alternativeFor(mediaId, title, artist, 0) }
+                    if (alt == null) {
+                        markSongAsFailed(mediaId)
+                        showFailureLine("This track would not play. Skipping.")
+                        com.wavy.music.wavy.WavyLog.w("WavyUrl", "no source produced a url media=" + mediaId + ": failing the track")
+                        throw PlaybackException(
+                            getString(R.string.error_unknown),
+                            IllegalStateException("no source returned a playable URL"),
+                            PlaybackException.ERROR_CODE_REMOTE_ERROR,
+                        )
+                    }
+                    streamUrl = alt.first
+                    servedBy = alt.second
+                }
+                currentStreamClient.value = servedBy
+                handedUrls[mediaId] = Handed(streamUrl, nonNullPlayback.streamHeaders, servedBy, System.currentTimeMillis())
                 // the URL is handed to the player and nowhere else: no cache entry, no expiry bookkeeping (Main, 15 Dec)
-                com.wavy.music.wavy.WavyLog.i("WavyUrl", "handing url to the player media=" + mediaId + " client=" + nonNullPlayback.streamClient +
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "handing url to the player media=" + mediaId + " client=" + servedBy +
                     " len=" + streamUrl.length + " expires=" + nonNullPlayback.streamExpiresInSeconds + "s")
 
                 nonNullPlayback.playbackTracking?.videostatsPlaybackUrl?.baseUrl?.let {
@@ -5328,7 +5410,7 @@ class MusicService :
                     CachedStreamUrl(
                         url = streamUrl,
                         requestHeaders = nonNullPlayback.streamHeaders,
-                        clientName = nonNullPlayback.streamClient,
+                        clientName = servedBy,
                         requireBoundedRange = nonNullPlayback.requireBoundedRange,
                         rangeChunkSizeBytes = nonNullPlayback.rangeChunkSizeBytes,
                         useRangeChunks = nonNullPlayback.useRangeChunks,

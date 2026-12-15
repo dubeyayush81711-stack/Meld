@@ -94,11 +94,14 @@ class StreamUrlCacheExpiryTest {
     }
 
     @Test
-    fun aTrackGetsOneRecoveryAndNoMore() {
-        assertTrue(PlaybackRules.staleRouteAllowed(1))
-        assertFalse("a second route must be refused: one recovery attempt, then the next track", PlaybackRules.staleRouteAllowed(2))
+    fun aTrackGetsTwoRoutesAndNoMore() {
+        assertTrue("route 1 re-resolves YouTube", PlaybackRules.staleRouteAllowed(1))
+        assertTrue("route 2 asks the second source, so JioSaavn can actually run", PlaybackRules.staleRouteAllowed(2))
+        assertFalse("a third route must be refused: re-resolve, then the second source, then the next track", PlaybackRules.staleRouteAllowed(3))
         assertFalse("route 4 must be refused, so route=5/4 can never happen", PlaybackRules.staleRouteAllowed(4))
         assertFalse(PlaybackRules.staleRouteAllowed(5))
         assertFalse(PlaybackRules.staleRouteAllowed(0))
+        assertTrue("route 2 is the second source, not another YouTube try", PlaybackRules.isSecondSourceRoute(2))
+        assertFalse(PlaybackRules.isSecondSourceRoute(1))
     }
 }
