@@ -66,16 +66,16 @@ object DjMix {
         cached(trackId)?.let { return@withContext it }
         val before = usedMb()
         val pcm = try { decodePcm(file, ANALYSE_SECONDS) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: OutOfMemoryError) {
-            android.util.Log.w("WavyMix", "analysis skipped: out of memory at " + usedMb() + " MB, the track plays without a blend"); null
+            com.wavy.music.wavy.WavyLog.w("WavyMix", "analysis skipped: out of memory at " + usedMb() + " MB, the track plays without a blend"); null
         } catch (e: Exception) { null } ?: return@withContext null
         val afterDecode = usedMb()
         val r = try { DjAnalysis.analyze(pcm.first, pcm.second) } catch (e: OutOfMemoryError) {
-            android.util.Log.w("WavyMix", "analysis skipped: out of memory while reading the beat at " + usedMb() + " MB"); null
+            com.wavy.music.wavy.WavyLog.w("WavyMix", "analysis skipped: out of memory while reading the beat at " + usedMb() + " MB"); null
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null } ?: return@withContext null
         val info = Info(r.bpm, r.confidence, r.hookStartMs, r.hookEndMs)
         save(trackId, info)
         // one line per analysis: what it cost, so the next memory report has a number instead of a guess
-        android.util.Log.i("WavyMix", "analysed " + trackId + " " + pcm.first.size + " samples at " + pcm.second + " Hz, heap " + before + "->" + afterDecode + "->" + usedMb() + " MB")
+        com.wavy.music.wavy.WavyLog.i("WavyMix", "analysed " + trackId + " " + pcm.first.size + " samples at " + pcm.second + " Hz, heap " + before + "->" + afterDecode + "->" + usedMb() + " MB")
         info
     }
 
@@ -148,7 +148,7 @@ object DjMix {
         cached(track.id)?.let { return it }
         val f = tempAudio(ctx, track) ?: return null
         return try { analyzeFile(track.id, f) } catch (e: OutOfMemoryError) {
-            android.util.Log.w("WavyMix", "analysis skipped for " + track.id + ": out of memory, the track plays without a blend"); null
+            com.wavy.music.wavy.WavyLog.w("WavyMix", "analysis skipped for " + track.id + ": out of memory, the track plays without a blend"); null
         } finally { try { f.delete() } catch (e: Exception) { } }
     }
 

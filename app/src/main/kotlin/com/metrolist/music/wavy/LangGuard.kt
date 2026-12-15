@@ -80,7 +80,18 @@ object LangGuard {
         if (hindi.containsMatchIn(t.artist)) add("hindi")
     }
 
-    fun selected(): List<String> = LangPick.saved().toList()
+    /**
+     * The languages everything else builds from. When nothing is stored (a fresh install, or a preference lost in an
+     * update) the default is Hindi and Punjabi and it is written back once, so a first-class tab is never empty and the
+     * choice survives the next launch (Main, 15 Dec: the Music tab went blank after an update).
+     */
+    fun selected(): List<String> {
+        val stored = LangPick.saved()
+        if (stored.isNotEmpty()) return stored.toList()
+        val fallback = linkedSetOf("hindi", "punjabi")
+        try { LangPick.saveDefault(fallback) } catch (e: Exception) { }
+        return fallback.toList()
+    }
     fun reset() = Unit
 
     fun lang(t: Track): String? = verifiedLanguage(t) ?: textLang(t) ?: chartLanguages(t).singleOrNull()

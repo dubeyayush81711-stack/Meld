@@ -380,13 +380,13 @@ private fun CollectionCard(s: Collections.Shelf, pc: PlayerConnection?) {
     Box(Modifier.width(152.dp).height(152.dp).clip(RoundedCornerShape(18.dp)).clickable {
         // every card goes through the one play path, so a card can never behave differently from a row
         val tracks = s.tracks.filter { it.id.isNotBlank() }
-        android.util.Log.i("WavyCard", "tap name=" + s.name + " group=" + s.group + " tracks=" + tracks.size +
+        com.wavy.music.wavy.WavyLog.i("WavyCard", "tap name=" + s.name + " group=" + s.group + " tracks=" + tracks.size +
             " first=" + (tracks.firstOrNull()?.id ?: "-") + " pc=" + (pc != null))
         when (val r = playTracks(pc, tracks, 0, s.name)) {
-            is PlayResult.Started -> android.util.Log.i("WavyCard", "queued " + r.queued + " from " + s.name + " first=" + r.firstId)
-            is PlayResult.EmptyList -> android.util.Log.w("WavyCard", "card " + s.name + " has no playable ids")
-            is PlayResult.NoPlayer -> android.util.Log.w("WavyCard", "no player connection yet for " + s.name)
-            is PlayResult.Failed -> android.util.Log.e("WavyCard", "queue failed for " + s.name + ": " + r.reason)
+            is PlayResult.Started -> com.wavy.music.wavy.WavyLog.i("WavyCard", "queued " + r.queued + " from " + s.name + " first=" + r.firstId)
+            is PlayResult.EmptyList -> com.wavy.music.wavy.WavyLog.w("WavyCard", "card " + s.name + " has no playable ids")
+            is PlayResult.NoPlayer -> com.wavy.music.wavy.WavyLog.w("WavyCard", "no player connection yet for " + s.name)
+            is PlayResult.Failed -> com.wavy.music.wavy.WavyLog.e("WavyCard", "queue failed for " + s.name + ": " + r.reason)
         }
     }) {
         Cover(s.tracks.firstOrNull()?.cover, 152.dp, 18)

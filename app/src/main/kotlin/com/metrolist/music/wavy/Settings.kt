@@ -161,6 +161,31 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         }
         UpdateSettingsRows()
         Spacer(Modifier.height(6.dp))
+        // one tap sends me what the app itself recorded, so a failure on his tablet stops being a guessing game
+        val shareCtx = androidx.compose.ui.platform.LocalContext.current
+        SNav("Share diagnostics", "Send the last few thousand app log lines") {
+            try {
+                val dir = java.io.File(shareCtx.cacheDir, "diag").apply { mkdirs() }
+                val f = java.io.File(dir, "wavy-diagnostics.txt")
+                val head = "Wavy diagnostics\nbuild=" + com.wavy.music.BuildConfig.VERSION_NAME +
+                    " device=" + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL +
+                    " android=" + android.os.Build.VERSION.SDK_INT +
+                    " langs=" + LangGuard.selected().joinToString(",") +
+                    " lines=" + WavyLog.size() + "\n\n"
+                f.writeText(WavyLog.dump(head))
+                val uri = androidx.core.content.FileProvider.getUriForFile(shareCtx, shareCtx.packageName + ".FileProvider", f)
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                    putExtra(android.content.Intent.EXTRA_SUBJECT, "Wavy diagnostics")
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                shareCtx.startActivity(android.content.Intent.createChooser(send, "Send diagnostics"))
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(shareCtx, "Could not prepare the file: " + (e.message ?: "?"), android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+        Spacer(Modifier.height(6.dp))
         SNav("Display", "Theme, font and look of Wavy") { go("set:display") }
         Spacer(Modifier.height(6.dp))
         SNav("Content and display", "Videos, languages, explicit content, proxy") { go("set:content") }

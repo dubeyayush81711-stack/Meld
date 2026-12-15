@@ -754,7 +754,7 @@ class MusicService :
                     if (player.playWhenReady && !player.isPlaying &&
                         player.playbackState == Player.STATE_READY && hasAudioFocus && !isCrossfading
                     ) {
-                        android.util.Log.i("WavyStop", "main player was silent at " + player.currentPosition + "ms with playWhenReady set, resuming")
+                        com.wavy.music.wavy.WavyLog.i("WavyStop", "main player was silent at " + player.currentPosition + "ms with playWhenReady set, resuming")
                         player.play()
                     }
                 }
@@ -833,7 +833,7 @@ class MusicService :
         scope.launch {
             kotlinx.coroutines.delay(3_000)
             try {
-                android.util.Log.i("WavyBoot", "selfcheck state=" + player.playbackState + " items=" + player.mediaItemCount +
+                com.wavy.music.wavy.WavyLog.i("WavyBoot", "selfcheck state=" + player.playbackState + " items=" + player.mediaItemCount +
                     " playWhenReady=" + player.playWhenReady + " playing=" + player.isPlaying +
                     " health=" + com.wavy.music.wavy.PlaybackHealth.state.name +
                     " langs=" + com.wavy.music.wavy.LangGuard.selected() +
@@ -3870,7 +3870,7 @@ class MusicService :
                 val playing = try { player.isPlaying || player.playWhenReady } catch (e: Exception) { false }
                 if (!playing) continue
                 val at = try { player.currentPosition } catch (e: Exception) { 0L }
-                android.util.Log.i("WavyUrl", "pre-emptive refresh media=" + mediaId + " left=" + left + "s at=" + at + "ms")
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "pre-emptive refresh media=" + mediaId + " left=" + left + "s at=" + at + "ms")
                 songUrlCache.invalidate(mediaId)
                 try { player.prepare() } catch (e: Exception) { }
                 return@launch
@@ -3894,7 +3894,7 @@ class MusicService :
         val durMs = try { player.duration } catch (e: Exception) { 0L }
         Timber.tag(TAG).w("Stale stream URL for " + mediaId + " (attempt " + attempt + "/" + MAX_STALE_URL_ATTEMPTS + ", client=" + (failedStreamClient ?: "-") + "): re-resolving")
         // every route says why it was taken and where the song was, so a rate limit or an IP block is visible in the log
-        android.util.Log.i("WavyUrl", "stale url media=" + mediaId + " route=" + attempt + "/" + MAX_STALE_URL_ATTEMPTS +
+        com.wavy.music.wavy.WavyLog.i("WavyUrl", "stale url media=" + mediaId + " route=" + attempt + "/" + MAX_STALE_URL_ATTEMPTS +
             " client=" + (failedStreamClient ?: "-") + " at=" + atMs + "ms of " + durMs + "ms left=" + songUrlCache.remainingSeconds(mediaId) + "s")
         if (attempt > MAX_STALE_URL_ATTEMPTS) {
             staleUrlAttempts.remove(mediaId)
@@ -3916,7 +3916,7 @@ class MusicService :
                 val title = try { player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "" } catch (e: Exception) { "" }
                 val artist = try { player.currentMediaItem?.mediaMetadata?.artist?.toString() ?: "" } catch (e: Exception) { "" }
                 val alt = try { com.wavy.music.wavy.AltSource.find(title, artist) } catch (e: Exception) { null }
-                android.util.Log.i("WavyUrl", "route=alt media=" + mediaId + " title=" + title + " found=" + (alt != null) +
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "route=alt media=" + mediaId + " title=" + title + " found=" + (alt != null) +
                     " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
                 if (alt != null) {
                     songUrlCache.put(mediaId, alt, emptyMap(), "alt", 3_600)
@@ -3936,7 +3936,7 @@ class MusicService :
             player.seekTo(index, position)
             player.prepare()
             player.play()
-            android.util.Log.i("WavyUrl", "re-resolved and resumed media=" + mediaId + " at=" + position + "ms attempt=" + attempt)
+            com.wavy.music.wavy.WavyLog.i("WavyUrl", "re-resolved and resumed media=" + mediaId + " at=" + position + "ms attempt=" + attempt)
         }
     }
 

@@ -88,7 +88,7 @@ object PlaybackHealth {
         this.state = state
         this.reason = reason
         this.detail = detail
-        android.util.Log.i("WavyPlayState", state.name + " reason=" + reason.ifBlank { "-" } + " detail=" + detail.ifBlank { "-" })
+        com.wavy.music.wavy.WavyLog.i("WavyPlayState", state.name + " reason=" + reason.ifBlank { "-" } + " detail=" + detail.ifBlank { "-" })
     }
 
     fun started(queued: Int, firstId: String) = mark(State.PLAYING, "", "queued=" + queued + " first=" + firstId)

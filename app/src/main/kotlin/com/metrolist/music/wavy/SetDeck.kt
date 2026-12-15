@@ -194,7 +194,7 @@ object SetDeck {
                     val line = "code=" + error.errorCode + " " + error.errorCodeName + " " +
                         (error.message ?: "") + (if (real.isNotBlank() && real != error.message) " · " + real.take(90) else "") + http
                     errState.value = line.take(120)
-                    android.util.Log.i("WavyPlay", "player error " + line + " src=" + source + " engine=" + (if (dsf != null) "app" else "raw") + " url=" + hostOf(lastUrl))
+                    com.wavy.music.wavy.WavyLog.i("WavyPlay", "player error " + line + " src=" + source + " engine=" + (if (dsf != null) "app" else "raw") + " url=" + hostOf(lastUrl))
                     if (error.errorCode == 2000 || error.errorCode == 2003) {
                         // the deck could not read the source: ask it directly so the log carries the real status code
                         scope.launch { probeSource(lastUrl) }
@@ -229,7 +229,7 @@ object SetDeck {
             // (Ayush, Dec 14: "kai baar to bilkul bhi nahi play hota hai"). Logged either way, so it stays visible.
             val backup = try { com.wavy.music.wavy.NewPipeFallback.find(t.id) } catch (e: Exception) { null }
             if (backup?.url != null) {
-                android.util.Log.i("WavyPlay", "backup extractor for " + t.id + " via " + backup.format)
+                com.wavy.music.wavy.WavyLog.i("WavyPlay", "backup extractor for " + t.id + " via " + backup.format)
                 return@withContext backup.url
             }
             android.util.Log.i("WavySet", "no stream for " + t.id + " (both extractors said no)")
@@ -448,20 +448,20 @@ object SetDeck {
                 // ready but silent for three seconds: the deck has the song and is not playing it, which is a failure
                 val pState = try { p.playbackState } catch (e: Exception) { -1 }
                 if (stuckTicks == 15 && !isPlayingNow && pState == Player.STATE_READY && !userPaused) {
-                    android.util.Log.i("WavyPlay", "ready but silent for 3s on " + cur.track.title + " src=" + source)
+                    com.wavy.music.wavy.WavyLog.i("WavyPlay", "ready but silent for 3s on " + cur.track.title + " src=" + source)
                     note = cur.track.title + " did not start, retrying"
                     recoverOrSkip(ctx, cur, "did not start")
                 }
                 // six seconds and still nothing at all: give the song up rather than sit on it
                 if (stuckTicks == 30 && !isPlayingNow && !userPaused) {
-                    android.util.Log.i("WavyPlay", "no audio in 6s on " + cur.track.title + " state=" + pState + " err=" + lastError + " src=" + source)
+                    com.wavy.music.wavy.WavyLog.i("WavyPlay", "no audio in 6s on " + cur.track.title + " state=" + pState + " err=" + lastError + " src=" + source)
                     note = cur.track.title + " would not start, moving on"
                     stuckTicks = 0
                     skipNow(ctx)
                 }
                 // fifteen seconds without the clock moving is a stall, not a slow load: retry the song, then move on
                 if (stuckTicks == 75 && !userPaused) {
-                    android.util.Log.i("WavyPlay", "stalled at " + rel + "ms on " + cur.track.title + " err=" + lastError + " src=" + source)
+                    com.wavy.music.wavy.WavyLog.i("WavyPlay", "stalled at " + rel + "ms on " + cur.track.title + " err=" + lastError + " src=" + source)
                     stuckTicks = 0
                     recoverOrSkip(ctx, cur, "buffering stalled")
                 }
@@ -617,19 +617,19 @@ object SetDeck {
         if (lastClient.isNotBlank()) {
             try {
                 com.wavy.music.utils.InnerTubeXPlayer.markStreamClientFailed(cue.track.id, lastClient)
-                android.util.Log.i("WavyPlay", "ruling out client " + lastClient + " for " + cue.track.id)
+                com.wavy.music.wavy.WavyLog.i("WavyPlay", "ruling out client " + lastClient + " for " + cue.track.id)
             } catch (e: Exception) { }
         }
         if (tries < 2 && cue.localUri == null) {
             retries[cue.track.id] = tries + 1
             // healing happens quietly: the listener should hear the song, not the plumbing
             note = ""
-            android.util.Log.i("WavyPlay", "reload " + cue.track.title + " try=" + (tries + 1) + " why=" + why)
+            com.wavy.music.wavy.WavyLog.i("WavyPlay", "reload " + cue.track.title + " try=" + (tries + 1) + " why=" + why)
             scope.launch {
                 // a short, growing wait: a host that throttled the first fetch often answers the second one
                 kotlinx.coroutines.delay(500L * (tries + 1))
                 val ok = prepare(ctx, live(), cue.copy(entryMs = positionMs.coerceAtLeast(cue.entryMs), exitMs = cue.exitMs), fresh = true)
-                android.util.Log.i("WavyPlay", "reload ok=" + ok + " for " + cue.track.title)
+                com.wavy.music.wavy.WavyLog.i("WavyPlay", "reload ok=" + ok + " for " + cue.track.title)
                 if (!ok) { note = cue.track.title + " will not play, skipping"; skipNow(ctx) }
             }
             return
@@ -642,17 +642,17 @@ object SetDeck {
             note = ""
             scope.launch {
                 val alt = alternateFor(cue.track) ?: run {
-                    android.util.Log.i("WavyPlay", "no alternate upload for " + cue.track.title)
+                    com.wavy.music.wavy.WavyLog.i("WavyPlay", "no alternate upload for " + cue.track.title)
                     giveUp(ctx, cue, tries); return@launch
                 }
-                android.util.Log.i("WavyPlay", "alternate upload for " + cue.track.title + ": " + alt.id + " (" + alt.title + ")")
+                com.wavy.music.wavy.WavyLog.i("WavyPlay", "alternate upload for " + cue.track.title + ": " + alt.id + " (" + alt.title + ")")
                 val fixed = cue.copy(track = alt)
                 if (prepare(ctx, live(), fixed, fresh = true)) {
                     try { S.put("alt_" + cue.track.id, alt.id) } catch (e: Exception) { }
                     nowPlaying = fixed
                     queue = queue.toMutableList().also { if (index in it.indices) it[index] = fixed }
                     note = ""
-                    android.util.Log.i("WavyPlay", "alternate upload plays: " + alt.title)
+                    com.wavy.music.wavy.WavyLog.i("WavyPlay", "alternate upload plays: " + alt.title)
                 } else {
                     giveUp(ctx, cue, tries)
                 }
@@ -680,7 +680,7 @@ object SetDeck {
     /** Out of chances: keep the song out of the next set for a day and move on. */
     private fun giveUp(ctx: Context, cue: Cue, tries: Int) {
         note = cue.track.title + " will not play, skipping"
-        android.util.Log.i("WavyPlay", "giving up on " + cue.track.title + " after " + tries + " tries: " + lastError + " src=" + source)
+        com.wavy.music.wavy.WavyLog.i("WavyPlay", "giving up on " + cue.track.title + " after " + tries + " tries: " + lastError + " src=" + source)
         // keep it out of the next set for a day, so the same dead source is not tried again and again
         try { S.put("dead_" + cue.track.id, System.currentTimeMillis().toString()) } catch (e: Exception) { }
         skipNow(ctx)
@@ -713,15 +713,15 @@ object SetDeck {
 
     /** Asks the source what it answers, without the token, so the log says 403 or 404 instead of "unspecified". */
     private fun probeSource(url: String?) {
-        if (url.isNullOrBlank()) { android.util.Log.i("WavyPlay", "probe skipped, no url"); return }
+        if (url.isNullOrBlank()) { com.wavy.music.wavy.WavyLog.i("WavyPlay", "probe skipped, no url"); return }
         try {
             val client = okhttp3.OkHttpClient.Builder().connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS).build()
             val req = okhttp3.Request.Builder().url(url).header("Range", "bytes=0-1024").header("User-Agent", "Mozilla/5.0").build()
             client.newCall(req).execute().use { r ->
-                android.util.Log.i("WavyPlay", "probe host=" + hostOf(url) + " status=" + r.code + " len=" + (r.header("Content-Length") ?: "?"))
+                com.wavy.music.wavy.WavyLog.i("WavyPlay", "probe host=" + hostOf(url) + " status=" + r.code + " len=" + (r.header("Content-Length") ?: "?"))
             }
         } catch (e: Exception) {
-            android.util.Log.i("WavyPlay", "probe failed host=" + hostOf(url) + " " + (e.javaClass.simpleName) + ": " + (e.message ?: "?"))
+            com.wavy.music.wavy.WavyLog.i("WavyPlay", "probe failed host=" + hostOf(url) + " " + (e.javaClass.simpleName) + ": " + (e.message ?: "?"))
         }
     }
 

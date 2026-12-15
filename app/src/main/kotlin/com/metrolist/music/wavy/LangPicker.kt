@@ -77,6 +77,14 @@ object LangPick {
     )
     val WEDDING = listOf("hindi", "punjabi", "gujarati")
 
+    /** Writes the first-run default without going through the change hook: nothing was playing for it to clear. */
+    fun saveDefault(sel: Set<String>) {
+        val u = Api.uid ?: ""
+        S.put("my_langs_$u", sel.joinToString(","))
+        S.put("feed_langs", sel.joinToString(","))
+        android.util.Log.i("WavyPicker", "no language stored: defaulted to " + sel.joinToString(","))
+    }
+
     fun save(sel: Set<String>) {
         val u = Api.uid ?: ""
         val before = saved()

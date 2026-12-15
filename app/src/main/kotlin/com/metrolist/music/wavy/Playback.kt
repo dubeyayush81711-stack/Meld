@@ -27,13 +27,13 @@ fun Track.toMeta() = MediaMetadata(
  */
 fun playTracks(pc: PlayerConnection?, list: List<Track>, index: Int, title: String?): PlayResult {
     if (pc == null) {
-        android.util.Log.w("WavyPlay", "no player connection yet, nothing started for " + (title ?: "-"))
+        com.wavy.music.wavy.WavyLog.w("WavyPlay", "no player connection yet, nothing started for " + (title ?: "-"))
         PlaybackHealth.failed("The player is not ready yet.", "title=" + (title ?: "-"))
         return PlayResult.NoPlayer
     }
     val playable = PlaybackRules.playable(list)
     if (playable.isEmpty()) {
-        android.util.Log.w("WavyPlay", "nothing to play for " + (title ?: "-") + ": the list had no playable ids")
+        com.wavy.music.wavy.WavyLog.w("WavyPlay", "nothing to play for " + (title ?: "-") + ": the list had no playable ids")
         try { ErrorLog.report("play", "empty list title=" + (title ?: "-") + " given=" + list.size) } catch (e: Exception) { }
         PlaybackHealth.failed("This list has no songs that can be played.", "title=" + (title ?: "-") + " given=" + list.size)
         return PlayResult.EmptyList
@@ -43,13 +43,13 @@ fun playTracks(pc: PlayerConnection?, list: List<Track>, index: Int, title: Stri
     // the room decides what comes next; a radio tail here would let the phone wander off to songs the room never chose
     if (title == "Party") { pc.playQueue(ListQueue(title, playable.map { it.toMeta().toMediaItem() }, i)); PlaybackHealth.started(playable.size, playable[i].id); return PlayResult.Started(playable.size, playable[i].id) }
     val picked = playable[i]
-    android.util.Log.i("WavyPlay", "start title=" + (title ?: "-") + " tracks=" + playable.size + " at=" + i + " first=" + picked.id)
+    com.wavy.music.wavy.WavyLog.i("WavyPlay", "start title=" + (title ?: "-") + " tracks=" + playable.size + " at=" + i + " first=" + picked.id)
     return try {
         pc.playQueue(RadioTailQueue(title, playable.map { it.toMeta().toMediaItem() }, i, picked.id, LangGuard.seedLanguage(picked), picked))
         PlaybackHealth.started(playable.size, picked.id)
         PlayResult.Started(playable.size, picked.id)
     } catch (e: Exception) {
-        android.util.Log.e("WavyPlay", "queue failed for " + (title ?: "-") + ": " + (e.message ?: "?"))
+        com.wavy.music.wavy.WavyLog.e("WavyPlay", "queue failed for " + (title ?: "-") + ": " + (e.message ?: "?"))
         PlaybackHealth.failed("This list could not be queued.", e.message ?: "")
         PlayResult.Failed(e.message ?: "queue failed")
     }
