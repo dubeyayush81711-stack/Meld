@@ -99,7 +99,7 @@ for SZ in 768x1280 1080x1920 1280x800; do
 done
 adb shell wm size reset >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 3
 # ---- a card tap must queue the card and start it: Old Bollywood, Party and Wedding
-for CARD in "Old Bollywood" "Party" "Wedding"; do
+for CARD in "Hindi" "Old Bollywood" "Party" "Wedding"; do
   adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route main >/dev/null 2>&1
   sleep 4; nav 1; sleep 3
   dims=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); SW=${dims%x*}; SH=${dims#*x}
@@ -118,6 +118,13 @@ for CARD in "Old Bollywood" "Party" "Wedding"; do
     echo "card $CARD not on screen" >> dumps-fix/card_taps.txt
   fi
 done
+# ---- a search result row must play as well
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route search >/dev/null 2>&1
+sleep 4
+python3 .github/demo/ui.py find 'Search' >/dev/null 2>&1 && adb shell input tap $(python3 .github/demo/ui.py find 'Search') && sleep 2
+adb shell input text "kesariya" >/dev/null 2>&1; sleep 6
+ROW=$(python3 .github/demo/ui.py findtop 'Kesariya' 2>/dev/null)
+if [ -n "$ROW" ]; then adb shell input tap $ROW; sleep 6; echo "tapped search row at $ROW" >> dumps-fix/card_taps.txt; snap x31_search_row; fi
 # ---- changing the language must end the queue that was built for the old choice
 adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_lang_save --es demo_lang punjabi >/dev/null 2>&1
 sleep 6
