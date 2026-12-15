@@ -7,6 +7,13 @@ snap(){ adb exec-out screencap -p > dumps-shots/$1.png; }
 tap(){ adb shell input tap $1 $2; }
 waitfor(){ for i in $(seq 1 $2); do python3 .github/demo/ui.py find "$1" >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
 
+# the emulator boots after the script starts: wait for it, or every command lands on an offline device
+adb wait-for-device
+for i in $(seq 1 80); do
+  [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
+  sleep 3
+done
+sleep 8
 adb install -r wavy.apk | tail -1
 for pm in POST_NOTIFICATIONS BLUETOOTH_CONNECT RECORD_AUDIO; do adb shell pm grant $P android.permission.$pm 2>/dev/null; done
 adb shell settings put global wavy_ci_demo 1
