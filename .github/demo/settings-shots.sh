@@ -4,7 +4,7 @@
 mkdir -p dumps-shots
 P=com.wavy.app
 snap(){ adb exec-out screencap -p > dumps-shots/$1.png; }
-dump(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; }
+dump(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; }
 findpos(){ dump; python3 .github/demo/tap.py "$1" 2>/dev/null; }
 
 # the emulator boots after the script starts: wait for it, or every command lands on an offline device
@@ -69,6 +69,24 @@ adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_wi
 sleep 7
 S=$(findpos "Search settings")
 if [ -n "$S" ]; then adb shell input tap $S; sleep 2; adb shell input text "lyrics"; sleep 4; snap s20_settings_search; fi
+
+# ---- does the app window itself end above the navigation bar, or does it run under it?
+adb shell wm size > dumps-shots/wm_size.txt 2>&1
+adb shell dumpsys window windows 2>/dev/null | grep -aE "Window \{|mFrame=|NavigationBar|navigationBar" | head -40 > dumps-shots/window_frames.txt
+adb shell dumpsys window 2>/dev/null | grep -aE "mStableInsets|mContentInsets|mFrame" | head -20 >> dumps-shots/window_frames.txt
+
+# ---- the other top-level screens, to check the system bars are consumed everywhere
+adb shell am force-stop $P >/dev/null 2>&1; sleep 2
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route main >/dev/null 2>&1
+sleep 9
+snap t1_home
+L=$(findpos "Library")
+if [ -n "$L" ]; then adb shell input tap $L; sleep 6; snap t2_library; else echo "Library tab not found" >> dumps-shots/opened.txt; fi
+adb shell am force-stop $P >/dev/null 2>&1; sleep 2
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_bigplayer >/dev/null 2>&1
+sleep 10
+snap t3_player
+dump; adb exec-out cat /sdcard/u.xml > dumps-shots/player_ui.xml
 
 # ---- recognition: the search screen with the microphone in the field, and the listening screen
 adb shell am force-stop $P >/dev/null 2>&1; sleep 2
