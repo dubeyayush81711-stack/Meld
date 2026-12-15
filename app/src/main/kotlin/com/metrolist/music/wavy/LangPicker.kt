@@ -188,8 +188,11 @@ fun LangPickerScreen(onDone: () -> Unit) {
                 style = TextStyle(fontFamily = Anton, fontSize = h1, lineHeight = h1 * 0.9f, color = Color.White))
 
             // ---- subtitle and the wedding shortcut ----
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp).onSizeChanged { android.util.Log.i("WavyPicker", "subtitleRow h=" + it.height + " w=" + it.width) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Text("Pick every language the room wants.", style = TextStyle(fontFamily = Inter, fontSize = if (wide) 24.sp else 20.sp, color = Color.White.copy(alpha = 0.6f)))
+            // On a narrow screen this row used to measure 996 px tall - the pill and the sentence were fighting for the
+            // width and the text wrapped into a column that swallowed the grid (measured 15 Dec, w=384dp).
+            Row(Modifier.fillMaxWidth().heightIn(max = 96.dp).padding(top = 18.dp).onSizeChanged { android.util.Log.i("WavyPicker", "subtitleRow h=" + it.height + " w=" + it.width) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("Pick every language the room wants.", Modifier.weight(1f), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(fontFamily = Inter, fontSize = if (wide) 24.sp else 18.sp, color = Color.White.copy(alpha = 0.6f)))
                 WeddingPill(wide, lite) {
                     sel = LangPick.WEDDING.toSet().intersect(availableKeys)
                     if (sel.isEmpty()) return@WeddingPill
