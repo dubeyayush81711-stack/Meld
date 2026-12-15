@@ -159,10 +159,11 @@ fun LangPickerScreen(onDone: () -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
         val wide = maxWidth >= 600.dp
+        val short = maxHeight < 560.dp
         // landscape tablets get a third column; everything narrower stays at two
         val threeAcross = maxWidth >= 900.dp && maxWidth > maxHeight
         val pad = if (wide) 40.dp else 24.dp
-        val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
+        val h1 = if (short) 40.sp else if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
         // one line per layout pass: what the screen was given and what it decided to show, so a portrait that renders
         // nothing says which of the two it was (Ayush's picker, 15 Dec)
         android.util.Log.i("WavyPicker", "w=" + maxWidth.value + " h=" + maxHeight.value + " wide=" + wide + " three=" + threeAcross +
@@ -184,7 +185,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
                 Text("1 / 5", Modifier.padding(start = 20.dp), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.5f)))
             }
 
-            Spacer(Modifier.height(if (wide) 48.dp else 24.dp))
+            Spacer(Modifier.height(if (short) 14.dp else if (wide) 48.dp else 24.dp))
             Text("What are we playing?", modifier = Modifier.onSizeChanged { android.util.Log.i("WavyPicker", "title h=" + it.height + " w=" + it.width) },
                 style = TextStyle(fontFamily = Anton, fontSize = h1, lineHeight = h1 * 0.9f, color = Color.White))
 
@@ -192,8 +193,8 @@ fun LangPickerScreen(onDone: () -> Unit) {
             // On a narrow screen this row used to measure 996 px tall - the pill and the sentence were fighting for the
             // width and the text wrapped into a column that swallowed the grid (measured 15 Dec, w=384dp).
             Row(Modifier.fillMaxWidth().heightIn(max = 96.dp).padding(top = 18.dp).onSizeChanged { android.util.Log.i("WavyPicker", "subtitleRow h=" + it.height + " w=" + it.width) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Pick every language the room wants.", Modifier.weight(1f), maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily = Inter, fontSize = if (wide) 24.sp else 18.sp, color = Color.White.copy(alpha = 0.6f)))
+                Text("Pick every language the room wants.", Modifier.weight(1f), maxLines = if (short) 1 else 3, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(fontFamily = Inter, fontSize = if (short) 14.sp else if (wide) 24.sp else 18.sp, color = Color.White.copy(alpha = 0.6f)))
                 WeddingPill(wide, lite) {
                     sel = LangPick.WEDDING.toSet().intersect(availableKeys)
                     if (sel.isEmpty()) return@WeddingPill
@@ -202,7 +203,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
+            Spacer(Modifier.height(if (short) 10.dp else if (wide) 32.dp else 18.dp))
 
             // ---- language cards ----
             if (!measured) {
@@ -222,7 +223,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
                         val on = canonical in sel
                         LangCard(
                             label = label, count = n, selected = on, enabled = ready,
-                            wide = wide, index = r * 2 + c, lite = lite, accent = accent,
+                            wide = wide && !short, index = r * 2 + c, lite = lite, accent = accent,
                             mod = Modifier.weight(1f)
                         ) {
                             sel = if (on) sel - canonical else if (key == "any") setOf("any") else sel - "any" + canonical
@@ -230,10 +231,10 @@ fun LangPickerScreen(onDone: () -> Unit) {
                     }
                     if (row.size == 1 && wide) Spacer(Modifier.weight(1f))
                 }
-                Spacer(Modifier.height(if (wide) 16.dp else 10.dp))
+                Spacer(Modifier.height(if (short) 8.dp else if (wide) 16.dp else 10.dp))
             }
 
-            Spacer(Modifier.height(if (wide) 28.dp else 16.dp))
+            Spacer(Modifier.height(if (short) 10.dp else if (wide) 28.dp else 16.dp))
         }
 
         // ---- the action, as a footer the grid cannot run under ----
@@ -243,7 +244,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
             val pressed by src.collectIsPressedAsState()
             val sc by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.97f else 1f, label = "nextScale")
             Box(
-                Modifier.fillMaxWidth().height(if (wide) 96.dp else 80.dp).scale(sc)
+                Modifier.fillMaxWidth().height(if (short) 56.dp else if (wide) 96.dp else 80.dp).scale(sc)
                     .clip(RoundedCornerShape(24.dp))
                     .background(if (enabled) accent else Color.White.copy(alpha = 0.12f))
                     .clickable(interactionSource = src, indication = null, enabled = enabled) {
@@ -253,7 +254,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Text("NEXT", style = TextStyle(
-                    fontFamily = Anton, fontSize = if (wide) 44.sp else 36.sp, letterSpacing = 4.sp,
+                    fontFamily = Anton, fontSize = if (short) 28.sp else if (wide) 44.sp else 36.sp, letterSpacing = 4.sp,
                     color = if (enabled) ink else Color.White.copy(alpha = 0.35f)
                 ))
             }
