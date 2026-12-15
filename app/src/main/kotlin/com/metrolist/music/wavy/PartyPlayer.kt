@@ -516,7 +516,9 @@ private fun BigSetPlayer(cur: SetDeck.Cue?, next: SetDeck.Cue?, accent: Color, i
         val art = minOf(maxWidth - side * 2, maxHeight * 0.42f)
         Column(Modifier.fillMaxSize().padding(horizontal = side), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("PLAYING", Modifier.clickable { onBack() }, style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = accent))
+                // no track, no claim: the screen says "nothing playing" underneath, so it must not say PLAYING up here
+                // as well (Main, 16 Dec: one of the two is wrong and the player must never say both)
+                Text(if (cur == null) "PARTY" else "PLAYING", Modifier.clickable { onBack() }, style = TextStyle(fontFamily = Anton, fontSize = 16.sp, letterSpacing = 3.sp, color = accent))
                 Spacer(Modifier.weight(1f))
                 Box(Modifier.size(42.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape).clickable { onBack() }, contentAlignment = Alignment.Center) {
                     Text("\u2715", style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.85f)))

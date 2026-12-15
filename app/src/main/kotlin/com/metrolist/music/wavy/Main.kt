@@ -467,7 +467,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         AnimatedVisibility(page != null, enter = slideInHorizontally(if (settingsPage) tween(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.22f, 1f, 0.36f, 1f)) else androidx.compose.animation.core.spring(0.82f, 380f)) { if (settingsPage) it else it / 3 } + fadeIn(tween(220)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(0.9f, 400f), initialScale = 0.96f), exit = slideOutHorizontally(tween(250)) { if (settingsPage) it else it / 3 } + fadeOut(tween(200))) {
             val p = remember { page ?: "" }.let { page ?: it }
             // consume stray touches on empty areas so taps never fall through to Home underneath (Ayush: settings black areas touch-through)
-            Box(Modifier.fillMaxSize().background(W.Bg).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }) {
+            Box(Modifier.fillMaxSize().background(W.Bg).windowInsetsPadding(WindowInsets.navigationBars).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }) {
                 // Tablet in landscape (Expanded, 840dp+): a playlist opens as a detail pane next to the list, the way an
                 // iPad does it, instead of covering the whole screen (Ayush, Dec 12; Material 3 says two panes here).
                 if (wide && expanded && p.startsWith("pl:")) {
@@ -580,6 +580,16 @@ if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Mo
                 tab != 0 -> tab = 0
             }
         }
+        // A row that is half scrolled shows its top half and stops dead at the edge, which reads as a broken row
+        // (Main, 16 Dec: "the Appearance row is cut through the middle of its subtitle"). A short fade just above the
+        // navigation bar reads as "there is more below" instead. It draws over the scroll edge of every screen, and it
+        // never covers the navigation bar itself.
+        val navBarDp = with(androidx.compose.ui.platform.LocalDensity.current) {
+            WindowInsets.navigationBars.getBottom(this).toDp()
+        }
+        Box(Modifier.align(Alignment.BottomCenter).offset(y = -navBarDp).fillMaxWidth().height(26.dp).background(
+            Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF0B0B0D)))))
+
         // full-bleed player: sits in the outer box, past the cutout/navigation inset padding; PlayerScreen pads its own content inside the safe area
         AnimatedVisibility(full && pc != null, enter = slideInVertically(androidx.compose.animation.core.spring(0.86f, 380f)) { it } + fadeIn(tween(200)),
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))) {
