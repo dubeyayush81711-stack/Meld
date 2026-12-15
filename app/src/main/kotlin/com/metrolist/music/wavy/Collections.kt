@@ -378,22 +378,15 @@ fun CollectionsShelf(pc: PlayerConnection?) {
 @Composable
 private fun CollectionCard(s: Collections.Shelf, pc: PlayerConnection?) {
     Box(Modifier.width(152.dp).height(152.dp).clip(RoundedCornerShape(18.dp)).clickable {
-        // The card was built through the language gate already, so its own tracks are what it plays. Filtering again
-        // here used a different rule and emptied the occasion cards at tap time, which is why they played nothing
-        // (Ayush's tablet, 15 Dec: Old Bollywood 75 and Party 44 did nothing when tapped).
+        // every card goes through the one play path, so a card can never behave differently from a row
         val tracks = s.tracks.filter { it.id.isNotBlank() }
         android.util.Log.i("WavyCard", "tap name=" + s.name + " group=" + s.group + " tracks=" + tracks.size +
             " first=" + (tracks.firstOrNull()?.id ?: "-") + " pc=" + (pc != null))
-        val p = pc
-        if (p == null) { android.util.Log.w("WavyCard", "no player connection yet: " + s.name + " could not be queued"); return@clickable }
-        if (tracks.isEmpty()) { android.util.Log.w("WavyCard", "card " + s.name + " has no playable ids"); return@clickable }
-        try { p.player.shuffleModeEnabled = false } catch (e: Exception) { }
-        try {
-            p.playQueue(ListQueue(s.name, tracks.map { it.toMeta().toMediaItem() }, 0))
-            android.util.Log.i("WavyCard", "queued " + tracks.size + " from " + s.name + " first=" + tracks.first().id)
-        } catch (e: Exception) {
-            android.util.Log.e("WavyCard", "queue failed for " + s.name + ": " + (e.message ?: "?"))
-            com.wavy.music.wavy.ErrorLog.report("card", "queue failed name=" + s.name + " tracks=" + tracks.size + " " + (e.message ?: ""), e)
+        when (val r = playTracks(pc, tracks, 0, s.name)) {
+            is PlayResult.Started -> android.util.Log.i("WavyCard", "queued " + r.queued + " from " + s.name + " first=" + r.firstId)
+            is PlayResult.EmptyList -> android.util.Log.w("WavyCard", "card " + s.name + " has no playable ids")
+            is PlayResult.NoPlayer -> android.util.Log.w("WavyCard", "no player connection yet for " + s.name)
+            is PlayResult.Failed -> android.util.Log.e("WavyCard", "queue failed for " + s.name + ": " + r.reason)
         }
     }) {
         Cover(s.tracks.firstOrNull()?.cover, 152.dp, 18)

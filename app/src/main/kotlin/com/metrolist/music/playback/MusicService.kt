@@ -381,7 +381,7 @@ class MusicService :
         idleStopJob?.cancel()
         idleStopJob = scope.launch {
             kotlinx.coroutines.delay(IDLE_STOP_MS)
-            val stillIdle = try { !player.isPlaying && !player.playWhenReady } catch (e: Exception) { true }
+            val stillIdle = try { com.wavy.music.wavy.PlaybackRules.stillIdleAtFireTime(player.isPlaying, player.playWhenReady) } catch (e: Exception) { true }
             if (stillIdle) {
                 android.util.Log.i("WavyIdle", "nothing playing for " + (IDLE_STOP_MS / 1000) + " s: leaving the foreground and stopping the playback service")
                 try { stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE) } catch (e: Exception) { }
@@ -827,6 +827,18 @@ class MusicService :
         player = createExoPlayer(prefs = startupPrefs!!)
         // The set that is playing was built for the languages chosen at the time. If the choice changes while something
         // is queued, end that queue: a song from the old choice must not keep playing under the new one (Main, 15 Dec).
+        // one line in the first seconds of every run: the route that was resolved and what the player is doing, so a
+        // future regression shows up immediately instead of as "songs do not play" hours later (Main, 15 Dec)
+        scope.launch {
+            kotlinx.coroutines.delay(3_000)
+            try {
+                android.util.Log.i("WavyBoot", "selfcheck state=" + player.playbackState + " items=" + player.mediaItemCount +
+                    " playWhenReady=" + player.playWhenReady + " playing=" + player.isPlaying +
+                    " health=" + com.wavy.music.wavy.PlaybackHealth.state.name +
+                    " langs=" + com.wavy.music.wavy.LangGuard.selected() +
+                    " url=" + (player.currentMediaItem?.localConfiguration?.uri?.host ?: "-"))
+            } catch (e: Exception) { }
+        }
         com.wavy.music.wavy.LangSwitch.onSelectionChanged = { _, _ ->
             try {
                 val n = player.mediaItemCount
@@ -3010,11 +3022,10 @@ class MusicService :
             qualityRestore?.let { if (player.currentMediaItem?.mediaId == it.first) qualityRestore = null }
         }
         updateInitialBufferRecovery(playbackState)
-        // not playing and not about to (an error, a finished queue, a pause): the grace timer runs, whatever the reason
-        if (playbackState != Player.STATE_BUFFERING && playbackState != Player.STATE_READY && !player.playWhenReady) armIdleStop()
-        else if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) armIdleStop()
+        // the rule lives in PlaybackRules and is unit-tested: never while playing, never while preparing
+        if (com.wavy.music.wavy.PlaybackRules.shouldArmIdle(playbackState, player.playWhenReady, player.isPlaying)) armIdleStop()
         // a real stop (nothing left in the player) ends everything now: no grace period, no notification, no timers
-        if (playbackState == Player.STATE_IDLE && player.mediaItemCount == 0) {
+        if (com.wavy.music.wavy.PlaybackRules.isRealStop(playbackState, player.mediaItemCount)) {
             disarmIdleStop()
             android.util.Log.i("WavyIdle", "stopped with an empty queue: leaving the foreground and stopping the service now")
             try { stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE) } catch (e: Exception) { }
@@ -3621,12 +3632,9 @@ class MusicService :
      * recovering).
      */
     private fun isStaleUrlError(error: PlaybackException): Boolean {
-        if (isFileNotFoundError(error)) return true
         val http = error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
-        if (http != null && http.responseCode in setOf(403, 404, 410)) return true
-        if (error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) return true
-        if (error.errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE) return true
-        return false
+        return com.wavy.music.wavy.PlaybackRules.isStaleUrl(error.errorCode, http?.responseCode) ||
+            isFileNotFoundError(error)
     }
 
     private fun isFileNotFoundError(error: PlaybackException): Boolean =
