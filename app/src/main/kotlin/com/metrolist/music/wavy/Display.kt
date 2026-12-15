@@ -106,8 +106,17 @@ fun QualityRow() {
 fun DisplaySettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
     var confirm by remember { mutableStateOf(false) }
     val sel = Theming.cur().id; val font = Theming.fontKey()
-    SPage("Appearance", onBack) {
+    SPage("Display", onBack) {
         SNote("Only changes how Wavy looks. Songs and audio are never touched.")
+        QualityRow()
+        SToggle("Full glass blur", when {
+            !CanBlur -> "Real blur needs Android 12 or newer. This phone shows frosted glass instead."
+            GlassBlur.full && !LensBudget.allowed -> "Blur is on. The extra lens effect was paused this session because frames were slow."
+            GlassBlur.full -> "Blur is on: navbar, mini player and sheets blur what is behind them."
+            else -> "Turn on for real background blur on the navbar, mini player and sheets."
+        }, GlassBlur.state)
+        SSection("Player")
+        SToggle("Full cover background", "On: the song's cover fills the Music tab and player background, dimmed so text stays readable. Off: a smooth background made from the cover's colours.", boolPref("player_cover_bg", false))
         SSection("Theme")
         Theming.themes.forEach { t ->
             val desc = when (t.id) {
@@ -123,25 +132,10 @@ fun DisplaySettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         Theming.fonts.forEach { (id, name) ->
             SRadio(name, "The quick brown fox jumps over the lazy dog", font == id) { Theming.setFont(id) }
         }
-        SSection("Player")
-        SToggle("Full glass blur", when {
-            !CanBlur -> "Real blur needs Android 12 or newer. This phone shows frosted glass instead."
-            GlassBlur.full && !LensBudget.allowed -> "Blur is on. The extra lens effect was paused this session because frames were slow."
-            GlassBlur.full -> "Blur is on: navbar, mini player and sheets blur what is behind them."
-            else -> "Turn on for real background blur on the navbar, mini player and sheets."
-        }, GlassBlur.state)
-        SToggle("Full cover background", "On: the song's cover fills the Music tab and player background, dimmed so text stays readable. Off: a smooth background made from the cover's colours.", boolPref("player_cover_bg", false))
-        QualityRow()
         SSection("Behavior")
         SNav("Behavior", "Taps, swipes and haptics") { go("set:behavior") }
         SSection("Wallpaper")
         WallpaperSettings()
-        SSection("Misc")
-        SToggle("Tap sound", "A quiet click when you tap, so a touch is heard as well as felt. Off in one switch.", boolPref("tap_sound", true))
-        if (S.b("tap_sound", true)) SSlider("Tap sound volume", (S.s("tap_vol").toFloatOrNull() ?: 0.35f)) { v ->
-            S.put("tap_vol", v.coerceIn(0f, 1f).toString())
-        }
-        SToggle("Reduce animations", "Disables various autoplaying animations that can be distracting.", Reduce.state)
         SSection("Reset")
         SNav("Reset display", "Go back to the default look and font") { confirm = true }
         Spacer(Modifier.height(24.dp))

@@ -515,10 +515,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "set:ultron" -> UltronSettings({ page = "set:hub" }) { page = "agent" }
                     p == "set:accounts" -> AccountsSettings({ page = "set:hub" }, onSignOut = onSignOut) { page = it }
                     p == "set:history" -> ListeningHistorySettings({ page = "set:hub" }) { page = it }
-                    p == "set:lyrics" -> LyricsSettings { page = "set:hub" }
-                    p == "set:privacy" -> ListeningHistorySettings({ page = "set:hub" }) { page = it }
-                    p == "set:links" -> SupportedLinksPage { page = "set:hub" }
-                    p == "set:updates" -> UpdatesPage { page = "set:hub" }
+                    p == "set:lyrics" -> LyricsSettings { page = "set:playback" }
                     p == "set:licenses" -> LicensesPage { page = "set:about" }
                     p == "set:alarm" -> AlarmPage { page = "set:playback" }
                     p == "set:backup" -> BackupSettings { page = "set:hub" }
