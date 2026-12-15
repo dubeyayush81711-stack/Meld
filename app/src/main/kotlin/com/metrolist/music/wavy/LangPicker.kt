@@ -153,6 +153,10 @@ fun LangPickerScreen(onDone: () -> Unit) {
         val threeAcross = maxWidth >= 900.dp && maxWidth > maxHeight
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
+        // one line per layout pass: what the screen was given and what it decided to show, so a portrait that renders
+        // nothing says which of the two it was (Ayush's picker, 15 Dec)
+        android.util.Log.i("WavyPicker", "w=" + maxWidth.value + " h=" + maxHeight.value + " wide=" + wide + " three=" + threeAcross +
+            " measured=" + measured + " offered=" + offered.size + " counts=" + counts.entries.joinToString(",") { it.key + ":" + it.value })
 
         // The action bar is a real footer in the layout, not an overlay: the scrolling area gets the height that is left,
         // so the grid can never be covered and never collapses to nothing (Main, 15 Dec: portrait showed an empty grid

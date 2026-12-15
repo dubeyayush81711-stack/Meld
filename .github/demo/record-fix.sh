@@ -126,6 +126,7 @@ adb logcat -d > dumps-fix/logcat.txt 2>&1
   echo "== notification while playing"; grep -aE "pkg=com.wavy.app|android.title=|android.subText=|channel=|NotificationChannel\{mId='music" dumps-fix/notif.txt | head -12
   echo "== notification after idle"; grep -acE "pkg=com.wavy.app" dumps-fix/notif_idle.txt
   echo "== media session label"; grep -aE "package=|metadata|title=" dumps-fix/session.txt | head -8
+  echo "== picker layout lines"; grep -a "WavyPicker" dumps-fix/logcat.txt | tail -6
   echo "== picker tiles per size"; for f in dumps-fix/picker_tiles_*.txt; do echo "$f: $(cat $f)"; done
   echo "== language change ends the queue"; grep -a "WavyLang" dumps-fix/logcat.txt | tail -4
   echo "== media session after the change"; grep -aE "state=|description=|metadata" dumps-fix/session_after_lang_change.txt | head -6
