@@ -115,8 +115,12 @@ internal fun rememberVettedLanguageCounts(): Map<String, Int> {
         LangPick.LANGS.filterNot { it.first == "any" }.forEach { (key, _) ->
             launch {
                 limit.acquire()
-                try { counts[key] = LangPool.ensure(key).size }
-                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                try {
+                    // bounded: a language whose pool never answers must not hold the whole grid back (portrait showed
+                    // three tiles and a hole, 15 Dec)
+                    val n = kotlinx.coroutines.withTimeoutOrNull(9_000) { LangPool.ensure(key).size }
+                    counts[key] = n ?: LangPool.cached(key).size
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                 catch (e: Exception) { counts[key] = LangPool.cached(key).size }
                 finally { limit.release() }
             }
@@ -136,6 +140,9 @@ fun LangPickerScreen(onDone: () -> Unit) {
     val counts = rememberVettedLanguageCounts()
     val lite = PerfProfile.lite || Reduce.on
 
+    // a tile may only be shown once its count is known: filtering on an unknown count dropped languages from the grid
+    // while the pools were still being measured, which is what left portrait with three tiles and a hole
+    val measured = LangPick.LANGS.all { (key, _) -> key == "any" || counts[key] != null }
     val offered = LangPick.LANGS.filter { (key, _) -> key == "any" || (counts[key] ?: 0) >= LangPool.MIN_GOOD }
     val availableKeys = offered.map { LangGuard.canonical(it.first) }.toSet()
     val effective = sel.intersect(availableKeys)
@@ -176,6 +183,12 @@ fun LangPickerScreen(onDone: () -> Unit) {
             Spacer(Modifier.height(if (wide) 32.dp else 28.dp))
 
             // ---- language cards ----
+            if (!measured) {
+                Text("Checking which languages have enough songs…", style = TextStyle(fontFamily = Inter, fontSize = if (wide) 20.sp else 17.sp, color = Color.White.copy(alpha = 0.6f)))
+                Spacer(Modifier.height(if (wide) 96.dp else 80.dp))
+                Spacer(Modifier.height(28.dp))
+                return@Column
+            }
             val cols = if (threeAcross) 3 else 2
             val rows = offered.chunked(cols)
             rows.forEachIndexed { r, row ->

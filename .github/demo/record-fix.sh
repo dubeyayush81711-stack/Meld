@@ -71,6 +71,23 @@ adb shell dumpsys media_session > dumps-fix/session.txt 2>&1
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 4
 snap x11_shade
 adb shell cmd statusbar collapse >/dev/null 2>&1
+# ---- portrait and landscape layout proof, at his tablet size and a phone's
+for SZ in 768x1280 1080x1920 1280x800; do
+  adb shell wm size $SZ >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 3
+  # the language picker: every eligible tile must render, and NEXT must not cover one
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route langpick >/dev/null 2>&1
+  sleep 12
+  snap "x20_picker_$SZ"
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml | grep -oE 'text="(ANY LANGUAGE|HINDI|PUNJABI|BHOJPURI|HARYANVI|KANNADA|MALAYALAM|ENGLISH|NEXT)"' | sort -u | tr '\n' ' ' > "dumps-fix/picker_tiles_$SZ.txt"
+  echo >> "dumps-fix/picker_tiles_$SZ.txt"
+  adb shell input keyevent 4; sleep 2
+  # the full player for the song the set is on
+  adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_bigplayer >/dev/null 2>&1
+  sleep 6
+  snap "x21_player_$SZ"
+  adb shell input keyevent 4; sleep 2
+done
+adb shell wm size reset >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 3
 # ---- changing the language must end the queue that was built for the old choice
 adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_lang_save --es demo_lang punjabi >/dev/null 2>&1
 sleep 6
@@ -99,6 +116,7 @@ adb logcat -d > dumps-fix/logcat.txt 2>&1
   echo "== notification while playing"; grep -aE "pkg=com.wavy.app|android.title=|android.subText=|channel=|NotificationChannel\{mId='music" dumps-fix/notif.txt | head -12
   echo "== notification after idle"; grep -acE "pkg=com.wavy.app" dumps-fix/notif_idle.txt
   echo "== media session label"; grep -aE "package=|metadata|title=" dumps-fix/session.txt | head -8
+  echo "== picker tiles per size"; for f in dumps-fix/picker_tiles_*.txt; do echo "$f: $(cat $f)"; done
   echo "== language change ends the queue"; grep -a "WavyLang" dumps-fix/logcat.txt | tail -4
   echo "== media session after the change"; grep -aE "state=|description=|metadata" dumps-fix/session_after_lang_change.txt | head -6
   echo "== idle stop"; grep -a "WavyIdle" dumps-fix/logcat.txt | tail -6

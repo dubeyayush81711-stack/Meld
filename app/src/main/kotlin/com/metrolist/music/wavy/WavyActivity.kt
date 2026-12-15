@@ -124,6 +124,12 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.CiRoute.pending = "main"
                 com.wavy.music.wavy.DeckProof.runAudible(this)
             }
+            // CI only: open the full player for the song the set is on, for the portrait and landscape screenshots
+            if (route == "demo_bigplayer" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.wavy.music.wavy.PartyPlayerState.openBig = true
+                com.wavy.music.wavy.PartyPlayerState.open = true
+                android.util.Log.i("WavySet", "ci full player requested")
+            }
             // CI only: stop the deck proof, so the memory after a release can be measured too
             if (route == "demo_deck_stop" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.wavy.music.wavy.SetDeck.stop()
