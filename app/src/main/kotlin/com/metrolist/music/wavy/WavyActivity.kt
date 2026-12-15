@@ -78,6 +78,7 @@ class WavyActivity : ComponentActivity() {
         // landscape phones with a camera cutout: draw into the cutout strip instead of leaving a black bar (the app already pads its content by the cutout inset)
         if (android.os.Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         Api.init(this); S.init(this); ErrorLog.init(this); handleLink(intent)
+        com.wavy.music.wavy.WavyLog.i("WavyBoot", "build " + com.wavy.music.BuildConfig.VERSION_NAME + " sha=" + com.wavy.music.BuildConfig.GIT_SHA)
         // the second source is checked once, in the background: a provider that no longer resolves must say so once
         // instead of hiding behind found=false on every track (saavn.dev did exactly that, 15 Dec)
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.wavy.music.wavy.AltSource.checkProvider() } }

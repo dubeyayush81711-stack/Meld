@@ -67,8 +67,8 @@ object OpenRouterStreamingService {
                         .apply {
                             if (apiKey.isNotBlank()) addHeader("Authorization", "Bearer ${apiKey.trim()}")
                         }.addHeader("Content-Type", "application/json")
-                        .addHeader("HTTP-Referer", "https://github.com/MetrolistGroup/Metrolist")
-                        .addHeader("X-Title", "Metrolist")
+                        .addHeader("HTTP-Referer", "https://github.com/dubeyayush81711-stack/Meld")
+                        .addHeader("X-Title", "Wavy")
                         .post(body.toString().toRequestBody(jsonMediaType))
                         .build()
 

@@ -52,7 +52,7 @@ jobs:
       - run: chmod +x gradlew
       - run: |
           for i in 1 2 3; do
-            ./gradlew --console=plain assembleFossRelease -PwavyAbi=phone -x lint --warning-mode summary && exit 0
+            ./gradlew --console=plain assembleFossRelease -PwavyAbi=phone -PgitSha=${{ github.sha }} -x lint --warning-mode summary && exit 0
             echo "gradle failed (attempt $i), retrying in 40s (dependency download limits are the usual cause)"; sleep 40
           done
           exit 1

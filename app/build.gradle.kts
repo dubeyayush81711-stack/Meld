@@ -61,6 +61,8 @@ android {
         val baseVersionName = requireNotNull(versionName)
         buildConfigField("String", "ACOUSTID_KEY", "\"${project.findProperty("acoustidKey") ?: System.getenv("ACOUSTID_KEY") ?: ""}\"")
         buildConfigField("String", "BASE_VERSION_NAME", "\"$baseVersionName\"")
+        // the commit this APK came from, so an artifact can be identified without guessing (Main, 15 Dec)
+        buildConfigField("String", "GIT_SHA", "\"${project.findProperty("gitSha") ?: System.getenv("GIT_SHA") ?: "unknown"}\"")
         buildCommit?.let { versionName = "$baseVersionName+$it" }
         resValue("string", "app_name", appNameOverride ?: "Wavy")
 

@@ -106,25 +106,12 @@ private val meldDeveloper = Contributor(
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private val upstreamLeadDeveloper = Contributor(
-    name = "Mo Agamy",
-    roleRes = R.string.credits_lead_developer,
-    githubHandle = "mostafaalagamy",
-    polygon = MaterialShapes.Cookie9Sided,
-    favoriteSongVideoId = "Mh2JWGWvy_Y"
-)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private val upstreamCollaborators = listOf(
-    Contributor(name = "Adriel O'Connel", roleRes = R.string.credits_collaborator, githubHandle = "adrielGGmotion", polygon = MaterialShapes.Cookie4Sided, favoriteSongVideoId = "m2zUrruKjDQ"),
-    Contributor(name = "Nyx", roleRes = R.string.credits_collaborator, githubHandle = "nyxiereal", polygon = MaterialShapes.Cookie12Sided, favoriteSongVideoId = "zselaN6zPXw"),
-)
+private val upstreamCollaborators = emptyList<Contributor>()
 
-private val communityLinks = listOf(
-    CommunityLink(R.string.credits_discord, R.drawable.discord, "https://discord.gg/sAErRUVbsK"),
-    CommunityLink(R.string.credits_view_repo, R.drawable.github, "https://github.com/FrancescoGrazioso/Meld"),
-    CommunityLink(R.string.credits_license_name, R.drawable.info, "https://github.com/FrancescoGrazioso/Meld/blob/main/LICENSE")
-)
+// no community links: this screen names no other project (Ayush, 15 Dec)
+private val communityLinks = emptyList<CommunityLink>()
 
 private fun handleEasterEggClick(
     clickCount: Int,
@@ -458,7 +445,8 @@ fun AboutScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
             ) {
-                val allUpstreamContributors = listOf(upstreamLeadDeveloper) + upstreamCollaborators
+                // nothing upstream is listed here: this screen names Wavy and nobody else (Ayush, 15 Dec)
+                val allUpstreamContributors = upstreamCollaborators
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
                     allUpstreamContributors.forEachIndexed { index, contributor ->
                         var clickCount by remember(contributor.name) { mutableIntStateOf(0) }
