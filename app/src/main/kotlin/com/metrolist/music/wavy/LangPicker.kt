@@ -154,7 +154,11 @@ fun LangPickerScreen(onDone: () -> Unit) {
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
 
-        Column(Modifier.fillMaxSize().widthIn(max = 1100.dp).align(Alignment.TopCenter).padding(horizontal = pad).verticalScroll(rememberScrollState())) {
+        // The action bar is a real footer in the layout, not an overlay: the scrolling area gets the height that is left,
+        // so the grid can never be covered and never collapses to nothing (Main, 15 Dec: portrait showed an empty grid
+        // with the subtitle pushed to the bottom under the button).
+        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).fillMaxWidth().widthIn(max = 1100.dp).padding(horizontal = pad).verticalScroll(rememberScrollState())) {
             // ---- header: wordmark, who is playing, which step ----
             Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 30.sp, letterSpacing = 5.sp, color = accent))
@@ -185,7 +189,6 @@ fun LangPickerScreen(onDone: () -> Unit) {
             // ---- language cards ----
             if (!measured) {
                 Text("Checking which languages have enough songs…", style = TextStyle(fontFamily = Inter, fontSize = if (wide) 20.sp else 17.sp, color = Color.White.copy(alpha = 0.6f)))
-                Spacer(Modifier.height(if (wide) 96.dp else 80.dp))
                 Spacer(Modifier.height(28.dp))
                 return@Column
             }
@@ -211,14 +214,12 @@ fun LangPickerScreen(onDone: () -> Unit) {
                 Spacer(Modifier.height(16.dp))
             }
 
-            // the grid must never run under the sticky NEXT: leave the action bar's own height plus a gap below the last row
-            Spacer(Modifier.height(if (wide) 96.dp else 80.dp))
             Spacer(Modifier.height(28.dp))
         }
 
-        // ---- sticky NEXT ----
+        // ---- the action, as a footer the grid cannot run under ----
         val enabled = effective.isNotEmpty()
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             val src = remember { MutableInteractionSource() }
             val pressed by src.collectIsPressedAsState()
             val sc by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.97f else 1f, label = "nextScale")
@@ -237,6 +238,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
                     color = if (enabled) ink else Color.White.copy(alpha = 0.35f)
                 ))
             }
+        }
         }
     }
 }
