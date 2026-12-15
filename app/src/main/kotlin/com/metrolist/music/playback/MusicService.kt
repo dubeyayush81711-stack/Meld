@@ -5005,7 +5005,12 @@ class MusicService :
             // A local file needs no resolving and carries no catalogue id: the deck's own test tone, a saved
             // download. Asking it for a media id threw "No media id" and killed the load (deck audio, 14 Dec).
             val scheme = dataSpec.uri.scheme
-            if (scheme == null || scheme == "file" || scheme == "content" || scheme == "asset") return@Factory dataSpec
+            // A file, a content URI or an asset needs no resolving: the deck's own tone, a saved download.
+            // A bare catalogue id carries NO scheme (the media item's URI is the video id itself), and that is exactly
+            // the case that must be resolved. Treating it as local was the bug that handed the player an empty URI and
+            // produced his log line code=2005 url=none pos=0 (found 15 Dec, fixed here).
+            if (scheme == "file" || scheme == "content" || scheme == "asset") return@Factory dataSpec
+            if (scheme == null) com.wavy.music.wavy.WavyLog.i("WavyUrl", "resolving a bare id uri=" + dataSpec.uri + " key=" + dataSpec.key)
             val rawKey = dataSpec.key
             if (rawKey.isNullOrBlank()) return@Factory dataSpec
             val mediaId = stripQobuzCacheKeyPrefix(rawKey)
