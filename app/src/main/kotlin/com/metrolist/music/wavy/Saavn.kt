@@ -25,6 +25,9 @@ object Saavn {
     @Volatile var lastCount: Int = -1
     @Volatile var lastHttp: Int = -1
     @Volatile var lastTop: String = "-"
+    /** Why the last lookup came back empty: no results, a title or artist mismatch, or a different length. */
+    @Volatile var lastReject: String = "-"
+    @Volatile var lastTried: String = "-"
 
     private fun get(url: String, timeoutMs: Int = 8_000): Pair<Int, String> {
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -52,56 +55,93 @@ object Saavn {
         null
     }
 
-    /** The best playable full-song URL for this track, or null when nothing really matches. */
+    /**
+     * The best playable full-song URL for this track, or null when nothing really matches. [wantSec] is the length of
+     * the track we are trying to save, used to confirm a candidate; 0 when it is not known.
+     *
+     * Two queries, because a long credit list poisons the search: the song title plus the first artist, then the title
+     * alone. Every candidate that is looked at leaves its verdict in [lastReject], so "found=false" is never the whole
+     * story (Main, 15 Dec: the log must say why a provider was rejected).
+     */
     suspend fun find(title: String, artist: String, wantSec: Int = 0): String? = withContext(Dispatchers.IO) {
-        lastQuery = (title + " " + artist).trim().take(120)
         lastCount = -1
         lastHttp = -1
         lastTop = "-"
-        val q = URLEncoder.encode((title + " " + artist).trim(), "UTF-8")
-        val url = "$BASE?__call=search.getResults&_format=json&_marker=0&api_version=4&ctx=web6dot0&q=$q&n=10"
-        val (code, body) = try {
-            get(url)
-        } catch (t: Throwable) {
-            WavyLog.w("WavySaavn", "lookup failed for " + title + ": " + (t.message ?: t.javaClass.simpleName))
-            return@withContext null
-        }
-        lastHttp = code
-        if (code !in 200..299) {
-            WavyLog.w("WavySaavn", "lookup http=" + code + " for " + title)
-            return@withContext null
-        }
-        try {
-            val results = JSONObject(body).optJSONArray("results") ?: return@withContext null
+        lastReject = "-"
+        val firstArtist = AltSource.firstArtist(artist)
+        val queries = LinkedHashSet<String>()
+        (title + " " + firstArtist).trim().take(120).takeIf { it.isNotBlank() }?.let { queries.add(it) }
+        title.trim().take(120).takeIf { it.isNotBlank() }?.let { queries.add(it) }
+        for (q in queries) {
+            lastTried = q
+            val url = "$BASE?__call=search.getResults&_format=json&_marker=0&api_version=4&ctx=web6dot0&q=" +
+                URLEncoder.encode(q, "UTF-8") + "&n=15"
+            val (code, body) = try {
+                get(url)
+            } catch (t: Throwable) {
+                WavyLog.w("WavySaavn", "lookup failed for " + title + ": " + (t.message ?: t.javaClass.simpleName))
+                lastReject = "lookup_failed " + (t.javaClass.simpleName)
+                continue
+            }
+            lastHttp = code
+            if (code !in 200..299) {
+                WavyLog.w("WavySaavn", "lookup http=" + code + " for " + title)
+                lastReject = "http=" + code
+                continue
+            }
+            val results = try {
+                JSONObject(body).optJSONArray("results")
+            } catch (t: Throwable) {
+                lastReject = "parse_failed " + (t.javaClass.simpleName)
+                null
+            } ?: continue
             lastCount = results.length()
+            if (results.length() == 0) {
+                lastReject = "no_results for query=\"" + q + "\""
+                continue
+            }
             lastTop = (0 until minOf(results.length(), 3)).mapNotNull { i ->
                 val o = results.optJSONObject(i) ?: return@mapNotNull null
-                o.optString("title") + " - " + o.optString("subtitle").substringBefore(" - ")
-            }.joinToString(" | ").take(240)
-            WavyLog.i("WavySaavn", "query=" + lastQuery + " http=" + code + " results=" + lastCount + " top=" + lastTop)
+                o.optString("title") + " - " + o.optString("subtitle")
+            }.joinToString(" | ").take(300)
+            WavyLog.i("WavySaavn", "query=\"" + q + "\" http=" + code + " results=" + lastCount + " top=" + lastTop)
             for (i in 0 until results.length()) {
                 val o = results.optJSONObject(i) ?: continue
                 val name = o.optString("title")
-                val sub = o.optString("subtitle")
-                val singers = sub.substringBefore(" - ")
+                val credits = o.optString("subtitle")
                 val mi = o.optJSONObject("more_info")
                 val enc = mi?.optString("encrypted_media_url").orEmpty()
-                if (enc.isBlank()) continue
-                if (!AltSource.matches(title, artist, name, singers)) continue
+                if (enc.isBlank()) {
+                    lastReject = "no_media_url \"" + name + "\""
+                    continue
+                }
+                if (AltSource.isWrongVersion(name)) {
+                    lastReject = "wrong_version \"" + name + "\""
+                    continue
+                }
+                if (!AltSource.matches(title, artist, name, credits)) {
+                    lastReject = "title_or_artist_mismatch \"" + name + "\" credits=\"" + credits + "\""
+                    continue
+                }
                 val dur = mi?.optInt("duration", 0) ?: 0
-                val durOk = dur <= 0 || wantSec <= 0 || kotlin.math.abs(dur - wantSec) <= 8
-                val clear = decrypt(enc) ?: continue
+                if (!AltSource.durationOk(wantSec, dur * 1000L)) {
+                    lastReject = "duration_mismatch want=" + wantSec + "s got=" + dur + "s \"" + name + "\""
+                    continue
+                }
+                val clear = decrypt(enc)
+                if (clear.isNullOrBlank()) {
+                    lastReject = "decrypt_failed \"" + name + "\""
+                    continue
+                }
                 // ask for the best the catalogue has: the 96 kbps file and the 320 kbps file share a name
                 val best = if (mi?.optString("320kbps") == "true") clear.replace("_96.mp4", "_320.mp4") else clear
-                WavyLog.i("WavySaavn", "matched title=" + name + " artist=" + singers + " dur=" + dur + "s duration_confirms=" + durOk +
-                    " urlLen=" + best.length + " host=" + runCatching { java.net.URI(best).host ?: "-" }.getOrDefault("-"))
+                WavyLog.i("WavySaavn", "matched title=\"" + name + "\" credits=\"" + credits + "\" dur=" + dur + "s urlLen=" + best.length +
+                    " host=" + runCatching { java.net.URI(best).host ?: "-" }.getOrDefault("-"))
                 return@withContext best
             }
-            WavyLog.i("WavySaavn", "no match among " + lastCount + " results for " + lastQuery)
-            null
-        } catch (t: Throwable) {
-            WavyLog.w("WavySaavn", "parse failed: " + (t.message ?: t.javaClass.simpleName))
-            null
         }
+        WavyLog.i("WavySaavn", "no match for \"" + title + "\" / \"" + artist + "\": " + lastReject +
+            " (tried=\"" + lastTried + "\" results=" + lastCount + ")")
+        null
     }
 }

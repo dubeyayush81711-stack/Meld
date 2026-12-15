@@ -241,7 +241,8 @@ object SetDeck {
                 null
             }
             com.wavy.music.wavy.WavyLog.i("WavyPlay", "provider=saavn " + t.id + " found=" + (saavn != null) +
-                " http=" + com.wavy.music.wavy.Saavn.lastHttp + " results=" + com.wavy.music.wavy.Saavn.lastCount)
+                " http=" + com.wavy.music.wavy.Saavn.lastHttp + " results=" + com.wavy.music.wavy.Saavn.lastCount +
+                " reject=" + com.wavy.music.wavy.Saavn.lastReject)
             if (!saavn.isNullOrBlank()) {
                 com.wavy.music.wavy.WavyLog.i("WavyPlay", "provider=saavn served " + t.id + " (full song)")
                 lastClient = "saavn-full"

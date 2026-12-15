@@ -33,6 +33,8 @@ object AltSource {
     @Volatile var lastHttp: Int = -1
     @Volatile var lastTop: String = "-"
     @Volatile var lastProvider: String = "-"
+    /** Why the last lookup came back empty: no results, a title or artist mismatch, or a different length. */
+    @Volatile var lastReject: String = "-"
 
     @Volatile private var checked = false
     @Volatile private var reachable = false
@@ -46,6 +48,25 @@ object AltSource {
             .replace(Regex("\\s+"), " ")
             .trim()
 
+    /** The first credited artist, because a full credit list poisons a catalogue search. */
+    fun firstArtist(artist: String): String =
+        artist.split(",", "&", "/", " and ", " feat. ", " ft. ")
+            .map { it.trim() }
+            .firstOrNull { it.isNotBlank() && !it.equals("null", true) }
+            .orEmpty()
+
+    /**
+     * Versions of a song that are not the song: a karaoke backing, an instrumental, someone else's cover. They match
+     * on title and can match on a credit, so they are refused by name before the title is even compared.
+     */
+    private val WRONG_VERSION = listOf("karaoke", "instrumental", "made famous", "in the style of", "originally performed",
+        "originally perfomed", "tribute", "backing track", "ringtone", "8d audio", "cover version")
+
+    fun isWrongVersion(gotTitle: String): Boolean {
+        val g = norm(gotTitle)
+        return WRONG_VERSION.any { w -> Regex("\\b" + w + "\\b").containsMatchIn(g) }
+    }
+
     /** True when a candidate really is the song we are playing: the title matches and the artist appears in the credit. */
     fun matches(wantTitle: String, wantArtist: String, gotTitle: String, gotArtist: String): Boolean {
         val w = norm(wantTitle)
@@ -57,15 +78,20 @@ object AltSource {
         if (a.isBlank()) return true
         val b = norm(gotArtist)
         if (b.isBlank()) return false
-        // the credited artist is often several names; one shared word of four letters or more is enough
-        val words = a.split(" ").filter { it.length >= 4 }
-        return words.isEmpty() || words.any { it in b.split(" ") }
+        // the credited artist is often a long list of names on Indian film songs, and so is the one we are looking for:
+        // one shared name of four letters or more anywhere in the credit is enough, which is what makes a match
+        // possible without ever accepting a different song (Main, 15 Dec)
+        val want = a.split(" ").filter { it.length >= 4 }
+        val got = b.split(" ").toSet()
+        return want.isEmpty() || want.any { it in got }
     }
 
     /** Duration confirmation: the same song is the same length, give or take a few seconds. */
     fun durationOk(wantSec: Int, gotMillis: Long): Boolean {
-        if (wantSec <= 0 || gotMillis <= 0L) return true
-        return kotlin.math.abs(gotMillis / 1000L - wantSec) <= 8L
+        // a player that has not loaded yet reports a few milliseconds, and a catalogue sometimes reports 0: neither is
+        // evidence of a different song, so only a real length is used as a gate
+        if (wantSec <= 30 || gotMillis <= 0L) return true
+        return kotlin.math.abs(gotMillis / 1000L - wantSec) <= 15L
     }
 
     private fun get(url: String, timeoutMs: Int = 6_000): Pair<Int, String> {
@@ -119,8 +145,9 @@ object AltSource {
         lastHttp = -1
         lastTop = "-"
         lastProvider = "itunes"
+        lastReject = "-"
         if (!checked) checkProvider()
-        val term = URLEncoder.encode((title + " " + artist).trim(), "UTF-8")
+        val term = URLEncoder.encode((title + " " + firstArtist(artist)).trim().take(120), "UTF-8")
         val url = "$ITUNES?term=$term&entity=song&limit=10"
         val (code, body) = try {
             get(url)
@@ -141,20 +168,33 @@ object AltSource {
                 o.optString("trackName") + " - " + o.optString("artistName")
             }.joinToString(" | ").take(240)
             WavyLog.i("WavyAlt", "query=" + lastQuery + " http=" + code + " results=" + lastCount + " top=" + lastTop)
+            if (results.length() == 0) lastReject = "no_results"
             for (i in 0 until results.length()) {
                 val song = results.optJSONObject(i) ?: continue
                 val name = song.optString("trackName")
                 val singer = song.optString("artistName")
                 val preview = song.optString("previewUrl")
-                if (preview.isBlank()) continue
-                if (!matches(title, artist, name, singer)) continue
+                if (preview.isBlank()) {
+                    lastReject = "no_preview \"" + name + "\""
+                    continue
+                }
+                if (isWrongVersion(name)) {
+                    lastReject = "wrong_version \"" + name + "\""
+                    continue
+                }
+                if (!matches(title, artist, name, singer)) {
+                    lastReject = "title_or_artist_mismatch \"" + name + "\" by \"" + singer + "\""
+                    continue
+                }
                 val dur = song.optLong("trackTimeMillis", 0L)
-                val durOk = durationOk(wantSec, dur)
-                WavyLog.i("WavyAlt", "matched title=" + name + " artist=" + singer + " dur=" + (dur / 1000L) + "s" +
-                    " duration_confirms=" + durOk + " preview=30s")
+                if (!durationOk(wantSec, dur)) {
+                    lastReject = "duration_mismatch want=" + wantSec + "s got=" + (dur / 1000L) + "s \"" + name + "\""
+                    continue
+                }
+                WavyLog.i("WavyAlt", "matched title=" + name + " artist=" + singer + " dur=" + (dur / 1000L) + "s preview=30s")
                 return@withContext preview
             }
-            WavyLog.i("WavyAlt", "no match among " + lastCount + " results for " + lastQuery)
+            WavyLog.i("WavyAlt", "no match among " + lastCount + " results for " + lastQuery + ": " + lastReject)
             null
         } catch (e: Exception) {
             WavyLog.w("WavyAlt", "parse failed: " + (e.message ?: e.javaClass.simpleName))

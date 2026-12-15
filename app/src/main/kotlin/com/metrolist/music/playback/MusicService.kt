@@ -4078,6 +4078,8 @@ class MusicService :
         }
         com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=saavn media=" + mediaId + " found=" + (saavn != null) +
             " http=" + com.wavy.music.wavy.Saavn.lastHttp + " results=" + com.wavy.music.wavy.Saavn.lastCount +
+            " reject=" + com.wavy.music.wavy.Saavn.lastReject +
+            " tried=\"" + com.wavy.music.wavy.Saavn.lastTried + "\"" +
             " top=" + com.wavy.music.wavy.Saavn.lastTop)
         if (!saavn.isNullOrBlank()) {
             com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=saavn served media=" + mediaId + " (full song) took=" +
@@ -4095,7 +4097,8 @@ class MusicService :
             return@withContext preview to "itunes-preview-30s"
         }
         com.wavy.music.wavy.WavyLog.w("WavyUrl", "no alternative media=" + mediaId + " title=" + title + " artist=" + artist +
-            " saavnHttp=" + com.wavy.music.wavy.Saavn.lastHttp + " itunesHttp=" + com.wavy.music.wavy.AltSource.lastHttp +
+            " saavnHttp=" + com.wavy.music.wavy.Saavn.lastHttp + " saavnReject=" + com.wavy.music.wavy.Saavn.lastReject +
+            " itunesHttp=" + com.wavy.music.wavy.AltSource.lastHttp + " itunesReject=" + com.wavy.music.wavy.AltSource.lastReject +
             " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
         null
     }

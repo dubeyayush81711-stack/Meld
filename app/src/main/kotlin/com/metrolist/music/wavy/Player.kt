@@ -466,7 +466,10 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         // a stream that will not load says so on the player itself, with the code, and offers the next song:
         // a silent screen is never the answer (Ayush, Dec 13)
         val pErr by pc.error.collectAsState()
-        if (pErr != null) {
+        val pErrId by pc.errorMediaId.collectAsState()
+        // the notice belongs to the track that failed: it shows only while that track is the one in front, so it can
+        // never sit over a song that is playing fine
+        if (pErr != null && pErrId != null && pErrId == m?.id) {
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xCC2A0A12)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     // plain words, no error codes: by the time this shows, every route for this track has been tried
@@ -476,20 +479,8 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 Text("Next", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { try { pc.seekToNext(); pc.play() } catch (e: Exception) { } }.padding(horizontal = 14.dp, vertical = 8.dp), style = ts(12, FontWeight.SemiBold))
             }
         }
-        // one line that says what the player is actually doing (Ayush asked for this for a screenshot): state, position,
-        // duration, error code and which host the stream came from. Only when the debug switch is on.
-        if (S.b("dbg_player", false)) {
-            var diag by remember { mutableStateOf("dbg ...") }
-            LaunchedEffect(pc) {
-                while (true) {
-                    val p = pc.player
-                    val uri = try { p.currentMediaItem?.localConfiguration?.uri?.toString()?.substringBefore("?") ?: "-" } catch (e: Exception) { "-" }
-                    diag = "dbg st=" + p.playbackState + " ready=" + p.playWhenReady + " pos=" + (p.currentPosition / 1000) + "s dur=" + (p.duration / 1000) + "s err=" + (p.playerError?.errorCodeName ?: "-") + " src=" + uri.take(48)
-                    delay(1500)
-                }
-            }
-            Text(diag, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp, start = 12.dp, end = 12.dp), style = ts(10, color = Color(0xFFB9B2C4)), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
+        // no debug text on the player: state, position and error codes belong in the log and in playback_diag, never
+        // on his screen (Main, 15 Dec)
         if (showOpts) PlayerOptions(pc, onBoost = { showOpts = false; showAdv = true }, onEq = { showOpts = false; showEq = true }) { showOpts = false }
         }
         if (showAdv) AdvancedPlayer(pc) { showAdv = false }

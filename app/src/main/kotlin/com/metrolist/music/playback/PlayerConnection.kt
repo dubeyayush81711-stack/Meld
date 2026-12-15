@@ -188,6 +188,13 @@ class PlayerConnection(
     val canSkipNext = MutableStateFlow(true)
 
     val error = MutableStateFlow<PlaybackException?>(null)
+
+    /**
+     * Which track the notice belongs to. A failure notice is only ever shown over its own track: when the queue moves
+     * on it goes with the track it was about (Ayush's screenshot, 15 Dec: the banner sat over a different song that was
+     * a minute into playback).
+     */
+    val errorMediaId = MutableStateFlow<String?>(null)
     val isMuted = service.isMuted
     val currentStreamClient = service.currentStreamClient
 
@@ -627,7 +634,14 @@ class PlayerConnection(
 
     override fun onPlaybackStateChanged(state: Int) {
         playbackState.value = state
-        error.value = player.playerError
+        // the notice is never carried over to another track: once the player has no error, or the error belongs to a
+        // track that is no longer current, it is cleared
+        val pe = player.playerError
+        val current = try { player.currentMediaItem?.mediaId } catch (e: Exception) { null }
+        if (pe == null || (errorMediaId.value != null && errorMediaId.value != current)) {
+            error.value = null
+            errorMediaId.value = null
+        }
     }
 
     override fun onPlayWhenReadyChanged(
@@ -647,6 +661,10 @@ class PlayerConnection(
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        if (errorMediaId.value != null && errorMediaId.value != mediaItem?.mediaId) {
+            error.value = null
+            errorMediaId.value = null
+        }
         mediaMetadata.value = mediaItem?.metadata
         currentMediaItemIndex.value = player.currentMediaItemIndex
         currentWindowIndex.value = player.getCurrentQueueIndex()
@@ -678,7 +696,13 @@ class PlayerConnection(
     }
 
     override fun onPlayerErrorChanged(playbackError: PlaybackException?) {
-        error.value = playbackError
+        if (playbackError == null) {
+            error.value = null
+            errorMediaId.value = null
+        } else {
+            error.value = playbackError
+            errorMediaId.value = try { player.currentMediaItem?.mediaId } catch (e: Exception) { null }
+        }
     }
 
     private fun updateCanSkipPreviousAndNext() {
