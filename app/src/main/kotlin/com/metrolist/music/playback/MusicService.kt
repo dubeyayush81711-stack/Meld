@@ -3992,7 +3992,16 @@ class MusicService :
                 val title = try { player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "" } catch (e: Exception) { "" }
                 val artist = try { player.currentMediaItem?.mediaMetadata?.artist?.toString() ?: "" } catch (e: Exception) { "" }
                 val wantSec = try { (player.duration / 1000L).toInt() } catch (e: Exception) { 0 }
-                val alt = try { com.wavy.music.wavy.AltSource.find(title, artist, wantSec) } catch (e: Exception) { null }
+                // chain: YouTube (the routes above), then JioSaavn for a full song, then the iTunes preview last
+                // (Main, 15 Dec). Each provider says which one served the track.
+                val fromSaavn = try { com.wavy.music.wavy.Saavn.find(title, artist, wantSec) } catch (e: Exception) { null }
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=saavn media=" + mediaId + " found=" + (fromSaavn != null) +
+                    " http=" + com.wavy.music.wavy.Saavn.lastHttp + " results=" + com.wavy.music.wavy.Saavn.lastCount +
+                    " top=" + com.wavy.music.wavy.Saavn.lastTop)
+                val alt = if (!fromSaavn.isNullOrBlank()) fromSaavn
+                    else try { com.wavy.music.wavy.AltSource.find(title, artist, wantSec) } catch (e: Exception) { null }
+                if (!fromSaavn.isNullOrBlank()) com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=saavn served media=" + mediaId + " (full song)")
+                else if (alt != null) com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=itunes served media=" + mediaId + " (30 second preview)")
                 com.wavy.music.wavy.WavyLog.i("WavyUrl", "route=alt media=" + mediaId + " title=" + title + " artist=" + artist +
                     " found=" + (alt != null) + " provider=" + com.wavy.music.wavy.AltSource.lastProvider +
                     " query=" + com.wavy.music.wavy.AltSource.lastQuery +
