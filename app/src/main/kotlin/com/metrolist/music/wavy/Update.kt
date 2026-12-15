@@ -36,6 +36,10 @@ object Updater {
     var info by mutableStateOf<UpdateInfo?>(null)
     var checking by mutableStateOf(false)
     var checkedOnce by mutableStateOf(false)
+    /** The release list was readable, but none of its releases carried a build this app can install. */
+    var noBuildFound by mutableStateOf(false)
+    /** The version actually installed, read from the package, so no sentence on screen has to guess it. */
+    var installedVersion by mutableStateOf("")
     var failed by mutableStateOf(false)
     var progress by mutableFloatStateOf(-1f)
     var busy by mutableStateOf(false)
@@ -47,29 +51,60 @@ object Updater {
 
     val current: Int get() = WAVY_SHIP
 
+    /**
+     * The build actually installed. Read from the package, because a constant baked into the app can drift behind
+     * what was installed (found on the 1280x800 picture, 16 Dec: the Updates page said 0.1 while the build was 0.9.28).
+     */
+    private fun installedBuild(): Int {
+        val ctx = com.wavy.music.wavy.AppCtx.ctx ?: return current
+        return runCatching {
+            val vn = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
+            installedVersion = vn
+            Regex("0\\.9\\.(\\d+)").find(vn)?.groupValues?.get(1)?.toInt()
+        }.getOrNull() ?: current
+    }
+
+    /**
+     * The asset names this repository actually publishes: Wavy.apk for a stable build, Wavy-<run>.apk for a dev build.
+     * Anything else in the release list is not ours to install.
+     */
+    private fun isOurApk(name: String): Boolean =
+        name == "Wavy.apk" || Regex("^Wavy-\\d+\\.apk$").matches(name)
+
     suspend fun check() {
         if (checking) return
-        checking = true; failed = false
+        checking = true; failed = false; noBuildFound = false
         try {
             val found = withContext(Dispatchers.IO) {
                 val c = URL(API).openConnection() as HttpURLConnection
                 c.connectTimeout = 10000; c.readTimeout = 15000; c.setRequestProperty("Accept", "application/vnd.github+json")
                 if (c.responseCode != 200) throw java.io.IOException("HTTP " + c.responseCode)
                 val txt = c.inputStream.bufferedReader().use { it.readText() }
-                val a = JSONArray(txt); var best: UpdateInfo? = null
+                val a = JSONArray(txt); var best: UpdateInfo? = null; var sawRelease = false; var sawOurAsset = false
                 for (i in 0 until a.length()) {
                     val r = a.getJSONObject(i); if (r.optBoolean("draft")) continue
                     val tag = r.optString("tag_name"); val m = Regex("^wavy-test-(\\d+)$").find(tag) ?: continue
                     val n = m.groupValues[1].toInt()
+                    sawRelease = true
                     val assets = r.optJSONArray("assets") ?: continue
                     var url = ""; var size = 0L; var sha = ""
-                    for (k in 0 until assets.length()) { val s = assets.getJSONObject(k); if (url.isEmpty() && s.optString("name").endsWith(".apk")) { url = s.optString("browser_download_url"); size = s.optLong("size"); sha = s.optString("digest").removePrefix("sha256:").lowercase() } }
+                    for (k in 0 until assets.length()) {
+                        val s = assets.getJSONObject(k)
+                        // only the names this repository publishes: Wavy.apk, Wavy-<run>.apk
+                        if (url.isEmpty() && isOurApk(s.optString("name"))) {
+                            url = s.optString("browser_download_url"); size = s.optLong("size"); sha = s.optString("digest").removePrefix("sha256:").lowercase()
+                        }
+                    }
                     if (url.isEmpty()) continue
+                    sawOurAsset = true
                     if (best == null || n > best.build) best = UpdateInfo(n, tag, (if (r.isNull("body")) "" else r.optString("body")), url, size, sha)
                 }
                 best
             }
-            info = found?.takeIf { it.build > current }
+            val installed = installedBuild()
+            info = found?.takeIf { it.build > installed }
+            // a release list with nothing installable in it is not "you are up to date": say so instead
+            noBuildFound = sawRelease && !sawOurAsset
             checkedOnce = true
         } catch (e: Exception) { failed = true } finally { checking = false }
     }
@@ -172,7 +207,13 @@ fun UpdateGate() {
 fun UpdateSettingsRows() {
     val scope = rememberCoroutineScope(); var show by remember { mutableStateOf(false) }
     val u = Updater.info
-    if (u != null) SNav("Update available", "A new version is out. You have $WAVY_VERSION.") { show = true }
-    SNav("Check for updates", if (Updater.checking) "Checking..." else if (Updater.failed) "Could not check. Tap to try again." else if (Updater.checkedOnce && u == null) "You are on the newest build." else "See if a newer Wavy build is out.") { scope.launch { Updater.check() } }
+    if (u != null) SNav("Update available", "A new version is out. You have " + Updater.installedVersion.ifBlank { WAVY_VERSION } + ".") { show = true }
+    SNav("Check for updates", when {
+        Updater.checking -> "Checking..."
+        Updater.failed -> "Could not check. Tap to try again."
+        Updater.noBuildFound -> "No installable build in the release list. Tap to check again."
+        Updater.checkedOnce && u == null -> "You are on the newest build."
+        else -> "See if a newer Wavy build is out."
+    }) { scope.launch { Updater.check() } }
     if (show && u != null) androidx.compose.ui.window.Dialog(onDismissRequest = { show = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { UpdatePage(u) { show = false } }
 }
