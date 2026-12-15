@@ -3930,14 +3930,17 @@ class MusicService :
                 val t0 = android.os.SystemClock.elapsedRealtime()
                 val title = try { player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "" } catch (e: Exception) { "" }
                 val artist = try { player.currentMediaItem?.mediaMetadata?.artist?.toString() ?: "" } catch (e: Exception) { "" }
-                val alt = try { com.wavy.music.wavy.AltSource.find(title, artist) } catch (e: Exception) { null }
+                val wantSec = try { (player.duration / 1000L).toInt() } catch (e: Exception) { 0 }
+                val alt = try { com.wavy.music.wavy.AltSource.find(title, artist, wantSec) } catch (e: Exception) { null }
                 com.wavy.music.wavy.WavyLog.i("WavyUrl", "route=alt media=" + mediaId + " title=" + title + " artist=" + artist +
-                    " found=" + (alt != null) + " query=" + com.wavy.music.wavy.AltSource.lastQuery +
+                    " found=" + (alt != null) + " provider=" + com.wavy.music.wavy.AltSource.lastProvider +
+                    " query=" + com.wavy.music.wavy.AltSource.lastQuery +
                     " results=" + com.wavy.music.wavy.AltSource.lastCount + " http=" + com.wavy.music.wavy.AltSource.lastHttp +
                     " top=" + com.wavy.music.wavy.AltSource.lastTop +
                     " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
                 if (alt != null) {
-                    songUrlCache.put(mediaId, alt, emptyMap(), "alt", 3_600)
+                    // a 30 second preview does not need an hour of caching
+                    songUrlCache.put(mediaId, alt, emptyMap(), "alt", 600)
                     try { player.prepare() } catch (e: Exception) { }
                 }
             }

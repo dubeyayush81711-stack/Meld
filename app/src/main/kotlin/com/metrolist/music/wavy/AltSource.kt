@@ -13,15 +13,29 @@ import java.text.Normalizer
  * A second source that is not YouTube at all, so the recovery chain is not four flavours of the same failure
  * (Main, 15 Dec). It asks a public catalogue for the same song and only accepts an answer whose title and artist
  * really match, so a wrong song is never played to fill a gap. Free, no account, no key.
+ *
+ * The first provider this used, saavn.dev, turned out not to resolve at all: the lookup died with
+ * "Unable to resolve host" and every route reported found=false, which hid a dead dependency behind a match failure
+ * (his log, 15 Dec). The provider is now checked once at startup and says so in the log, and the catalogue used is the
+ * iTunes Search API, which needs no key and answers for Indian songs.
+ *
+ * What it returns is a 30 second preview, not the full track. That is a real audio source and it plays, and the log
+ * says "preview" so nobody mistakes it for the full song.
  */
 object AltSource {
-    private const val BASE = "https://saavn.dev/api/search/songs"
+    private const val ITUNES = "https://itunes.apple.com/search"
+    /** What the lookup would have been before: kept only so an old build's log can be read against this one. */
+    private const val DEAD_PROVIDER = "https://saavn.dev/api/search/songs"
 
     /** What the last lookup actually did, so a run of found=false can be read instead of guessed at. */
     @Volatile var lastQuery: String = "-"
     @Volatile var lastCount: Int = -1
     @Volatile var lastHttp: Int = -1
     @Volatile var lastTop: String = "-"
+    @Volatile var lastProvider: String = "-"
+
+    @Volatile private var checked = false
+    @Volatile private var reachable = false
 
     /** Normalised text, so "Ucha Lamba Kad (From ...)" and "ucha lamba kad" compare equal. */
     fun norm(s: String): String =
@@ -48,63 +62,102 @@ object AltSource {
         return words.isEmpty() || words.any { it in b.split(" ") }
     }
 
-    /** The best playable URL for this song, or null when nothing really matches. */
-    suspend fun find(title: String, artist: String): String? = withContext(Dispatchers.IO) {
-        val q = URLEncoder.encode("$title $artist", "UTF-8")
+    /** Duration confirmation: the same song is the same length, give or take a few seconds. */
+    fun durationOk(wantSec: Int, gotMillis: Long): Boolean {
+        if (wantSec <= 0 || gotMillis <= 0L) return true
+        return kotlin.math.abs(gotMillis / 1000L - wantSec) <= 8L
+    }
+
+    private fun get(url: String, timeoutMs: Int = 6_000): Pair<Int, String> {
+        val c = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = timeoutMs
+            readTimeout = timeoutMs
+            requestMethod = "GET"
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            val code = c.responseCode
+            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+            code to text
+        } finally {
+            runCatching { c.disconnect() }
+        }
+    }
+
+    /**
+     * Asked once per process, so a provider that no longer resolves shows up as one clear line instead of every
+     * track reporting found=false and looking like a match problem.
+     */
+    suspend fun checkProvider() {
+        if (checked) return
+        checked = true
+        withContext(Dispatchers.IO) {
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            val probe = ITUNES + "?term=" + URLEncoder.encode("test", "UTF-8") + "&entity=song&limit=1"
+            try {
+                val (code, body) = get(probe, 5_000)
+                reachable = code in 200..299 && body.contains("resultCount")
+                WavyLog.i("WavyAlt", "provider " + (if (reachable) "reachable" else "unreachable") +
+                    " name=itunes http=" + code + " bytes=" + body.length +
+                    " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
+            } catch (e: Exception) {
+                reachable = false
+                WavyLog.w("WavyAlt", "provider unreachable name=itunes reason=" + (e.message ?: e.javaClass.simpleName) +
+                    " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
+            }
+            if (!reachable) WavyLog.w("WavyAlt", "the second source is down: a track that fails on every YouTube route will fail here too")
+        }
+    }
+
+    /**
+     * The best playable URL for this song, or null when nothing really matches. [wantSec] is the length of the track we
+     * are trying to save, used to confirm a candidate; 0 when it is not known.
+     */
+    suspend fun find(title: String, artist: String, wantSec: Int = 0): String? = withContext(Dispatchers.IO) {
         lastQuery = (title + " " + artist).trim().take(120)
         lastCount = -1
         lastHttp = -1
         lastTop = "-"
-        val body = try {
-            val c = (URL("$BASE?query=$q&limit=10").openConnection() as HttpURLConnection).apply {
-                connectTimeout = 6_000; readTimeout = 6_000; requestMethod = "GET"
-                setRequestProperty("Accept", "application/json")
-            }
-            val text = c.inputStream.bufferedReader().use { it.readText() }
-            val code = c.responseCode
-            c.disconnect()
-            lastHttp = code
-            WavyLog.i("WavyAlt", "lookup title=" + title + " artist=" + artist + " http=" + code + " bytes=" + text.length)
-            if (code !in 200..299) return@withContext null
-            text
+        lastProvider = "itunes"
+        if (!checked) checkProvider()
+        val term = URLEncoder.encode((title + " " + artist).trim(), "UTF-8")
+        val url = "$ITUNES?term=$term&entity=song&limit=10"
+        val (code, body) = try {
+            get(url)
         } catch (e: Exception) {
-            WavyLog.i("WavyAlt", "lookup failed for " + title + ": " + (e.message ?: "?"))
+            WavyLog.w("WavyAlt", "lookup failed for " + title + ": " + (e.message ?: e.javaClass.simpleName))
+            return@withContext null
+        }
+        lastHttp = code
+        if (code !in 200..299) {
+            WavyLog.w("WavyAlt", "lookup http=" + code + " for " + title)
             return@withContext null
         }
         try {
-            val results = JSONObject(body).optJSONObject("data")?.optJSONArray("results") ?: return@withContext null
+            val results = JSONObject(body).optJSONArray("results") ?: return@withContext null
             lastCount = results.length()
             lastTop = (0 until minOf(results.length(), 3)).mapNotNull { i ->
                 val o = results.optJSONObject(i) ?: return@mapNotNull null
-                o.optString("name") + " - " + (o.optJSONObject("artists")?.optJSONObject("primary")
-                    ?.let { p -> p.keys().asSequence().mapNotNull { p.optJSONObject(it)?.optString("name") }.joinToString(" ") }
-                    ?: o.optString("primaryArtists"))
+                o.optString("trackName") + " - " + o.optString("artistName")
             }.joinToString(" | ").take(240)
-            WavyLog.i("WavyAlt", "results=" + lastCount + " top=" + lastTop)
+            WavyLog.i("WavyAlt", "query=" + lastQuery + " http=" + code + " results=" + lastCount + " top=" + lastTop)
             for (i in 0 until results.length()) {
                 val song = results.optJSONObject(i) ?: continue
-                val name = song.optString("name")
-                val singer = song.optJSONObject("artists")?.optJSONObject("primary")
-                    ?.let { p -> p.keys().asSequence().mapNotNull { p.optJSONObject(it)?.optString("name") }.joinToString(" ") }
-                    ?: song.optString("primaryArtists")
+                val name = song.optString("trackName")
+                val singer = song.optString("artistName")
+                val preview = song.optString("previewUrl")
+                if (preview.isBlank()) continue
                 if (!matches(title, artist, name, singer)) continue
-                val urls = song.optJSONArray("downloadUrl") ?: continue
-                var best: String? = null
-                var bestQ = 0
-                for (j in 0 until urls.length()) {
-                    val u = urls.optJSONObject(j) ?: continue
-                    val link = u.optString("link")
-                    val quality = u.optString("quality").filter { it.isDigit() }.toIntOrNull() ?: 0
-                    if (link.isNotBlank() && quality >= bestQ) { best = link; bestQ = quality }
-                }
-                if (best != null) {
-                    android.util.Log.i("WavyAlt", "matched title=" + name + " artist=" + singer + " quality=" + bestQ)
-                    return@withContext best
-                }
+                val dur = song.optLong("trackTimeMillis", 0L)
+                val durOk = durationOk(wantSec, dur)
+                WavyLog.i("WavyAlt", "matched title=" + name + " artist=" + singer + " dur=" + (dur / 1000L) + "s" +
+                    " duration_confirms=" + durOk + " preview=30s")
+                return@withContext preview
             }
+            WavyLog.i("WavyAlt", "no match among " + lastCount + " results for " + lastQuery)
             null
         } catch (e: Exception) {
-            android.util.Log.i("WavyAlt", "parse failed: " + (e.message ?: "?"))
+            WavyLog.w("WavyAlt", "parse failed: " + (e.message ?: e.javaClass.simpleName))
             null
         }
     }

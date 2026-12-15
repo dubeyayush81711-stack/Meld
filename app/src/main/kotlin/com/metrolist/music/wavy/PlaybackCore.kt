@@ -103,6 +103,10 @@ object PlaybackHealth {
     fun started(queued: Int, firstId: String) = mark(State.PLAYING, "", "queued=" + queued + " first=" + firstId)
     fun resolving(detail: String) = mark(State.RESOLVING, "", detail)
     fun buffering(detail: String = "") = mark(State.BUFFERING, "", detail)
-    fun failed(reason: String, detail: String = "") = mark(State.FAILED, reason, detail)
+    fun failed(reason: String, detail: String = "") {
+        mark(State.FAILED, reason, detail)
+        // a failure on his phone used to end with him unable to export anything: it now sends itself, throttled
+        try { com.wavy.music.wavy.DiagUp.onPlaybackFailure(AppCtx.ctx, reason, detail) } catch (t: Throwable) { }
+    }
     fun idle(detail: String = "") = mark(State.IDLE, "", detail)
 }

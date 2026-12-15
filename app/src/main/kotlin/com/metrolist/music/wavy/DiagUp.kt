@@ -1,0 +1,87 @@
+// Copyright (C) 2026 Ayush Dubey. Wavy additions, licensed under GPL-3.0.
+package com.wavy.music.wavy
+
+import android.content.Context
+
+/**
+ * A playback failure reports itself (Main, 15 Dec).
+ *
+ * He could not get the diagnostics file out of his phone: what he sent was the header and nothing else. So the app now
+ * sends the same scrubbed bundle on its own when a track fails, at most once every ten minutes, and says nothing to
+ * him about it. It must never block or crash: every step is wrapped, the work happens on its own thread, and a failed
+ * insert is silent apart from one line in the app log.
+ *
+ * What goes up is exactly what Share diagnostics builds: the last two thousand Wavy lines, each already reduced to
+ * scheme+host+path with query strings, signatures and tokens removed, plus the build, the device model, the API level
+ * and the language codes. No account data, no library, no signed URLs. The table is insert-only for the app's key.
+ */
+object DiagUp {
+    private const val MIN_GAP_MS = 10 * 60_000L
+    private const val MAX_LINES = 2_000
+    private const val TABLE = "/rest/v1/playback_diag"
+
+    @Volatile private var running = false
+
+    fun onPlaybackFailure(ctx: Context?, reason: String, detail: String, trackId: String = "") {
+        try {
+            val c = ctx?.applicationContext ?: return
+            val now = System.currentTimeMillis()
+            val last = S.s("diag_up_at", "").toLongOrNull() ?: 0L
+            if (last > 0L && now - last < MIN_GAP_MS) {
+                WavyLog.i("WavyDiag", "failure not sent: the last one went " + ((now - last) / 1000L) + "s ago")
+                return
+            }
+            if (running) return
+            running = true
+            S.put("diag_up_at", now.toString())
+            Thread {
+                try {
+                    send(c, reason, detail, trackId)
+                } catch (t: Throwable) {
+                    WavyLog.w("WavyDiag", "failure not sent: " + (t.message ?: t.javaClass.simpleName))
+                } finally {
+                    running = false
+                }
+            }.apply { isDaemon = true; name = "wavy-diag-up" }.start()
+        } catch (t: Throwable) {
+            // a diagnostics upload must never be the reason something breaks
+        }
+    }
+
+    private fun send(c: Context, reason: String, detail: String, trackId: String) {
+        val build = runCatching {
+            val pi = c.packageManager.getPackageInfo(c.packageName, 0)
+            val code = if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
+            (pi.versionName ?: "?") + " (" + code + ")"
+        }.getOrNull() ?: "?"
+        val device = (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).trim()
+        val body = WavyLog.dump("").lines().takeLast(MAX_LINES).joinToString("\n")
+        val json = org.json.JSONObject()
+            .put("build", build)
+            .put("device", device)
+            .put("android", android.os.Build.VERSION.SDK_INT)
+            .put("reason", reason.take(300))
+            .put("detail", detail.take(600))
+            .put("track_id", trackId.take(40))
+            .put("langs", runCatching { LangGuard.selected().joinToString(",") }.getOrDefault("").take(120))
+            .put("log", body)
+        val payload = json.toString().toByteArray()
+        val conn = (java.net.URL(Api.URL + TABLE).openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 8_000
+            readTimeout = 8_000
+            doOutput = true
+            setRequestProperty("apikey", Api.KEY)
+            setRequestProperty("Authorization", "Bearer " + Api.KEY)
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Prefer", "return=minimal")
+        }
+        try {
+            conn.outputStream.use { it.write(payload) }
+            val code = conn.responseCode
+            WavyLog.i("WavyDiag", "failure sent http=" + code + " bytes=" + payload.size + " reason=" + reason.take(80))
+        } finally {
+            runCatching { conn.disconnect() }
+        }
+    }
+}
