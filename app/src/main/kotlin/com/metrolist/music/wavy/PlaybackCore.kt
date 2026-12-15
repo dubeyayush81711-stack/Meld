@@ -41,11 +41,11 @@ object PlaybackRules {
     fun isRealStop(playbackState: Int, mediaItemCount: Int): Boolean = playbackState == STATE_IDLE && mediaItemCount == 0
 
     /**
-     * How many routes one track may take: the first resolve plus at most two retries. His log (realme RMP2102,
-     * 15 Dec) reached route=5/4 and kept going, so the cap is a plain rule the tests can pin: 1, 2, 3 are allowed,
-     * 4 and beyond are not.
+     * One recovery attempt per track, and no more (Main, 15 Dec: "one recovery attempt, logged, then the track fails
+     * and the player moves on"). His log reached route=5/4 and kept going, so the rule is a constant the tests pin:
+     * 1 is allowed, 2 and beyond are not.
      */
-    const val MAX_STALE_ROUTES = 3
+    const val MAX_STALE_ROUTES = 1
 
     fun staleRouteAllowed(attempt: Int): Boolean = attempt in 1..MAX_STALE_ROUTES
 

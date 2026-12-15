@@ -92,15 +92,31 @@ object InnerTubeXPlayer {
             throw error
         } catch (error: StreamResolveException) {
             val cause = error.cause
-            newPipeBackup(videoId) ?: Result.failure(
-                if (error.reason == StreamResolveException.Reason.NETWORK && cause != null) {
-                    cause
-                } else {
-                    error
-                },
-            )
+            com.wavy.music.wavy.WavyLog.w("WavyUrl", "extractor failed video=" + videoId + " reason=" + error.reason +
+                " msg=" + (error.message ?: "-") + " cause=" + (cause?.message ?: "-"))
+            val backup = newPipeBackup(videoId)
+            if (backup != null) {
+                backup
+            } else {
+                com.wavy.music.wavy.WavyLog.w("WavyUrl", "no stream video=" + videoId + " after both extractors: " + (error.message ?: "?"))
+                Result.failure(
+                    if (error.reason == StreamResolveException.Reason.NETWORK && cause != null) {
+                        cause
+                    } else {
+                        error
+                    },
+                )
+            }
         } catch (error: Exception) {
-            newPipeBackup(videoId) ?: Result.failure(error)
+            com.wavy.music.wavy.WavyLog.w("WavyUrl", "resolve threw video=" + videoId + " type=" + error.javaClass.simpleName +
+                " msg=" + (error.message ?: "-"))
+            val backup = newPipeBackup(videoId)
+            if (backup != null) {
+                backup
+            } else {
+                com.wavy.music.wavy.WavyLog.w("WavyUrl", "no stream video=" + videoId + " after both extractors: " + (error.message ?: "?"))
+                Result.failure(error)
+            }
         }
 
     /** Backup stream finder (NewPipe Extractor). Only when the user turned it on in Settings > Playback. */
@@ -108,7 +124,15 @@ object InnerTubeXPlayer {
         // On by default since 14 Dec: YouTube started answering "This track is unavailable" to the first extractor for
         // most songs, and nothing played at all without the second one (Ayush: "kuch play nahi ho raha hai").
         if (!com.wavy.music.wavy.S.b("newpipe_backup", true)) return null
-        val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.wavy.music.wavy.NewPipeFallback.find(videoId) } ?: return null
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.wavy.music.wavy.NewPipeFallback.find(videoId) }
+        if (f == null) {
+            com.wavy.music.wavy.WavyLog.w("WavyUrl", "newpipe video=" + videoId + " found=false took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
+            return null
+        }
+        val host = runCatching { java.net.URI(f.url).host ?: "-" }.getOrDefault("-")
+        com.wavy.music.wavy.WavyLog.i("WavyUrl", "newpipe video=" + videoId + " found=true host=" + host + " urlLen=" + f.url.length +
+            " expires=" + f.expiresInSeconds + "s took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
         return Result.success(PlaybackData(null, null, null, f.format, f.url, f.expiresInSeconds, "NewPipe", emptyMap(), false, 0L, false))
     }
 

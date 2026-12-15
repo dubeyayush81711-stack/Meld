@@ -94,10 +94,9 @@ class StreamUrlCacheExpiryTest {
     }
 
     @Test
-    fun aTrackGetsThreeRoutesAndNoMore() {
+    fun aTrackGetsOneRecoveryAndNoMore() {
         assertTrue(PlaybackRules.staleRouteAllowed(1))
-        assertTrue(PlaybackRules.staleRouteAllowed(2))
-        assertTrue(PlaybackRules.staleRouteAllowed(3))
+        assertFalse("a second route must be refused: one recovery attempt, then the next track", PlaybackRules.staleRouteAllowed(2))
         assertFalse("route 4 must be refused, so route=5/4 can never happen", PlaybackRules.staleRouteAllowed(4))
         assertFalse(PlaybackRules.staleRouteAllowed(5))
         assertFalse(PlaybackRules.staleRouteAllowed(0))

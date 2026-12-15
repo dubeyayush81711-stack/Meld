@@ -623,6 +623,11 @@ class MusicService :
 
     // Flag to bypass cache when quality changes - forces fresh stream fetch
     private val bypassCacheForQualityChange = mutableSetOf<String>()
+    /**
+     * The only URL our own code may hand the player: one fetched reactively after a real playback error, used once and
+     * then forgotten. Nothing else of ours sits between the player and the resolver (Main, 15 Dec).
+     */
+    private val recoveredStreams = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
 
     // While a quality-change reload is in flight, an error must restore the same song
     // (same queue index and position) instead of auto-skipping to the next one.
@@ -3857,24 +3862,16 @@ class MusicService :
      * has to survive a dead URL at all (Main, 15 Dec).
      */
     private var expiryJob: kotlinx.coroutines.Job? = null
+    /**
+     * Nothing runs ahead of the player any more (Main, 15 Dec). This used to refresh a URL 20 seconds before it lapsed;
+     * it is kept as a no-op so the call site stays honest about what it does, and it only writes one line the first time
+     * it is asked, so a log still shows the timer is gone.
+     */
+    private var expiryTimerRetired = false
     private fun armExpiryRefresh(mediaId: String) {
-        expiryJob?.cancel()
-        expiryJob = scope.launch {
-            while (true) {
-                kotlinx.coroutines.delay(20_000)
-                val current = try { player.currentMediaItem?.mediaId } catch (e: Exception) { null }
-                if (current != mediaId) return@launch
-                val left = songUrlCache.remainingSeconds(mediaId)
-                if (left <= 0L) continue
-                if (left > 120L) continue
-                val playing = try { player.isPlaying || player.playWhenReady } catch (e: Exception) { false }
-                if (!playing) continue
-                val at = try { player.currentPosition } catch (e: Exception) { 0L }
-                com.wavy.music.wavy.WavyLog.i("WavyUrl", "pre-emptive refresh media=" + mediaId + " left=" + left + "s at=" + at + "ms")
-                songUrlCache.invalidate(mediaId)
-                try { player.prepare() } catch (e: Exception) { }
-                return@launch
-            }
+        if (!expiryTimerRetired) {
+            expiryTimerRetired = true
+            com.wavy.music.wavy.WavyLog.i("WavyUrl", "no pre-emptive refresh: the player keeps the URL it was given (media=" + mediaId + ")")
         }
     }
 
@@ -3939,8 +3936,9 @@ class MusicService :
                     " top=" + com.wavy.music.wavy.AltSource.lastTop +
                     " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
                 if (alt != null) {
-                    // a 30 second preview does not need an hour of caching
-                    songUrlCache.put(mediaId, alt, emptyMap(), "alt", 600)
+                    // labelled plainly: this is a 30 second preview, never served silently as the full track
+                    com.wavy.music.wavy.WavyLog.i("WavyUrl", "alt preview=30s media=" + mediaId + " — this is a preview, not the full track")
+                    recoveredStreams[mediaId] = alt to "alt-preview-30s"
                     try { player.prepare() } catch (e: Exception) { }
                 }
             }
@@ -5122,16 +5120,19 @@ class MusicService :
                     return@Factory dataSpec
                 }
 
-                songUrlCache[mediaId]?.let { cachedStream ->
-                    recoverSongDeduped(mediaId)
-                    currentStreamClient.value = cachedStream.clientName
-                    return@Factory dataSpec.withResolvedStream(cachedStream)
-                }
+                // Our URL cache no longer sits in front of the player (Main, 15 Dec): a song played fine at 1 PM
+                // through Meld's own path, and since the cache and the resolver went in nothing played and the player
+                // was handed an empty URI. The player now always gets the URL the resolver returns for this attempt.
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "cache not consulted media=" + mediaId + " (the resolver decides the URL)")
             } else {
                 Timber.tag(TAG).i("BYPASSING CACHE for $mediaId due to quality change")
             }
 
-            val cacheGeneration = songUrlCache.generation(mediaId)
+            recoveredStreams.remove(mediaId)?.let { (url, client) ->
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "using recovered url media=" + mediaId + " client=" + client + " len=" + url.length)
+                return@Factory dataSpec.withResolvedStream(CachedStreamUrl(url, emptyMap(), client))
+            }
+
             Timber.tag(TAG).i("FETCHING STREAM: $mediaId | quality=$audioQuality")
             val playbackData =
                 runBlocking(Dispatchers.IO) {
@@ -5231,18 +5232,9 @@ class MusicService :
 
                 val streamUrl = nonNullPlayback.streamUrl
                 currentStreamClient.value = nonNullPlayback.streamClient
-
-                songUrlCache.put(
-                    mediaId = mediaId,
-                    url = streamUrl,
-                    requestHeaders = nonNullPlayback.streamHeaders,
-                    clientName = nonNullPlayback.streamClient,
-                    expiresInSeconds = nonNullPlayback.streamExpiresInSeconds,
-                    requireBoundedRange = nonNullPlayback.requireBoundedRange,
-                    rangeChunkSizeBytes = nonNullPlayback.rangeChunkSizeBytes,
-                    useRangeChunks = nonNullPlayback.useRangeChunks,
-                    expectedGeneration = cacheGeneration,
-                )
+                // the URL is handed to the player and nowhere else: no cache entry, no expiry bookkeeping (Main, 15 Dec)
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "handing url to the player media=" + mediaId + " client=" + nonNullPlayback.streamClient +
+                    " len=" + streamUrl.length + " expires=" + nonNullPlayback.streamExpiresInSeconds + "s")
 
                 nonNullPlayback.playbackTracking?.videostatsPlaybackUrl?.baseUrl?.let {
                     playbackUrlCache[cacheKey(mediaId)] = it
