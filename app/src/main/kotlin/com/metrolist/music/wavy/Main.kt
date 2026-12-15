@@ -423,7 +423,10 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             ev.isCtrlPressed && ev.key == androidx.compose.ui.input.key.Key.DirectionLeft -> { c.seekToPrevious(); true }
             else -> false } }) {
         // rail space: everything below draws to the right of it; the full-screen player lives OUTSIDE this box so its background bleeds edge to edge in landscape (Ayush Dec 4: "mobile view me katne lag raha hai, full screen pe ho")
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).padding(start = railW)) {
+        // Every top-level screen lives inside this box, so the system navigation bar is consumed once here: no row,
+        // no dock and no mini player ends up under the bar (Main, 16 Dec, from the 1280x800 pictures). A screen that
+        // applies its own windowInsetsPadding adds nothing, because these insets are already consumed.
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(start = railW)) {
         WatchLensBudget()
         WatchTilt()
         FocusHost(pc)
