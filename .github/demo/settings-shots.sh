@@ -4,8 +4,9 @@
 mkdir -p dumps-shots
 P=com.wavy.app
 snap(){ adb exec-out screencap -p > dumps-shots/$1.png; }
-dump(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; }
-findpos(){ dump; python3 .github/demo/tap.py "$1" 2>/dev/null; }
+dump(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; }
+# the reason a row is not found has to be visible, not swallowed
+findpos(){ dump; python3 .github/demo/tap.py "$1" 2>>dumps-shots/tap_err.txt; }
 
 # the emulator boots after the script starts: wait for it, or every command lands on an offline device
 adb wait-for-device
@@ -38,6 +39,10 @@ adb shell input swipe 640 620 640 220 400 >/dev/null 2>&1; sleep 2
 snap s2_hub_middle
 adb shell input swipe 640 620 640 220 400 >/dev/null 2>&1; sleep 2
 snap s3_hub_bottom
+# all the way to the end: the last row must sit fully above the bar with a gap under it
+for k in 1 2 3 4 5 6 7 8; do adb shell input swipe 640 600 640 200 250 >/dev/null 2>&1; sleep 1; done
+sleep 2
+snap s4_hub_end
 
 # ---- every sub-page, opened from the top of the hub each time, by its own name
 for NAME in "Appearance" "Content" "Player and audio" "Lyrics" "Sound profiles" "Privacy" "Storage" "Backup and restore" "Updates" "Supported links" "About and support" "Advanced options" "Diagnostics" "Account"; do
