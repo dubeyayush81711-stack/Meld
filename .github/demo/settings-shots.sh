@@ -52,8 +52,9 @@ for NAME in "Appearance" "Content" "Player and audio" "Lyrics" "Sound profiles" 
   sleep 7
   POS=$(findpos "$NAME")
   if [ -z "$POS" ]; then
-    for k in 1 2 3 4; do
-      adb shell input swipe 640 600 640 260 350 >/dev/null 2>&1; sleep 1
+    # the hub is long: keep scrolling until the row shows up, or give up after ten tries
+    for k in $(seq 1 10); do
+      adb shell input swipe 640 620 640 240 300 >/dev/null 2>&1; sleep 1
       POS=$(findpos "$NAME")
       [ -n "$POS" ] && break
     done
