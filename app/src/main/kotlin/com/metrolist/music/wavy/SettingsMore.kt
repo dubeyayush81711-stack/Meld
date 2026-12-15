@@ -156,8 +156,11 @@ fun StorageExtraRows() {
 /** About > Licenses: a quiet list of the open-source parts Wavy is built on (legal credit). */
 @Composable
 fun LicensesPage(onBack: () -> Unit) {
+    // Names here are only the pieces actually compiled into this build, each with its real licence. The fork's lineage
+    // lives in the source and the repository, not in the app (Ayush, 15 Dec: no upstream credit, no links on this screen).
     val rows = listOf(
-        "Metrolist" to "GPL-3.0 - the music player Wavy is built on",
+        "InnerTubeX" to "GPL-3.0 - YouTube stream extraction",
+        "QuackJS" to "GPL-3.0 - JavaScript engine for stream signatures",
         "Haze" to "Apache-2.0 - blur and glass effects",
         "Backdrop" to "Apache-2.0 - liquid glass lens (Android 13+)",
         "NewPipe Extractor" to "GPL-3.0 - backup stream finder",
