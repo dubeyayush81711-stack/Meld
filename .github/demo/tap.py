@@ -27,7 +27,7 @@ for node in root.iter("node"):
         m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
         if m:
             x = (int(m.group(1)) + int(m.group(3))) // 2
-            y = (int(m.group(2)) + int(m.group(5))) // 2
+            y = (int(m.group(2)) + int(m.group(4))) // 2
             print(f"{x} {y}")
             sys.exit(0)
 sys.exit(1)
