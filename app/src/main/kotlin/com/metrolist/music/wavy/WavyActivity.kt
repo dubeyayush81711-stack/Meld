@@ -124,6 +124,26 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.CiRoute.pending = "main"
                 com.wavy.music.wavy.DeckProof.runAudible(this)
             }
+            // CI and debug only: record a few seconds of what is really playing and run the recognition stage on it, so
+            // the hit rate is measured on our own playback instead of on files someone has to send (Main, 15 Dec)
+            if (route == "demo_fp_live" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                val secs = i?.getIntExtra("fp_secs", 8) ?: 8
+                val count = (i?.getIntExtra("fp_count", 1) ?: 1).coerceIn(1, 20)
+                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    repeat(count) { n ->
+                        val f = java.io.File(cacheDir, "fp_live_" + n + ".wav")
+                        val bytes = com.wavy.music.wavy.FpTap.record(f, secs)
+                        android.util.Log.i("WavyFind", "live clip=" + n + " bytes=" + bytes + " secs=" + secs)
+                        if (bytes > 0) {
+                            val t0 = android.os.SystemClock.elapsedRealtime()
+                            val m = try { com.wavy.music.wavy.FindSong.identifyFile(f) { } } catch (e: Exception) { null }
+                            android.util.Log.i("WavyFind", "live result=" + n + " match=" + (m?.let { it.title + " | " + it.artist } ?: "none") +
+                                " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms bytes=" + bytes)
+                        }
+                        try { Thread.sleep(3_000) } catch (e: InterruptedException) { }
+                    }
+                }
+            }
             // CI only: open the full player for the song the set is on, for the portrait and landscape screenshots
             if (route == "demo_bigplayer" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.wavy.music.wavy.PartyPlayerState.openBig = true

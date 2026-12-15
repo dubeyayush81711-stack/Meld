@@ -53,8 +53,56 @@ class VolumeNormalizationAudioProcessor : BaseAudioProcessor() {
         return inputAudioFormat
     }
 
+    /**
+     * A debug tap on the audio that is actually being played: the bytes that reach the speaker are also copied here
+     * while a clip is being recorded, so a recognition test can run on real playback instead of the microphone
+     * (Main, 15 Dec). Nothing is captured unless someone arms it, and it disarms itself at the byte limit.
+     */
+    @Volatile private var tapSink: java.io.ByteArrayOutputStream? = null
+    @Volatile private var tapLimit = 0L
+    @Volatile private var tapRate = 44_100
+    @Volatile private var tapChannels = 2
+
+    fun startTap(seconds: Int, sampleRate: Int, channelCount: Int) {
+        tapRate = sampleRate
+        tapChannels = channelCount
+        val bps = if (encoding == C.ENCODING_PCM_FLOAT) 4 else bytesPerSample.coerceAtLeast(2)
+        tapLimit = (seconds.coerceIn(3, 30).toLong() * sampleRate * channelCount * bps)
+        tapSink = java.io.ByteArrayOutputStream()
+        android.util.Log.i("WavyFind", "tap armed secs=" + seconds + " rate=" + sampleRate + " ch=" + channelCount + " limit=" + tapLimit)
+    }
+
+    /** Stops the tap and writes what it caught as a wav; null when nothing was captured. */
+    fun stopTap(file: java.io.File): Int {
+        val out = tapSink ?: return 0
+        tapSink = null
+        val pcm = out.toByteArray()
+        if (pcm.isEmpty()) return 0
+        return try {
+            java.io.DataOutputStream(java.io.BufferedOutputStream(file.outputStream())).use { o ->
+                val dataLen = pcm.size
+                fun le32(v: Int) { o.write(v and 0xff); o.write((v shr 8) and 0xff); o.write((v shr 16) and 0xff); o.write((v shr 24) and 0xff) }
+                fun le16(v: Int) { o.write(v and 0xff); o.write((v shr 8) and 0xff) }
+                o.writeBytes("RIFF"); le32(36 + dataLen); o.writeBytes("WAVEfmt "); le32(16)
+                le16(1); le16(tapChannels); le32(tapRate); le32(tapRate * tapChannels * 2); le16(tapChannels * 2); le16(16)
+                o.writeBytes("data"); le32(dataLen)
+                o.write(pcm)
+            }
+            pcm.size
+        } catch (e: Exception) { 0 }
+    }
+
     override fun queueInput(inputBuffer: ByteBuffer) {
         if (!inputBuffer.hasRemaining()) return
+        // the tap reads a duplicate, so the real audio path below is untouched
+        tapSink?.let { sink ->
+            try {
+                val dup = inputBuffer.duplicate()
+                val room = (tapLimit - sink.size()).coerceAtMost(dup.remaining().toLong()).toInt()
+                if (room > 0) { val b = ByteArray(room); dup.get(b, 0, room); sink.write(b) }
+                if (sink.size() >= tapLimit) tapSink = null
+            } catch (e: Exception) { }
+        }
 
         val gain = currentGain
         val applyGain = enabled && gain.targetGainMb != 0

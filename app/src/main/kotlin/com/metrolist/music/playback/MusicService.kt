@@ -1580,6 +1580,11 @@ class MusicService :
         createdPlayer = player
 
         playerNormalizationProcessors[player] = normalizationProcessor
+        // the recognition test records the audio that is really being played (Main, 15 Dec)
+        com.wavy.music.wavy.FpTap.start = { secs ->
+            try { normalizationProcessor.startTap(secs, player.audioFormat?.sampleRate ?: 44_100, player.audioFormat?.channelCount ?: 2); true } catch (e: Exception) { false }
+        }
+        com.wavy.music.wavy.FpTap.stop = { file -> try { normalizationProcessor.stopTap(file) } catch (e: Exception) { 0 } }
         playerSilenceProcessors[player] = silenceProcessor
         playerDjProcessors[player] = djProcessor
         playerEqualizerProcessors[player] = eqProcessor

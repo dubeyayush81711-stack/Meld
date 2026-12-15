@@ -346,3 +346,20 @@ object FindSong {
         get() = ciTickState.intValue
         set(v) { ciTickState.intValue = v }
 }
+
+/**
+ * The player's own audio, handed to the recognition test: the service fills these in, so a clip can be recorded from
+ * real playback on a phone that is playing music (Main, 15 Dec). Nothing happens unless a clip is armed.
+ */
+object FpTap {
+    var start: ((Int) -> Boolean)? = null
+    var stop: ((java.io.File) -> Int)? = null
+
+    /** Records [seconds] of what is playing into [file]; returns the bytes written (0 when nothing played). */
+    fun record(file: java.io.File, seconds: Int): Int {
+        val go = start ?: return 0
+        if (!go(seconds)) return 0
+        try { Thread.sleep(seconds * 1000L + 400L) } catch (e: InterruptedException) { Thread.currentThread().interrupt() }
+        return stop?.invoke(file) ?: 0
+    }
+}
