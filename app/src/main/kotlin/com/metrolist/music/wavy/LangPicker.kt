@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -175,10 +176,11 @@ fun LangPickerScreen(onDone: () -> Unit) {
             }
 
             Spacer(Modifier.height(if (wide) 48.dp else 32.dp))
-            Text("What are we playing?", style = TextStyle(fontFamily = Anton, fontSize = h1, lineHeight = h1 * 0.9f, color = Color.White))
+            Text("What are we playing?", modifier = Modifier.onSizeChanged { android.util.Log.i("WavyPicker", "title h=" + it.height + " w=" + it.width) },
+                style = TextStyle(fontFamily = Anton, fontSize = h1, lineHeight = h1 * 0.9f, color = Color.White))
 
             // ---- subtitle and the wedding shortcut ----
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 18.dp).onSizeChanged { android.util.Log.i("WavyPicker", "subtitleRow h=" + it.height + " w=" + it.width) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Text("Pick every language the room wants.", style = TextStyle(fontFamily = Inter, fontSize = if (wide) 24.sp else 20.sp, color = Color.White.copy(alpha = 0.6f)))
                 WeddingPill(wide, lite) {
                     sel = LangPick.WEDDING.toSet().intersect(availableKeys)
@@ -198,6 +200,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
             }
             val cols = if (threeAcross) 3 else 2
             val rows = offered.chunked(cols)
+            android.util.Log.i("WavyPicker", "grid rows=" + rows.size + " cols=" + cols + " offered=" + offered.size)
             rows.forEachIndexed { r, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     row.forEachIndexed { c, (key, label) ->
@@ -223,7 +226,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
 
         // ---- the action, as a footer the grid cannot run under ----
         val enabled = effective.isNotEmpty()
-        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp).onSizeChanged { android.util.Log.i("WavyPicker", "footer h=" + it.height + " w=" + it.width) }) {
             val src = remember { MutableInteractionSource() }
             val pressed by src.collectIsPressedAsState()
             val sc by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.97f else 1f, label = "nextScale")

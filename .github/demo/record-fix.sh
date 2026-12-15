@@ -100,6 +100,8 @@ done
 adb shell wm size reset >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 3
 # ---- a card tap must queue the card and start it: Old Bollywood, Party and Wedding
 for CARD in "Hindi" "Old Bollywood" "Party" "Wedding"; do
+  # leave whatever screen the last tap opened: the player and the sheet both sit over Home
+  adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
   adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route main >/dev/null 2>&1
   sleep 4; nav 1; sleep 3
   dims=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+'); SW=${dims%x*}; SH=${dims#*x}
