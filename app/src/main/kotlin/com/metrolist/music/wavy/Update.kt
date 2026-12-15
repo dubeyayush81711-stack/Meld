@@ -74,18 +74,21 @@ object Updater {
     suspend fun check() {
         if (checking) return
         checking = true; failed = false; noBuildFound = false
+        // declared out here: the answer is read after the IO block returns
+        var sawRelease = false
+        var sawOurAsset = false
         try {
             val found = withContext(Dispatchers.IO) {
                 val c = URL(API).openConnection() as HttpURLConnection
                 c.connectTimeout = 10000; c.readTimeout = 15000; c.setRequestProperty("Accept", "application/vnd.github+json")
                 if (c.responseCode != 200) throw java.io.IOException("HTTP " + c.responseCode)
                 val txt = c.inputStream.bufferedReader().use { it.readText() }
-                val a = JSONArray(txt); var best: UpdateInfo? = null; var sawRelease = false; var sawOurAsset = false
+                val a = JSONArray(txt); var best: UpdateInfo? = null
                 for (i in 0 until a.length()) {
                     val r = a.getJSONObject(i); if (r.optBoolean("draft")) continue
+                    sawRelease = true
                     val tag = r.optString("tag_name"); val m = Regex("^wavy-test-(\\d+)$").find(tag) ?: continue
                     val n = m.groupValues[1].toInt()
-                    sawRelease = true
                     val assets = r.optJSONArray("assets") ?: continue
                     var url = ""; var size = 0L; var sha = ""
                     for (k in 0 until assets.length()) {
