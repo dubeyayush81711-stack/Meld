@@ -462,11 +462,11 @@ class MusicService :
     }
 
     /**
-     * Control build (Main, 15 Dec): he hears nothing while the decoder runs and the position advances. Our own volume
-     * path is switched off and the player starts at full volume. If sound comes back, the silence was ours; if it stays
-     * silent, it is not ours. The device's own volume is untouched.
+     * The volume control experiment, now behind a debug switch that is off by default (Main, 16 Dec): a normal build
+     * must respect the volume he sets in the app. With the switch on, the player is pinned to full volume and our own
+     * computation is bypassed, which is only useful while chasing the silence on a test install.
      */
-    private val FORCE_FULL_VOLUME = true
+    private val FORCE_FULL_VOLUME: Boolean = try { com.wavy.music.wavy.S.b("dbg_force_volume", false) } catch (e: Exception) { false }
 
     /**
      * The whole output path in one line: our volume, the preference behind it, the device's stream volume, the route,
