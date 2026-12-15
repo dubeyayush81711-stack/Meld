@@ -72,7 +72,9 @@ object InnerTubeXPlayer {
                             playlistId?.contains("MLPT") == true,
                 ).withStreamCapabilities(
                     allowHls = false,
-                    allowSabr = false,
+                    // SABR on (Main, 15 Dec): it is the transport that mints a PO token for audio-only music, and a
+                    // token-less progressive URL is what the CDN was refusing after the first range
+                    allowSabr = true,
                     allowBoundedRange = allowBoundedRange,
                 )
             val excludedClients = failedStreamClients(videoId)
