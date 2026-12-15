@@ -184,7 +184,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
                 Text("1 / 5", Modifier.padding(start = 20.dp), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Color.White.copy(alpha = 0.5f)))
             }
 
-            Spacer(Modifier.height(if (wide) 48.dp else 32.dp))
+            Spacer(Modifier.height(if (wide) 48.dp else 24.dp))
             Text("What are we playing?", modifier = Modifier.onSizeChanged { android.util.Log.i("WavyPicker", "title h=" + it.height + " w=" + it.width) },
                 style = TextStyle(fontFamily = Anton, fontSize = h1, lineHeight = h1 * 0.9f, color = Color.White))
 
@@ -202,7 +202,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(if (wide) 32.dp else 28.dp))
+            Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
 
             // ---- language cards ----
             if (!measured) {
@@ -230,10 +230,10 @@ fun LangPickerScreen(onDone: () -> Unit) {
                     }
                     if (row.size == 1 && wide) Spacer(Modifier.weight(1f))
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(if (wide) 16.dp else 10.dp))
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(if (wide) 28.dp else 16.dp))
         }
 
         // ---- the action, as a footer the grid cannot run under ----
@@ -281,20 +281,20 @@ private fun LangCard(
         else -> Color.White.copy(alpha = 0.14f)
     }
     Column(
-        mod.heightIn(min = if (wide) 144.dp else 112.dp).scale(sc * (0.96f + 0.04f * appear))
+        mod.heightIn(min = if (wide) 144.dp else 88.dp).scale(sc * (0.96f + 0.04f * appear))
             .clip(shape)
             .background(if (selected) accent.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.05f))
             .border(1.dp, border, shape)
             .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onTap)
-            .padding(if (wide) 24.dp else 20.dp),
+            .padding(if (wide) 24.dp else 14.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label.uppercase(), style = TextStyle(
-            fontFamily = Anton, fontSize = if (wide) 48.sp else 36.sp, lineHeight = if (wide) 48.sp else 36.sp,
+        Text(label.uppercase(), maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(
+            fontFamily = Anton, fontSize = if (wide) 48.sp else 26.sp, lineHeight = if (wide) 48.sp else 28.sp,
             color = if (enabled) Color.White else Color.White.copy(alpha = 0.4f)
         ))
         // no song counts on the tiles (Ayush, Dec 13: "count mat karo song"): the name is the whole label
-        Spacer(Modifier.height(if (wide) 18.dp else 12.dp))
+        Spacer(Modifier.height(if (wide) 18.dp else 4.dp))
     }
 }
 

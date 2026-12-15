@@ -75,12 +75,19 @@ adb shell cmd statusbar collapse >/dev/null 2>&1
 for SZ in 768x1280 1080x1920 1280x800; do
   adb shell wm size $SZ >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 3
   # the language picker: every eligible tile must render, and NEXT must not cover one
+  # a force-stop first, so the route really opens instead of the activity in front swallowing the intent
+  adb shell am force-stop $P >/dev/null 2>&1; sleep 3
   adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route langpick >/dev/null 2>&1
   sleep 12
   snap "x20_picker_$SZ"
   adb logcat -d 2>/dev/null | grep -a "WavyPicker" | tail -8 > "dumps-fix/picker_heights_$SZ.txt"
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml | grep -oE 'text="(ANY LANGUAGE|HINDI|PUNJABI|BHOJPURI|HARYANVI|KANNADA|MALAYALAM|ENGLISH|NEXT)"' | sort -u | tr '\n' ' ' > "dumps-fix/picker_tiles_$SZ.txt"
-  echo >> "dumps-fix/picker_tiles_$SZ.txt"
+  SW2=${SZ%x*}; SH2=${SZ#*x}
+  adb shell input swipe $((SW2*5/10)) $((SH2*72/100)) $((SW2*5/10)) $((SH2*35/100)) 500 >/dev/null 2>&1; sleep 3
+  snap "x20b_picker_scrolled_$SZ"
+  adb shell uiautomator dump /sdcard/u2.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u2.xml | grep -oE 'text="(ANY LANGUAGE|HINDI|PUNJABI|BHOJPURI|HARYANVI|KANNADA|MALAYALAM|ENGLISH|NEXT)"' | sort -u | tr '\n' ' ' > "dumps-fix/picker_tiles_scrolled_$SZ.txt"
+  echo >> "dumps-fix/picker_tiles_scrolled_$SZ.txt"
+  adb shell am force-stop $P >/dev/null 2>&1; sleep 2
   adb shell input keyevent 4; sleep 2
   # the full player for the song the set is on
   adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_bigplayer >/dev/null 2>&1
