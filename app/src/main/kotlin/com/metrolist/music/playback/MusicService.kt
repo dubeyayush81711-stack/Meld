@@ -397,6 +397,7 @@ class MusicService :
             // music is playing, so the service must outlive the screen that started it: a started service keeps going
             // when the app is closed, which is what background playback means
             try { startService(android.content.Intent(this, MusicService::class.java)) } catch (e: Exception) { }
+            try { player.currentMediaItem?.mediaId?.let { armExpiryRefresh(it) } } catch (e: Exception) { }
             android.util.Log.i("WavyIdle", "playing: idle timer cleared")
         } else {
             armIdleStop()
@@ -3631,6 +3632,16 @@ class MusicService :
      * re-resolved, never shown to the listener as an error (Main, 15 Dec: his tablet showed FILE_NOT_FOUND instead of
      * recovering).
      */
+    /** A stream that dies mid-song: an IO read failure while something was actually playing. */
+    private fun isMidPlayReadError(error: PlaybackException): Boolean {
+        val playing = try { player.isPlaying || player.playWhenReady } catch (e: Exception) { false }
+        if (!playing) return false
+        return error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
+            error.errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
+            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+    }
+
     private fun isStaleUrlError(error: PlaybackException): Boolean {
         val http = error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
         return com.wavy.music.wavy.PlaybackRules.isStaleUrl(error.errorCode, http?.responseCode) ||
@@ -3776,6 +3787,13 @@ class MusicService :
                 return
             }
 
+            // a read error in the middle of a song keeps its position and re-resolves; only after that do we move on
+            isMidPlayReadError(error) -> {
+                Timber.tag(TAG).d("Mid-play read error, re-resolving at the same position")
+                recoverStaleUrl(mediaId, failedStreamClient)
+                return
+            }
+
             isStaleUrlError(error) -> {
                 Timber.tag(TAG).d("Dead or expired stream URL detected, re-resolving instead of skipping")
                 recoverStaleUrl(mediaId, failedStreamClient)
@@ -3833,6 +3851,33 @@ class MusicService :
         }
     }
 
+    /**
+     * A signed stream URL dies on its own clock, and a song that dies at 1:01 was killed mid-read, not at a track
+     * boundary. A timer watches the current track's URL and refreshes it shortly before it lapses, so playback never
+     * has to survive a dead URL at all (Main, 15 Dec).
+     */
+    private var expiryJob: kotlinx.coroutines.Job? = null
+    private fun armExpiryRefresh(mediaId: String) {
+        expiryJob?.cancel()
+        expiryJob = scope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(20_000)
+                val current = try { player.currentMediaItem?.mediaId } catch (e: Exception) { null }
+                if (current != mediaId) return@launch
+                val left = songUrlCache.remainingSeconds(mediaId)
+                if (left <= 0L) continue
+                if (left > 120L) continue
+                val playing = try { player.isPlaying || player.playWhenReady } catch (e: Exception) { false }
+                if (!playing) continue
+                val at = try { player.currentPosition } catch (e: Exception) { 0L }
+                android.util.Log.i("WavyUrl", "pre-emptive refresh media=" + mediaId + " left=" + left + "s at=" + at + "ms")
+                songUrlCache.invalidate(mediaId)
+                try { player.prepare() } catch (e: Exception) { }
+                return@launch
+            }
+        }
+    }
+
     /** How many routes one track may try before the error is real: fresh URL, next client, alternate source, cache off. */
     private val staleUrlAttempts = java.util.concurrent.ConcurrentHashMap<String, Int>()
     private val MAX_STALE_URL_ATTEMPTS = 4
@@ -3845,8 +3890,12 @@ class MusicService :
         if (mediaId == null) { handleFinalFailure(); return }
         val attempt = (staleUrlAttempts[mediaId] ?: 0) + 1
         staleUrlAttempts[mediaId] = attempt
+        val atMs = try { player.currentPosition } catch (e: Exception) { 0L }
+        val durMs = try { player.duration } catch (e: Exception) { 0L }
         Timber.tag(TAG).w("Stale stream URL for " + mediaId + " (attempt " + attempt + "/" + MAX_STALE_URL_ATTEMPTS + ", client=" + (failedStreamClient ?: "-") + "): re-resolving")
-        android.util.Log.i("WavyUrl", "stale url media=" + mediaId + " attempt=" + attempt + " client=" + (failedStreamClient ?: "-"))
+        // every route says why it was taken and where the song was, so a rate limit or an IP block is visible in the log
+        android.util.Log.i("WavyUrl", "stale url media=" + mediaId + " route=" + attempt + "/" + MAX_STALE_URL_ATTEMPTS +
+            " client=" + (failedStreamClient ?: "-") + " at=" + atMs + "ms of " + durMs + "ms left=" + songUrlCache.remainingSeconds(mediaId) + "s")
         if (attempt > MAX_STALE_URL_ATTEMPTS) {
             staleUrlAttempts.remove(mediaId)
             markSongAsFailed(mediaId)
@@ -3860,6 +3909,19 @@ class MusicService :
         if (attempt >= 3) {
             scope.launch {
                 if (InnerTubeXPlayer.refreshAfterStreamRejection()) InnerTubeXPlayer.clearStreamClientFailures()
+            }
+            // route 3: a source that is not YouTube at all, accepted only when title and artist really match
+            scope.launch {
+                val t0 = android.os.SystemClock.elapsedRealtime()
+                val title = try { player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "" } catch (e: Exception) { "" }
+                val artist = try { player.currentMediaItem?.mediaMetadata?.artist?.toString() ?: "" } catch (e: Exception) { "" }
+                val alt = try { com.wavy.music.wavy.AltSource.find(title, artist) } catch (e: Exception) { null }
+                android.util.Log.i("WavyUrl", "route=alt media=" + mediaId + " title=" + title + " found=" + (alt != null) +
+                    " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
+                if (alt != null) {
+                    songUrlCache.put(mediaId, alt, emptyMap(), "alt", 3_600)
+                    try { player.prepare() } catch (e: Exception) { }
+                }
             }
         }
         val position = player.currentPosition

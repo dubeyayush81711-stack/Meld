@@ -69,6 +69,19 @@ internal class StreamUrlCache(
     fun clientName(mediaId: String): String? =
         synchronized(entries) { entries[mediaId]?.stream?.clientName }
 
+    /** How long the cached URL has left, in seconds; 0 when there is none or it has already lapsed. */
+    fun remainingSeconds(mediaId: String): Long = synchronized(entries) {
+        val e = entries[mediaId] ?: return@synchronized 0L
+        ((e.expiresAtMillis - currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+    }
+
+    /** The expiry the stream itself carries, so a URL can be refreshed before it lapses instead of after it dies. */
+    fun urlExpirySeconds(url: String): Long {
+        val m = Regex("[?&]expire=(\\d{9,12})").find(url) ?: return 0L
+        val at = m.groupValues[1].toLongOrNull() ?: return 0L
+        return (at - currentTimeMillis() / 1000L).coerceAtLeast(0L)
+    }
+
     fun generation(mediaId: String): Long =
         synchronized(entries) { generations[mediaId] ?: 0L }
 
