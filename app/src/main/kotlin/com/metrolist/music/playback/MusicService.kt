@@ -3878,9 +3878,11 @@ class MusicService :
         }
     }
 
-    /** How many routes one track may try before the error is real: fresh URL, next client, alternate source, cache off. */
+    /** How many routes one track may try before the error is real: one resolve plus at most two retries. */
     private val staleUrlAttempts = java.util.concurrent.ConcurrentHashMap<String, Int>()
-    private val MAX_STALE_URL_ATTEMPTS = 4
+    private val MAX_STALE_URL_ATTEMPTS = com.wavy.music.wavy.PlaybackRules.MAX_STALE_ROUTES
+    /** The track a retry is already pending for, so a second error cannot open a second retry and inflate the count. */
+    @Volatile private var retryMediaId: String? = null
 
     /**
      * Re-resolve a dead URL instead of skipping the song: drop the cached URL, refuse the client that just failed, turn
@@ -3888,17 +3890,30 @@ class MusicService :
      */
     private fun recoverStaleUrl(mediaId: String?, failedStreamClient: String?) {
         if (mediaId == null) { handleFinalFailure(); return }
+        // a retry for this track is already in flight: a second error from the same track is not a new route, and
+        // counting it was what let his log run past the budget (route=5/4) and spin a track every two seconds
+        if (retryMediaId == mediaId && retryJob?.isActive == true) {
+            com.wavy.music.wavy.WavyLog.i("WavyUrl", "error ignored media=" + mediaId + ": a retry for this track is already pending")
+            return
+        }
         val attempt = (staleUrlAttempts[mediaId] ?: 0) + 1
         staleUrlAttempts[mediaId] = attempt
         val atMs = try { player.currentPosition } catch (e: Exception) { 0L }
         val durMs = try { player.duration } catch (e: Exception) { 0L }
-        Timber.tag(TAG).w("Stale stream URL for " + mediaId + " (attempt " + attempt + "/" + MAX_STALE_URL_ATTEMPTS + ", client=" + (failedStreamClient ?: "-") + "): re-resolving")
+        // which extraction client produced the URL that just failed: the error callback does not always know, so fall
+        // back to the client the cache recorded when it stored this URL
+        val client = failedStreamClient ?: songUrlCache.clientName(mediaId) ?: "-"
+        Timber.tag(TAG).w("Stale stream URL for " + mediaId + " (attempt " + attempt + "/" + MAX_STALE_URL_ATTEMPTS + ", client=" + client + "): re-resolving")
         // every route says why it was taken and where the song was, so a rate limit or an IP block is visible in the log
         com.wavy.music.wavy.WavyLog.i("WavyUrl", "stale url media=" + mediaId + " route=" + attempt + "/" + MAX_STALE_URL_ATTEMPTS +
-            " client=" + (failedStreamClient ?: "-") + " at=" + atMs + "ms of " + durMs + "ms left=" + songUrlCache.remainingSeconds(mediaId) + "s")
-        if (attempt > MAX_STALE_URL_ATTEMPTS) {
+            " client=" + client + " at=" + atMs + "ms of " + durMs + "ms left=" + songUrlCache.remainingSeconds(mediaId) + "s")
+        // the cap is checked before anything else is started: no extra resolve, no alt lookup, no fifth route
+        if (!com.wavy.music.wavy.PlaybackRules.staleRouteAllowed(attempt)) {
             staleUrlAttempts.remove(mediaId)
+            retryMediaId = null
             markSongAsFailed(mediaId)
+            com.wavy.music.wavy.WavyLog.w("WavyUrl", "gave up media=" + mediaId + " after " + MAX_STALE_URL_ATTEMPTS +
+                " routes (client=" + client + " left=" + songUrlCache.remainingSeconds(mediaId) + "s): moving to the next track")
             handleFinalFailure()
             return
         }
@@ -3916,7 +3931,10 @@ class MusicService :
                 val title = try { player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "" } catch (e: Exception) { "" }
                 val artist = try { player.currentMediaItem?.mediaMetadata?.artist?.toString() ?: "" } catch (e: Exception) { "" }
                 val alt = try { com.wavy.music.wavy.AltSource.find(title, artist) } catch (e: Exception) { null }
-                com.wavy.music.wavy.WavyLog.i("WavyUrl", "route=alt media=" + mediaId + " title=" + title + " found=" + (alt != null) +
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "route=alt media=" + mediaId + " title=" + title + " artist=" + artist +
+                    " found=" + (alt != null) + " query=" + com.wavy.music.wavy.AltSource.lastQuery +
+                    " results=" + com.wavy.music.wavy.AltSource.lastCount + " http=" + com.wavy.music.wavy.AltSource.lastHttp +
+                    " top=" + com.wavy.music.wavy.AltSource.lastTop +
                     " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
                 if (alt != null) {
                     songUrlCache.put(mediaId, alt, emptyMap(), "alt", 3_600)
@@ -3927,8 +3945,10 @@ class MusicService :
         val position = player.currentPosition
         val index = player.currentMediaItemIndex
         retryJob?.cancel()
+        retryMediaId = mediaId
         retryJob = scope.launch {
             delay(if (attempt <= 2) 350L else 900L)
+            if (retryMediaId == mediaId) retryMediaId = null
             if (player.currentMediaItem?.mediaId != mediaId || player.currentMediaItemIndex != index) {
                 Timber.tag(TAG).d("Stale retry skipped for $mediaId: the queue moved on")
                 return@launch

@@ -40,6 +40,15 @@ object PlaybackRules {
     /** A real stop: the player has nothing left, so everything goes immediately instead of after a grace period. */
     fun isRealStop(playbackState: Int, mediaItemCount: Int): Boolean = playbackState == STATE_IDLE && mediaItemCount == 0
 
+    /**
+     * How many routes one track may take: the first resolve plus at most two retries. His log (realme RMP2102,
+     * 15 Dec) reached route=5/4 and kept going, so the cap is a plain rule the tests can pin: 1, 2, 3 are allowed,
+     * 4 and beyond are not.
+     */
+    const val MAX_STALE_ROUTES = 3
+
+    fun staleRouteAllowed(attempt: Int): Boolean = attempt in 1..MAX_STALE_ROUTES
+
     /** A language change ends the queue only when the choice really changed. */
     fun selectionChanged(before: Set<String>, after: Set<String>): Boolean = before != after
 

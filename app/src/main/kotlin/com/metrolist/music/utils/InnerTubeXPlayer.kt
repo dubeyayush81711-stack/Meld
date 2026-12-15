@@ -36,6 +36,8 @@ object InnerTubeXPlayer {
     private const val TAG = "InnerTubeXPlayer"
     private const val STREAM_CLIENT_FAILURE_TTL_MS = 5 * 60 * 1000L
     private const val DEFAULT_STREAM_TTL_SECONDS = 5 * 60
+    /** A lifetime shorter than this is not believed: it means the expiry could not be read, not that the URL dies now. */
+    private const val MIN_TRUSTED_TTL_SECONDS = 30L
 
     @Volatile
     private var applicationContext: Context? = null
@@ -368,11 +370,19 @@ object InnerTubeXPlayer {
                     audioTrack = null,
                 ),
             streamUrl = audioUrl,
-            streamExpiresInSeconds =
-                expiresAt
-                    ?.let { ((it.toEpochMilliseconds() - Clock.System.now().toEpochMilliseconds()) / 1000L).toInt() }
-                    ?.coerceAtLeast(1)
-                    ?: DEFAULT_STREAM_TTL_SECONDS,
+            // A lifetime is only a lifetime when it is a real one. His log (15 Dec) showed URLs resolving and being
+            // counted stale at the same instant: an expiry that was unreadable, or already in the past, was clamped to
+            // one second and lapsed immediately. Anything under half a minute is treated as no expiry at all, which the
+            // cache then never refreshes on a timer.
+            streamExpiresInSeconds = run {
+                val secs = expiresAt?.let { (it.toEpochMilliseconds() - Clock.System.now().toEpochMilliseconds()) / 1000L }
+                val ttl = if (secs != null && secs >= MIN_TRUSTED_TTL_SECONDS) secs.toInt() else DEFAULT_STREAM_TTL_SECONDS
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "resolve video=" + videoId + " client=" + clientName +
+                    " expiry=" + (if (secs != null && secs >= MIN_TRUSTED_TTL_SECONDS) secs.toString() + "s" else "unknown") +
+                    " reason=" + (if (secs == null) "no expire in the url" else if (secs < MIN_TRUSTED_TTL_SECONDS) "expire already past (" + secs + "s)" else "ok") +
+                    " ttl=" + ttl + "s")
+                ttl
+            },
             streamClient = clientName,
             streamHeaders = headers,
             requireBoundedRange = this.requireBoundedRange,
