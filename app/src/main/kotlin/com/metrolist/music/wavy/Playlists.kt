@@ -95,6 +95,12 @@ object PlaylistApi {
                     .put("position", nextPosition(playlistId))
                     .put("added_by", Api.uid), ignoreDuplicates = true)
             }
+            // every playlist add is one place, so the recommender's "added" term is never blind (Main, 16 Dec)
+            runCatching {
+                TasteProfile.addedToPlaylist(
+                    Track(trackId, meta?.title.orEmpty(), meta?.artist.orEmpty(), meta?.thumb, meta?.durationS ?: 0, null, null)
+                )
+            }
             if (rows != null && rows.length() == 0) Added.Already else Added.Ok
         } catch (e: ApiError) {
             if (e.code == 0) { Pending.save(playlistId, trackId, meta); Added.Later(e.message ?: "No connection") }
