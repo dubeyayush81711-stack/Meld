@@ -195,6 +195,13 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.KindPick.forceOpen = true
                 com.wavy.music.wavy.CiRoute.pending = "kindpick"
             }
+            // CI only: open the Identifying Songs page so its result card can be photographed in portrait. The card
+            // itself only draws a sample match when the harness has set the global "wavy_ci_card" to 1, because the
+            // emulator has no microphone and a real match can never happen there.
+            if (route == "demo_card" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.wavy.music.wavy.FindPage.open = true
+                android.util.Log.i("WavySet", "ci result card opened, sample=" + android.provider.Settings.Global.getString(contentResolver, "wavy_ci_card"))
+            }
             // CI only: measure what analysing a long track costs the heap
             if (route == "demo_mix" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.wavy.music.wavy.MixProbe.run(this)

@@ -137,6 +137,10 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         // button is pressed"). The card is inert on appear and on tap; only the play control starts the track.
         if (m.score < 0.8f) android.widget.Toast.makeText(ctx, "Not sure about this one - tap the mic again if it is wrong.", android.widget.Toast.LENGTH_LONG).show()
     }
+    // CI only: the emulator has no microphone, so a real match can never be produced there. With the global
+    // "wavy_ci_card" set to 1 the result card renders with a fixed sample match so the layout can be photographed.
+    // It is off for every real install: nothing sets it except the test harness.
+    val cardDemo = remember { runCatching { android.provider.Settings.Global.getString(ctx.contentResolver, "wavy_ci_card") == "1" }.getOrDefault(false) }
     val listening = phase == 1
     val pulse = rememberInfiniteTransition(label = "idr")
     val k by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Restart), label = "idk")
@@ -224,8 +228,17 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
             Spacer(Modifier.weight(1f))
 
             // ---- the result, or My Music while nothing is found yet ----
-            val m = result
-            if (phase == 2 && m != null) {
+            val sample = if (cardDemo) FindSong.Match(
+                title = "The Humma Song",
+                artist = "A.R. Rahman, Badshah, Tanishk Bagchi, Shashaa Tirupati",
+                score = 0.9f,
+                album = "OK Jaanu (Original Motion Picture Soundtrack)",
+                cover = null,
+                link = null,
+                via = "sample",
+            ) else null
+            val m = result ?: sample
+            if ((phase == 2 || sample != null) && m != null) {
                 ResultCard(m, tops.firstOrNull(),
                     onPlay = { if (tops.isNotEmpty()) playTracks(pc, tops, 0, "Identified song") },
                     onAdd = { tops.firstOrNull()?.id?.let { adding = it } },
