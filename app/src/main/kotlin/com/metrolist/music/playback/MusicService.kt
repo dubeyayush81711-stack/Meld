@@ -500,6 +500,7 @@ class MusicService :
     private fun applyEffectiveVolume() {
         if (!::player.isInitialized || isCrossfading) return
         player.volume = if (FORCE_FULL_VOLUME) 1f else calculateEffectiveVolume()
+        com.wavy.music.wavy.GainLedger.set("player", player.volume)
         logAudioPath("apply")
     }
 

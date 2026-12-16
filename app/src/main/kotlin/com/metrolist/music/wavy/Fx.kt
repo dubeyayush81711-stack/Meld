@@ -275,6 +275,10 @@ object WavyFx {
             val hp = kind == "earbuds" || kind == "wired"
             WavySpatial.night = !original && S.b("fx_night")
             WavySpatial.gain = if (original) 1f else 1f + S.f("vol_boost", 0f).coerceIn(0f, 1f)
+            // the peak line on his phone could not say which stage pushed it to full scale; this is where it is decided
+            GainLedger.set("spatial", WavySpatial.gain)
+            GainLedger.set("loudAmt", loudV)
+            GainLedger.set("bassAmt", bassV)
             WavySpatial.rotationHz = 0.05f + 0.35f * S.f("fx_8d_speed", 0.3f)
             WavySpatial.amount3d = S.f("fx_spatial_amt", 0.5f); WavySpatial.depth8d = S.f("fx_8d_depth", 0.8f)
             WavySpatial.mode = if (original) 0 else if (S.b("fx_8d")) 2 else if (S.b("fx_spatial")) 1 else 0

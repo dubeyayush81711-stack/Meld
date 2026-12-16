@@ -51,6 +51,8 @@ class SilenceDetectorAudioProcessor(
     // is consuming audio and we are producing silence" from "the audio is fine and the silence is downstream"
     // (Main, 15 Dec: he hears nothing while the position advances).
     @Volatile private var peakSinceLog = 0
+    @Volatile private var clippedSinceLog = 0
+    @Volatile private var samplesSinceLog = 0
     @Volatile private var lastPeakLogAt = 0L
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -68,19 +70,32 @@ class SilenceDetectorAudioProcessor(
                 val dup = inputBuffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
                 val base = dup.position()
                 var peak = 0
+                var clipped = 0
+                var samples = 0
                 var i = base
                 while (i + 1 < dup.limit()) {
                     val v = kotlin.math.abs(dup.getShort(i).toInt())
                     if (v > peak) peak = v
+                    if (v >= 32767) clipped++
+                    samples++
                     i += 2
                 }
                 if (peak > peakSinceLog) peakSinceLog = peak
+                clippedSinceLog += clipped
+                samplesSinceLog += samples
                 val now = android.os.SystemClock.elapsedRealtime()
                 if (now - lastPeakLogAt >= 1_000L) {
                     lastPeakLogAt = now
+                    // how much of the last second sat at full scale, and every stage that can raise the level: a peak of
+                    // 32767 with nothing boosting means the stream itself is mastered that loud (his log, 16 Dec)
+                    val share = if (samplesSinceLog > 0) clippedSinceLog * 1000 / samplesSinceLog else 0
                     com.wavy.music.wavy.WavyLog.i("WavyAudioOut", "pcm peak=" + peakSinceLog + "/32767 sr=" + sampleRate +
-                        " ch=" + channelCount + " instant=" + instantModeEnabled)
+                        " ch=" + channelCount + " instant=" + instantModeEnabled +
+                        " fullscale=" + (share / 10) + "." + (share % 10) + "%" +
+                        " gains=" + com.wavy.music.wavy.GainLedger.line())
                     peakSinceLog = 0
+                    clippedSinceLog = 0
+                    samplesSinceLog = 0
                 }
             }
         }
