@@ -60,7 +60,7 @@ fun BackupSettings(onBack: () -> Unit) {
         if (uri != null) { vm.backup(ctx, uri); lastMs = System.currentTimeMillis(); S.put("last_backup_ms", lastMs.toString()) }
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) pending = uri }
-    SPage("Backup and restore", onBack) {
+    SPage("Backup and import", onBack) {
         SSection("Backup")
         SNote("A backup file holds the library data stored on this phone: downloads list, local playlists and likes, and engine settings. Your Wavy account settings are saved to your account by themselves.")
         SNav("Back up now", "Save a backup file to a place you choose.") { make.launch("wavy-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".backup") }

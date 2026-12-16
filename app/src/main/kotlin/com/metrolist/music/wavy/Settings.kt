@@ -123,6 +123,16 @@ fun SPick(title: String, desc: String = "", options: List<Pair<String, String>>,
     }
 }
 
+/** Hub row: a small monochrome icon, the title and subtitle, and a chevron, the way the reference's hub reads. */
+@Composable
+fun SNavIcon(icon: Int, title: String, desc: String = "", onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).liquidPress().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(icon), null, Modifier.size(21.dp), tint = Color(0xFFC9C4D2))
+        Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(title, style = ts(17, FontWeight.Medium)); if (desc.isNotEmpty()) Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
+        Icon(painterResource(R.drawable.navigate_next), null, Modifier.size(18.dp), tint = Color(0x59FFFFFF))
+    }
+}
+
 @Composable
 fun SNav(title: String, desc: String = "", value: String? = null, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).liquidPress().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -182,50 +192,32 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
             else hits.forEach { e -> SNav(e.title, e.page) { q = ""; go(e.route) } }
             Spacer(Modifier.height(30.dp))
         } else {
+        // the storage row carries the live number, the way the reference does
+        var storageLine by remember { mutableStateOf("") }
+        val hubCtx = LocalContext.current
+        LaunchedEffect(Unit) {
+            val sz = withContext(Dispatchers.IO) { runCatching { StorageGuard.sizes(hubCtx) }.getOrNull() }
+            if (sz != null) {
+                fun mb(b: Long) = if (b >= 1_000_000_000L) "%.1f GB".format(b / 1e9) else "%.0f MB".format(b / 1e6)
+                storageLine = mb(sz.app + sz.cache) + " used  ·  " + mb(sz.free) + " free"
+            }
+        }
         SSection("Interface")
-        SNav("Appearance", "Theme, font, wallpaper and the look of Wavy") { go("set:display") }
-        SNav("Content", "Videos, languages, explicit content and proxy") { go("set:content") }
+        SNavIcon(R.drawable.palette, "Appearance", "Theme, fonts and player appearance") { go("set:display") }
+        SNavIcon(R.drawable.language, "Content", "Language, feed, discovery") { go("set:content") }
         SSection("Playback")
-        SNav("Player and audio", "Quality, sound effects, equalizer, queue and SponsorBlock") { go("set:playback") }
-        SNav("Lyrics", "Timing offset and where lyrics come from") { go("set:lyrics") }
-        SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
+        SNavIcon(R.drawable.play, "Player and audio", "Audio, transitions, queue") { go("set:playback") }
+        SNavIcon(R.drawable.lyrics, "Lyrics", "Lyric fetching and translation") { go("set:lyrics") }
         SSection("Privacy and security")
-        SNav("Privacy", "Listening history, search history, screenshots and error reports") { go("set:privacy") }
+        SNavIcon(R.drawable.security, "Privacy", "History, screenshot restrictions") { go("set:privacy") }
         SSection("Storage and data")
-        SNav("Storage", "Cache, downloads and the space Wavy uses") { go("set:data") }
-        SNav("Backup and restore", "Save or restore the library data on this phone") { go("set:backup") }
+        SNavIcon(R.drawable.storage, "Storage", storageLine.ifBlank { "Downloads, cache and the space Wavy uses" }) { go("set:data") }
+        SNavIcon(R.drawable.restore, "Backup and import", "Back up your library or import it from other apps") { go("set:backup") }
         SSection("Application and about")
-        SNav("Updates", "Check for a newer Wavy build") { go("set:updates") }
-        SNav("Supported links", "Which links open in Wavy") { go("set:links") }
-        SNav("About and support", "Credits, licenses and support") { go("set:about") }
-        SNav("Advanced options", "Sleep timer, party, smart controls and more") { go("set:adv") }
-        SNav("Ultron AI", "Style, voice reply and chat history") { go("set:ultron") }
-        SNav("Diagnostics", "Tap count and main-thread stalls - share a report if a tap does nothing") { go("set:diag") }
-        SNav("Account", "Your profile, sign-in and playlist import accounts") { go("set:accounts") }
-        var resetAsk by remember { mutableStateOf(false) }
-        val resetCtx = LocalContext.current
-        val resetScope = rememberCoroutineScope()
-        SNav("Reset all settings", "Puts every setting back to how Wavy ships. Your history, likes and saved playlists stay.") { resetAsk = true }
-        if (resetAsk) {
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { resetAsk = false },
-                title = { Text("Reset all settings?", style = ts(18, FontWeight.Bold)) },
-                text = {
-                    Text(
-                        "Every setting goes back to how Wavy ships: DJ blend and crossfade on, tap sound with haptic on, and your other tweaks gone. Your listening history, likes, saved playlists and picked languages are not touched.",
-                        style = ts(14),
-                    )
-                },
-                confirmButton = {
-                    Text("Reset", Modifier.clickable { resetAsk = false; resetScope.launch { SettingsReset.run(resetCtx) } }.padding(12.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFFF6B8A)))
-                },
-                dismissButton = {
-                    Text("Cancel", Modifier.clickable { resetAsk = false }.padding(12.dp), style = ts(15))
-                },
-            )
+        SNavIcon(R.drawable.link, "Open supported links", "Choose which links open in Wavy") { go("set:links") }
+        SNavIcon(R.drawable.info, "About Wavy", "Developer, community links and licenses") { go("set:about") }
         }
-        SNav("Sign out", "Leave this account on this phone") { onSignOut() }
-        }
+
     }
 }
 
@@ -347,6 +339,8 @@ fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -
         QualityPick("Download quality", "Applies to new downloads. A song already downloaded plays from its saved copy.", DownloadAudioQualityKey)
         SDivider()
         SSection("Sound")
+        SNav("Sound profiles", "Earbuds, speaker and car detection") { go("set:sound") }
+
         SToggle("Gapless playback", "Removes any gaps or pauses that may occur in between tracks.", object : MutableState<Boolean> {
             override var value: Boolean get() = gap; set(v) { gap = v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
         SDivider()
@@ -498,12 +492,14 @@ fun NotifSettings(onBack: () -> Unit) {
 }
 
 @Composable
-fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
+fun AboutSettings(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val ver = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (e: Exception) { "1.0.0" } }
-    SPage("About and support", onBack) {
+    var resetAsk by remember { mutableStateOf(false) }
+    val resetScope = rememberCoroutineScope()
+    SPage("About Wavy", onBack) {
         Row(Modifier.padding(20.dp, 20.dp, 20.dp, 0.dp), verticalAlignment = Alignment.CenterVertically) { Text("Developer", Modifier.weight(1f), style = ts(18, FontWeight.Medium)); Text("Ayush Dubey", Modifier, style = ts(16, FontWeight.Medium)) }
-        Row(Modifier.padding(20.dp, 14.dp, 20.dp, 0.dp), verticalAlignment = Alignment.CenterVertically) { val c0 = androidx.compose.ui.platform.LocalContext.current
+        Row(Modifier.padding(20.dp, 14.dp, 20.dp, 0.dp), verticalAlignment = Alignment.CenterVertically) { val c0 = LocalContext.current
             Text("Follow", Modifier.weight(1f), style = ts(18, FontWeight.Medium))
             Text("@theayush.ad", Modifier.clickable { try { c0.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://instagram.com/theayush.ad")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { } }.padding(vertical = 5.dp), style = ts(16, FontWeight.Normal, Color(0xFFB9B2C4))) }
         Row(Modifier.padding(20.dp, 20.dp, 20.dp, 0.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -517,12 +513,42 @@ fun AboutSettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
             }.padding(vertical = 5.dp), style = ts(16, FontWeight.Normal, Color(0xFFB9B2C4)))
         }
         SDivider()
+        SSection("App")
+        SNav("Updates", if (Updater.checking) "Checking..." else "Version $ver · check for a newer build") { go("set:updates") }
+        SNav("Advanced options", "Sleep timer, party, smart controls and more") { go("set:adv") }
+        SNav("Diagnostics", "Tap count and main-thread stalls") { go("set:diag") }
+        SNav("Account", "Your profile, sign-in and playlist import accounts") { go("set:accounts") }
+        SDivider()
+        SSection("Community and support")
+
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(20.dp), 0.8f)) {
-        SNav("Alternate website", "bangersongs.vercel.app") { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://bangersongs.vercel.app"))) } catch (_: Exception) {} }
-        SNav("Licenses", "Open-source parts Wavy is built on") { go("set:licenses") }
-        SNav("Wavy Wrapped", "Your year in music. Private, opt-in, deletable.") { go("wrapped") }
-        SNav("Report a problem", "Send a description with photos or a video.") { go("report") }
-        SNav("Install help", "If Android shows a warning while installing") { go("set:install") }
+            SNav("Alternate website", "bangersongs.vercel.app") { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://bangersongs.vercel.app"))) } catch (_: Exception) {} }
+            SNav("Licenses", "Open-source parts Wavy is built on") { go("set:licenses") }
+            SNav("Wavy Wrapped", "Your year in music. Private, opt-in, deletable.") { go("wrapped") }
+            SNav("Report a problem", "Send a description with photos or a video.") { go("report") }
+            SNav("Install help", "If Android shows a warning while installing") { go("set:install") }
+        }
+        SDivider()
+        SSection("This phone")
+        SNav("Reset all settings", "Puts every setting back to how Wavy ships. Your history, likes and saved playlists stay.") { resetAsk = true }
+        SNav("Sign out", "Leave this account on this phone") { onSignOut() }
+        if (resetAsk) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { resetAsk = false },
+                title = { Text("Reset all settings?", style = ts(18, FontWeight.Bold)) },
+                text = {
+                    Text(
+                        "Every setting goes back to how Wavy ships: DJ blend and crossfade on, tap sound with haptic on, and your other tweaks gone. Your listening history, likes, saved playlists and picked languages are not touched.",
+                        style = ts(14),
+                    )
+                },
+                confirmButton = {
+                    Text("Reset", Modifier.clickable { resetAsk = false; resetScope.launch { SettingsReset.run(ctx) } }.padding(12.dp), style = ts(15, FontWeight.SemiBold, Color(0xFFFF6B8A)))
+                },
+                dismissButton = {
+                    Text("Cancel", Modifier.clickable { resetAsk = false }.padding(12.dp), style = ts(15))
+                },
+            )
         }
     }
 }
@@ -657,6 +683,9 @@ fun AdvancedSettings(pc: PlayerConnection?, go: (String) -> Unit = {}, onBack: (
         listOf("Home", "Search", "Music", "Your Library").forEachIndexed { i, n ->
             SRadio(n, if (i == 0) "The default." else "", startTab == i) { startTab = i; S.put("start_tab", i.toString()) }
         }
+        SDivider()
+        SSection("Ultron")
+        SNav("Ultron AI", "Style, voice reply and chat history") { go("set:ultron") }
     }
 }
 

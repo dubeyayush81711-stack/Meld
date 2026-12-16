@@ -10,6 +10,17 @@ data class SEntry(val title: String, val route: String, val page: String)
  */
 object SettingsSearch {
     val all: List<SEntry> = listOf(
+    SEntry("Backup and import", "set:backup", "Backup and import"),
+    SEntry("Open supported links", "set:links", "Open supported links"),
+    SEntry("Advanced options", "set:about", "About Wavy"),
+    SEntry("Diagnostics", "set:about", "About Wavy"),
+    SEntry("Account", "set:about", "About Wavy"),
+    SEntry("Updates", "set:about", "About Wavy"),
+    SEntry("Sign out", "set:about", "About Wavy"),
+    SEntry("Reset all settings", "set:about", "About Wavy"),
+    SEntry("Sound profiles", "set:playback", "Player and audio"),
+    SEntry("About Wavy", "set:about", "About Wavy"),
+
     SEntry("Song videos", "set:content", "Content"),
     SEntry("Languages for music", "set:content", "Content"),
     SEntry("Allow explicit content", "set:content", "Content"),

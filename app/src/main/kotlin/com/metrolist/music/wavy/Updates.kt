@@ -48,6 +48,7 @@ fun UpdatesPage(onBack: () -> Unit) {
             runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty()
                 .ifBlank { WAVY_VERSION }
         }
+
         Column(Modifier.padding(20.dp, 14.dp)) {
             Text("This phone", style = ts(13, color = W.Dim))
             Text("Wavy  ·  version $installed", Modifier.padding(top = 4.dp), style = ts(20, FontWeight.Bold))
