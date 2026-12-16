@@ -2957,10 +2957,16 @@ class MusicService :
             }
         }
         lastTransitionedMediaId = mediaItem?.mediaId
-        // the offset the player really began this track at, so a playback_diag row proves where a track starts
+        // the offset the player really began this track at, so a playback_diag row proves where a track starts.
+        // A null item is the queue emptying, not a play: logging it as "begin media=-" made his diag log read like the
+        // app had started playing a track with no id (16 Dec).
         runCatching {
-            com.wavy.music.wavy.WavyLog.i("WavyPlay", "begin media=" + (mediaItem?.mediaId ?: "-") +
-                " start-offset=" + player.currentPosition + "ms reason=" + reason)
+            if (mediaItem == null) {
+                com.wavy.music.wavy.WavyLog.i("WavyPlay", "queue emptied reason=" + reason + " playing=" + player.isPlaying)
+            } else {
+                com.wavy.music.wavy.WavyLog.i("WavyPlay", "begin media=" + mediaItem.mediaId +
+                    " start-offset=" + player.currentPosition + "ms reason=" + reason)
+            }
         }
         // Ayush, Dec 14: the volume the player really has at the start of every song, so "no sound" can be proven
         // or ruled out from a run instead of guessed.
