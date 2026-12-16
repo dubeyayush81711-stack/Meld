@@ -1319,23 +1319,33 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                     BackHandler { close() }
                     val sdM = rememberSheetDrag { close() }
                     Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close(); pick = false }) {
-                        Column(Modifier.align(Alignment.BottomCenter).then(sdM.mod).widthIn(max = 560.dp).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 12.dp)) {
-                            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
-                            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // The song menu used to grow to its content: eleven rows filled the screen, the handle sat at the
+                        // very top, and the last row was cut off by the system bar (Ayush, 16 Dec: "slam open, weird").
+                        // It now opens part-way with the handle in view and scrolls inside itself, so the rest is a
+                        // drag away and the final row can always come fully into view above the system bar.
+                        val sheetCap = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.62f)
+                        Column(Modifier.align(Alignment.BottomCenter).then(sdM.mod).widthIn(max = 560.dp).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().semantics { contentDescription = "wavy-song-sheet" }) {
+                            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)).semantics { contentDescription = "wavy-sheet-handle" })
+                            Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Cover(t.cover, 56.dp, 10)
                                 Column(Modifier.padding(start = 14.dp)) {
                                     Text(t.title, style = ts(18, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(t.artist, style = ts(14, color = Color(0xFFC9C1D3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
+                            Box(Modifier.heightIn(max = (sheetCap - 132.dp).coerceAtLeast(150.dp))) {
+                            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 10.dp)) {
+                            // One clean row, a plain icon: the icon used to sit in a circle inside a rounded card, which
+                            // is the same circle-in-a-rectangle look he objected to on the nav (Ayush, 16 Dec).
                             @Composable fun R2(icon: Int, title: String, sub: String?, red: Boolean = false, go: () -> Unit) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).clickable(onClick = go).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(36.dp).clip(CircleShape).background(if (red) Color(0x33FF6B8A) else Color(0x22FFFFFF)).lens(), contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(20.dp), tint = if (red) Color(0xFFFF6B8A) else Color(0xFFE9E4EE)) }
-                                    Column(Modifier.padding(start = 14.dp)) {
+                                Row(Modifier.fillMaxWidth().clickable(onClick = go).padding(horizontal = 22.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(painterResource(icon), null, Modifier.size(22.dp), tint = if (red) Color(0xFFFF6B8A) else Color(0xFFE9E4EE))
+                                    Column(Modifier.padding(start = 18.dp)) {
                                         Text(title, style = ts(16, FontWeight.Medium, if (red) Color(0xFFFF6B8A) else Color.White))
                                         if (sub != null) Text(sub, style = ts(12, color = Color(0xFF9F98AB)))
                                     }
                                 }
+                                Box(Modifier.fillMaxWidth().padding(start = 62.dp, end = 22.dp).height(1.dp).background(Color(0x14FFFFFF)))
                             }
                                 R2(R.drawable.wavy_next, "Play next", "Plays right after this song") { close(); pc?.playNext(t.toMeta().toMediaItem()) }
                                 R2(R.drawable.wi_queue, "Add to queue", "Adds to the end of the queue") { close(); pc?.addToQueue(t.toMeta().toMediaItem()) }
@@ -1356,6 +1366,8 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
                                 R2(R.drawable.download, "Save to phone storage", "A file in Music/Wavy (ogg or m4a) that any player opens") { saveToPhone() }
                                 if (isDone) R2(R.drawable.wi_trash, "Remove download", "Delete the offline copy", red = true) { close(); WDl.remove(ctx, t.id); Toast.makeText(ctx, "Removed from Downloads", Toast.LENGTH_SHORT).show() }
                                 R2(R.drawable.palette, "Player background", playerBgLabel()) { close(); bgPick = true }
+                            }
+                            }
                         }
                     }
                 }

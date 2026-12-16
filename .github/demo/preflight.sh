@@ -28,6 +28,8 @@ ensureLogin(){
 # a screenshot of the wrong screen is worse than no screenshot: say which marker was missing
 expectNotWelcome(){ if grep -q 'Get Started' "$D/$1.xml" 2>/dev/null; then echo "$1: wrong screen, welcome page" >> "$D/wrongscreen.txt"; fi; }
 expect(){ if ! grep -q "$1" "$D/$2.xml" 2>/dev/null; then echo "$2: wrong screen, no '$1'" >> "$D/wrongscreen.txt"; fi; }
+# drag the open sheet's list towards its end, at whatever size the emulator is running
+scrollSheet(){ local sz W H; sz=$(adb shell wm size | sed 's/.*: //'); W=${sz%x*}; H=${sz#*x}; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/2)) 300; }
 dismiss(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; local xy; xy=$(python3 .github/demo/tap.py "Later" 2>/dev/null); [ -n "$xy" ] && adb shell input tap $xy && sleep 2; }
 
 adb wait-for-device
@@ -50,7 +52,7 @@ adb logcat -d 2>/dev/null | grep -aiE "WavyAuth|WavyLogin|demo_login|signIn|inva
 
 for SZ in $SIZES; do
   adb shell wm size "$SZ" >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 4
-  for SCREEN in home search podcasts songpage miniplayer player lyricsA lyricsB settings wizard1 wizard2 wizard3 wizard4 wizard5 card; do
+  for SCREEN in home search podcasts songpage songmenu songmenu_end miniplayer player lyricsA lyricsB settings wizard1 wizard2 wizard3 wizard4 wizard5 card; do
     adb shell am force-stop $P >/dev/null 2>&1; sleep 2
     adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
     case $SCREEN in
@@ -58,6 +60,8 @@ for SZ in $SIZES; do
       search)   route main; sleep 8; dismiss; route demo_page --ei wavy_tab 1; sleep 6 ;;
       podcasts) route main; sleep 8; dismiss; route demo_page --es wavy_cat "Podcasts"; sleep 8 ;;
       songpage) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2; sleep 8 ;;
+      songmenu) route main; sleep 8; dismiss; tapOn "Song options"; sleep 4 ;;
+      songmenu_end) route main; sleep 8; dismiss; tapOn "Song options"; sleep 3; scrollSheet; sleep 2 ;;
       miniplayer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 12 ;;
       player)   route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 12 ;;
       lyricsA)  route main; sleep 8; dismiss; route demo_lyrics --es wavy_lyrics a; sleep 14 ;;
@@ -76,6 +80,8 @@ for SZ in $SIZES; do
       search) expect "Search" "${SCREEN}_$SZ" ;;
       podcasts) expect "Stories and Horror" "${SCREEN}_$SZ" ;;
       songpage) expect "Follow" "${SCREEN}_$SZ" ;;
+      songmenu) expect "wavy-song-sheet" "${SCREEN}_$SZ" ;;
+      songmenu_end) expect "wavy-song-sheet" "${SCREEN}_$SZ" ;;
       miniplayer) expect "wavy-mini-player" "${SCREEN}_$SZ" ;;
       player)   expect "Ashke" "${SCREEN}_$SZ" ;;
       lyricsA)  expect "alpha" "${SCREEN}_$SZ" ;;
