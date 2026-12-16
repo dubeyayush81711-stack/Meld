@@ -67,23 +67,38 @@ object AltSource {
         return WRONG_VERSION.any { w -> Regex("\\b" + w + "\\b").containsMatchIn(g) }
     }
 
-    /** True when a candidate really is the song we are playing: the title matches and the artist appears in the credit. */
+    /**
+     * True when a candidate really is the song we are playing.
+     *
+     * Playing the wrong song under his title is the worst outcome there is, so this refuses by construction rather
+     * than letting a loose rule through and guarding later. Two holes were open (found 16 Dec from his own diag log):
+     *
+     *  - A blank artist passed on the title alone, and a catalogue title that is merely a fragment of a long video
+     *    title counted as the same song: "Aaja Baby" was accepted for "Aaja Baby Seat Pe | Tu Gaddi Ghani Bhagava Hai
+     *    | Vikram, Khushi Baliyan | New Haryanvi Song 2022". With no artist to compare, only an exact title is enough.
+     *  - A catalogue's credit field repeats the song title after the singer ("Nakash Aziz - Aaja Baby"), so the title
+     *    word "aaja" satisfied the artist check and a different singer passed. Title words are no longer artist words.
+     */
     fun matches(wantTitle: String, wantArtist: String, gotTitle: String, gotArtist: String): Boolean {
         val w = norm(wantTitle)
         val g = norm(gotTitle)
         if (w.isBlank() || g.isBlank()) return false
-        val titleOk = w == g || g.contains(w) || w.contains(g)
-        if (!titleOk) return false
+        val wt = w.split(" ").filter { it.isNotBlank() }.toSet()
+        val gt = g.split(" ").filter { it.isNotBlank() }.toSet()
+        val exact = w == g
+        // the candidate's whole title has to be words we asked for: "aaja baby" passes this, a different song does not
+        val covered = gt.isNotEmpty() && gt.all { it in wt }
+        if (!exact && !covered) return false
         val a = norm(wantArtist)
-        if (a.isBlank()) return true
-        val b = norm(gotArtist)
-        if (b.isBlank()) return false
-        // the credited artist is often a long list of names on Indian film songs, and so is the one we are looking for:
-        // one shared name of four letters or more anywhere in the credit is enough, which is what makes a match
-        // possible without ever accepting a different song (Main, 15 Dec)
-        val want = a.split(" ").filter { it.length >= 4 }
-        val got = b.split(" ").toSet()
-        return want.isEmpty() || want.any { it in got }
+        // no artist to check: only the same title, word for word
+        if (a.isBlank()) return exact
+        // the title words are not names: drop them from both sides before the artist is compared
+        val titleWords = gt + wt
+        val want = a.split(" ").filter { it.length >= 4 && it !in titleWords }
+        val got = norm(gotArtist).split(" ").filter { it.length >= 4 && it !in titleWords }.toSet()
+        // nothing left to compare on the artist side: fall back to the exact title rather than accept blindly
+        if (want.isEmpty() || got.isEmpty()) return exact
+        return want.any { it in got }
     }
 
     /** Duration confirmation: the same song is the same length, give or take a few seconds. */
@@ -91,7 +106,8 @@ object AltSource {
         // a player that has not loaded yet reports a few milliseconds, and a catalogue sometimes reports 0: neither is
         // evidence of a different song, so only a real length is used as a gate
         if (wantSec <= 30 || gotMillis <= 0L) return true
-        return kotlin.math.abs(gotMillis / 1000L - wantSec) <= 15L
+        // 8 seconds, not 15: a 166 s match for a longer track is a different recording (Main, 16 Dec)
+        return kotlin.math.abs(gotMillis / 1000L - wantSec) <= 8L
     }
 
     private fun get(url: String, timeoutMs: Int = 6_000): Pair<Int, String> {
