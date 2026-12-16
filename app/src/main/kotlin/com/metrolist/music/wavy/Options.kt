@@ -242,8 +242,8 @@ private fun EqSheet(pc: PlayerConnection, onClose: () -> Unit) {
     }
     val sd = rememberSheetDrag(onClose)
     Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = sd.dismiss)) {
-        Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.66f).glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(22.dp)) {
-            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
+        Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.66f).glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.verticalScroll(rememberScrollState()).navigationBarsPadding().semantics { contentDescription = "wavy-sheet" }.padding(22.dp)) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)).semantics { contentDescription = "wavy-sheet-handle" })
             Text("Equalizer", Modifier.padding(top = 12.dp), style = ts(24, FontWeight.SemiBold))
             if (err != null) Text(err, Modifier.padding(top = 10.dp), style = ts(14, color = Color(0xFFFFB3D1)))
             Text("Effects", Modifier.padding(top = 16.dp, bottom = 8.dp), style = ts(15, color = Color(0xFFC9C1D3)))

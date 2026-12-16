@@ -48,6 +48,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.palette.graphics.Palette
 import coil3.compose.AsyncImage
@@ -481,7 +483,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 if (hs > 0.01f) Icon(painterResource(R.drawable.wi_heart_filled), null, Modifier.align(Alignment.Center).size((60 + 80 * hs).dp), tint = W.Pink.copy(alpha = hs))
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x55000000), 0.2f to Color.Transparent, 0.62f to Color.Transparent, 1f to Color(0xDD000000))))
                 Row(Modifier.align(Alignment.TopStart).fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 12.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.clip(RoundedCornerShape(50)).clickable { showLang = true }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clip(RoundedCornerShape(50)).clickable { showLang = true }.semantics { contentDescription = "wavy-language-chip" }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         val nowLang = remember(pager.currentPage, tracks.size) { tracks.getOrNull(pager.currentPage)?.let { LangGuard.lang(it) }?.replaceFirstChar { c -> c.uppercase() } }
                         Text(nowLang ?: (if (langs.isEmpty()) "For You" else langs.joinToString(" + ")), style = ts(18, FontWeight.SemiBold), maxLines = 1)
                         Icon(painterResource(R.drawable.wi_down), null, Modifier.size(22.dp), tint = Color.White)
@@ -589,9 +591,9 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
             // panel anchored to the screen bottom drew its last rows behind the floating pill (pre-flight, 16 Dec), and
             // the full language list is taller than the space a short screen leaves.
             val sheetRoom = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.62f)
-            Column(Modifier.align(Alignment.BottomCenter).then(sdL.mod).padding(start = 12.dp, end = 12.dp, bottom = 106.dp).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = sheetRoom).glassPanel(RoundedCornerShape(24.dp))) {
+            Column(Modifier.align(Alignment.BottomCenter).then(sdL.mod).padding(start = 12.dp, end = 12.dp, bottom = 106.dp).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = sheetRoom).glassPanel(RoundedCornerShape(24.dp)).semantics { contentDescription = "wavy-sheet" }) {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 18.dp)) {
-                Box(Modifier.fillMaxWidth().height(28.dp).pointerInput(Unit) { detectVerticalDragGestures { _, d -> if (d > 10f) showLang = false } }, contentAlignment = Alignment.Center) { Box(Modifier.size(width = 40.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF))) }
+                Box(Modifier.fillMaxWidth().height(28.dp).pointerInput(Unit) { detectVerticalDragGestures { _, d -> if (d > 10f) showLang = false } }, contentAlignment = Alignment.Center) { Box(Modifier.size(width = 40.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)).semantics { contentDescription = "wavy-sheet-handle" }) }
                 Text("What do you want to hear?", style = ts(18, FontWeight.SemiBold))
                 Text("Pick one or more. The feed follows them.", Modifier.padding(top = 4.dp, bottom = 14.dp), style = ts(13, color = Color(0xFFB9B2C4)))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
