@@ -139,7 +139,14 @@ fun WavyApp(pc: PlayerConnection?) {
         }
         android.util.Log.i("WavyCiPlay", "q=" + qq + " found=" + hits.size + " first=" +
             (hits.firstOrNull()?.let { it.title + " | " + it.artist + " | " + it.id } ?: "none"))
-        if (hits.isNotEmpty()) playTracks(pc, listOf(hits.first()), 0, "CiPlay")
+        if (hits.isNotEmpty()) {
+            if (CiPlay.loadOnly.value) {
+                // load, do not start: the mini player and the player page render from the media item alone
+                pc?.player?.setMediaItem(hits.first().toMediaItem())
+                pc?.player?.prepare()
+                android.util.Log.i("WavyCiPlay", "loaded only: " + hits.first().title + " | " + hits.first().artist)
+            } else playTracks(pc, listOf(hits.first()), 0, "CiPlay")
+        }
     }
     LaunchedEffect(UseCase.forceOpen) { if (UseCase.forceOpen) { UseCase.forceOpen = false; stage = "usecase" } }
     LaunchedEffect(LangPick.forceOpen) { if (LangPick.forceOpen) { LangPick.forceOpen = false; stage = "langpick" } }

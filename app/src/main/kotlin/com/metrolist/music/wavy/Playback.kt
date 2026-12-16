@@ -22,6 +22,9 @@ object CiPlay {
     val q = androidx.compose.runtime.mutableStateOf("")
     val tick = androidx.compose.runtime.mutableStateOf(0)
     val done = androidx.compose.runtime.mutableStateOf(0)
+    /** CI only: put a track in the player without starting it, so the mini player and the player page can be
+     *  photographed on a build machine that cannot fetch a stream. Nothing about it reaches a real user. */
+    val loadOnly = androidx.compose.runtime.mutableStateOf(false)
 }
 
 fun Track.toMeta() = MediaMetadata(

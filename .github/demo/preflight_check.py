@@ -9,7 +9,7 @@ from PIL import Image
 d = sys.argv[1] if len(sys.argv) > 1 else "dumps-preflight"
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 # screens that carry the floating nav pill; the wizard steps and the result card are full-screen pages with no pill
-PILL_SCREENS = ("home", "search", "podcasts", "songpage", "settings")
+PILL_SCREENS = ("home", "search", "podcasts", "songpage", "miniplayer", "settings")
 # wide screens navigate with the left rail, not the bottom pill, so the pill checks do not apply there
 WIDE = ("1280x588", "1280x800")
 
