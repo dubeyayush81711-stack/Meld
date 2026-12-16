@@ -168,7 +168,7 @@ fun UpdatePage(u: UpdateInfo, onLater: () -> Unit) {
     Box(Modifier.fillMaxSize().background(W.Bg).clickable(enabled = true, indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { }) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 22.dp)) {
             Text("Update available", Modifier.padding(top = 36.dp), style = ts(32, FontWeight.Bold))
-            Text("A new version is out  ·  you have $WAVY_VERSION", Modifier.padding(top = 8.dp), style = ts(15, color = W.Dim))
+            Text("A new version is out  ·  you have " + Updater.installedVersion.ifBlank { WAVY_VERSION }, Modifier.padding(top = 8.dp), style = ts(15, color = W.Dim))
             if (u.size > 0) Text("Update size: " + Updater.mb(u.size), Modifier.padding(top = 4.dp), style = ts(14, color = W.Dim))
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).padding(vertical = 20.dp).glass(RoundedCornerShape(26.dp), 0.8f).verticalScroll(rememberScrollState()).padding(20.dp)) {
                 val notes = u.notes.trim().takeIf { it.isNotBlank() && !it.equals("null", true) } ?: "Fixes and improvements.".replace(Regex("(?m)^#+\\s*"), "").replace("**", "")

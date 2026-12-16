@@ -4103,6 +4103,18 @@ class MusicService :
      * label of the provider that served it, or null when neither really matches this track, so a wrong song is never
      * played to fill a gap.
      */
+    /** Saavn first (Main, 16 Dec): the full song from JioSaavn is asked before YouTube is touched at all. */
+    private suspend fun saavnFirst(mediaId: String, title: String, artist: String): String? = withContext(Dispatchers.IO) {
+        if (title.isBlank()) return@withContext null
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val url = try { com.wavy.music.wavy.Saavn.find(title, artist, 0) } catch (e: Exception) { null }
+        com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=saavn first media=" + mediaId + " found=" + !url.isNullOrBlank() +
+            " http=" + com.wavy.music.wavy.Saavn.lastHttp + " results=" + com.wavy.music.wavy.Saavn.lastCount +
+            " reject=" + com.wavy.music.wavy.Saavn.lastReject + " tried=\"" + com.wavy.music.wavy.Saavn.lastTried + "\"" +
+            " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
+        url?.takeIf { it.isNotBlank() }
+    }
+
     private suspend fun alternativeFor(
         mediaId: String,
         title: String,
@@ -5306,6 +5318,23 @@ class MusicService :
             recoveredStreams.remove(mediaId)?.let { (url, client) ->
                 com.wavy.music.wavy.WavyLog.i("WavyUrl", "using recovered url media=" + mediaId + " client=" + client + " len=" + url.length)
                 return@Factory dataSpec.withResolvedStream(CachedStreamUrl(url, emptyMap(), client))
+            }
+
+            // Saavn first (Main, 16 Dec): YouTube answers SABR that this extractor cannot use, so it is not the primary
+            // source any more. JioSaavn is asked for the full song first; YouTube stays the fallback and the iTunes
+            // preview stays last. Nothing reaches the player unless a provider really matched this track.
+            val saavnFirstUrl = runBlocking {
+                val song = runCatching { database.songEntity(mediaId) }.getOrNull()
+                var title = song?.title.orEmpty()
+                if (title.isBlank()) title = runCatching { player.currentMediaItem?.mediaMetadata?.title?.toString() }.getOrNull().orEmpty()
+                val artist = runCatching { player.currentMediaItem?.mediaMetadata?.artist?.toString() }.getOrNull().orEmpty()
+                saavnFirst(mediaId, title, artist)
+            }
+            if (saavnFirstUrl != null) {
+                handedUrls[mediaId] = Handed(saavnFirstUrl, emptyMap(), "saavn-full", System.currentTimeMillis())
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "handing url to the player media=" + mediaId + " client=saavn-full len=" + saavnFirstUrl.length + " (Saavn first)")
+                logAudioPath("handoff")
+                return@Factory dataSpec.withResolvedStream(CachedStreamUrl(url = saavnFirstUrl, requestHeaders = emptyMap(), clientName = "saavn-full"))
             }
 
             Timber.tag(TAG).i("FETCHING STREAM: $mediaId | quality=$audioQuality")
