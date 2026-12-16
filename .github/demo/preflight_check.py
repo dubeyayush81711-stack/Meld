@@ -32,11 +32,22 @@ def bar_top(path):
         return None
 
 
+wrong = {}
+try:
+    for line in open(os.path.join(d, "wrongscreen.txt")):
+        if ":" in line:
+            n, why = line.split(":", 1)
+            wrong[n.strip()] = why.strip()
+except Exception:
+    pass
+
 gaps = {}
 failed = 0
 names = sorted(f[:-4] for f in os.listdir(d) if f.endswith(".png"))
 for name in names:
     fails = []
+    if name in wrong:
+        fails.append(wrong[name])
     root = load_xml(os.path.join(d, name + ".xml"))
     pill, nodes = None, []
     if root is not None:

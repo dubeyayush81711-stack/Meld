@@ -11,6 +11,19 @@ dumpx(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat
 bars(){ adb shell dumpsys window 2>/dev/null | grep -a 'mSurfacePosition=Point' | tail -1 > "$D/$1.bar"; }
 route(){ adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route "$@" >/dev/null 2>&1; }
 tapOn(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; local xy; xy=$(python3 .github/demo/tap.py "$1" 2>/dev/null); if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; fi; }
+# the app can land on the welcome screen when the demo sign-in did not take: retry it instead of photographing a login page
+ensureLogin(){
+  local a
+  for a in 1 2 3; do
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/cur.xml 2>/dev/null
+    if ! grep -q 'Get Started' /tmp/cur.xml 2>/dev/null; then return 0; fi
+    tapOn "Get Started"; sleep 5
+    route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS"; sleep 20
+  done
+  return 1
+}
+# a screenshot of the wrong screen is worse than no screenshot: say which marker was missing
+expect(){ if ! grep -q "$1" "$D/$2.xml" 2>/dev/null; then echo "$2: wrong screen, no '$1'" >> "$D/wrongscreen.txt"; fi; }
 dismiss(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; local xy; xy=$(python3 .github/demo/tap.py "Later" 2>/dev/null); [ -n "$xy" ] && adb shell input tap $xy && sleep 2; }
 
 adb wait-for-device
@@ -38,6 +51,16 @@ for SZ in $SIZES; do
       card)     route demo_card; sleep 8 ;;
     esac
     snap "${SCREEN}_$SZ"; dumpx "${SCREEN}_$SZ"; bars "${SCREEN}_$SZ"
+    case $SCREEN in
+      home) expect "Home" "${SCREEN}_$SZ" ;;
+      search) expect "Search" "${SCREEN}_$SZ" ;;
+      podcasts) expect "Podcast" "${SCREEN}_$SZ" ;;
+      songpage) expect "Music" "${SCREEN}_$SZ" ;;
+      settings) expect "Settings" "${SCREEN}_$SZ" ;;
+      wizard1) expect "What are we playing" "${SCREEN}_$SZ" ;;
+      wizard2) expect "What kind" "${SCREEN}_$SZ" ;;
+      card) expect "Humma" "${SCREEN}_$SZ" ;;
+    esac
   done
 done
 adb shell wm size reset >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1
