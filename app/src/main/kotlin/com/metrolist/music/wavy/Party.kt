@@ -674,7 +674,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 }
             }
             if (cur != null && !can) Text("Skip votes ${skip.optInt("votes")}/${skip.optInt("needed")}", Modifier.padding(start = 20.dp, top = 6.dp), style = ts(12, color = Color(0xFFCFC8D9)))
-            val inSyncPad = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }) 0.dp else 4.dp
+            val inSyncPad = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= Breakpoints.EXPANDED && it.screenWidthDp > it.screenHeightDp }) 0.dp else 4.dp
             Row(Modifier.padding(horizontal = 16.dp, vertical = inSyncPad).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // honest state: while THIS phone has not finished loading the room's song, say "Loading song..." instead of a stale "Catching up"
                 val stillLoading = cur != null && !(pc?.player?.currentMediaItem?.mediaId == cur.id && pc.player.playbackState == androidx.media3.common.Player.STATE_READY)
@@ -693,7 +693,7 @@ fun PartyRoom(pc: PlayerConnection?, pid: String, onLeft: () -> Unit, onBack: ()
                 Box(Modifier.weight(1f).glass(RoundedCornerShape(50), 0.8f).clickable { showUltron = true }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) { Text("Ultron", style = ts(14, FontWeight.SemiBold), maxLines = 1) }
             }
             }
-            val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }
+            val wide = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= Breakpoints.EXPANDED && it.screenWidthDp > it.screenHeightDp }
             val restBlock: @Composable ColumnScope.() -> Unit = {
             // shown from the app root, not in a Dialog window: a Dialog got no status bar or keyboard insets, so the input sat under the keyboard and bubbles ran under the status bar
             if (showUltron) ShowSheet(onGone = { showUltron = false }) { dismiss -> androidx.activity.compose.BackHandler(true) { dismiss() }; Box(Modifier.fillMaxSize()) { AiChatScreen("agent", "Ultron", "Hey, it's Ultron. This chat is private: only you see it, even inside the room.", pc) { dismiss() } } }

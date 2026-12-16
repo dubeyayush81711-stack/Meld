@@ -79,10 +79,10 @@ fun CrowdPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
     var picked by remember { mutableStateOf(CrowdPick.chosen()) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
-        val wide = maxWidth >= 600.dp
+        val wide = maxWidth >= Breakpoints.MEDIUM_DP
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
-        val cols = if (maxWidth >= 1024.dp) 3 else if (wide) 2 else 1
+        val cols = if (maxWidth >= Breakpoints.WIDE_DP) 3 else if (wide) 2 else 1
         val cardH = if (wide) (maxHeight.value * 0.22f).coerceIn(160f, 280f).dp else 96.dp
 
         // the system bar is at the foot of a phone: without this the last card sat under it (pre-flight 588x1280, 16 Dec)

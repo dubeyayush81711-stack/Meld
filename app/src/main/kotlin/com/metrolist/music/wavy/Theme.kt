@@ -111,8 +111,8 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, strength: Float = 
     .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.11f), Color.White.copy(alpha = 0.02f), Color.White.copy(alpha = 0.06f))), shape)
     .liquidPress()
 
-/** Grid columns that grow with the screen width: 2 on phones, more on wide and tablet screens. */
-fun gridCols(widthDp: Int): Int = when { widthDp >= 840 -> 4; widthDp >= 560 -> 3; else -> 2 }
+/** Grid columns that grow with the screen width: 2 on phones, more on wide and tablet screens. The numbers live in [Breakpoints]. */
+fun gridCols(widthDp: Int): Int = Breakpoints.gridCols(widthDp)
 
 /** The screen content, recorded once into a layer, so glass sitting above it can show its own magnified copy. */
 val LocalLensSource = androidx.compose.runtime.compositionLocalOf<androidx.compose.ui.graphics.layer.GraphicsLayer?> { null }

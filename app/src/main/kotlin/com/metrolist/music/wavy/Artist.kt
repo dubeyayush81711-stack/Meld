@@ -247,7 +247,7 @@ fun ArtistScreen(artistId: String?, name: String, pc: PlayerConnection?, onBack:
                 }
         // Wide screens (tablet, foldable inner display): header + Popular on the left, everything else on the right (dev-396)
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val twoPane = maxWidth >= 840.dp
+            val twoPane = maxWidth >= Breakpoints.EXPANDED_DP
             if (twoPane) {
                 Row(Modifier.fillMaxSize()) {
                     LazyColumn(Modifier.width(400.dp).fillMaxHeight().edgeFade(), state = lst, contentPadding = PaddingValues(bottom = BottomChrome.pad), flingBehavior = hpFling()) { headerBlock(); popularBlock() }

@@ -59,7 +59,7 @@ fun HpWelcome(onStart: () -> Unit) {
     }
     val order by remember { derivedStateOf { val a = (angle.floatValue / 4f).toInt() * 4f; (0 until n).sortedBy { Math.cos(Math.toRadians((a + it * step).toDouble())) } } }
     val cfg = LocalConfiguration.current
-    val wide = cfg.screenWidthDp >= 600
+    val wide = cfg.screenWidthDp >= Breakpoints.MEDIUM
     val land = cfg.screenWidthDp > cfg.screenHeightDp
     Box(Modifier.fillMaxSize().background(Color(0xFF050505))) {
         var covers by remember { mutableStateOf<List<String>>(emptyList()) }

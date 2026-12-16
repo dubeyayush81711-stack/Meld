@@ -156,7 +156,7 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         // a phone in landscape is 294dp tall: the 300dp ring alone was taller than the window and pushed the result
         // card off the bottom of the page (pre-flight, 1280x588, 16 Dec). The ring now shrinks to the room it has.
         val ringH = if (maxHeight < 430.dp) (maxHeight * 0.42f).coerceAtLeast(96.dp) else 300.dp
-        Column(Modifier.fillMaxSize().padding(bottom = if (maxWidth >= 600.dp) 8.dp else 92.dp)) {
+        Column(Modifier.fillMaxSize().padding(bottom = if (maxWidth >= Breakpoints.MEDIUM_DP) 8.dp else 92.dp)) {
             // ---- top: two-line title on the left, avatar + menu on the right (an X while it listens) ----
             Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = 10.dp), verticalAlignment = Alignment.Top) {
                 Text("Identifying\nSongs", style = ts(27, FontWeight.Bold, Color.White))

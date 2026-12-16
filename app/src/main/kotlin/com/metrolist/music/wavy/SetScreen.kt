@@ -115,7 +115,7 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
-        val wide = maxWidth >= 600.dp
+        val wide = maxWidth >= Breakpoints.MEDIUM_DP
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.07f).coerceIn(48f, 84f).sp else 44.sp
 
@@ -569,7 +569,7 @@ fun SetConfirmScreen(onEdit: () -> Unit, onClose: () -> Unit, onBuild: () -> Uni
     val night = NightPick.chosen()
     val crowd = CrowdPick.chosen()
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
-        val wide = maxWidth >= 600.dp
+        val wide = maxWidth >= Breakpoints.MEDIUM_DP
         val pad = if (wide) 40.dp else 24.dp
         Column(Modifier.fillMaxSize().widthIn(max = 1100.dp).align(Alignment.TopCenter).padding(horizontal = pad).verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {

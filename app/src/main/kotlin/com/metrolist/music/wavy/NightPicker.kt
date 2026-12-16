@@ -70,7 +70,7 @@ fun NightPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
     var picked by remember { mutableStateOf(NightPick.chosen()) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
-        val wide = maxWidth >= 600.dp
+        val wide = maxWidth >= Breakpoints.MEDIUM_DP
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
         // on a tablet the cards take a share of the height instead of a fixed minimum

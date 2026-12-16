@@ -296,7 +296,7 @@ private fun WelcomeWide(onStart: () -> Unit) {
 @Composable
 fun WelcomeUi(onStart: () -> Unit) {
     // tablets get their own layout (hero beside / above the text) instead of the phone canvas with black bars
-    if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) { WelcomeWide(onStart); return }
+    if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= Breakpoints.MEDIUM) { WelcomeWide(onStart); return }
     val scope = rememberCoroutineScope()
     val go by rememberUpdatedState(onStart)
     CqStage(1089f / 2307f) { c, tt ->

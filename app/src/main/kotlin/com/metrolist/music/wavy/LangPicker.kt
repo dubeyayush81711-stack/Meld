@@ -175,7 +175,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
     val effective = sel.intersect(availableKeys)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
-        val wide = maxWidth >= 600.dp
+        val wide = maxWidth >= Breakpoints.MEDIUM_DP
         val short = maxHeight < 560.dp
         // landscape tablets get a third column; everything narrower stays at two
         val threeAcross = maxWidth >= 900.dp && maxWidth > maxHeight

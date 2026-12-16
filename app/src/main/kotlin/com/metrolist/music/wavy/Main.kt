@@ -419,13 +419,13 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
     // Material 3 / iPad rule: the width breakpoint decides the navigation, not the orientation. Compact (<600dp, a
     // phone in portrait) keeps the bottom bar; Medium (600-839, a tablet in portrait) and Expanded (840+) get the rail,
     // and a phone in landscape lands in Medium too, which is what the rail's compact form is for.
-    val wide = cfg.screenWidthDp >= 600
+    val wide = Breakpoints.wide(cfg.screenWidthDp)
     // the rail is a landscape thing: a tablet held upright gets the bottom bar in thumb reach (Ayush, Dec 13),
     // while a wide screen in landscape keeps the rail. Content layouts keep using `wide`.
-    val railNav = wide && cfg.screenWidthDp > cfg.screenHeightDp
+    val railNav = Breakpoints.rail(cfg.screenWidthDp, cfg.screenHeightDp)
     // the left rail takes over from the bottom bar on wide screens; this much room is reserved for it (rail width + its margin + a small gap)
     // Expanded (>840dp) gets the full sidebar, Medium the rail, Compact the bottom bar; the fold choice sticks
-    val expanded = cfg.screenWidthDp > 840
+    val expanded = Breakpoints.expanded(cfg.screenWidthDp)
     var sideOpen by remember { mutableStateOf(S.b("nav_side_open", true)) }
     val showSidebar = wide && expanded && sideOpen
     // landscape tablets: the rail/sidebar becomes a full-height flush panel (no floating card, no seam), like the Spotify desktop sidebar; portrait tablets and phones keep the floating rail
@@ -933,7 +933,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         HpDrawer(drawer, homeBd, name, { drawer = false }, onProfile, { RecentNav.open?.invoke(); Unit }, onParty, onSettings, onUpdates, onSearch)
         val f = feed
         // read outside the LazyListScope lambda: it is not a @Composable context
-        val widePairHome = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp }
+        val widePairHome = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= Breakpoints.EXPANDED && it.screenWidthDp > it.screenHeightDp }
         @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
             refreshing = true; reload++
@@ -1049,7 +1049,7 @@ fun QuickTiles(favId: Long?, tiles: List<Triple<Long, String, String?>>, onPlayl
         add(Q("Tonight's set", "Party mode", null, R.drawable.library_music) { SetPlan.forceOpen = true })
         tiles.forEach { (id, n, c) -> add(Q(n, null, c, R.drawable.library_music) { onPlaylist(id, n) }) }
     }.take(6)
-    val tabletTiles = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    val tabletTiles = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= Breakpoints.MEDIUM
     val th = if (tabletTiles) 58.dp else 47.dp
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         all.chunked(if (tabletTiles) 3 else 2).forEach { pair ->

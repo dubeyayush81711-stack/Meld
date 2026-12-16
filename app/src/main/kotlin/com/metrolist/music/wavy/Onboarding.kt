@@ -142,7 +142,7 @@ fun GenderScreen(t: Taste, onBack: () -> Unit, onNext: () -> Unit) {
 fun LanguagesScreen(t: Taste, onNext: () -> Unit) {
     ObFrame("What music do you like?", null) {
         Spacer(Modifier.height(24.dp))
-        LazyVerticalGrid(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) GridCells.Adaptive(220.dp) else GridCells.Fixed(2), Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyVerticalGrid(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= Breakpoints.MEDIUM) GridCells.Adaptive(220.dp) else GridCells.Fixed(2), Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             items(OB_LANGS) { (n, _, c) ->
                 val on = n in t.langs
                 Box(Modifier.height(86.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(c, c.copy(alpha = 0.7f)))).then(if (on) Modifier.border(3.dp, Color.White, RoundedCornerShape(12.dp)) else Modifier)

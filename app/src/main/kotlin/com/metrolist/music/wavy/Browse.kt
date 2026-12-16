@@ -204,7 +204,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
     LaunchedEffect(page) { if (page) { try { focusReq.requestFocus() } catch (e: Exception) { } } }
     Box(Modifier.fillMaxSize().background(if (hpEnh()) Color.Black else W.Bg)) {
         WallpaperLayer("search")
-        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 840 && it.screenWidthDp > it.screenHeightDp) 1080.dp else 720.dp }).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = BottomChrome.pad), flingBehavior = hpFling()) {
+        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= Breakpoints.EXPANDED && it.screenWidthDp > it.screenHeightDp) 1080.dp else 720.dp }).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = BottomChrome.pad), flingBehavior = hpFling()) {
             col {
                 // a soft focus: the bar swells a hair and its glass brightens while it is being typed in
                 val focusA by androidx.compose.animation.core.animateFloatAsState(if (searchFocused) 1f else 0f, androidx.compose.animation.core.tween(220), label = "sfocus")
@@ -426,7 +426,7 @@ fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, pl
             if (l == null) { if (err != null) Text(err!!, Modifier.padding(24.dp), style = ts(15, color = W.Dim)) else ListSkeleton() }
             else if (l.isEmpty()) Text("Nothing here yet.", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
             else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-                val twoPane = maxWidth >= 840.dp
+                val twoPane = maxWidth >= Breakpoints.EXPANDED_DP
                 Row(Modifier.fillMaxSize().then(if (twoPane) Modifier.widthIn(max = 1180.dp).align(Alignment.TopCenter) else Modifier), horizontalArrangement = Arrangement.Center) {
                     if (twoPane) Column(Modifier.width(320.dp).padding(24.dp, 12.dp, 8.dp, 0.dp)) {
                         Cover(l.firstOrNull()?.cover, 272.dp, 18)
@@ -522,11 +522,11 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     var asList by remember { mutableStateOf(false) }
     val cfgL = androidx.compose.ui.platform.LocalConfiguration.current
     // Portrait keeps the classic list (Ayush: vertical pehle jaisa); landscape defaults to the grid; a manual toggle persists.
-    var plList by remember { mutableStateOf(S.b("pl_list", !(cfgL.screenWidthDp > cfgL.screenHeightDp && cfgL.screenWidthDp >= 600))) }
+    var plList by remember { mutableStateOf(S.b("pl_list", !(cfgL.screenWidthDp > cfgL.screenHeightDp && cfgL.screenWidthDp >= Breakpoints.MEDIUM))) }
     val q = query.trim().lowercase()
     Box(Modifier.fillMaxSize().background(if (true) Color.Black else W.Bg)) {
         WallpaperLayer("library")
-        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = if (cfgL.screenWidthDp >= 840 && cfgL.screenWidthDp > cfgL.screenHeightDp) 1080.dp else 800.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = BottomChrome.pad), flingBehavior = hpFling()) {
+        LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = if (cfgL.screenWidthDp >= Breakpoints.EXPANDED && cfgL.screenWidthDp > cfgL.screenHeightDp) 1080.dp else 800.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = BottomChrome.pad), flingBehavior = hpFling()) {
             col { Row(Modifier.padding(16.dp, 12.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(38, onProfile)
                 if (searching) {
@@ -549,7 +549,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     Text(if (az) "A-Z" else "Recents", Modifier.padding(start = 12.dp), style = ts(15, FontWeight.Bold))
                 }
                 if (chip == "Artists") Icon(painterResource(if (asList) R.drawable.grid_view else R.drawable.list), null, Modifier.size(24.dp).clickable { asList = !asList }, tint = Color.White)
-                if (chip == "Playlists" && cfgL.screenWidthDp > cfgL.screenHeightDp && cfgL.screenWidthDp >= 600) Icon(painterResource(if (plList) R.drawable.grid_view else R.drawable.list), null, Modifier.size(24.dp).clickable { plList = !plList; S.put("pl_list", plList) }, tint = Color.White)
+                if (chip == "Playlists" && cfgL.screenWidthDp > cfgL.screenHeightDp && cfgL.screenWidthDp >= Breakpoints.MEDIUM) Icon(painterResource(if (plList) R.drawable.grid_view else R.drawable.list), null, Modifier.size(24.dp).clickable { plList = !plList; S.put("pl_list", plList) }, tint = Color.White)
             }
             Spacer(Modifier.height(6.dp)) }
             if (chip == "Playlists" && q.isEmpty()) col { LibTiles(lists.firstOrNull { it.second == "Favourites" }?.first, onPlaylist) { chip = it } }
@@ -622,7 +622,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         Column(Modifier.weight(1f).padding(start = 16.dp)) { Text(name, style = ts(17, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis); Text("${playlistCounts[id] ?: 0} songs", style = ts(14, color = W.Dim)) }
                     } } }
                 else col {
-                    val plCols = run { val w = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp; if (w >= 840) 4 else if (w >= 600) 3 else 2 }
+                    val plCols = Breakpoints.playlistCols(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp)
                     plShown.chunked(plCols).forEach { rowPl ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             rowPl.forEach { (id, name, cover) ->
@@ -732,7 +732,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         Text("Add artists", Modifier.padding(start = 16.dp), style = ts(17, FontWeight.SemiBold)) }
                 } else {
                     val cells = shown.map { it as ArtistItem? } + listOf<ArtistItem?>(null)
-                    cells.chunked(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.let { w -> when { w >= 840 -> 5; w >= 560 -> 4; else -> 3 } }).forEach { row ->
+                    cells.chunked(Breakpoints.tileCols(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp)).forEach { row ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             row.forEach { a ->
                                 if (a != null) Column(Modifier.weight(1f).rowEnter().combinedClickable(onClick = { ArtistNav.open?.invoke(a.id, a.name) }, onLongClick = { artistRemove = a })) { Cover(a.thumb, 108.dp, 54, Modifier.align(Alignment.CenterHorizontally))

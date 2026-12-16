@@ -170,7 +170,7 @@ fun PartyPlayerScreen(onClose: () -> Unit) {
     val bgA by androidx.compose.animation.animateColorAsState(tintA, androidx.compose.animation.core.tween(420), label = "deckTintA")
     val bgB by androidx.compose.animation.animateColorAsState(tintB, androidx.compose.animation.core.tween(460), label = "deckTintB")
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().background(Brush.verticalGradient(listOf(bgA, bgB, ink)))) {
-        val wide = maxWidth >= 600.dp
+        val wide = maxWidth >= Breakpoints.MEDIUM_DP
         val pad = if (wide) 40.dp else 20.dp
         val titleSize = if (wide) (maxWidth.value * 0.12f).coerceIn(56f, 150f).sp else 44.sp
         val slabWidth = maxWidth

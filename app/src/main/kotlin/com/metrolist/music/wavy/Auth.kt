@@ -266,7 +266,7 @@ fun ArtistPicker(taste: Taste?, onDone: () -> Unit) {
     }
     val shownArtists: List<ArtistItem> = if (q.isEmpty() && countryList.isNotEmpty()) (countryList + baseArtists).distinctBy { it.id } else baseArtists
     val names = remember { mutableStateMapOf<String, String>() }
-    val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= Breakpoints.MEDIUM
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         HpOnbBgLight()
         Column(Modifier.fillMaxHeight().widthIn(max = 1000.dp).fillMaxWidth().statusBarsPadding().navigationBarsPadding()) {

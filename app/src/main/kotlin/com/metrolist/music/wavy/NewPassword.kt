@@ -44,7 +44,7 @@ fun NewPasswordScreen(link: Triple<String, String, String?>, onDone: (Boolean) -
     var msg by remember { mutableStateOf(link.third) }
     val bad = link.third != null
     Column(Modifier.fillMaxSize().background(W.Bg).statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(Modifier.fillMaxWidth().then(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) Modifier.widthIn(max = 460.dp) else Modifier)) {
+        Column(Modifier.fillMaxWidth().then(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= Breakpoints.MEDIUM) Modifier.widthIn(max = 460.dp) else Modifier)) {
         Text(if (bad) "Link problem" else "Create new password", style = ts(28, FontWeight.Bold))
         Spacer(Modifier.height(8.dp))
         Text(if (bad) "Ask for a new reset link from the sign in page." else "Choose a password you have not used before. At least 6 characters.", style = ts(15, color = Color(0xB3FFFFFF)))

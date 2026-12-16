@@ -69,7 +69,7 @@ private fun Modifier.rise(t: Float): Modifier = this.graphicsLayer { alpha = t.c
 
 @Composable
 private fun AuthBg(content: @Composable BoxScope.() -> Unit) {
-    val wideScr = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    val wideScr = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= Breakpoints.MEDIUM
     Box(Modifier.fillMaxSize().background(Color.Black)) {
       if (wideScr) {
         // tablets: the swirl picture has rounded corners baked in and only fits a tall screen, so draw soft glows instead
@@ -153,7 +153,7 @@ fun LoginUi(busy: Boolean, toast: Pair<Int, String>?, signup: Boolean, initialEm
         if (tnonce > 0) { ty.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = 380f)); delay(2200); ty.animateTo(-90f, tween(280)) }
     }
     val lcfg = androidx.compose.ui.platform.LocalConfiguration.current
-    val wideScr = lcfg.screenWidthDp >= 600
+    val wideScr = lcfg.screenWidthDp >= Breakpoints.MEDIUM
     val land = wideScr && lcfg.screenWidthDp > lcfg.screenHeightDp
     AuthBg {
         Column((if (land) Modifier.align(Alignment.Center).statusBarsPadding().navigationBarsPadding().imePadding().widthIn(max = 480.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp) else (if (wideScr) Modifier.align(Alignment.Center).fillMaxHeight().widthIn(max = 520.dp) else Modifier.fillMaxSize()).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 28.dp)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (land) Arrangement.Center else Arrangement.Top) {

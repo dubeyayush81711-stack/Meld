@@ -208,7 +208,7 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
         .distinct().let { if (q.isBlank() && !showAll) it.take(40) else it.take(if (q.isBlank()) 200 else 30) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
-        val wide = maxWidth >= 600.dp
+        val wide = maxWidth >= Breakpoints.MEDIUM_DP
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.075f).coerceIn(48f, 104f).sp else 40.sp
 

@@ -86,7 +86,7 @@ fun UseCaseScreen(name: String, onDone: () -> Unit) {
     val who = name.ifBlank { S.s("sess_name", "").ifBlank { "there" } }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
-        val wide = maxWidth >= 600.dp
+        val wide = maxWidth >= Breakpoints.MEDIUM_DP
         val pad = if (wide) 40.dp else 24.dp
         // 44sp on a phone; on a wide screen the heading scales with the width, held between 48 and 84
         val headSize = if (wide) (maxWidth.value * 0.065f).coerceIn(48f, 84f).sp else 44.sp

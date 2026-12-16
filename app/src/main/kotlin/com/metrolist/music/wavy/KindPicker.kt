@@ -117,7 +117,7 @@ fun KindPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
-        val wide = maxWidth >= 600.dp
+        val wide = maxWidth >= Breakpoints.MEDIUM_DP
         val pad = if (wide) 40.dp else 24.dp
         val h1 = if (wide) (maxWidth.value * 0.085f).coerceIn(56f, 120f).sp else 44.sp
         // four kinds across, the way the reference screen lays them out (Ayush, Dec 13): one row per language

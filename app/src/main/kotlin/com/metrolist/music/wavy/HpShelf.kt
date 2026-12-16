@@ -133,7 +133,7 @@ fun CoverFlowHero(
     val st = androidx.compose.runtime.key(nI) { rememberPagerState(initialPage = nI * 500) { nI * 1000 } }
     val cur = st.currentPage % nI
     val sc = rememberCoroutineScope()
-    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= Breakpoints.MEDIUM
     val tint by rememberArtTint(items[cur].art)
     val base = if (tint.alpha > 0.01f) tint else Color(0xFF3A3A42)
     val deep = androidx.compose.ui.graphics.lerp(base, Color.Black, 0.62f)

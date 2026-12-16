@@ -413,8 +413,8 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             // tablets and phones in landscape: art on one side, details and controls on the other, nothing overlapping
             val lcfg = androidx.compose.ui.platform.LocalConfiguration.current
             val twoPane = false   // Ayush: the tablet shows the same vertical player as the phone (art on top, details below), not side by side
-            val wideTwo = lcfg.screenWidthDp >= 600 && lcfg.screenWidthDp * 100 > lcfg.screenHeightDp * 115   // Ayush 12:15: tablet landscape = art left (small), lyrics right, like/share + seekbar under the art
-            val wideCol = lcfg.screenWidthDp >= 600
+            val wideTwo = lcfg.screenWidthDp >= Breakpoints.MEDIUM && lcfg.screenWidthDp * 100 > lcfg.screenHeightDp * 115   // Ayush 12:15: tablet landscape = art left (small), lyrics right, like/share + seekbar under the art
+            val wideCol = lcfg.screenWidthDp >= Breakpoints.MEDIUM
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base))).background(Brush.radialGradient(listOf(bg.copy(alpha = 0.5f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(100f, 300f), radius = 900f)).background(Brush.radialGradient(listOf(bg.copy(alpha = 0.4f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(900f, 1500f), radius = 1100f))   // same soft colour wash as the big player
                 .pointerInput(t.id) { detectTapGestures(
                     onTap = { pc?.player?.let { p -> if (p.isPlaying) p.pause() else p.play() }; flash = 1; flashN++ },

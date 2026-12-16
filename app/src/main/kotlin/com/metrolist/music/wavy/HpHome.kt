@@ -59,7 +59,7 @@ fun HpHero(f: Feed?, pc: PlayerConnection?, onArt: (String?) -> Unit = {}, overr
     val sc = rememberCoroutineScope()
     val curMeta by (pc?.mediaMetadata ?: kotlinx.coroutines.flow.MutableStateFlow(null)).collectAsState()
     val isPlaying by (pc?.isPlaying ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
-    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= Breakpoints.MEDIUM
     val rawS = remember { derivedStateOf { Math.round(pos.value) } }; val raw = rawS.value; val cur = Math.floorMod(raw, n)
     val baseS = remember { derivedStateOf { Math.floor(pos.value.toDouble()).toInt() } }
     // warm the images of the cards about to appear so a swipe never waits on a download
