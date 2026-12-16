@@ -156,7 +156,10 @@ fun LangPickerScreen(onDone: () -> Unit) {
     // enough songs..." and nothing else, with NEXT live on an empty screen). The count check fills in afterwards and
     // never decides what exists; a language whose pool is still being measured is still selectable.
     val measured = LangPick.LANGS.all { (key, _) -> key == "any" || counts[key] != null }
-    val offered = LangPick.LANGS
+    // Every language shows from the first frame; once its count is known, a language with no songs at all drops out
+    // (Main, 16 Dec: "do not show languages with no songs"). A language with only a few songs stays: hiding a language
+    // he asked for is worse than showing a thin one.
+    val offered = LangPick.LANGS.filter { (key, _) -> key == "any" || counts[key] == null || (counts[key] ?: 0) > 0 }
     val availableKeys = LangPick.LANGS.map { LangGuard.canonical(it.first) }.toSet()
     val effective = sel.intersect(availableKeys)
 
