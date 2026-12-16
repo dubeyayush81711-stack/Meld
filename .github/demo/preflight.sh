@@ -9,7 +9,9 @@ SIZES="588x1280 1280x588 800x1280 1280x800"
 snap(){ adb exec-out screencap -p > "$D/$1.png"; }
 dumpx(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > "$D/$1.xml" 2>/dev/null; }
 # the navigation bar's own position, not the status bar's: the two are both mSurfacePosition lines
-bars(){ adb shell dumpsys window 2>/dev/null | grep -a 'ITYPE_NAVIGATION_BAR' | grep -o 'mSurfacePosition=Point([0-9]*, [0-9]*)' | tail -1 > "$D/$1.bar"; }
+# every line the dump prints for the nav bar: the last one can be a (0,0) placeholder, so the checker reads
+# all of them and keeps the ones in the bottom third of the screen
+bars(){ adb shell dumpsys window 2>/dev/null | grep -a 'ITYPE_NAVIGATION_BAR' > "$D/$1.bar"; }
 route(){ adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route "$@" >/dev/null 2>&1; }
 tapOn(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; local xy; xy=$(python3 .github/demo/tap.py "$1" 2>/dev/null); if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; fi; }
 # the app can land on the welcome screen when the demo sign-in did not take: retry it instead of photographing a login page
@@ -48,28 +50,34 @@ adb logcat -d 2>/dev/null | grep -aiE "WavyAuth|WavyLogin|demo_login|signIn|inva
 
 for SZ in $SIZES; do
   adb shell wm size "$SZ" >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 4
-  for SCREEN in home search podcasts songpage settings wizard1 wizard2 card; do
+  for SCREEN in home search podcasts songpage settings wizard1 wizard2 wizard3 wizard4 wizard5 card; do
     adb shell am force-stop $P >/dev/null 2>&1; sleep 2
     adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
     case $SCREEN in
       home)     route main; sleep 8; dismiss ;;
-      search)   route main; sleep 8; dismiss; tapOn "Search"; sleep 4 ;;
-      podcasts) route main; sleep 8; dismiss; tapOn "Podcasts"; sleep 6 ;;
-      songpage) route main; sleep 8; dismiss; tapOn "Music"; sleep 8 ;;
-      settings) route demo_page wavy_page "set:hub"; sleep 7 ;;
+      search)   route main; sleep 8; dismiss; route demo_page --es wavy_tab 1; sleep 6 ;;
+      podcasts) route main; sleep 8; dismiss; route demo_page --es wavy_tab 2; sleep 7; tapOn "Podcasts"; sleep 6 ;;
+      songpage) route main; sleep 8; dismiss; route demo_page --es wavy_tab 2; sleep 8 ;;
+      settings) route demo_page --es wavy_page "set:hub"; sleep 7 ;;
       wizard1)  route langpick; sleep 8 ;;
       wizard2)  route kindpick; sleep 8 ;;
+      wizard3)  route demo_artistpick; sleep 9 ;;
+      wizard4)  route nightpick; sleep 8 ;;
+      wizard5)  route crowdpick; sleep 8 ;;
       card)     route demo_card; sleep 8 ;;
     esac
     snap "${SCREEN}_$SZ"; dumpx "${SCREEN}_$SZ"; bars "${SCREEN}_$SZ"
     case $SCREEN in
-      home) expect "Home" "${SCREEN}_$SZ" ;;
+      home) expect "Liked Songs" "${SCREEN}_$SZ" ;;
       search) expect "Search" "${SCREEN}_$SZ" ;;
-      podcasts) expectNotWelcome "${SCREEN}_$SZ" ;;
-      songpage) expect "Music" "${SCREEN}_$SZ" ;;
-      settings) expectNotWelcome "${SCREEN}_$SZ" ;;
+      podcasts) expect "Stories and Horror" "${SCREEN}_$SZ" ;;
+      songpage) expect "For you today" "${SCREEN}_$SZ" ;;
+      settings) expect "Player and audio" "${SCREEN}_$SZ" ;;
       wizard1) expect "What are we playing" "${SCREEN}_$SZ" ;;
       wizard2) expect "What kind" "${SCREEN}_$SZ" ;;
+      wizard3) expect "guest list" "${SCREEN}_$SZ" ;;
+      wizard4) expect "Where in the night" "${SCREEN}_$SZ" ;;
+      wizard5) expect "How many people" "${SCREEN}_$SZ" ;;
       card) expect "Humma" "${SCREEN}_$SZ" ;;
     esac
   done

@@ -579,11 +579,19 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
         }
         if (showLang) CompositionLocalProvider(LocalSheetHaze provides sheetHaze) {
             val counts = rememberVettedLanguageCounts()
-            val titles = LangPick.LANGS.filter { (counts[it.first] ?: 0) >= LangPool.MIN_GOOD }
+            // the same list the picker offers, not just the languages whose pools had already answered: the sheet used
+            // to filter on `count >= MIN_GOOD`, so while the pools were still being measured it showed five of sixteen
+            // (pre-flight, 16 Dec)
+            val titles = offeredLanguages(counts)
             Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { showLang = false })
             val sdL = rememberSheetDrag { showLang = false }
-            Column(Modifier.align(Alignment.BottomCenter).then(sdL.mod).widthIn(max = 560.dp).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 112.dp)) {
-                Box(Modifier.fillMaxWidth().height(30.dp).pointerInput(Unit) { detectVerticalDragGestures { _, d -> if (d > 10f) showLang = false } }, contentAlignment = Alignment.Center) { Box(Modifier.size(width = 40.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF))) }
+            // The panel stops above the nav pill and scrolls inside itself: the sheet sits on the page layer, so a
+            // panel anchored to the screen bottom drew its last rows behind the floating pill (pre-flight, 16 Dec), and
+            // the full language list is taller than the space a short screen leaves.
+            val sheetRoom = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.62f)
+            Column(Modifier.align(Alignment.BottomCenter).then(sdL.mod).padding(start = 12.dp, end = 12.dp, bottom = 106.dp).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = sheetRoom).glassPanel(RoundedCornerShape(24.dp))) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 18.dp)) {
+                Box(Modifier.fillMaxWidth().height(28.dp).pointerInput(Unit) { detectVerticalDragGestures { _, d -> if (d > 10f) showLang = false } }, contentAlignment = Alignment.Center) { Box(Modifier.size(width = 40.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF))) }
                 Text("What do you want to hear?", style = ts(18, FontWeight.SemiBold))
                 Text("Pick one or more. The feed follows them.", Modifier.padding(top = 4.dp, bottom = 14.dp), style = ts(13, color = Color(0xFFB9B2C4)))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -593,6 +601,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                         Chip(label, on) {
                             Builder.setLangs((if (on) langs.filterNot { it == key } else langs.filterNot { it == "any" } + key).toSet())
                         } }
+                }
                 }
             }
         }

@@ -8,10 +8,18 @@ from PIL import Image
 
 d = sys.argv[1] if len(sys.argv) > 1 else "dumps-preflight"
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
+# screens that carry the floating nav pill; the wizard steps and the result card are full-screen pages with no pill
+PILL_SCREENS = ("home", "search", "podcasts", "songpage", "settings")
+# wide screens navigate with the left rail, not the bottom pill, so the pill checks do not apply there
+WIDE = ("1280x588", "1280x800")
 
 
 def size_of(name):
     return name.split("_")[-1]
+
+
+def screen_of(name):
+    return name.rsplit("_", 1)[0]
 
 
 def load_xml(path):
@@ -28,12 +36,24 @@ def load_xml(path):
         return None
 
 
-def bar_top(path):
+def bar_top(path, screen_h):
+    """Top edge of the system navigation bar.
+
+    dumpsys reports the nav bar twice on this image: a real surface position, and a second line that sits at
+    (0, 0). Reading the last match took the (0, 0) one and made every gap read -1185 while the pixel check
+    silently checked nothing (16 Dec). So: take every y the dump offers, keep the ones in the bottom third of
+    the screen, and use the highest of those."""
     try:
-        m = re.search(r"mSurfacePosition=Point\((\d+), (\d+)\)", open(path).read())
-        return int(m.group(2)) if m else None
+        txt = open(path).read()
     except Exception:
         return None
+    ys = []
+    for m in re.finditer(r"mSurfacePosition=Point\((\d+),\s*(\d+)\)", txt):
+        ys.append(int(m.group(2)))
+    for m in re.finditer(r"mFrame=\[(-?\d+),\s*(-?\d+)\]\[(-?\d+),\s*(-?\d+)\]", txt):
+        ys.append(int(m.group(2)))
+    ys = [y for y in ys if screen_h * 0.6 < y <= screen_h]
+    return min(ys) if ys else None
 
 
 wrong = {}
@@ -45,18 +65,12 @@ try:
 except Exception:
     pass
 
-# the wizard steps and the result card are full-screen: they carry no nav pill by design
-NO_PILL = ("wizard1", "wizard2", "card")
-# at these widths the app uses the left rail instead of the bottom pill, so the pill checks do not apply
-WIDE = ("1280x588", "1280x800")
 gaps = {}
 failed = 0
 names = sorted(f[:-4] for f in os.listdir(d) if f.endswith(".png"))
 for name in names:
     fails = []
-    if name in wrong and size_of(name) in WIDE:
-        fails.append("welcome screen") if "no '" in wrong[name] and False else None
-    elif name in wrong:
+    if name in wrong:
         fails.append(wrong[name])
     root = load_xml(os.path.join(d, name + ".xml"))
     pill, nodes = None, []
@@ -73,38 +87,56 @@ for name in names:
             nodes.append((txt, box, cd))
     else:
         fails.append("no accessibility dump")
-    bt = bar_top(os.path.join(d, name + ".bar"))
-    size = name.split("_")[-1]
-    if pill is None and (name.split("_")[0] in NO_PILL or size in WIDE):
-        pill = None  # nothing to check here
-    elif pill is None:
-        fails.append("nav pill not found")
-    elif bt is None:
-        fails.append("system bar position not read")
-    else:
-        gaps[name] = bt - 1 - pill[3]
-        try:
-            im = Image.open(os.path.join(d, name + ".png")).convert("RGB")
-            px = im.load()
-            for y in range(pill[3] + 1, bt):
+    size = size_of(name)
+    scr = screen_of(name)
+    try:
+        im = Image.open(os.path.join(d, name + ".png")).convert("RGB")
+        px = im.load()
+        W, H = im.size
+    except Exception as e:
+        im, px, W, H = None, None, 0, 0
+        fails.append("picture unreadable: %s" % e)
+    bt = bar_top(os.path.join(d, name + ".bar"), H) if H else None
+
+    if px is not None and pill is not None:
+        if scr in PILL_SCREENS and size not in WIDE:
+            if bt is None:
+                fails.append("system bar position not read")
+            else:
+                gaps[name] = bt - 1 - pill[3]
+                for y in range(pill[3] + 1, bt):
+                    worst = 0
+                    for x in range(pill[0] + 20, pill[2] - 20, 7):
+                        r, g, b = px[x, y]
+                        worst = max(worst, r + g + b)
+                    if worst > 96:
+                        fails.append("content under the pill at y=%d" % y)
+                        break
+            for txt, box, cd in nodes:
+                if cd == "wavy-nav-pill" or not txt:
+                    continue
+                # the nav labels live inside the pill: those are its own children, not something drawn over it
+                if box[0] >= pill[0] and box[2] <= pill[2] and box[1] >= pill[1] and box[3] <= pill[3]:
+                    continue
+                if box[1] < pill[3] and box[3] > pill[1] and box[0] < pill[2] and box[2] > pill[0]:
+                    fails.append("'%s' overlaps the pill" % txt[:28])
+                    break
+        elif scr == "card":
+            # the result card is a full-screen page: nothing it draws may sit in the band the pill occupies on the
+            # pages around it. Checked on pixels, because the page underneath it still reports its own nodes and
+            # those made the node check blame a hidden "Add to Playlist" row (16 Dec).
+            top = pill[1] + 4
+            for y in range(top, min(pill[3], H - 1), 3):
                 worst = 0
-                for x in range(pill[0] + 20, pill[2] - 20, 7):
+                for x in range(40, W - 40, 7):
                     r, g, b = px[x, y]
                     worst = max(worst, r + g + b)
                 if worst > 96:
-                    fails.append("content under the pill at y=%d" % y)
+                    fails.append("card drawn under the pill at y=%d" % y)
                     break
-        except Exception as e:
-            fails.append("picture unreadable: %s" % e)
-        for txt, box, cd in nodes:
-            if cd == "wavy-nav-pill" or not txt:
-                continue
-            # the nav labels live inside the pill: those are its own children, not something drawn over it
-            if box[0] >= pill[0] and box[2] <= pill[2] and box[1] >= pill[1] and box[3] <= pill[3]:
-                continue
-            if box[1] < pill[3] and box[3] > pill[1] and box[0] < pill[2] and box[2] > pill[0]:
-                fails.append("'%s' overlaps the pill" % txt[:28])
-                break
+    elif scr in PILL_SCREENS and size not in WIDE:
+        fails.append("nav pill not found")
+
     ell = [t for t, b, cd in nodes if t and (t.endswith("\u2026") or t.endswith("..."))]
     if ell:
         fails.append("ellipsized: " + ", ".join(ell[:3]))

@@ -795,7 +795,9 @@ fun SoundProfiles(onBack: () -> Unit) {
 fun MusicLanguageSettings(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val counts = rememberVettedLanguageCounts()
-    val choices = LangPick.LANGS.filter { (counts[it.first] ?: 0) >= LangPool.MIN_GOOD }
+    // the same list the picker offers: this page hid ten of the sixteen languages while their pools were still being
+    // measured (pre-flight, 16 Dec)
+    val choices = offeredLanguages(counts)
     val available = choices.map { LangGuard.canonical(it.first) }.toSet()
     val selected = remember { mutableStateListOf<String>().apply { addAll(LangGuard.selected().flatMap { if (it == "south") listOf("tamil", "telugu", "kannada", "malayalam") else listOf(it.lowercase()) }) } }
     var saving by remember { mutableStateOf(false) }

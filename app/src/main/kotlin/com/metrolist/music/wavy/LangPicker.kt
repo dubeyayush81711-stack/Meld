@@ -139,6 +139,17 @@ internal fun rememberVettedLanguageCounts(): Map<String, Int> {
     return counts
 }
 
+/**
+ * Which languages a picker may offer right now. Every language shows from the first frame; once its count is known a
+ * language with no songs at all drops out. A thin language stays: hiding one he asked for is worse than showing a thin
+ * one. The Music sheet and the settings page kept their own `count >= MIN_GOOD` filter, so while the pools were still
+ * being measured they offered five of the sixteen (pre-flight, 16 Dec).
+ */
+internal fun offeredLanguages(counts: Map<String, Int>, includeAny: Boolean = false): List<Pair<String, String>> =
+    LangPick.LANGS.filter { (key, _) ->
+        if (key == "any") includeAny else counts[key] == null || (counts[key] ?: 0) > 0
+    }
+
 @Composable
 fun LangPickerScreen(onDone: () -> Unit) {
     val ink = Color(0xFF070707)
@@ -159,7 +170,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
     // Every language shows from the first frame; once its count is known, a language with no songs at all drops out
     // (Main, 16 Dec: "do not show languages with no songs"). A language with only a few songs stays: hiding a language
     // he asked for is worse than showing a thin one.
-    val offered = LangPick.LANGS.filter { (key, _) -> key == "any" || counts[key] == null || (counts[key] ?: 0) > 0 }
+    val offered = offeredLanguages(counts, includeAny = true)
     val availableKeys = LangPick.LANGS.map { LangGuard.canonical(it.first) }.toSet()
     val effective = sel.intersect(availableKeys)
 
@@ -213,7 +224,7 @@ fun LangPickerScreen(onDone: () -> Unit) {
 
             // ---- language cards: always drawn, the count check is a line of text, never a gate ----
             if (!measured) {
-                Text("Counting songs for each language…", style = TextStyle(fontFamily = Inter, fontSize = if (wide) 16.sp else 13.sp, color = Color.White.copy(alpha = 0.45f)))
+                Text("Counting songs for each language", style = TextStyle(fontFamily = Inter, fontSize = if (wide) 16.sp else 13.sp, color = Color.White.copy(alpha = 0.45f)))
                 Spacer(Modifier.height(if (short) 6.dp else 10.dp))
             }
             val cols = if (threeAcross) 3 else 2

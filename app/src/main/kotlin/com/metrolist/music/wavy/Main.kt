@@ -537,7 +537,12 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         ReportNav.open = { page = "report" }
         SoundFxNav.open = { page = "set:fx" }
         // CI only: a route handed in by the pre-flight opens that page
-        LaunchedEffect(CiOpen.tick.intValue) { CiOpen.page?.let { p -> page = p; CiOpen.page = null } }
+        // CI only: open a tab by index, because the wide layout navigates with an icon-only rail and the harness cannot
+        // tap a label that is not drawn there (16 Dec: the search and settings captures were silently the Home page)
+        LaunchedEffect(CiOpen.tick.intValue) {
+            CiOpen.page?.let { p -> page = p; CiOpen.page = null }
+            CiOpen.tab?.let { t -> page = null; full = false; tab = t.coerceIn(0, tabs.size - 1); CiOpen.tab = null }
+        }
         val chat = page == "agent" || page == "support"
         val authPage = page == "yt_signin" || page == "sp_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
         val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
@@ -699,7 +704,10 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
                 // while it travels the lens stretches a little and flattens, like a drop of liquid in motion
                 .graphicsLayer { val nearest = (ind.value / tabW.value).roundToInt().coerceIn(0, tabs.size - 1); val d = (kotlin.math.abs(ind.value - tabW.value * nearest) / tabW.value).coerceIn(0f, 1f); scaleX = 1f + 0.14f * d; scaleY = 1f - 0.05f * d }
                 .then(if (haze != null) Modifier.lensMagnify(bubble, 1.3f) else Modifier)
-                .glassClassic(bubble, if (haze != null) 0.35f else 0.6f))
+                // No rim on the selected lens: a 1dp ring on a capsule this small, inside the pill's own rim, read as a
+                // circle inside a circle (Ayush, 16 Dec). A soft fill that fades downward keeps the pill the only
+                // outline on screen while the lens still slides and stretches.
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (haze != null) 0.10f else 0.14f), Color.White.copy(alpha = 0.02f))), bubble))
             Row(Modifier.fillMaxWidth().padding(4.dp)) {
                 tabs.forEachIndexed { i, (name, icon) ->
                     val on = i == sel
@@ -1338,7 +1346,7 @@ object BottomChrome {
 object JamNav { var open: (() -> Unit)? = null }
 object RecentNav { var open: (() -> Unit)? = null }
 /** CI only: the page the pre-flight asks for, by its internal route, so it can photograph any screen directly. */
-object CiOpen { var page: String? = null; val tick = androidx.compose.runtime.mutableIntStateOf(0) }
+object CiOpen { var page: String? = null; var tab: Int? = null; val tick = androidx.compose.runtime.mutableIntStateOf(0) }
 
 /** Opened from the player's three-dot menu and from Settings: the same report screen either way. */
 /** The last Home feed, kept in memory so returning to Home shows it at once instead of rebuilding it. */
