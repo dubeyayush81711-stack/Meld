@@ -20,8 +20,13 @@ internal object SetMoodEvidence {
     private val terms = mapOf("wedding" to "wedding sangeet", "party" to "party dance", "birthday" to "birthday celebration",
         "gym / workout" to "workout", "hip-hop" to "hip hop", "aarti" to "aarti bhajan")
     /** Any of these in a list title means the list belongs to another language and cannot stand in for this one. */
+    // The film industries count as language names: a "Sandalwood Party" list is Kannada, and a "Mollywood" list is
+    // Malayalam, so a list that names one of these must never stand in for another language (measured, 16 Dec: a
+    // Kannada search returned Mollywood and Tollywood lists, which would have attributed Malayalam and Telugu songs
+    // to Kannada).
     private val otherLanguages = listOf("hindi", "bollywood", "punjabi", "bhojpuri", "haryanvi", "rajasthani", "marathi",
-        "tamil", "telugu", "kannada", "malayalam", "bengali", "gujarati", "spanish", "korean", "japanese", "english")
+        "tamil", "telugu", "kannada", "malayalam", "bengali", "gujarati", "spanish", "korean", "japanese", "english",
+        "kollywood", "tollywood", "sandalwood", "mollywood")
     // Three decodes at a time: enough to hide the stream resolve, small enough for a phone.
     private val decoder = kotlinx.coroutines.sync.Semaphore(3)
     const val COLD_LIMIT = 24
