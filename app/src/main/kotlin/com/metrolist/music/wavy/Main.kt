@@ -503,7 +503,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "sp_signin" -> SpSignInPage(onDone = { page = null }, onBack = { page = null })
                     p == "sp_playlist" -> spList?.let { SpPlaylistScreen(it, pc) { page = null } }
                     p == "recent" -> TrackListScreen("Recently played", pc, { page = null }) { Recent.list }
-                    p == "picker", "artistpick" -> ArtistPickScreen(onBack = { page = null }, onDone = { page = null }, onClose = { page = null })
+                    p == "picker" || p == "artistpick" -> ArtistPickScreen(onBack = { page = null }, onDone = { page = null }, onClose = { page = null })
                     p == "party" -> PartyScreen(pc) { page = null }
                     p == "report" -> ReportScreen { page = "set:about" }
                     p == "wrapped" -> WrappedScreen { page = "set:about" }
