@@ -50,16 +50,16 @@ adb logcat -d 2>/dev/null | grep -aiE "WavyAuth|WavyLogin|demo_login|signIn|inva
 
 for SZ in $SIZES; do
   adb shell wm size "$SZ" >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 4
-  for SCREEN in home search podcasts songpage miniplayer lyrics settings wizard1 wizard2 wizard3 wizard4 wizard5 card; do
+  for SCREEN in home search podcasts songpage miniplayer player settings wizard1 wizard2 wizard3 wizard4 wizard5 card; do
     adb shell am force-stop $P >/dev/null 2>&1; sleep 2
     adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
     case $SCREEN in
       home)     route main; sleep 8; dismiss ;;
       search)   route main; sleep 8; dismiss; route demo_page --ei wavy_tab 1; sleep 6 ;;
-      podcasts) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2 --es wavy_cat "Podcasts"; sleep 8 ;;
+      podcasts) route main; sleep 8; dismiss; route demo_page --es wavy_cat "Podcasts"; sleep 8 ;;
       songpage) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2; sleep 8 ;;
       miniplayer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 12 ;;
-      lyrics)   route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 12 ;;
+      player)   route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 12 ;;
       settings) route demo_page --es wavy_page "set:hub"; sleep 7 ;;
       wizard1)  route langpick; sleep 8 ;;
       wizard2)  route kindpick; sleep 8 ;;
@@ -73,9 +73,9 @@ for SZ in $SIZES; do
       home) expect "Liked Songs" "${SCREEN}_$SZ" ;;
       search) expect "Search" "${SCREEN}_$SZ" ;;
       podcasts) expect "Stories and Horror" "${SCREEN}_$SZ" ;;
-      songpage) expect "For you today" "${SCREEN}_$SZ" ;;
+      songpage) expect "Follow" "${SCREEN}_$SZ" ;;
       miniplayer) expect "wavy-mini-player" "${SCREEN}_$SZ" ;;
-      lyrics)   expect "Ashke" "${SCREEN}_$SZ" ;;
+      player)   expect "Ashke" "${SCREEN}_$SZ" ;;
       settings) expect "Search settings" "${SCREEN}_$SZ" ;;
       wizard1) expect "What are we playing" "${SCREEN}_$SZ" ;;
       wizard2) expect "What kind" "${SCREEN}_$SZ" ;;

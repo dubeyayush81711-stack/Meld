@@ -475,7 +475,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         // the notice belongs to the track that failed: it shows only while that track is the one in front, so it can
         // never sit over a song that is playing fine
         if (pErr != null && pErrId != null && pErrId == m?.id) {
-            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xCC2A0A12)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            // the notice sits at the bottom of the window: without the system inset it was drawn over the phone's own
+            // navigation buttons (pre-flight 588x1280, 16 Dec)
+            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xCC2A0A12)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     // plain words, no error codes: by the time this shows, every route for this track has been tried
                     Text("This song would not play", style = ts(13, FontWeight.SemiBold))
