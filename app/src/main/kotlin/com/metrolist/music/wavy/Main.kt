@@ -843,7 +843,12 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                 try { (Api.get("profiles?id=eq.${Api.uid}&select=name") as? JSONArray)?.optJSONObject(0)?.optString("name").orEmpty() } catch (e: Exception) { "" }
             }
             runCatching { userLanguages() }; LangGuard.reset()
-            val raw = Api.rpc("home_feed") as JSONObject
+            // a cold or busy database can cancel the query at its 8 s limit: one quiet retry turns that into a Home
+            // that takes a moment longer instead of a Home that fails (pre-flight emulator, 16 Dec: four 57014s)
+            val raw = try { Api.rpc("home_feed") as JSONObject } catch (e: Exception) {
+                kotlinx.coroutines.delay(700)
+                Api.rpc("home_feed") as JSONObject
+            }
             // parsing a large feed and the language charts is CPU work: keep it off the frame thread so the
             // screen is already scrolling while it happens
             val built = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { parseFeed(raw)?.withLanguageCharts() }
