@@ -868,6 +868,8 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         refreshing = false
     }
     var cat by remember { mutableStateOf("All") }
+    // CI only: pick the Music tab's category by name, because the chip it belongs to can sit off the edge of a phone
+    LaunchedEffect(CiOpen.tick.intValue) { CiOpen.cat?.let { c -> cat = c; CiOpen.cat = null } }
     var tiles by remember { mutableStateOf<List<Triple<Long, String, String?>>>(emptyList()) }
     var chill by remember { mutableStateOf<List<Track>>(emptyList()) }
     LaunchedEffect(reload) {
@@ -1354,7 +1356,7 @@ object BottomChrome {
 object JamNav { var open: (() -> Unit)? = null }
 object RecentNav { var open: (() -> Unit)? = null }
 /** CI only: the page the pre-flight asks for, by its internal route, so it can photograph any screen directly. */
-object CiOpen { var page: String? = null; var tab: Int? = null; var full: Boolean? = null; val tick = androidx.compose.runtime.mutableIntStateOf(0) }
+object CiOpen { var page: String? = null; var tab: Int? = null; var full: Boolean? = null; var cat: String? = null; val tick = androidx.compose.runtime.mutableIntStateOf(0) }
 
 /** Opened from the player's three-dot menu and from Settings: the same report screen either way. */
 /** The last Home feed, kept in memory so returning to Home shows it at once instead of rebuilding it. */

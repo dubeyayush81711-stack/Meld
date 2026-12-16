@@ -56,7 +56,7 @@ for SZ in $SIZES; do
     case $SCREEN in
       home)     route main; sleep 8; dismiss ;;
       search)   route main; sleep 8; dismiss; route demo_page --ei wavy_tab 1; sleep 6 ;;
-      podcasts) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2; sleep 7; tapOn "Podcasts"; sleep 6 ;;
+      podcasts) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2 --es wavy_cat "Podcasts"; sleep 8 ;;
       songpage) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2; sleep 8 ;;
       miniplayer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 12 ;;
       lyrics)   route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 12 ;;
@@ -76,7 +76,7 @@ for SZ in $SIZES; do
       songpage) expect "For you today" "${SCREEN}_$SZ" ;;
       miniplayer) expect "wavy-mini-player" "${SCREEN}_$SZ" ;;
       lyrics)   expect "Ashke" "${SCREEN}_$SZ" ;;
-      settings) expect "Player and audio" "${SCREEN}_$SZ" ;;
+      settings) expect "Search settings" "${SCREEN}_$SZ" ;;
       wizard1) expect "What are we playing" "${SCREEN}_$SZ" ;;
       wizard2) expect "What kind" "${SCREEN}_$SZ" ;;
       wizard3) expect "guest list" "${SCREEN}_$SZ" ;;

@@ -187,7 +187,9 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.S.put("country", i?.getStringExtra("demo_country") ?: "in")
                 com.wavy.music.wavy.LangPick.save(emptySet())
                 android.util.Log.i("WavySet", "ci artist picker opened, country=" + com.wavy.music.wavy.S.s("country", ""))
-                com.wavy.music.wavy.CiRoute.pending = "picker"
+                // "artistpick" is Wavy's own dark guest-list step. "picker" is the old light Metrolist screen, which
+                // this route used to open: the pre-flight photographed that instead (16 Dec).
+                com.wavy.music.wavy.CiRoute.pending = "artistpick"
                 com.wavy.music.wavy.TastePick.forceOpen = true
             }
             // CI only: save a language choice and nothing else, so a run can photograph Home afterwards
@@ -210,6 +212,7 @@ class WavyActivity : ComponentActivity() {
                 // am start --es always arrives as a string, so read the string form first and fall back to the typed one
                 if (i.hasExtra("wavy_tab")) com.wavy.music.wavy.CiOpen.tab =
                     (i.getStringExtra("wavy_tab")?.trim()?.toIntOrNull() ?: i.getIntExtra("wavy_tab", 0))
+                if (i.hasExtra("wavy_cat")) com.wavy.music.wavy.CiOpen.cat = i.getStringExtra("wavy_cat").orEmpty().ifBlank { null }
                 if (i.hasExtra("wavy_full")) com.wavy.music.wavy.CiOpen.full =
                     (i.getStringExtra("wavy_full")?.trim()?.toBooleanStrictOrNull() ?: i.getBooleanExtra("wavy_full", false))
                 com.wavy.music.wavy.CiOpen.tick.intValue++

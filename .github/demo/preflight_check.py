@@ -9,7 +9,8 @@ from PIL import Image
 d = sys.argv[1] if len(sys.argv) > 1 else "dumps-preflight"
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 # screens that carry the floating nav pill; the wizard steps and the result card are full-screen pages with no pill
-PILL_SCREENS = ("home", "search", "podcasts", "songpage", "miniplayer", "settings")
+# settings is a full-screen page with no bottom bar by design (Ayush: the navbar goes away when settings opens)
+PILL_SCREENS = ("home", "search", "podcasts", "songpage", "miniplayer")
 # wide screens navigate with the left rail, not the bottom pill, so the pill checks do not apply there
 WIDE = ("1280x588", "1280x800")
 
@@ -103,7 +104,7 @@ for name in names:
             if bt is None:
                 fails.append("system bar position not read")
             else:
-                gaps[name] = bt - 1 - pill[3]
+                gaps[name] = bt - pill[3]   # 0 means the pill ends exactly where the system bar starts
                 for y in range(pill[3] + 1, bt):
                     worst = 0
                     for x in range(pill[0] + 20, pill[2] - 20, 7):

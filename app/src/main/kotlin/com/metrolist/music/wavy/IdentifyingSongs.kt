@@ -150,8 +150,13 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         // the soft pink bloom behind the button, painted once (no per-frame work)
         Box(Modifier.fillMaxSize().drawBehindPinkBloom())
         // the nav pill floats over this page, so the card keeps room for it at the bottom (pre-flight: the album line
-        // was sitting behind the bar at both portrait sizes, 16 Dec)
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(bottom = 92.dp)) {
+        // was sitting behind the bar at both portrait sizes, 16 Dec). Wide layouts navigate with the rail and have no
+        // pill, so they only keep clear of the system bar.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        // a phone in landscape is 294dp tall: the 300dp ring alone was taller than the window and pushed the result
+        // card off the bottom of the page (pre-flight, 1280x588, 16 Dec). The ring now shrinks to the room it has.
+        val ringH = if (maxHeight < 430.dp) (maxHeight * 0.42f).coerceAtLeast(96.dp) else 300.dp
+        Column(Modifier.fillMaxSize().padding(bottom = if (maxWidth >= 600.dp) 8.dp else 92.dp)) {
             // ---- top: two-line title on the left, avatar + menu on the right (an X while it listens) ----
             Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = 10.dp), verticalAlignment = Alignment.Top) {
                 Text("Identifying\nSongs", style = ts(27, FontWeight.Bold, Color.White))
@@ -184,8 +189,8 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
 
             Spacer(Modifier.weight(1f))
             // ---- the mic in its ring ----
-            Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(300.dp)) {
+            Box(Modifier.fillMaxWidth().height(ringH), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(ringH)) {
                     val c = Offset(size.width / 2f, size.height / 2f)
                     val base = size.minDimension * 0.30f
                     val moving = listening && !PerfProfile.softGfx
@@ -202,7 +207,7 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
                         }
                     }
                 }
-                Box(Modifier.size(112.dp).clip(CircleShape).background(Brush.linearGradient(listOf(W.Pink, W.Violet))).clickable(enabled = !listening) {
+                Box(Modifier.size((ringH * 0.55f).coerceIn(64.dp, 112.dp)).clip(CircleShape).background(Brush.linearGradient(listOf(W.Pink, W.Violet))).clickable(enabled = !listening) {
                     if (pc?.player?.isPlaying == true) { resumeOnExit = true; pc?.pause() }   // nothing of ours in the room while it listens
                     attempt++; phase = 1
                 }, contentAlignment = Alignment.Center) {
@@ -280,6 +285,7 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
                 }
                 Spacer(Modifier.height(16.dp))
             }
+        }
         }
         adding?.let { id -> AddToPlaylistDialog(id, null) { adding = null } }
     }
