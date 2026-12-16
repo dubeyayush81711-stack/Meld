@@ -26,6 +26,12 @@ for SZ in 588x1280 1280x800; do
   sleep 25
   adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route main >/dev/null 2>&1
   sleep 8
+  # the update dialog can sit over the home screen: dismiss it so the bar underneath is measurable
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+  adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null
+  XY=$(python3 .github/demo/tap.py "Later" 2>/dev/null)
+  if [ -n "$XY" ]; then adb shell input tap $XY; else adb shell input keyevent 4; fi
+  sleep 4
   snap "n1_home_$SZ"
   dump "home_$SZ"
   adb shell dumpsys window 2>/dev/null | grep -aE "mFrame=|NavigationBar" | head -20 > "dumps-nav/windows_$SZ.txt"
