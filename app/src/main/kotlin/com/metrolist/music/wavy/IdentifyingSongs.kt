@@ -149,7 +149,9 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         // the soft pink bloom behind the button, painted once (no per-frame work)
         Box(Modifier.fillMaxSize().drawBehindPinkBloom())
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        // the nav pill floats over this page, so the card keeps room for it at the bottom (pre-flight: the album line
+        // was sitting behind the bar at both portrait sizes, 16 Dec)
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(bottom = 92.dp)) {
             // ---- top: two-line title on the left, avatar + menu on the right (an X while it listens) ----
             Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = 10.dp), verticalAlignment = Alignment.Top) {
                 Text("Identifying\nSongs", style = ts(27, FontWeight.Bold, Color.White))

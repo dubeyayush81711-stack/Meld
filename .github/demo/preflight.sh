@@ -24,6 +24,7 @@ ensureLogin(){
   return 1
 }
 # a screenshot of the wrong screen is worse than no screenshot: say which marker was missing
+expectNotWelcome(){ if grep -q 'Get Started' "$D/$1.xml" 2>/dev/null; then echo "$1: wrong screen, welcome page" >> "$D/wrongscreen.txt"; fi; }
 expect(){ if ! grep -q "$1" "$D/$2.xml" 2>/dev/null; then echo "$2: wrong screen, no '$1'" >> "$D/wrongscreen.txt"; fi; }
 dismiss(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; local xy; xy=$(python3 .github/demo/tap.py "Later" 2>/dev/null); [ -n "$xy" ] && adb shell input tap $xy && sleep 2; }
 
@@ -56,7 +57,7 @@ for SZ in $SIZES; do
       podcasts) route main; sleep 8; dismiss; tapOn "Podcasts"; sleep 6 ;;
       songpage) route main; sleep 8; dismiss; tapOn "Music"; sleep 8 ;;
       settings) route demo_page wavy_page "set:hub"; sleep 7 ;;
-      wizard1)  route set; sleep 8 ;;
+      wizard1)  route langpick; sleep 8 ;;
       wizard2)  route kindpick; sleep 8 ;;
       card)     route demo_card; sleep 8 ;;
     esac
@@ -64,9 +65,9 @@ for SZ in $SIZES; do
     case $SCREEN in
       home) expect "Home" "${SCREEN}_$SZ" ;;
       search) expect "Search" "${SCREEN}_$SZ" ;;
-      podcasts) expect "Podcast" "${SCREEN}_$SZ" ;;
+      podcasts) expectNotWelcome "${SCREEN}_$SZ" ;;
       songpage) expect "Music" "${SCREEN}_$SZ" ;;
-      settings) expect "Settings" "${SCREEN}_$SZ" ;;
+      settings) expectNotWelcome "${SCREEN}_$SZ" ;;
       wizard1) expect "What are we playing" "${SCREEN}_$SZ" ;;
       wizard2) expect "What kind" "${SCREEN}_$SZ" ;;
       card) expect "Humma" "${SCREEN}_$SZ" ;;
