@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.exoplayer.offline.Download
@@ -74,8 +76,8 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
     val sd = rememberSheetDrag(onClose)
     Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = sd.dismiss)) {
         // part-way, not most of the screen: the same shape the song menu now uses (Sheet.kt carries the rule)
-        Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.66f).glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(top = 10.dp)) {
-            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
+        Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.66f).glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().semantics { contentDescription = "wavy-sheet" }.padding(top = 10.dp)) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)).semantics { contentDescription = "wavy-sheet-handle" })
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Cover(t.cover, 56.dp, 10)
                 Column(Modifier.padding(start = 14.dp)) {

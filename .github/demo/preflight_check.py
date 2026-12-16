@@ -99,10 +99,10 @@ for name in names:
         fails.append("picture unreadable: %s" % e)
     bt = bar_top(os.path.join(d, name + ".bar"), H) if H else None
 
-    if scr in ("songmenu", "songmenu_end"):
+    if scr in ("songmenu", "songmenu_end", "playeroptions", "queue"):
             # The song menu has to open part-way with its handle in view, and its last row has to be reachable above the
             # system bar. Ayush photographed it slamming open to full height with the last row cut off (16 Dec).
-            sheet = next((b for tx, b, cd in nodes if cd == "wavy-song-sheet"), None)
+            sheet = next((b for tx, b, cd in nodes if cd in ("wavy-song-sheet", "wavy-sheet")), None)
             handle = next((b for tx, b, cd in nodes if cd == "wavy-sheet-handle"), None)
             if sheet is None:
                 fails.append("the song sheet is not on screen")
@@ -116,8 +116,8 @@ for name in names:
                 if bt is None:
                     fails.append("system bar position not read")
                 else:
-                    rows = [b for tx, b, cd in nodes if tx and cd != "wavy-song-sheet" and b[1] >= sheet[1] and b[3] <= H]
-                    if scr == "songmenu_end":
+                    rows = [b for tx, b, cd in nodes if tx and cd not in ("wavy-song-sheet", "wavy-sheet") and b[1] >= sheet[1] and b[3] <= H]
+                    if scr in ("songmenu_end", "queue", "playeroptions"):
                         low = max((b[3] for b in rows), default=0)
                         if low > bt:
                             fails.append("the last row still ends at y=%d, under the system bar at %d" % (low, bt))

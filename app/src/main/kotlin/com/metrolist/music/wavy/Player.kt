@@ -59,6 +59,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.palette.graphics.Palette
 import coil3.compose.AsyncImage
@@ -526,7 +528,9 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
     val dragTargetS = if (dragIdx >= 0) (dragIdx + Math.round(dragDy.value / rowPx)).coerceIn(0, items.size - 1) else -1
     val sd = rememberSheetDrag(onClose)
     Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = sd.dismiss)) {
-        Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.66f).glassPanel(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(top = 16.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.66f).glassPanel(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).clickable(enabled = false) {}.navigationBarsPadding().semantics { contentDescription = "wavy-sheet" }.padding(top = 6.dp)) {
+            // the same handle every sheet carries, so it reads as a sheet you can drag rather than a panel that appeared
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)).semantics { contentDescription = "wavy-sheet-handle" })
             Row(Modifier.fillMaxWidth().padding(end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Playing Next", Modifier.padding(start = 22.dp).weight(1f), style = ts(22, FontWeight.Bold))
                 var shufQ by remember { mutableStateOf(p.shuffleModeEnabled) }
