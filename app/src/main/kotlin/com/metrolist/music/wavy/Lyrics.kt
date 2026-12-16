@@ -38,7 +38,24 @@ fun cleanSongTitle(t: String): String {
  * YouTube subtitles, YouTube. A time-synced hit wins at once. If nobody has synced lines, the first plain text
  * is returned with t = -1 per line. Nothing is generated. Empty list when no provider has the song.
  */
+/**
+ * CI only: two short lyric documents with nothing in common, so the pre-flight can prove the song page shows one
+ * document at a time. The double-lyrics defect (two documents on one screen) was photographed by Ayush and cannot be
+ * checked on a build machine that has no stream, because no real lyrics ever load there. Nothing sets this except the
+ * harness route, and the fixture text never appears in a normal install.
+ */
+object LyricsFixture {
+    /** null, "a" or "b": which fixture the harness asked for. */
+    var which: String? = null
+    fun doc(): String? = when (which) {
+        "a" -> "[00:00.00]Wavy fixture alpha\n[00:20.00]Second alpha line\n[00:40.00]Third alpha line\n[01:00.00]Fourth alpha line"
+        "b" -> "[00:00.00]Wavy fixture beta\n[00:20.00]Second beta line\n[00:40.00]Third beta line\n[01:00.00]Fourth beta line"
+        else -> null
+    }
+}
+
 suspend fun fetchLyrics(ctx: Context, id: String, title: String, artist: String, durSec: Int, album: String?): List<LyricLine> = withContext(Dispatchers.IO) {
+    LyricsFixture.doc()?.let { raw -> val l = try { parseLyrics(raw) } catch (e: Exception) { emptyList() }; if (l.isNotEmpty()) return@withContext l }
     UserLyrics.get(ctx, id)?.let { raw -> val l = try { parseLyrics(raw) } catch (e: Exception) { emptyList() }; if (l.isNotEmpty()) return@withContext l }
     lyricCache[id]?.let { return@withContext it }
     val names = listOf("LrcLib", "BetterLyrics", "KuGou", "Paxsenix", "LyricsPlus", "Zemer", "YouTubeSubtitle", "YouTube")

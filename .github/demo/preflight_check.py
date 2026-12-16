@@ -10,7 +10,7 @@ d = sys.argv[1] if len(sys.argv) > 1 else "dumps-preflight"
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 # screens that carry the floating nav pill; the wizard steps and the result card are full-screen pages with no pill
 # settings is a full-screen page with no bottom bar by design (Ayush: the navbar goes away when settings opens)
-PILL_SCREENS = ("home", "search", "podcasts", "songpage", "miniplayer")
+PILL_SCREENS = ("home", "search", "podcasts", "songpage", "miniplayer", "lyricsA", "lyricsB")
 # wide screens navigate with the left rail, not the bottom pill, so the pill checks do not apply there
 WIDE = ("1280x588", "1280x800")
 
@@ -146,6 +146,35 @@ for name in names:
         print("%s: FAIL - %s" % (name, "; ".join(fails[:3])))
     else:
         print("%s: PASS gap=%dpx" % (name, gaps.get(name, -1)))
+
+# one lyric document at a time. Ayush photographed two documents on one screen, so the fixture pages have to prove the
+# opposite: the alpha page shows alpha and never beta, the beta page shows beta and never alpha, at every size.
+def page_text(name):
+    root = load_xml(os.path.join(d, name + ".xml"))
+    if root is None:
+        return ""
+    return " ".join((n.get("text") or "") for n in root.iter("node")).lower()
+
+
+for size in sorted({n.split("_")[-1] for n in names if n.startswith("lyricsA_")}):
+    a, b = page_text("lyricsA_" + size), page_text("lyricsB_" + size)
+    if not a or not b:
+        continue
+    bad = []
+    if "alpha" not in a:
+        fails_a = "the first lyric document did not render"
+        bad.append("lyricsA_" + size + ": " + fails_a)
+    if "beta" not in b:
+        bad.append("lyricsB_" + size + ": the second lyric document did not render")
+    if "beta" in a:
+        bad.append("lyricsA_" + size + ": the second document's line is on screen with the first")
+    if "alpha" in b:
+        bad.append("lyricsB_" + size + ": a line from the first document survived the second loading")
+    for line in bad:
+        failed += 1
+        print(line)
+if any(n.startswith("lyricsA_") for n in names):
+    print("lyrics: one document at a time checked at every size")
 
 # the pill has to sit at the same height on every screen at the same size
 for size in {n.split("_")[-1] for n in gaps}:

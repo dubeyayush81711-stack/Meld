@@ -156,6 +156,14 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.CiPlay.tick.value++
                 android.util.Log.i("WavyCiPlay", "asked q=" + com.wavy.music.wavy.CiPlay.q.value)
             }
+            // CI only: open the Music tab on a lyric fixture, so the song page can be photographed with lyrics that
+            // are guaranteed to exist and are known line for line (no stream needed)
+            if (route == "demo_lyrics" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.wavy.music.wavy.LyricsFixture.which = i.getStringExtra("wavy_lyrics").orEmpty().ifBlank { "a" }
+                com.wavy.music.wavy.CiOpen.tab = 2
+                com.wavy.music.wavy.CiOpen.tick.intValue++
+                android.util.Log.i("WavyCiLyrics", "fixture=" + com.wavy.music.wavy.LyricsFixture.which)
+            }
             // CI only: put a named track in the player without playing it, so the mini player can be photographed
             if (route == "demo_load" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.wavy.music.wavy.CiPlay.loadOnly.value = true
