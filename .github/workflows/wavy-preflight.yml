@@ -39,7 +39,9 @@ jobs:
           disable-animations: false
           script: bash .github/demo/preflight.sh
       - name: Assert on the pictures
-        run: python3 .github/demo/preflight_check.py dumps-preflight 2>&1 | tee dumps-preflight/summary.txt
+        run: |
+          set -o pipefail
+          python3 .github/demo/preflight_check.py dumps-preflight 2>&1 | tee dumps-preflight/summary.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
