@@ -87,7 +87,7 @@ internal object SetMoodEvidence {
         val cache = "dc_set_mood_tracks_v1_${lang}_$kind"
         val saved = runCatching { JSONObject(S.s(cache)) }.getOrNull()
         if (saved != null && System.currentTimeMillis() - saved.optLong("at") < Refresh.MOOD_MS) {
-            return@withContext decodeTracks(saved)
+            return@withContext decodeTracks(saved.toString())
         }
         val term = terms[kind] ?: kind
         val aliases = (term.split(' ') + kind.split(' ')).filter { it.length >= 4 }.distinct()
