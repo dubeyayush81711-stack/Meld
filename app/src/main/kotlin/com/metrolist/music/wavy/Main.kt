@@ -606,7 +606,10 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
     val bdG = if (hpEnh() && haze != null) LocalNavBackdrop.current else null
     // a soft dark fade so the floating pill stays readable over any list, then the glass pill itself
     // the system gesture strip is mostly empty glass below the labels, so only a third of it is kept as a gap: the bar sits nearer the screen edge
-    val gap = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() }.let { inset -> if (inset >= 40.dp) inset + 2.dp else inset * 0.3f + 2.dp }   // gesture bar: sit close to the edge; three-button bar: stay clear of the system buttons
+    // The system navigation bar is consumed once by the app container above, so this is only the pill's own margin:
+    // deriving it from the inset again doubled the gap and left the bar floating an inch above the system buttons with
+    // page content showing underneath (Main, 16 Dec: "navbar niche ho").
+    val gap = 6.dp
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val tabW = (maxWidth - 36.dp - 8.dp) / tabs.size
         // The indicator follows a finger dragged across the bar and settles on a tab when it is let go (Main, 15 Dec).
