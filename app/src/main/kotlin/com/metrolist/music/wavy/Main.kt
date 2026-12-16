@@ -542,7 +542,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         // the full-screen player covers the navigation (Ayush: rail was overlapping the landscape player)
         if (!full && !settingsPage) { if (showSidebar && railNav) WideSidebar(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onSel = { page = null; full = false; tab = it }, onPlaylist = { id, n -> page = "pl:$id:$n" }, onCollapse = { sideOpen = false; S.put("nav_side_open", false) })
         else if (railNav) WideRail(tab, Modifier.align(Alignment.CenterStart).offset(x = -railW), flush = flushNav, onExpand = if (expanded) ({ sideOpen = true; S.put("nav_side_open", true) }) else null) { page = null; full = false; tab = it } }
-        CompositionLocalProvider(LocalNavBackdrop provides navBd, LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { if (miniShown || barShown) Column(Modifier.align(Alignment.BottomCenter).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
+        val chromeDensity = androidx.compose.ui.platform.LocalDensity.current
+        CompositionLocalProvider(LocalNavBackdrop provides navBd, LocalLensSource provides (if (GlassBlur.active && CanBlur && LensBudget.allowed) lensLayer else null)) { if (miniShown || barShown) Column(Modifier.align(Alignment.BottomCenter).then(Modifier.onGloballyPositioned { co -> BottomChrome.h = chromeDensity.toDp(co.size.height) }).then(Modifier.background(Brush.verticalGradient(0f to Color.Transparent, 0.3f to Color(0x99000000), 0.65f to Color(0xE6000000), 1f to Color(0xE6000000))))) {
             // while the page scrolls the two pills drift apart and float, back together on a spring when it settles
             val sep by androidx.compose.animation.core.animateFloatAsState(if (UiScroll.busy) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 260f), label = "sep")
             // landscape tablet: the mini player docks as a full-width bar (Spotify-style now-playing bar), not a small floating pill
@@ -762,8 +763,24 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
         .then(if (docked) Modifier.pointerInput(Unit) { var acc = 0f; detectVerticalDragGestures(onDragStart = { acc = 0f }, onDragEnd = { if (acc < -40f) onOpen() }) { _, d -> acc += d } } else Modifier)   // docked bar: swipe up opens the full player
         .pointerInput(Unit) { var acc = 0f; detectHorizontalDragGestures(onDragStart = { acc = 0f }, onDragEnd = { if (S.s("beh_mini_swipe", "off") == "track") { if (acc < -140f) pc.seekToNext() else if (acc > 140f) pc.seekToPrevious() } }) { c, d -> if (S.s("beh_mini_swipe", "off") == "track") { c.consume(); acc += d } } }) {
         if (addDlg) AddToPlaylistDialog(m.id) { addDlg = false }
+        // the cover is a vinyl circle that turns while the track plays and stops when it pauses (Ayush, 16 Dec: "live
+        // circle"). The angle is advanced from the frame clock, so it never restarts or jumps on a recomposition, and it
+        // is clipped to its own circle so no square corner can hang below the pill.
+        var spin by remember { mutableStateOf(0f) }
+        LaunchedEffect(playing, m.id) {
+            if (!playing) return@LaunchedEffect
+            var last = 0L
+            while (true) {
+                val now = androidx.compose.runtime.withFrameNanos { it }
+                if (last != 0L) {
+                    val dt = (now - last) / 1_000_000_000f
+                    spin = (spin + dt * 12f) % 360f
+                }
+                last = now
+            }
+        }
         Row(Modifier.fillMaxSize().padding(start = 9.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(m.thumbnailUrl?.let { u -> if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w192-h192-l90-rj" else u }, null, Modifier.size(45.dp).clip(RoundedCornerShape(13.dp)).background(W.Card), contentScale = ContentScale.Crop)
+            AsyncImage(m.thumbnailUrl?.let { u -> if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w192-h192-l90-rj" else u }, null, Modifier.size(44.dp).graphicsLayer { rotationZ = spin }.clip(CircleShape).background(W.Card), contentScale = ContentScale.Crop)
             Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
                 Text(m.title, style = ts(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(m.artists.joinToString { it.name }, style = ts(11, color = Color(0xB0FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -869,7 +886,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
             refreshing = true; reload++
         }, modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        LazyColumn(state = st, contentPadding = PaddingValues(bottom = 210.dp), modifier = Modifier.fillMaxSize().edgeFade(), flingBehavior = hpFling()) {
+        LazyColumn(state = st, contentPadding = PaddingValues(bottom = BottomChrome.pad), modifier = Modifier.fillMaxSize().edgeFade(), flingBehavior = hpFling()) {
             col {
                 if (!hpEnh()) {
                 Row(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1299,6 +1316,17 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, on
 fun LazyListScope.col(key: Any? = null, content: @Composable ColumnScope.() -> Unit) { item(key = key) { Column(content = content) } }
 
 object MiniTint { var c by androidx.compose.runtime.mutableStateOf(Color.Transparent) }
+
+/**
+ * How tall the floating chrome really is at the bottom of the screen (the nav pill, plus the mini player when it is
+ * showing), measured from the layout instead of guessed. Every scrollable page pads its last row by this much so
+ * nothing can sit under the pills (Main, 16 Dec: the podcast card was sliced off by the navigation bar).
+ */
+object BottomChrome {
+    var h by androidx.compose.runtime.mutableStateOf(0.dp)
+    /** The bottom padding a page uses: the measured chrome plus a little air, or the old 210dp until it is measured. */
+    val pad: androidx.compose.ui.unit.Dp get() = if (h > 0.dp) h + 18.dp else 210.dp
+}
 
 
 object JamNav { var open: (() -> Unit)? = null }
