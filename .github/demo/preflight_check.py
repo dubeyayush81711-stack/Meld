@@ -107,6 +107,12 @@ for name in names:
                 fails.append("the queue is not on screen")
             if not any(tx == "Playing Next" for tx, b, cd in nodes):
                 fails.append("no 'Playing Next' heading")
+            # The queue used to be drawn over a see-through panel, so the player's own header showed through it and the
+            # track title appeared twice, one over the other (Ayush spotted it in the queue screenshot, 16 Dec). One
+            # title on screen is the rule.
+            titles = [b for tx, b, cd in nodes if tx.strip().lower() == "ashke"]
+            if len(titles) != 1:
+                fails.append("the track title is on screen %d times" % len(titles))
     elif scr == "equalizer":
             # The player-options sheet carries "wavy-sheet" too, so asking for that let a capture of the options sheet
             # pass as the equalizer. The page has its own marker now (16 Dec).
