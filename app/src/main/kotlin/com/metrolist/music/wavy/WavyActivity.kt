@@ -208,6 +208,7 @@ class WavyActivity : ComponentActivity() {
             if (route == "demo_page" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
                 com.wavy.music.wavy.CiOpen.page = i.getStringExtra("wavy_page").orEmpty().ifBlank { null }
                 if (i.hasExtra("wavy_tab")) com.wavy.music.wavy.CiOpen.tab = i.getIntExtra("wavy_tab", 0)
+                if (i.hasExtra("wavy_full")) com.wavy.music.wavy.CiOpen.full = i.getBooleanExtra("wavy_full", false)
                 com.wavy.music.wavy.CiOpen.tick.intValue++
             }
             // CI only: open the Identifying Songs page so its result card can be photographed in portrait. The card

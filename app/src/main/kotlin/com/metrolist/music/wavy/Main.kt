@@ -549,6 +549,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         LaunchedEffect(CiOpen.tick.intValue) {
             CiOpen.page?.let { p -> page = p; CiOpen.page = null }
             CiOpen.tab?.let { t -> page = null; full = false; tab = t.coerceIn(0, tabs.size - 1); CiOpen.tab = null }
+            CiOpen.full?.let { f -> page = null; full = f; CiOpen.full = null }
         }
         val chat = page == "agent" || page == "support"
         val authPage = page == "yt_signin" || page == "sp_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
@@ -1353,7 +1354,7 @@ object BottomChrome {
 object JamNav { var open: (() -> Unit)? = null }
 object RecentNav { var open: (() -> Unit)? = null }
 /** CI only: the page the pre-flight asks for, by its internal route, so it can photograph any screen directly. */
-object CiOpen { var page: String? = null; var tab: Int? = null; val tick = androidx.compose.runtime.mutableIntStateOf(0) }
+object CiOpen { var page: String? = null; var tab: Int? = null; var full: Boolean? = null; val tick = androidx.compose.runtime.mutableIntStateOf(0) }
 
 /** Opened from the player's three-dot menu and from Settings: the same report screen either way. */
 /** The last Home feed, kept in memory so returning to Home shows it at once instead of rebuilding it. */
