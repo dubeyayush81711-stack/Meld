@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -84,7 +85,8 @@ fun CrowdPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
         val cols = if (maxWidth >= 1024.dp) 3 else if (wide) 2 else 1
         val cardH = if (wide) (maxHeight.value * 0.22f).coerceIn(160f, 280f).dp else 96.dp
 
-        Column(Modifier.fillMaxSize().widthIn(max = 1100.dp).align(Alignment.TopCenter).padding(horizontal = pad).verticalScroll(rememberScrollState())) {
+        // the system bar is at the foot of a phone: without this the last card sat under it (pre-flight 588x1280, 16 Dec)
+        Column(Modifier.fillMaxSize().widthIn(max = 1100.dp).align(Alignment.TopCenter).padding(horizontal = pad).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 30.sp, letterSpacing = 5.sp, color = accent))
                 Spacer(Modifier.weight(1f))

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -76,7 +77,8 @@ fun NightPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
         val cardH = if (wide) (maxHeight.value * 0.28f).coerceIn(160f, 300f).dp else 96.dp
         val cols = if (maxWidth >= 768.dp) 2 else 1
 
-        Column(Modifier.fillMaxSize().padding(horizontal = pad).verticalScroll(rememberScrollState())) {
+        // the system bar is at the foot of a phone: without this the last card sat under it (pre-flight 588x1280, 16 Dec)
+        Column(Modifier.fillMaxSize().padding(horizontal = pad).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 30.sp, letterSpacing = 5.sp, color = accent))
                 Spacer(Modifier.weight(1f))
