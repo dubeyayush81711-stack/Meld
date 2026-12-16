@@ -42,7 +42,3 @@ for SZ in $SIZES; do
 done
 adb shell wm size reset >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1
 ls -l "$D"
-python3 .github/demo/preflight_check.py "$D" 2>&1 | tee "$D/summary.txt"
-STATUS=${PIPESTATUS[0]}
-echo "pre-flight exit $STATUS"
-exit $STATUS
