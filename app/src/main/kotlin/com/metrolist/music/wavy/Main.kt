@@ -857,7 +857,7 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
             // It never fires with no network: there the first failure is certain to repeat, and a retry only doubles
             // the wait before the same error. The retry is logged once per Home load so its frequency is measurable.
             val online = try {
-                val cm = ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                val cm = androidx.compose.ui.platform.LocalContext.current.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
                 cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
             } catch (e: Exception) { true }
             val raw = try { Api.rpc("home_feed") as JSONObject } catch (e: Exception) {
