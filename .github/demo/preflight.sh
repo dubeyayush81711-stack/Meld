@@ -8,7 +8,8 @@ P=com.wavy.app
 SIZES="588x1280 1280x588 800x1280 1280x800"
 snap(){ adb exec-out screencap -p > "$D/$1.png"; }
 dumpx(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > "$D/$1.xml" 2>/dev/null; }
-bars(){ adb shell dumpsys window 2>/dev/null | grep -a 'mSurfacePosition=Point' | tail -1 > "$D/$1.bar"; }
+# the navigation bar's own position, not the status bar's: the two are both mSurfacePosition lines
+bars(){ adb shell dumpsys window 2>/dev/null | grep -a 'ITYPE_NAVIGATION_BAR' | grep -o 'mSurfacePosition=Point([0-9]*, [0-9]*)' | tail -1 > "$D/$1.bar"; }
 route(){ adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route "$@" >/dev/null 2>&1; }
 tapOn(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; local xy; xy=$(python3 .github/demo/tap.py "$1" 2>/dev/null); if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; fi; }
 # the app can land on the welcome screen when the demo sign-in did not take: retry it instead of photographing a login page
