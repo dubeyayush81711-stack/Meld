@@ -30,7 +30,7 @@ object LangPool {
     private fun key(lang: String) = KEY + LangGuard.canonical(lang)
 
     /** The pool as it is already on the phone. Never waits on the network. */
-    fun cached(lang: String): List<Track> = keep(decode(S.s(key(lang), "")), lang)
+    fun cached(lang: String): List<Track> = keep(decode(S.s(key(lang), "")) + LangWarm.cached(lang), lang)
 
     fun fresh(lang: String): Boolean {
         val raw = S.s(key(lang), "")

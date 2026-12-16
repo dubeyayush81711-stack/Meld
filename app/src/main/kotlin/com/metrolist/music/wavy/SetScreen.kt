@@ -413,7 +413,12 @@ object SetPlan {
         if (Refresh.mayWarm(ctx)) {
             val warm = langs.take(3)
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                warm.forEach { lang -> runCatching { LangPool.ensure(lang) } }
+                warm.forEach { lang ->
+                    runCatching { LangPool.ensure(lang) }
+                    // The four southern charts cannot prove their own songs, so their own lists warm the pool here,
+                    // in the background: the language screen never waits on this.
+                    runCatching { LangWarm.refresh(lang) }
+                }
             }
         }
         // A pool already on the phone is used as it is. Only an explicit pick, or the two languages the app opens on,
