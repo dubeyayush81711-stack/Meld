@@ -428,8 +428,23 @@ object SetPlan {
         // Preserve each language's evidence order and interleave languages. Tracks never come from outside these pools.
         val candidates = (0 until (ranked.maxOfOrNull { it.size } ?: 0)).flatMap { i -> ranked.mapNotNull { it.getOrNull(i) } }
         val played = Played.ids()
+        // A mood the chart never carries, such as aarti, is sourced from the playlists that name it: the chart has no
+        // devotional row at all, while a label aarti collection is a curated list of exactly those songs.
+        val extra = ArrayList<Track>()
+        if (kinds.isNotEmpty() || moment.isNotBlank()) {
+            val asked = (kinds.mapNotNull { raw -> SetAdmission.key(raw.substringAfter('|')) } +
+                listOfNotNull(moment.takeIf { it.isNotBlank() })).distinct()
+                .filter { it !in setOf("party", "dance", "gym / workout", "birthday", "hip-hop") }
+            for (kind in asked) for (lang in langs.take(2)) {
+                val got = SetMoodEvidence.tracks(lang, kind)
+                if (got.isNotEmpty()) {
+                    LangGuard.rememberChart(lang, got)
+                    extra += got.filter { it.id !in played }
+                }
+            }
+        }
         // The cheap gates run first, so audio is only ever measured for a song that could actually be played.
-        val available = SetAdmission.survivors(candidates, answer, played)
+        val available = SetAdmission.survivors((candidates + extra.distinctBy { it.id }), answer, played)
         val profiles = available.mapNotNull { t -> SetMoodEvidence.cached(t.id)?.let { t.id to it } }.toMap().toMutableMap()
         val moment = SetAdmission.key(answer.occasion)
         val moodNeeded = SetAdmission.needsAudio(answer, kinds)

@@ -22,6 +22,12 @@ object Curated {
             "Bhatar Ho To Aisan - Nirahua", "Chal Debariya - Shilpi Raj", "Ratiya Ke Rani - Shilpi Raj",
             "Bhaiya Ke Sali - Neelkamal Singh", "Chhathi Maiya Ke - Neelkamal Singh", "Marad Abhiman - Dinesh Lal Yadav",
             "Nathuniya - Golu Gold", "Saj Ke Sawar Ke - Pramod Premi",
+            // Aarti and Devi geet, the songs a Bhojpuri crowd asks for by name (Ayush, 16 Dec). Each was found on the
+            // source today; the catalogue has the last word and anything it does not carry is dropped, never invented.
+            "Nimiya Ke Dadhiya Dole - Pawan Singh", "Maai Ke Aarti Utare - Pawan Singh",
+            "Sherwa Pa Hoike Sawaar Ho - Pawan Singh", "Kavne Phoole Aasan Ae Maiya - Manoj Tiwari",
+            "Jag Tohare Gunn Gaai Hey Maiya - Manoj Tiwari", "Dhaam Tera Sabse Pyara - Anu Dubey",
+            "Laali Laali Doliya Ke - Varsha Tiwari", "Aayi Gawanwa Ke Saari - Bharat Sharma Vyas",
         ),
         "punjabi" to listOf(
             "295 - Sidhu Moose Wala", "So High - Sidhu Moose Wala", "Legend - Sidhu Moose Wala", "G.O.A.T. - Diljit Dosanjh",

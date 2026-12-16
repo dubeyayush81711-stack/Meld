@@ -54,15 +54,21 @@ import kotlinx.coroutines.launch
  */
 object KindPick {
     /** Kinds offered per language; the ones the catalogue knows for the others come from the same list. */
+    // Aarti / Bhakti is a kind of its own (Ayush, 16 Dec: devotional is what makes a Bhojpuri crowd go crazy). Every
+    // language below has devotional playlists behind it; the counts are in the log line the picker already prints.
     private val BY_LANG = mapOf(
-        "hindi" to listOf("Dance", "Retro", "Romantic", "Sufi", "Desi Hip-Hop"),
-        "punjabi" to listOf("Party", "Wedding", "Sad", "Gym / Workout"),
-        "bhojpuri" to listOf("Party"),
-        "marathi" to listOf("Party", "Romantic"),
-        "haryanvi" to listOf("Party", "Dance"),
-        "tamil" to listOf("Party", "Romantic"),
-        "telugu" to listOf("Party", "Romantic"),
-        "gujarati" to listOf("Garba", "Party"),
+        "hindi" to listOf("Dance", "Retro", "Romantic", "Sufi", "Desi Hip-Hop", "Aarti / Bhakti"),
+        "punjabi" to listOf("Party", "Wedding", "Sad", "Gym / Workout", "Aarti / Bhakti"),
+        "bhojpuri" to listOf("Party", "Aarti / Bhakti"),
+        "marathi" to listOf("Party", "Romantic", "Aarti / Bhakti"),
+        "haryanvi" to listOf("Party", "Dance", "Aarti / Bhakti"),
+        "rajasthani" to listOf("Party", "Aarti / Bhakti"),
+        "tamil" to listOf("Party", "Romantic", "Aarti / Bhakti"),
+        "telugu" to listOf("Party", "Romantic", "Aarti / Bhakti"),
+        "kannada" to listOf("Party", "Aarti / Bhakti"),
+        "malayalam" to listOf("Party", "Aarti / Bhakti"),
+        "bengali" to listOf("Party", "Aarti / Bhakti"),
+        "gujarati" to listOf("Garba", "Party", "Aarti / Bhakti"),
         "english" to listOf("Party", "Pop", "Hip-Hop"),
     )
 

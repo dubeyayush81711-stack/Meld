@@ -37,6 +37,7 @@ internal object SetAdmission {
     }
 
     fun key(value: String) = when (val k = value.trim().lowercase()) {
+        "aarti / bhakti", "aarti", "bhakti", "devotional", "bhajan" -> "aarti"
         "desi hip-hop" -> "hip-hop"
         "shaadi", "sangeet" -> "wedding"
         "club night", "house party" -> "party"
@@ -133,7 +134,10 @@ internal object SetAdmission {
         val highMoment = moment in setOf("party", "birthday")
         // Only a wedding is proven by the name of a playlist: YouTube Music publishes no birthday list for these
         // languages, so a birthday set is proven by the audio alone (measured, 16 Dec).
-        val semanticMoment = moment == "wedding"
+        // An occasion that names a genre can only be proven by a playlist that names it: a wedding, an aarti. The two
+        // that are about energy (party, birthday) are proven by the audio, because YouTube Music publishes no birthday
+        // list for these languages at all (measured, 16 Dec).
+        val semanticMoment = moment.isNotBlank() && moment !in energetic && moment != "birthday"
         val lowNight = night == "winding down"
         val midNight = night == "warming up"
 

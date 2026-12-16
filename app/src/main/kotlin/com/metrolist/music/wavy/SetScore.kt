@@ -95,7 +95,8 @@ internal object SetScore {
         parts.add(when {
             s.fame >= 1.0 -> "Curated hit"
             s.fame >= 0.75 -> "Top-25 chart"
-            else -> "Chart hit"
+            s.fame >= 0.7 -> "Chart hit"
+            else -> "Curated playlist"
         })
         if (mood.isNotBlank()) parts.add(mood)
         when {

@@ -80,4 +80,20 @@ class SetScoreTest {
         assertTrue(why.contains("your hour"))
         assertTrue(SetScore.why(SetScore.Signals(fame = 0.4, mood = 0.0), "").contains("new for you"))
     }
+
+    @Test fun aartiIsItsOwnKindAndOnlyAPlaylistCanProveIt() {
+        assertEquals("aarti", SetAdmission.key("Aarti / Bhakti"))
+        assertEquals("aarti", SetAdmission.key("aarti"))
+        assertEquals("aarti", SetAdmission.key("Bhakti"))
+        // a devotional song with audio but no devotional list is not admitted: the mood is semantic, like a wedding
+        val tracks = (1..6).map { i -> song(i) }
+        LangGuard.rememberChart("hindi", tracks)
+        val profiles = tracks.associate { it.id to SetAdmission.Profile(120.0, 0.20, 0.40) }
+        val answer = SetFilter.Answer(setOf("hindi"), emptySet(), "", "").copy(occasion = "Aarti / Bhakti")
+        assertTrue(SetAdmission.select(tracks, answer, emptySet(), emptySet(), profiles, emptyMap()).cues.isEmpty())
+        val listed = mapOf(("hindi" to "aarti") to tracks.take(4).map { it.id }.toSet())
+        val result = SetAdmission.select(tracks, answer, emptySet(), emptySet(), profiles, listed)
+        assertEquals(4, result.cues.size)
+        assertEquals(3, result.tier)
+    }
 }
