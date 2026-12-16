@@ -284,7 +284,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     Text((m?.artists?.joinToString { it.name } ?: "") + (dislikeN?.let { "  \u00B7  ${YtExtras.compact(it)} dislikes" } ?: ""), style = ts(16, color = Color(0xFFD6CCD3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 // like and add-to-playlist live inside this menu now (Ayush Dec 4: "sab 3dot me dal dena")
-                Icon(painterResource(R.drawable.wi_dots), "Song options", Modifier.padding(start = 12.dp).size(44.dp).glass(CircleShape).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
+                Icon(painterResource(R.drawable.wi_dots), "Player options", Modifier.padding(start = 12.dp).size(44.dp).glass(CircleShape).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
             }
             }
             // seek bar: elapsed on the left, REMAINING on the right like the reference player Ayush sent (Dec 4)

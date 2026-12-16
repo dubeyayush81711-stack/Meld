@@ -10,8 +10,9 @@ permissions:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    # 12 screens at 4 sizes is 48 captures, each one a cold launch: 30 minutes cut it too fine
-    timeout-minutes: 50
+    # 21 screens at 4 sizes is 84 captures, each one a cold launch: 50 minutes cut the run off after the third size
+    # (16 Dec), so the job gets the room it actually needs
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - name: Get APK from a build run (id in .github/demo/apk_run)
