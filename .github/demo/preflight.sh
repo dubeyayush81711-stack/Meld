@@ -13,7 +13,10 @@ dumpx(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat
 # all of them and keeps the ones in the bottom third of the screen
 bars(){ adb shell dumpsys window 2>/dev/null | grep -a 'ITYPE_NAVIGATION_BAR' > "$D/$1.bar"; }
 route(){ adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route "$@" >/dev/null 2>&1; }
-tapOn(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; local xy; xy=$(python3 .github/demo/tap.py "$1" 2>/dev/null); if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; fi; }
+# A failed dump leaves the previous screen's tree in place, and tapping a label found in that stale tree lands on
+# whatever now sits at those coordinates: that is how the song-menu step tapped a row and started playback instead
+# of opening the sheet (16 Dec). Delete both copies first, and retry when the label is not in the fresh tree.
+tapOn(){ local i xy; for i in 1 2 3; do rm -f /tmp/u.xml; adb shell rm -f /sdcard/u.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; xy=$(python3 .github/demo/tap.py "$1" 2>/dev/null); if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; return 0; fi; sleep 3; done; echo "tapOn: '$1' not on screen" >> "$D/wrongscreen.txt"; return 1; }
 # the app can land on the welcome screen when the demo sign-in did not take: retry it instead of photographing a login page
 ensureLogin(){
   local a
@@ -29,7 +32,10 @@ ensureLogin(){
 expectNotWelcome(){ if grep -q 'Get Started' "$D/$1.xml" 2>/dev/null; then echo "$1: wrong screen, welcome page" >> "$D/wrongscreen.txt"; fi; }
 expect(){ if ! grep -q "$1" "$D/$2.xml" 2>/dev/null; then echo "$2: wrong screen, no '$1'" >> "$D/wrongscreen.txt"; fi; }
 # drag the open sheet's list towards its end, at whatever size the emulator is running
-scrollSheet(){ local sz W H; sz=$(adb shell wm size | sed 's/.*: //'); W=${sz%x*}; H=${sz#*x}; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/2)) 300; }
+# wm size prints two lines once an override is set ("Physical size: 2560x1800" and "Override size: 588x1280").
+# Reading the whole output made H "1280 2560x1800", and a bad number inside $(( )) does not just fail the swipe:
+# it aborted the script, so every size after the first was never photographed (16 Dec). Take the last WxH only.
+scrollSheet(){ local sz W H; sz=$(adb shell wm size 2>/dev/null | grep -o '[0-9][0-9]*x[0-9][0-9]*' | tail -1); [ -n "$sz" ] || return 0; W=${sz%x*}; H=${sz#*x}; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/2)) 300; }
 dismiss(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; local xy; xy=$(python3 .github/demo/tap.py "Later" 2>/dev/null); [ -n "$xy" ] && adb shell input tap $xy && sleep 2; }
 
 adb wait-for-device
