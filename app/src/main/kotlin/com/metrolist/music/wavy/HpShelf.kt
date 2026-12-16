@@ -68,11 +68,11 @@ fun EditPageButton(label: String, onClick: () -> Unit) {
 fun EditPageSheet(page: String, title: String, rows: List<EditRow>, onClose: () -> Unit) {
     ShowSheet(onClose) { close ->
         androidx.activity.compose.BackHandler { close() }
-        Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }) {
-            Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 16.dp)) {
-                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
-                Text(title, Modifier.padding(horizontal = 22.dp, vertical = 10.dp), style = ts(20, FontWeight.SemiBold))
-                Text("Switches apply to this page right away.", Modifier.padding(horizontal = 22.dp).padding(bottom = 6.dp), style = ts(13, color = W.Dim))
+        // one shape for every sheet (Sheet.kt): part-way open, scrolls inside itself, clear of the system bar
+        WavySheet({ close() }, maxFraction = 0.68f, header = {
+            SheetTitle(title)
+            Text("Switches apply to this page right away.", Modifier.padding(horizontal = 22.dp).padding(bottom = 6.dp), style = ts(13, color = W.Dim))
+        }) {
                 rows.forEach { r ->
                     val st = if (r.fullKey != null) PageFlags.onKey(r.fullKey, r.def) else PageFlags.sec(page, r.id, r.def)
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).pressScale().clickable { val v = !st.value; if (r.fullKey != null) PageFlags.setKey(r.fullKey, v, r.def) else PageFlags.set(page, r.id, v, r.def) }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -81,7 +81,6 @@ fun EditPageSheet(page: String, title: String, rows: List<EditRow>, onClose: () 
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-            }
         }
     }
 }

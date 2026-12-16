@@ -115,13 +115,10 @@ fun SPick(title: String, desc: String = "", options: List<Pair<String, String>>,
     SNav(title, desc, options.firstOrNull { it.first == cur }?.second) { open = true }
     if (open) ShowSheet({ open = false }) { close ->
         BackHandler { close() }
-        Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }) {
-            Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 16.dp)) {
-                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
-                Text(title, Modifier.padding(horizontal = 22.dp, vertical = 10.dp), style = ts(20, FontWeight.SemiBold))
-                options.forEach { (id, label) ->
-                    SRadio(label, "", cur == id) { cur = id; S.put(key, id); close() }
-                }
+        // one shape for every sheet (Sheet.kt): part-way open, scrolls inside itself, clear of the system bar
+        WavySheet({ close() }, maxFraction = 0.62f, header = { SheetTitle(title) }) {
+            options.forEach { (id, label) ->
+                SRadio(label, "", cur == id) { cur = id; S.put(key, id); close() }
             }
         }
     }
@@ -279,12 +276,8 @@ fun QualityPick(title: String, desc: String, key: androidx.datastore.preferences
     SNav(title, desc, names[cur]) { open = true }
     if (open) ShowSheet({ open = false }) { close ->
         BackHandler { close() }
-        Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }) {
-            Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(bottom = 16.dp)) {
-                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)))
-                Text(title, Modifier.padding(horizontal = 22.dp, vertical = 10.dp), style = ts(20, FontWeight.SemiBold))
-                names.forEach { (id, label) -> SRadio(label, descs[id] ?: "", cur == id) { cur = id; close() } }
-            }
+        WavySheet({ close() }, maxFraction = 0.62f, header = { SheetTitle(title) }) {
+            names.forEach { (id, label) -> SRadio(label, descs[id] ?: "", cur == id) { cur = id; close() } }
         }
     }
 }

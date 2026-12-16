@@ -526,7 +526,7 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
     val dragTargetS = if (dragIdx >= 0) (dragIdx + Math.round(dragDy.value / rowPx)).coerceIn(0, items.size - 1) else -1
     val sd = rememberSheetDrag(onClose)
     Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = sd.dismiss)) {
-        Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.78f).glassPanel(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).clickable(enabled = false) {}.padding(top = 16.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.66f).glassPanel(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).clickable(enabled = false) {}.navigationBarsPadding().padding(top = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Playing Next", Modifier.padding(start = 22.dp).weight(1f), style = ts(22, FontWeight.Bold))
                 var shufQ by remember { mutableStateOf(p.shuffleModeEnabled) }
