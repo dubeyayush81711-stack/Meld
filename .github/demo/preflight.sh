@@ -74,8 +74,8 @@ for SZ in $SIZES; do
       songmenu) route demo_sheet --es wavy_sheet songmenu; sleep 8 ;;
       songmenu_end) route demo_sheet --es wavy_sheet songmenu; sleep 6; scrollSheet; sleep 2 ;;
       playeroptions) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 10; tapOn "Player options"; sleep 4 ;;
-      queue)    route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 12; scrollPage; sleep 1; scrollPage; sleep 2; tapOn "Queue"; sleep 6 ;;
-      equalizer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 10; tapOn "Player options"; sleep 4; tapScroll "Equalizer" 4; sleep 4 ;;
+      queue)    route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 10; route demo_sheet --es wavy_sheet queue; sleep 6 ;;
+      equalizer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 10; route demo_sheet --es wavy_sheet eq; sleep 6 ;;
       langsheet) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2; sleep 8; tapOn "wavy-language-chip"; sleep 4 ;;
       miniplayer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 12 ;;
       player)   route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 12 ;;

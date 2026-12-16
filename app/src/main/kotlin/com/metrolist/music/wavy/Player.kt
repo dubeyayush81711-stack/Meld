@@ -113,6 +113,14 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     var showAdv by remember { mutableStateOf(false) }
     var showOpts by remember { mutableStateOf(false) }
     var showEq by remember { mutableStateOf(false) }
+    // CI only: open the queue or the equalizer directly. Both sit behind a tap at the bottom of a long scrolling
+    // player, which the harness could not reach at any of the four sizes (16 Dec), so it asks by route instead.
+    androidx.compose.runtime.LaunchedEffect(com.wavy.music.wavy.CiOpen.tick.intValue) {
+        when (com.wavy.music.wavy.CiOpen.sheet) {
+            "queue" -> showQueue = true
+            "eq" -> showEq = true
+        }
+    }
     val scroll = rememberScrollState()
     var fullLy by remember { mutableStateOf<List<LyricLine>?>(null) }
     // One lyric document at a time (he photographed two songs' lyrics side by side, 16 Dec). The overlay holds the
