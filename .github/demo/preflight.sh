@@ -39,6 +39,8 @@ scrollSheet(){ local sz W H; sz=$(adb shell wm size 2>/dev/null | grep -o '[0-9]
 # A track row is what the song-menu step taps, and on a wide screen the rows sit below the tiles: scroll the page up
 # before looking for one, or the step fails with "not on screen" on every landscape size (16 Dec).
 scrollPage(){ local sz W H; sz=$(adb shell wm size 2>/dev/null | grep -o '[0-9][0-9]*x[0-9][0-9]*' | tail -1); [ -n "$sz" ] || return 0; W=${sz%x*}; H=${sz#*x}; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 260; sleep 1; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 260; sleep 2; }
+# Find a row that sits below a sheet's fold: scroll the sheet and look again, up to N times, then tap it.
+tapScroll(){ local label n i xy; label=$1; n=${2:-3}; for i in $(seq 1 $n); do rm -f /tmp/u.xml; adb shell rm -f /sdcard/u.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; xy=$(python3 .github/demo/tap.py "$label" 2>/dev/null); if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; return 0; fi; scrollSheet; sleep 2; done; echo "tapScroll: '$label' not on screen" >> "$D/wrongscreen.txt"; return 1; }
 dismiss(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; local xy; xy=$(python3 .github/demo/tap.py "Later" 2>/dev/null); [ -n "$xy" ] && adb shell input tap $xy && sleep 2; }
 
 adb wait-for-device
@@ -72,8 +74,8 @@ for SZ in $SIZES; do
       songmenu) route demo_sheet --es wavy_sheet songmenu; sleep 8 ;;
       songmenu_end) route demo_sheet --es wavy_sheet songmenu; sleep 6; scrollSheet; sleep 2 ;;
       playeroptions) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 10; tapOn "Player options"; sleep 4 ;;
-      queue)    route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 10; scrollPage; tapOn "Queue"; sleep 4 ;;
-      equalizer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 10; tapOn "Player options"; sleep 3; scrollSheet; sleep 1; scrollSheet; sleep 2; tapOn "Equalizer"; sleep 4 ;;
+      queue)    route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 12; scrollPage; sleep 1; scrollPage; sleep 2; tapOn "Queue"; sleep 6 ;;
+      equalizer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 10; tapOn "Player options"; sleep 4; tapScroll "Equalizer" 4; sleep 4 ;;
       langsheet) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2; sleep 8; tapOn "wavy-language-chip"; sleep 4 ;;
       miniplayer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 12 ;;
       player)   route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 12 ;;
