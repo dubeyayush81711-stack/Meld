@@ -49,6 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -534,6 +536,8 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         }
         ReportNav.open = { page = "report" }
         SoundFxNav.open = { page = "set:fx" }
+        // CI only: a route handed in by the pre-flight opens that page
+        LaunchedEffect(CiOpen.tick.intValue) { CiOpen.page?.let { p -> page = p; CiOpen.page = null } }
         val chat = page == "agent" || page == "support"
         val authPage = page == "yt_signin" || page == "sp_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
         val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
@@ -626,7 +630,8 @@ fun NavBar(sel: Int, haze: dev.chrisbanes.haze.HazeState? = null, onDouble: (Int
             if (!dragging) offset.animateTo(rest, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 150f, visibilityThreshold = 0.05.dp))
         }
         val ind = offset.value
-        Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = gap).fillMaxWidth()
+        // tagged so the pre-flight can read the pill's real bounds out of the accessibility dump at any size
+        Box(Modifier.semantics { contentDescription = "wavy-nav-pill" }.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = gap).fillMaxWidth()
             .then(if (bdG != null) Modifier.clip(pill).backdropGlass(bdG, pill) else Modifier)
             .then(if (haze != null && bdG == null) Modifier.clip(pill).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
             .then(if (haze != null && bdG == null) Modifier.lensMagnify(pill) else Modifier)
@@ -755,7 +760,7 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
     var addDlg by remember { mutableStateOf(false) }   // long-press the mini player to add the song to a playlist
     val shape = if (docked) RoundedCornerShape(16.dp) else RoundedCornerShape(percent = 50)   // docked: a wide now-playing bar; otherwise a full pill, like the navbar below it
     val ta = if (haze != null) 0.5f else 1f   // with real blur behind it the tint lets the page show through
-    Box(Modifier.padding(horizontal = if (docked) 10.dp else 16.dp).fillMaxWidth().height(if (docked) 64.dp else 62.dp).graphicsLayer { scaleX = 1f - 0.02f * fl; scaleY = 1f - 0.02f * fl }.clip(shape)
+    Box(Modifier.semantics { contentDescription = "wavy-mini-player" }.padding(horizontal = if (docked) 10.dp else 16.dp).fillMaxWidth().height(if (docked) 64.dp else 62.dp).graphicsLayer { scaleX = 1f - 0.02f * fl; scaleY = 1f - 0.02f * fl }.clip(shape)
         .then(if (bdG != null) Modifier.clip(shape).backdropGlass(bdG, shape) else Modifier)
         .then(if (haze != null && bdG == null) Modifier.clip(shape).hazeBlur(input = dev.chrisbanes.haze.HazeInput.Sources(haze), style = dev.chrisbanes.haze.blur.HazeBlurStyle { blurRadius(22.dp) }) else Modifier)
         .then(if (haze != null && bdG == null) Modifier.lensMagnify(shape) else Modifier)
@@ -1332,6 +1337,8 @@ object BottomChrome {
 
 object JamNav { var open: (() -> Unit)? = null }
 object RecentNav { var open: (() -> Unit)? = null }
+/** CI only: the page the pre-flight asks for, by its internal route, so it can photograph any screen directly. */
+object CiOpen { var page: String? = null; val tick = androidx.compose.runtime.mutableIntStateOf(0) }
 
 /** Opened from the player's three-dot menu and from Settings: the same report screen either way. */
 /** The last Home feed, kept in memory so returning to Home shows it at once instead of rebuilding it. */

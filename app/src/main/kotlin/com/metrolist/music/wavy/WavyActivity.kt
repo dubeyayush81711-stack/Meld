@@ -195,6 +195,12 @@ class WavyActivity : ComponentActivity() {
                 com.wavy.music.wavy.KindPick.forceOpen = true
                 com.wavy.music.wavy.CiRoute.pending = "kindpick"
             }
+            // CI only: open any in-app page by its internal route ("set:hub", "updates", "pl:<id>:<name>"), so the
+            // pre-flight can photograph every screen without a chain of taps.
+            if (route == "demo_page" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.wavy.music.wavy.CiOpen.page = i.getStringExtra("wavy_page").orEmpty().ifBlank { null }
+                com.wavy.music.wavy.CiOpen.tick.intValue++
+            }
             // CI only: open the Identifying Songs page so its result card can be photographed in portrait. The card
             // itself only draws a sample match when the harness has set the global "wavy_ci_card" to 1, because the
             // emulator has no microphone and a real match can never happen there.

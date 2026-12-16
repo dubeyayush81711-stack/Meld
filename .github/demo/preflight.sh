@@ -1,0 +1,48 @@
+#!/bin/bash
+# Pre-flight: photograph the fixed screen list at all four reference sizes, then assert on the pictures.
+# A failing pre-flight means no APK goes out, so this runs before the build is handed over, not after.
+set -u
+D=dumps-preflight
+mkdir -p "$D"
+P=com.wavy.app
+SIZES="588x1280 1280x588 800x1280 1280x800"
+snap(){ adb exec-out screencap -p > "$D/$1.png"; }
+dumpx(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > "$D/$1.xml" 2>/dev/null; }
+bars(){ adb shell dumpsys window 2>/dev/null | grep -a 'mSurfacePosition=Point' | tail -1 > "$D/$1.bar"; }
+route(){ adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route "$@" >/dev/null 2>&1; }
+tapOn(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; local xy; xy=$(python3 .github/demo/tap.py "$1" 2>/dev/null); if [ -n "$xy" ]; then adb shell input tap $xy; sleep 3; fi; }
+dismiss(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; local xy; xy=$(python3 .github/demo/tap.py "Later" 2>/dev/null); [ -n "$xy" ] && adb shell input tap $xy && sleep 2; }
+
+adb wait-for-device
+for i in $(seq 1 80); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 3; done
+sleep 8
+adb install -r wavy.apk | tail -1
+for pm in POST_NOTIFICATIONS BLUETOOTH_CONNECT RECORD_AUDIO; do adb shell pm grant $P android.permission.$pm 2>/dev/null; done
+adb shell settings put global wavy_ci_demo 1
+adb shell settings put global wavy_ci_card 1
+adb shell cmd statusbar collapse
+
+for SZ in $SIZES; do
+  adb shell wm size "$SZ" >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 4
+  for SCREEN in home search podcasts songpage settings wizard1 wizard2 card; do
+    adb shell am force-stop $P >/dev/null 2>&1; sleep 2
+    adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
+    case $SCREEN in
+      home)     route main; sleep 8; dismiss ;;
+      search)   route main; sleep 8; dismiss; tapOn "Search"; sleep 4 ;;
+      podcasts) route main; sleep 8; dismiss; tapOn "Podcasts"; sleep 6 ;;
+      songpage) route main; sleep 8; dismiss; tapOn "Music"; sleep 8 ;;
+      settings) route demo_page wavy_page "set:hub"; sleep 7 ;;
+      wizard1)  route set; sleep 8 ;;
+      wizard2)  route kindpick; sleep 8 ;;
+      card)     route demo_card; sleep 8 ;;
+    esac
+    snap "${SCREEN}_$SZ"; dumpx "${SCREEN}_$SZ"; bars "${SCREEN}_$SZ"
+  done
+done
+adb shell wm size reset >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1
+ls -l "$D"
+python3 .github/demo/preflight_check.py "$D" 2>&1 | tee "$D/summary.txt"
+STATUS=${PIPESTATUS[0]}
+echo "pre-flight exit $STATUS"
+exit $STATUS
