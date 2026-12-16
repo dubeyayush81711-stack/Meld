@@ -923,7 +923,8 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
     var editPage by remember { mutableStateOf<String?>(null) }
     val homeBd = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val artTint by rememberArtTint(heroArt)
-    Box(Modifier.fillMaxSize().background(if (aurora) W.Bg else if (hpEnh()) Color.Black else Color(0xFF121212))) {
+    // Home proves itself: "Liked Songs" is a tile here and in the Library, so it cannot tell the two apart (Main, 16 Dec)
+    Box(Modifier.fillMaxSize().semantics { contentDescription = "wavy-home" }.background(if (aurora) W.Bg else if (hpEnh()) Color.Black else Color(0xFF121212))) {
         Box(Modifier.fillMaxSize().then(if (hpEnh()) Modifier.layerBackdrop(homeBd) else Modifier)) {
         if (aurora) Backdrop(Modifier.fillMaxWidth().height(1400.dp).offset { IntOffset(0, -shift) }, tint = Color(0xFF2B0B3A)) {}
         else if (hpEnh()) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black, 1f to Color.Black))) else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xFF242424), 0.28f to Color(0xFF161616), 0.7f to Color(0xFF121212), 1f to Color(0xFF0D0D0D))))

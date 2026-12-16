@@ -146,6 +146,9 @@ for name in names:
                         low = max((b[3] for b in rows), default=0)
                         if low > bt:
                             fails.append("the last row still ends at y=%d, under the system bar at %d" % (low, bt))
+    elif scr == "home":
+            if not any(cd == "wavy-home" for tx, b, cd in nodes):
+                fails.append("this is not the Home screen")
     elif scr == "search":
             if not any(cd == "wavy-search-page" for tx, b, cd in nodes):
                 fails.append("the search field is not on screen")

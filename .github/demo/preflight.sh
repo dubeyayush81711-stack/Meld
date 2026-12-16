@@ -89,7 +89,7 @@ for SZ in $SIZES; do
     esac
     snap "${SCREEN}_$SZ"; dumpx "${SCREEN}_$SZ"; bars "${SCREEN}_$SZ"
     case $SCREEN in
-      home) expect "Liked Songs" "${SCREEN}_$SZ" ;;
+      home) expect "wavy-home" "${SCREEN}_$SZ" ;;
       search) expect "wavy-search-page" "${SCREEN}_$SZ" ;;
       podcasts) expect "Stories and Horror" "${SCREEN}_$SZ" ;;
       songpage) expect "Follow" "${SCREEN}_$SZ" ;;
