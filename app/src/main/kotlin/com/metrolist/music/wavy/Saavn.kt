@@ -29,6 +29,30 @@ object Saavn {
     @Volatile var lastReject: String = "-"
     @Volatile var lastTried: String = "-"
 
+    /**
+     * True when the URL really serves audio: a 2xx or a 206, a byte range that starts with an MP4 "ftyp" box, and a
+     * content type that is audio (or octet-stream, which some CDNs send for an .mp4). Anything else is refused here,
+     * because the player turns it into a parse error and the song is lost either way.
+     */
+    private fun isAudio(url: String): Boolean = runCatching {
+        val c = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 4_000
+            readTimeout = 4_000
+            requestMethod = "GET"
+            setRequestProperty("Range", "bytes=0-15")
+            setRequestProperty("User-Agent", "Wavy")
+        }
+        val code = c.responseCode
+        val type = c.contentType.orEmpty().lowercase()
+        val head = ByteArray(16)
+        var n = 0
+        try { c.inputStream.use { ins -> n = ins.read(head) } } catch (e: Exception) { n = 0 }
+        c.disconnect()
+        val ftyp = n >= 8 && String(head, 4, 4, Charsets.US_ASCII) == "ftyp"
+        val audioType = type.startsWith("audio/") || type.startsWith("video/mp4") || type.startsWith("application/octet-stream")
+        (code in 200..206) && ftyp && (audioType || type.isBlank())
+    }.getOrDefault(false)
+
     private fun get(url: String, timeoutMs: Int = 8_000): Pair<Int, String> {
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = timeoutMs
@@ -135,6 +159,14 @@ object Saavn {
                 }
                 // ask for the best the catalogue has: the 96 kbps file and the 320 kbps file share a name
                 val best = if (mi?.optString("320kbps") == "true") clear.replace("_96.mp4", "_320.mp4") else clear
+                // A decrypted Saavn URL is not proof of audio: his phone took one, handed it to the player and the
+                // decoder answered ERROR_CODE_PARSING_CONTAINER_MALFORMED (16 Dec, 20:30 IST), which means the CDN sent
+                // something that is not an audio container. Ask for the first bytes of the URL we are about to play and
+                // refuse a candidate that does not start like an MP4/M4A and is not served as audio.
+                if (!isAudio(best)) {
+                    lastReject = "not_audio \"" + name + "\""
+                    continue
+                }
                 WavyLog.i("WavySaavn", "matched title=\"" + name + "\" credits=\"" + credits + "\" dur=" + dur + "s urlLen=" + best.length +
                     " host=" + runCatching { java.net.URI(best).host ?: "-" }.getOrDefault("-"))
                 return@withContext best
