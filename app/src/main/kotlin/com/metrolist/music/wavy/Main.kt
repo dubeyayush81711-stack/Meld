@@ -1275,8 +1275,8 @@ private fun CardShelf(s: Section, pc: PlayerConnection?) {
 }
 
 @Composable
-fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, onPlay: () -> Unit) {
-    var menu by remember { mutableStateOf(false) }
+fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, forceMenu: Boolean = false, onPlay: () -> Unit) {
+    var menu by remember { mutableStateOf(forceMenu) }
     var pick by remember { mutableStateOf(false) }
     var cutOpen by remember { mutableStateOf(false) }
     var bgPick by remember { mutableStateOf(false) }
@@ -1396,7 +1396,7 @@ object BottomChrome {
 object JamNav { var open: (() -> Unit)? = null }
 object RecentNav { var open: (() -> Unit)? = null }
 /** CI only: the page the pre-flight asks for, by its internal route, so it can photograph any screen directly. */
-object CiOpen { var page: String? = null; var tab: Int? = null; var full: Boolean? = null; var cat: String? = null; val tick = androidx.compose.runtime.mutableIntStateOf(0) }
+object CiOpen { var page: String? = null; var tab: Int? = null; var full: Boolean? = null; var cat: String? = null; var sheet: String? = null; val tick = androidx.compose.runtime.mutableIntStateOf(0) }
 
 /** Opened from the player's three-dot menu and from Settings: the same report screen either way. */
 /** The last Home feed, kept in memory so returning to Home shows it at once instead of rebuilding it. */
@@ -1498,5 +1498,22 @@ fun SetMiniBar(onOpen: () -> Unit) {
         Box(Modifier.size(36.dp).clip(CircleShape).clickable { if (SetDeck.playing) SetDeck.pauseDecks() else SetDeck.resumeLive() }, contentAlignment = Alignment.Center) {
             Text(if (SetDeck.playing) "II" else "▶", style = ts(15, FontWeight.Bold, W.Pink))
         }
+    }
+}
+
+/**
+ * CI only: the song menu on demand, for the pre-flight.
+ *
+ * The sheet used to be photographed by tapping the three dots on a Home row, which only exists on a phone: a wide
+ * Home is tiles and a rail, so the sheet could never be opened there and the class fix went unphotographed on the
+ * sizes where a sheet is most likely to break (16 Dec). This composes one row with its menu already open, so the
+ * sheet draws at every size without a tap. Nothing calls it except the harness route.
+ */
+@Composable
+fun CiSongSheet(pc: PlayerConnection?) {
+    CiOpen.tick.intValue
+    if (CiOpen.sheet != "songmenu") return
+    Box(Modifier.size(0.dp)) {
+        TrackRow(Track("wavy_ci_fixture", "Dealer", "Diljit, Da Future & Virk Andaaz", null, 180, null, null), pc, forceMenu = true) { }
     }
 }

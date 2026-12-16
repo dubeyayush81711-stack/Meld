@@ -84,7 +84,7 @@ class WavyActivity : ComponentActivity() {
         // instead of hiding behind found=false on every track (saavn.dev did exactly that, 15 Dec)
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.wavy.music.wavy.AltSource.checkProvider() } }
         WDl.util = downloadUtil; WDl.db = database; WEqRepo.repo = eqRepo
-        setContent { val d = androidx.compose.ui.platform.LocalDensity.current; androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1f))) { androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme(primary = com.wavy.music.wavy.Theming.cur().accent, surface = Color(0xFF131313), background = Color(0xFF0B0B0D), surfaceVariant = Color(0xFF1C1C1C), surfaceContainer = Color(0xFF181818), surfaceContainerHigh = Color(0xFF1C1C1C), surfaceContainerHighest = Color(0xFF222222), surfaceContainerLow = Color(0xFF131313), surfaceContainerLowest = Color(0xFF0B0B0D), onSurface = Color.White, onSurfaceVariant = Color(0xFFB9B2C4), onBackground = Color.White, outline = Color(0x33FFFFFF), outlineVariant = Color(0x22FFFFFF)), shapes = androidx.compose.material3.Shapes(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), small = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp), extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp))) { WavyApp(pc); com.wavy.music.wavy.CrashNoteDialog() } } }
+        setContent { val d = androidx.compose.ui.platform.LocalDensity.current; androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1f))) { androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme(primary = com.wavy.music.wavy.Theming.cur().accent, surface = Color(0xFF131313), background = Color(0xFF0B0B0D), surfaceVariant = Color(0xFF1C1C1C), surfaceContainer = Color(0xFF181818), surfaceContainerHigh = Color(0xFF1C1C1C), surfaceContainerHighest = Color(0xFF222222), surfaceContainerLow = Color(0xFF131313), surfaceContainerLowest = Color(0xFF0B0B0D), onSurface = Color.White, onSurfaceVariant = Color(0xFFB9B2C4), onBackground = Color.White, outline = Color(0x33FFFFFF), outlineVariant = Color(0x22FFFFFF)), shapes = androidx.compose.material3.Shapes(extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), small = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp), extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp))) { WavyApp(pc); com.wavy.music.wavy.CrashNoteDialog(); com.wavy.music.wavy.CiSongSheet(pc) } } }
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); handleLink(intent) }
@@ -212,6 +212,12 @@ class WavyActivity : ComponentActivity() {
                 android.util.Log.i("WavySet", "ci kind step opened for lang=" + com.wavy.music.wavy.LangPick.current())
                 com.wavy.music.wavy.KindPick.forceOpen = true
                 com.wavy.music.wavy.CiRoute.pending = "kindpick"
+            }
+            // CI only: open a sheet directly, without a tap, so a sheet can be photographed at every size
+            if (route == "demo_sheet" && android.provider.Settings.Global.getString(contentResolver, "wavy_ci_demo") == "1") {
+                com.wavy.music.wavy.CiOpen.sheet = i.getStringExtra("wavy_sheet").orEmpty().ifBlank { "songmenu" }
+                com.wavy.music.wavy.CiOpen.tick.intValue++
+                android.util.Log.i("WavyCiSheet", "sheet=" + com.wavy.music.wavy.CiOpen.sheet)
             }
             // CI only: open any in-app page by its internal route ("set:hub", "updates", "pl:<id>:<name>"), so the
             // pre-flight can photograph every screen without a chain of taps.

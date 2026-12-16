@@ -580,6 +580,10 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                 androidx.compose.material3.CircularProgressIndicator(Modifier.align(Alignment.Center).size(38.dp), color = Color.White.copy(alpha = 0.85f), strokeWidth = 3.dp)
         }
         if (showLang) CompositionLocalProvider(LocalSheetHaze provides sheetHaze) {
+            // The sheet has to be anchored to the window, not to the page box: in landscape the page box is shorter
+            // than the screen and the sheet drew at the top of it, clipped and with its second row of chips cut off
+            // (pre-flight 1280x588 and 1280x800, 16 Dec). A full-screen box of its own fixes the anchor at every size.
+            Box(Modifier.fillMaxSize()) {
             val counts = rememberVettedLanguageCounts()
             // the same list the picker offers, not just the languages whose pools had already answered: the sheet used
             // to filter on `count >= MIN_GOOD`, so while the pools were still being measured it showed five of sixteen
@@ -590,8 +594,12 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
             // The panel stops above the nav pill and scrolls inside itself: the sheet sits on the page layer, so a
             // panel anchored to the screen bottom drew its last rows behind the floating pill (pre-flight, 16 Dec), and
             // the full language list is taller than the space a short screen leaves.
-            val sheetRoom = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.62f)
-            Column(Modifier.align(Alignment.BottomCenter).then(sdL.mod).padding(start = 12.dp, end = 12.dp, bottom = 106.dp).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = sheetRoom).glassPanel(RoundedCornerShape(24.dp)).semantics { contentDescription = "wavy-sheet" }) {
+            // the bottom pill is only there on a phone: on a wide screen the rail is at the side, so the panel may use
+            // the height that padding was reserving
+            val langCfg = androidx.compose.ui.platform.LocalConfiguration.current
+            val langRail = Breakpoints.rail(langCfg.screenWidthDp, langCfg.screenHeightDp)
+            val sheetRoom = (langCfg.screenHeightDp.dp * (if (langRail) 0.82f else 0.62f))
+            Column(Modifier.align(Alignment.BottomCenter).then(sdL.mod).padding(start = 12.dp, end = 12.dp, bottom = if (langRail) 20.dp else 106.dp).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = sheetRoom).glassPanel(RoundedCornerShape(24.dp)).semantics { contentDescription = "wavy-sheet" }) {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 18.dp)) {
                 Box(Modifier.fillMaxWidth().height(28.dp).pointerInput(Unit) { detectVerticalDragGestures { _, d -> if (d > 10f) showLang = false } }, contentAlignment = Alignment.Center) { Box(Modifier.size(width = 40.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)).semantics { contentDescription = "wavy-sheet-handle" }) }
                 Text("What do you want to hear?", style = ts(18, FontWeight.SemiBold))
@@ -605,6 +613,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
                         } }
                 }
                 }
+            }
             }
         }
         if (showOpts && pc != null) CompositionLocalProvider(LocalSheetHaze provides sheetHaze) { PlayerOptions(pc, onBoost = {}, onEq = { showOpts = false; showEq = true }, onClose = { showOpts = false }) }
