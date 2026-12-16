@@ -133,13 +133,9 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
         // any match goes straight to the song's page, the way a search does (Ayush, Dec 13: "vo likh ke page khul jaye",
         // "ye na aaye" - no card). Nothing starts by itself: the page opens with the song loaded and paused. When the
         // match was only a lead, a short toast says so instead of a whole screen.
-        val ci = android.provider.Settings.Global.getString(ctx.contentResolver, "wavy_ci_demo") == "1"
-        if (!ci && tops.isNotEmpty()) {
-            playTracks(pc, tops, 0, "Identified song")
-            pc?.pause()
-            FindPage.open = false
-            if (m.score < 0.8f) android.widget.Toast.makeText(ctx, "Not sure about this one - tap the mic again if it is wrong.", android.widget.Toast.LENGTH_LONG).show()
-        }
+        // Nothing starts by itself (Ayush, 16 Dec: "the song should not start playing by itself, only when the play
+        // button is pressed"). The card is inert on appear and on tap; only the play control starts the track.
+        if (m.score < 0.8f) android.widget.Toast.makeText(ctx, "Not sure about this one - tap the mic again if it is wrong.", android.widget.Toast.LENGTH_LONG).show()
     }
     val listening = phase == 1
     val pulse = rememberInfiniteTransition(label = "idr")
@@ -276,29 +272,37 @@ fun IdentifyingSongsScreen(pc: PlayerConnection?) {
 
 @Composable
 private fun ResultCard(m: FindSong.Match, top: Track?, onPlay: () -> Unit, onAdd: () -> Unit, onAgain: () -> Unit) {
+    // Portrait first (Ayush, 16 Dec): the artist and album wrap onto a second line instead of being cut with an
+    // ellipsis, and the chips sit on two rows so none of them is squeezed into a column of single characters.
     Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0x33FF4FA3), Color(0x14FFFFFF)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1FFFFFFF))) {
-            val art = top?.cover ?: m.cover
-            if (art != null) AsyncImage(hiRes(art), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text("♪", Modifier.align(Alignment.Center), style = ts(24, FontWeight.Bold, Color(0x66FFFFFF)))
-        }
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(m.title, style = ts(16, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(m.artist, style = ts(13, color = Color(0xFFD6C8D2)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (m.album.isNotBlank()) Text(m.album, Modifier.padding(top = 2.dp), style = ts(11, color = Color(0xFFB9A6B4)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Add to Playlist", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable(enabled = top != null, onClick = onAdd).padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
-                Text("Listen again", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable(onClick = onAgain).padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
-                if (m.link != null) {
-                    val ctx2 = LocalContext.current
-                    Text("Open in Shazam", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable {
-                        try { ctx2.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.link)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
-                    }.padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1FFFFFFF))) {
+                    val art = top?.cover ?: m.cover
+                    if (art != null) AsyncImage(hiRes(art), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Text("♪", Modifier.align(Alignment.Center), style = ts(24, FontWeight.Bold, Color(0x66FFFFFF)))
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(m.title, style = ts(16, FontWeight.Bold), maxLines = 2)
+                    Text(m.artist, style = ts(13, color = Color(0xFFD6C8D2)), maxLines = 2)
+                    if (m.album.isNotBlank()) Text(m.album, Modifier.padding(top = 2.dp), style = ts(11, color = Color(0xFFB9A6B4)), maxLines = 2)
+                }
+                Box(Modifier.padding(start = 8.dp).size(46.dp).clip(CircleShape).background(W.Pink).clickable(enabled = top != null, onClick = onPlay), contentAlignment = Alignment.Center) {
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.wavy.music.R.drawable.wavy_play), null, Modifier.size(22.dp))
                 }
             }
-        }
-        Box(Modifier.padding(start = 8.dp).size(46.dp).clip(CircleShape).background(W.Pink).clickable(enabled = top != null, onClick = onPlay), contentAlignment = Alignment.Center) {
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.wavy.music.R.drawable.wavy_play), null, Modifier.size(22.dp))
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Add to Playlist", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable(enabled = top != null, onClick = onAdd).padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium), maxLines = 1, softWrap = false)
+                Text("Listen again", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable(onClick = onAgain).padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium), maxLines = 1, softWrap = false)
+            }
+            if (m.link != null) {
+                val ctx2 = LocalContext.current
+                Row(Modifier.padding(top = 6.dp)) {
+                    Text("Open in Shazam", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable {
+                        try { ctx2.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.link)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+                    }.padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium), maxLines = 1, softWrap = false)
+                }
+            }
         }
     }
 }

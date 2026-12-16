@@ -991,8 +991,10 @@ fun QuickTiles(favId: Long?, tiles: List<Triple<Long, String, String?>>, onPlayl
                             if (q.cover != null) Cover(q.cover, th, 0)
                             else Icon(painterResource(q.icon), null, Modifier.size(22.dp), tint = Color.White)
                         }
-                        Column(Modifier.padding(horizontal = 10.dp)) {
-                            Text(q.n, style = ts(if (tabletTiles) 15 else 13, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // Portrait first (Ayush, 16 Dec: "song text is being cut in mobile view"): a tile label wraps
+                        // whole onto a second line instead of being cut with an ellipsis.
+                        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                            Text(q.n, style = ts(if (tabletTiles) 15 else 13, FontWeight.Medium), maxLines = 2)
                             if (q.sub != null) Text(q.sub, style = ts(if (tabletTiles) 11 else 10, color = Color(0x99FFFFFF)), maxLines = 1)
                         }
                     }
@@ -1012,9 +1014,9 @@ fun Hero(f: Feed, pc: PlayerConnection?) {
         Row(Modifier.fillMaxWidth().glass(RoundedCornerShape(26.dp)).clickable { playTracks(pc, s.tracks, 0, s.title) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Cover(s.tracks.first().cover ?: s.cover, 108.dp, 18)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text("Playlist", Modifier.glass(RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp), style = ts(10, FontWeight.SemiBold, Color(0xFFFFD6E4)))
-                Text(s.title, Modifier.padding(top = 6.dp), style = ts(16, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(s.tracks.map { it.artist }.distinct().take(3).joinToString(", "), style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("Playlist", Modifier.glass(RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp), style = ts(10, FontWeight.SemiBold, Color(0xFFFFD6E4)), maxLines = 1, softWrap = false)
+                Text(s.title, Modifier.padding(top = 6.dp), style = ts(16, FontWeight.Bold), maxLines = 2)
+                Text(s.tracks.map { it.artist }.distinct().take(3).joinToString(", "), style = ts(12, color = Color(0xFFB9B2C4)), maxLines = 3)
             }
             Box(Modifier.size(50.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(W.Pink, W.Pink2))), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.wavy_play), null, Modifier.size(24.dp), tint = Color.White) }
         }
