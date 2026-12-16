@@ -223,24 +223,27 @@ fun WavyApp(pc: PlayerConnection?) {
                 "login", "signin" -> LoginScreen { needs ->
                     // no default languages: the picker starts empty and only what he ticks counts (Ayush, 14 Dec)
                     val builderSteps = setOf("usecase", "langpick", "kindpick", "artistpick", "nightpick", "crowdpick", "setconfirm", "set", "done", "")
-                    val resume = if (android.provider.Settings.Global.getString(ctx0.contentResolver, "wavy_ci_demo") == "1") "picker" else Onb.resume()
+                    val resume = Onb.resume()
                     // an unfinished builder is not resumed on its own: Home first, the builder when he asks for it
                     greetNext = if (needs && resume !in builderSteps) resume else "main"; stage = "greet" }
                 "greet" -> HpGreeting { stage = greetNext }
                 "ob1" -> DobScreen(taste, { stage = "login" }) { stage = "ob2" }
                 "ob2" -> GenderScreen(taste, { stage = "ob1" }) { stage = "ob3" }
-                "ob3" -> LanguagesScreen(taste) { stage = "picker" }
+                // the legacy Metrolist artist picker used to be next: a light Material screen with overlapping labels in
+                // the middle of Wavy's dark builder (Main, 16 Dec: "there is no version of Wavy where that is what he
+                // sees"). The legacy steps now hand over to Wavy's own artist step.
+                "ob3" -> LanguagesScreen(taste) { stage = "artistpick" }
                 "usecase" -> UseCaseScreen(S.s("sess_name", "")) { Onb.save("langpick"); stage = "langpick" }
                 "langpick" -> LangPickerScreen { Onb.save("kindpick"); stage = "kindpick" }
                 "kindpick" -> KindPickerScreen(onBack = { stage = "langpick" }, onDone = { Onb.save("artistpick"); stage = "artistpick" })
-                "artistpick" -> ArtistPickScreen(onBack = { stage = "kindpick" }, onDone = { Onb.save("nightpick"); stage = "nightpick" }, onClose = { stage = "main" })
                 "nightpick" -> NightPickerScreen(onBack = { stage = "artistpick" }, onDone = { Onb.save("crowdpick"); stage = "crowdpick" })
                 // the builder's last answer starts the set by itself (Ayush, Dec 13: "and play hoga - song")
                 // the last answer lands on a summary the listener can read and change before anything is built (Ayush, Dec 13)
                 "crowdpick" -> CrowdPickerScreen(onBack = { stage = "nightpick" }, onDone = { Onb.finish(); stage = "setconfirm" })
                 "setconfirm" -> SetConfirmScreen(onEdit = { stage = "usecase" }, onClose = { stage = "main" }, onBuild = { SetPlan.autoStart = true; stage = "set" }, onBack = { stage = "crowdpick" })
                 "set" -> SetScreen(onChange = { stage = "usecase" }, onClose = { stage = "main" })
-                "picker" -> ArtistPicker(taste) { stage = "prep" }
+                // any saved resume value that still says "picker" lands on Wavy's own step, never the stock screen
+                "picker", "artistpick" -> ArtistPickScreen(onBack = { stage = "kindpick" }, onDone = { Onb.save("nightpick"); stage = "nightpick" }, onClose = { stage = "main" })
                 "prep" -> HpPreparing { stage = "main" }
                 else -> Box(Modifier.fillMaxSize()) { Shell(pc) { try { pc?.player?.let { it.pause(); it.stop(); it.clearMediaItems() } } catch (_: Exception) {}; Api.signOut(); stage = "welcome" }; UpdateGate() }
             }
@@ -248,7 +251,7 @@ fun WavyApp(pc: PlayerConnection?) {
         }
         val rl by ResetAuth.link
         val rsScope = rememberCoroutineScope()
-        rl?.let { NewPasswordScreen(it) { ok -> ResetAuth.link.value = null; if (ok) rsScope.launch { stage = if (onboardingDone()) "main" else "picker" } } }
+        rl?.let { NewPasswordScreen(it) { ok -> ResetAuth.link.value = null; if (ok) rsScope.launch { stage = if (onboardingDone()) "main" else "langpick" } } }
     }
     }
     }
@@ -500,7 +503,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
                     p == "sp_signin" -> SpSignInPage(onDone = { page = null }, onBack = { page = null })
                     p == "sp_playlist" -> spList?.let { SpPlaylistScreen(it, pc) { page = null } }
                     p == "recent" -> TrackListScreen("Recently played", pc, { page = null }) { Recent.list }
-                    p == "picker" -> ArtistPicker(null) { page = null }
+                    p == "picker", "artistpick" -> ArtistPickScreen(onBack = { page = null }, onDone = { page = null }, onClose = { page = null })
                     p == "party" -> PartyScreen(pc) { page = null }
                     p == "report" -> ReportScreen { page = "set:about" }
                     p == "wrapped" -> WrappedScreen { page = "set:about" }

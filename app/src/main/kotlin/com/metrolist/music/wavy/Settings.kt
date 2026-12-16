@@ -38,7 +38,7 @@ import com.wavy.music.utils.rememberEnumPreference
 import com.wavy.music.utils.rememberPreference
 
 @Composable
-fun SPage(title: String, onBack: () -> Unit, scroll: ScrollState? = null, content: @Composable ColumnScope.() -> Unit) {
+fun SPage(title: String, onBack: () -> Unit, scroll: ScrollState? = null, compact: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     // one scroll state per page, kept across visits: coming back from a sub-page lands where you left, not at the top
     val saved = androidx.compose.runtime.saveable.rememberSaveable("sp_" + title, saver = androidx.compose.foundation.ScrollState.Saver) { ScrollState(0) }
     val st = scroll ?: saved
@@ -48,7 +48,7 @@ fun SPage(title: String, onBack: () -> Unit, scroll: ScrollState? = null, conten
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
             // own header instead of BackBar: the settings title is left-aligned like every row under it
             Box(Modifier.fillMaxWidth().background(Color.Black)) {
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = if (compact) 6.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.wi_back), null, Modifier.size(30.dp).clickable(onClick = onBack), tint = Color.White)
                     Text(title, Modifier.weight(1f).padding(start = 12.dp), style = ts(20, FontWeight.SemiBold), textAlign = androidx.compose.ui.text.style.TextAlign.Start)
                 }
@@ -59,7 +59,11 @@ fun SPage(title: String, onBack: () -> Unit, scroll: ScrollState? = null, conten
     }
 }
 
-@Composable fun SSection(t: String) = Text(t, Modifier.padding(start = 20.dp, top = 28.dp, bottom = 8.dp), style = ts(20, FontWeight.Bold, if (Theming.cur().id == "vice") W.Pink else Color.White))
+@Composable fun SSection(t: String) {
+    // a short screen cannot spare 28dp above every section heading
+    val shortS = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+    Text(t, Modifier.padding(start = 20.dp, top = if (shortS) 14.dp else 28.dp, bottom = 8.dp), style = ts(20, FontWeight.Bold, if (Theming.cur().id == "vice") W.Pink else Color.White))
+}
 @Composable fun SNote(t: String) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(16.dp), 0.6f).padding(horizontal = 16.dp, vertical = 12.dp)) { Text("\u24D8  ", style = ts(13, color = W.Dim)); Text(t, style = ts(13, color = W.Dim)) }
 @Composable fun SDivider() = Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp).background(Color(0x22FFFFFF)))
 
@@ -152,21 +156,25 @@ fun SSlider(title: String, v: Float, onChange: (Float) -> Unit) {
 
 @Composable
 fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> Unit) {
+    // a phone in landscape is 294dp tall: the header, the account row and the search field used to fill it, so the hub
+    // opened on nothing at all (pre-flight 1280x588, 16 Dec). The header and the account row tighten on a short screen
+    // so the first section and its rows are on the page from the first frame.
+    val shortHub = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
     // the hub keeps its scroll spot when you come back from a sub-page
-    SPage("Settings", onBack, scroll = androidx.compose.runtime.saveable.rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }) {
-        Spacer(Modifier.height(10.dp))
+    SPage("Settings", onBack, scroll = androidx.compose.runtime.saveable.rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }, compact = shortHub) {
+        Spacer(Modifier.height(if (shortHub) 2.dp else 10.dp))
         if (hpEnh()) run {
             val ctxH = LocalContext.current
             val signed = Api.signedIn
             val nm = remember(signed) { if (signed) S.s("guest_name", "").ifBlank { Api.email.substringBefore("@") } else "" }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glass(RoundedCornerShape(22.dp), 0.9f).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (shortHub) 2.dp else 6.dp).glass(RoundedCornerShape(22.dp), 0.9f).padding(if (shortHub) 10.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(if (shortHub) 38.dp else 52.dp).clip(CircleShape).background(W.Grad), contentAlignment = Alignment.Center) {
                     val av = if (signed) rememberAvatar(ctxH) else null
                     if (av != null) androidx.compose.foundation.Image(av.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                     else Text(if (signed) nm.take(1).uppercase().ifEmpty { "W" } else "?", style = ts(22, FontWeight.Bold)) }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text(if (signed) nm else "Not signed in", style = ts(18, FontWeight.Bold), maxLines = 1)
-                    Text(if (signed) "Your Wavy account" else "Likes, playlists and Party need an account", style = ts(13, color = Color(0xFFB9B2C4)))
+                    Text(if (signed) nm else "Not signed in", style = ts(if (shortHub) 16 else 18, FontWeight.Bold), maxLines = 1)
+                    if (!shortHub) Text(if (signed) "Your Wavy account" else "Likes, playlists and Party need an account", style = ts(13, color = Color(0xFFB9B2C4)))
                 }
                 if (!signed) Text("Sign in", Modifier.clickable { go("set:accounts") }.padding(horizontal = 14.dp, vertical = 8.dp).clip(RoundedCornerShape(50)).background(W.Pink), style = ts(14, FontWeight.SemiBold))
             }
@@ -174,7 +182,7 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
         // search sits above the sections, the way it does in the app this arrangement came from
         var q by remember { mutableStateOf("") }
         val hits = remember(q) { SettingsSearch.query(q) }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (shortHub) 4.dp else 10.dp).glass(RoundedCornerShape(50), 0.8f).padding(horizontal = 18.dp, vertical = if (shortHub) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("\u2315", style = ts(17, color = W.Dim))
             androidx.compose.foundation.text.BasicTextField(
                 value = q,
