@@ -113,6 +113,11 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     var showEq by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
     var fullLy by remember { mutableStateOf<List<LyricLine>?>(null) }
+    // One lyric document at a time (he photographed two songs' lyrics side by side, 16 Dec). The overlay holds the
+    // lines it was opened with, so it closes the moment the track changes: a stale document can never sit on screen
+    // next to the new track's lyrics.
+    val lyTrackId = pc.mediaMetadata.collectAsState().value?.id
+    LaunchedEffect(lyTrackId) { if (fullLy != null) fullLy = null }
     val scope = rememberCoroutineScope()
     LaunchedEffect(m?.id) { while (true) { pos = pc.player.currentPosition; delay(if (pc.player.isPlaying) 400 else 1000) } }
     // start a song at its best part: the number is already cached for anything heard once, and a song the listener
