@@ -322,7 +322,16 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         delay(15000)
         // Private listening (Settings > Content): nothing is recorded, on the phone or the server.
         if (!S.b("private_listening")) {
-            try { Api.post("plays", JSONObject().put("user_id", Api.uid).put("track_id", id)) } catch (e: Exception) { }
+            // a play for a song that was never ingested used to be rejected by the tracks foreign key and lost: the
+            // server function creates the minimal row first (16 Dec)
+            try {
+                val m0 = meta
+                Api.rpc("play_record", JSONObject().put("p_id", id)
+                    .put("p_title", m0?.title ?: "")
+                    .put("p_artist", m0?.artists?.joinToString { it.name } ?: "")
+                    .put("p_cover", m0?.thumbnailUrl ?: "")
+                    .put("p_dur", (m0?.duration ?: 0L).toInt()))
+            } catch (e: Exception) { }
             meta?.let { m -> WrappedLog.log(m.id, m.title, m.artists.joinToString { it.name }, m.artists.firstOrNull()?.id, m.duration ?: 0) }
             meta?.let { m -> Recent.add(Track(m.id, m.title, m.artists.joinToString { it.name }, m.thumbnailUrl, m.duration, m.artists.firstOrNull()?.id, m.album?.title)) }
         }
