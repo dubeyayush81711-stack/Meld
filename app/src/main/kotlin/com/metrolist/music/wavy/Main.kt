@@ -852,9 +852,17 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
                 try { (Api.get("profiles?id=eq.${Api.uid}&select=name") as? JSONArray)?.optJSONObject(0)?.optString("name").orEmpty() } catch (e: Exception) { "" }
             }
             runCatching { userLanguages() }; LangGuard.reset()
-            // a cold or busy database can cancel the query at its 8 s limit: one quiet retry turns that into a Home
-            // that takes a moment longer instead of a Home that fails (pre-flight emulator, 16 Dec: four 57014s)
+            // A cold or busy database can cancel the query at its 8 s limit: one quiet retry turns that into a Home
+            // that takes a moment longer instead of a Home that fails (pre-flight emulator, 16 Dec: four 57014s).
+            // It never fires with no network: there the first failure is certain to repeat, and a retry only doubles
+            // the wait before the same error. The retry is logged once per Home load so its frequency is measurable.
+            val online = try {
+                val cm = ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            } catch (e: Exception) { true }
             val raw = try { Api.rpc("home_feed") as JSONObject } catch (e: Exception) {
+                if (!online) throw e
+                com.wavy.music.wavy.WavyLog.w("WavyFeed", "home_feed failed once (" + (e.message ?: "?") + "), retrying after 700 ms")
                 kotlinx.coroutines.delay(700)
                 Api.rpc("home_feed") as JSONObject
             }
