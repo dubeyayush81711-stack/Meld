@@ -86,7 +86,9 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Exception) { emptyList() }
         android.util.Log.i("WavySet", "set built with " + cues.size + " songs try=" + buildTry)
-        if (cues.isEmpty()) buildError = emptyMessage
+        // A set that cannot reach the floor says what was short and how many songs it needs, in the engine's own
+        // words, instead of a generic line: the sentence names the floor (30) and the next thing to try (Main, 16 Dec).
+        if (cues.isEmpty()) buildError = SetPlan.lastNote.ifBlank { emptyMessage }
         building = false
         // the list opens at once and the hooks fill in behind it, so nobody waits for thirty analyses before seeing the set
         if (cues.isNotEmpty()) {
