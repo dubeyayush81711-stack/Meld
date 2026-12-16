@@ -298,7 +298,7 @@ private fun ResultCard(m: FindSong.Match, top: Track?, onPlay: () -> Unit, onAdd
             if (m.link != null) {
                 val ctx2 = LocalContext.current
                 Row(Modifier.padding(top = 6.dp)) {
-                    Text("Open in Shazam", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable {
+                    Text("Open in another app", Modifier.clip(RoundedCornerShape(50)).background(Color(0x2BFFFFFF)).clickable {
                         try { ctx2.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(m.link)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
                     }.padding(horizontal = 12.dp, vertical = 6.dp), style = ts(12, FontWeight.Medium), maxLines = 1, softWrap = false)
                 }

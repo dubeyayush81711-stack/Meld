@@ -54,7 +54,8 @@ fun playTracks(pc: PlayerConnection?, list: List<Track>, index: Int, title: Stri
     // the room decides what comes next; a radio tail here would let the phone wander off to songs the room never chose
     if (title == "Party") { pc.playQueue(ListQueue(title, playable.map { it.toMeta().toMediaItem() }, i)); PlaybackHealth.started(playable.size, playable[i].id); return PlayResult.Started(playable.size, playable[i].id) }
     val picked = playable[i]
-    com.wavy.music.wavy.WavyLog.i("WavyPlay", "start title=" + (title ?: "-") + " tracks=" + playable.size + " at=" + i + " first=" + picked.id)
+    com.wavy.music.wavy.WavyLog.i("WavyPlay", "start title=" + (title ?: "-") + " tracks=" + playable.size + " at=" + i +
+        " first=" + picked.id + " start-offset=0ms (every press of play starts at the top of the track)")
     return try {
         pc.playQueue(RadioTailQueue(title, playable.map { it.toMeta().toMediaItem() }, i, picked.id, LangGuard.seedLanguage(picked), picked))
         PlaybackHealth.started(playable.size, picked.id)

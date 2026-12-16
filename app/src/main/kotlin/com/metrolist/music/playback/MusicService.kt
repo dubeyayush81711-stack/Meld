@@ -1555,7 +1555,12 @@ class MusicService :
                         playerVolume.value = playerState.volume
 
                         if (playerState.currentMediaItemIndex < player.mediaItemCount) {
-                            player.seekTo(playerState.currentMediaItemIndex, playerState.currentPosition)
+                            // A restored queue starts at the top of its track (Ayush, 16 Dec: "it never played from the
+                            // start"). The saved position is not applied when the app opens; pressing play starts at
+                            // 0:00 unless he resumes by hand.
+                            com.wavy.music.wavy.WavyLog.i("WavyPlay", "restore index=" + playerState.currentMediaItemIndex +
+                                " saved-position=" + playerState.currentPosition + "ms dropped, starting at 0")
+                            player.seekTo(playerState.currentMediaItemIndex, 0)
                         }
                     }
                 }.onFailure { error ->
@@ -2951,6 +2956,11 @@ class MusicService :
             }
         }
         lastTransitionedMediaId = mediaItem?.mediaId
+        // the offset the player really began this track at, so a playback_diag row proves where a track starts
+        runCatching {
+            com.wavy.music.wavy.WavyLog.i("WavyPlay", "begin media=" + (mediaItem?.mediaId ?: "-") +
+                " start-offset=" + player.currentPosition + "ms reason=" + reason)
+        }
         // Ayush, Dec 14: the volume the player really has at the start of every song, so "no sound" can be proven
         // or ruled out from a run instead of guessed.
         runCatching {
