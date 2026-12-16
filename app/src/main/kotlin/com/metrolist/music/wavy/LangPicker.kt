@@ -152,9 +152,12 @@ fun LangPickerScreen(onDone: () -> Unit) {
 
     // a tile may only be shown once its count is known: filtering on an unknown count dropped languages from the grid
     // while the pools were still being measured, which is what left portrait with three tiles and a hole
+    // Every language is offered from the first frame (Main, 16 Dec: the step showed "Checking which languages have
+    // enough songs..." and nothing else, with NEXT live on an empty screen). The count check fills in afterwards and
+    // never decides what exists; a language whose pool is still being measured is still selectable.
     val measured = LangPick.LANGS.all { (key, _) -> key == "any" || counts[key] != null }
-    val offered = LangPick.LANGS.filter { (key, _) -> key == "any" || (counts[key] ?: 0) >= LangPool.MIN_GOOD }
-    val availableKeys = offered.map { LangGuard.canonical(it.first) }.toSet()
+    val offered = LangPick.LANGS
+    val availableKeys = LangPick.LANGS.map { LangGuard.canonical(it.first) }.toSet()
     val effective = sel.intersect(availableKeys)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(ink).drawBehindPinkBloom()) {
@@ -205,11 +208,10 @@ fun LangPickerScreen(onDone: () -> Unit) {
 
             Spacer(Modifier.height(if (short) 10.dp else if (wide) 32.dp else 18.dp))
 
-            // ---- language cards ----
+            // ---- language cards: always drawn, the count check is a line of text, never a gate ----
             if (!measured) {
-                Text("Checking which languages have enough songs…", style = TextStyle(fontFamily = Inter, fontSize = if (wide) 20.sp else 17.sp, color = Color.White.copy(alpha = 0.6f)))
-                Spacer(Modifier.height(28.dp))
-                return@Column
+                Text("Counting songs for each language…", style = TextStyle(fontFamily = Inter, fontSize = if (wide) 16.sp else 13.sp, color = Color.White.copy(alpha = 0.45f)))
+                Spacer(Modifier.height(if (short) 6.dp else 10.dp))
             }
             val cols = if (threeAcross) 3 else 2
             val rows = offered.chunked(cols)
@@ -218,7 +220,8 @@ fun LangPickerScreen(onDone: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     row.forEachIndexed { c, (key, label) ->
                         val n = counts[key]
-                        val ready = n == null || n > 0
+                        // a tile is never dead: the count only tells the room how full a language is, it does not gate it
+                        val ready = true
                         val canonical = LangGuard.canonical(key)
                         val on = canonical in sel
                         LangCard(

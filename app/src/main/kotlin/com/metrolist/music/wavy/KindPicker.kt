@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -159,7 +160,9 @@ fun KindPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
                     }
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            // the NEXT pill floats over this list, so the list keeps room for it at the bottom (Ayush, 16 Dec: "17 ready"
+            // was cut off behind NEXT)
+            Spacer(Modifier.height(if (wide) 140.dp else 120.dp))
         }
 
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
@@ -195,8 +198,8 @@ private fun KindChip(title: String, count: Int?, selected: Boolean, wide: Boolea
             .padding(if (wide) 24.dp else 20.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(title.uppercase(), style = TextStyle(
-            fontFamily = Anton, fontSize = if (wide) 48.sp else 36.sp, lineHeight = if (wide) 48.sp else 36.sp, color = Color.White
+        Text(title.uppercase(), maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(
+            fontFamily = Anton, fontSize = if (wide) 48.sp else 32.sp, lineHeight = if (wide) 48.sp else 34.sp, color = Color.White
         ))
         Text(
             when {
@@ -204,12 +207,16 @@ private fun KindChip(title: String, count: Int?, selected: Boolean, wide: Boolea
                 // a kind is a preference, not a promise: it stays selectable even when the quick count comes back empty,
                 // and it never says "coming soon" (Ayush, Dec 13: every kind tile was dead)
                 count == 0 -> "no exact match right now"
-                // honest about a thin pool instead of a bare "2 ready" that reads like a broken set (Main, 14 Dec)
-                count < 10 -> "$count songs in this kind - the set fills the rest with the language"
+                // honest about a thin pool instead of a bare "2 ready" that reads like a broken set (Main, 14 Dec).
+                // Short enough to fit a narrow card: the long sentence ran to the card edge and under NEXT
+                // (Ayush's phone, 16 Dec).
+                count < 10 -> "$count in this kind, rest from the language"
                 else -> "$count ready"
             },
-            Modifier.padding(top = 12.dp),
-            style = TextStyle(fontFamily = Inter, fontSize = if (wide) 20.sp else 18.sp, color = Color.White.copy(alpha = 0.55f))
+            Modifier.padding(top = 10.dp),
+            // portrait first: two lines at most, never clipped at the card edge
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = TextStyle(fontFamily = Inter, fontSize = if (wide) 20.sp else 15.sp, lineHeight = if (wide) 24.sp else 18.sp, color = Color.White.copy(alpha = 0.55f))
         )
     }
 }
