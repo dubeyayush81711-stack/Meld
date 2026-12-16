@@ -10,6 +10,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -90,7 +92,7 @@ fun EqualizerPage(pc: PlayerConnection?, onClose: () -> Unit) {
                 Box(Modifier.size(40.dp).glass(RoundedCornerShape(50)).clickable { onClose() }, contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.arrow_back), null, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
-                Text("Equalizer", Modifier.padding(start = 14.dp).weight(1f), style = ts(22, FontWeight.SemiBold))
+                Text("Equalizer", Modifier.padding(start = 14.dp).weight(1f).semantics { contentDescription = "wavy-equalizer" }, style = ts(22, FontWeight.SemiBold))
                 Box(Modifier.size(40.dp).glass(RoundedCornerShape(50)).clickable { curveView = !curveView }, contentAlignment = Alignment.Center) {
                     Icon(painterResource(if (curveView) R.drawable.equalizer else R.drawable.graphic_eq), "View", tint = W.Pink, modifier = Modifier.size(20.dp))
                 }

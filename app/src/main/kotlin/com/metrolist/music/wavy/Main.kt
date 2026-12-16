@@ -1333,7 +1333,7 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, fo
                                     Text(t.artist, style = ts(14, color = Color(0xFFC9C1D3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                            Box(Modifier.heightIn(max = (sheetCap - 132.dp).coerceAtLeast(150.dp))) {
+                            Box(Modifier.heightIn(max = (sheetCap - 132.dp).coerceAtLeast(70.dp))) {
                             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 10.dp)) {
                             // One clean row, a plain icon: the icon used to sit in a circle inside a rounded card, which
                             // is the same circle-in-a-rectangle look he objected to on the nav (Ayush, 16 Dec).

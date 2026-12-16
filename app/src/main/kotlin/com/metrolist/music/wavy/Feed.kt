@@ -598,7 +598,7 @@ if (synced.isNotEmpty() && ci >= 0) LyricsView(synced, ci, pos, lyricStyle, Modi
             // the height that padding was reserving
             val langCfg = androidx.compose.ui.platform.LocalConfiguration.current
             val langRail = Breakpoints.rail(langCfg.screenWidthDp, langCfg.screenHeightDp)
-            val sheetRoom = (langCfg.screenHeightDp.dp * (if (langRail) 0.82f else 0.62f))
+            val sheetRoom = (langCfg.screenHeightDp.dp * 0.62f)
             Column(Modifier.align(Alignment.BottomCenter).then(sdL.mod).padding(start = 12.dp, end = 12.dp, bottom = if (langRail) 20.dp else 106.dp).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = sheetRoom).glassPanel(RoundedCornerShape(24.dp)).semantics { contentDescription = "wavy-sheet" }) {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 18.dp)) {
                 Box(Modifier.fillMaxWidth().height(28.dp).pointerInput(Unit) { detectVerticalDragGestures { _, d -> if (d > 10f) showLang = false } }, contentAlignment = Alignment.Center) { Box(Modifier.size(width = 40.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)).semantics { contentDescription = "wavy-sheet-handle" }) }

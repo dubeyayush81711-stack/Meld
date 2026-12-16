@@ -96,8 +96,8 @@ for SZ in $SIZES; do
       songmenu) expect "wavy-song-sheet" "${SCREEN}_$SZ" ;;
       songmenu_end) expect "wavy-song-sheet" "${SCREEN}_$SZ" ;;
       playeroptions) expect "wavy-sheet" "${SCREEN}_$SZ" ;;
-      queue)    expect "Playing Next" "${SCREEN}_$SZ" ;;
-      equalizer) expect "wavy-sheet" "${SCREEN}_$SZ" ;;
+      queue)    expect "wavy-queue" "${SCREEN}_$SZ" ;;
+      equalizer) expect "wavy-equalizer" "${SCREEN}_$SZ" ;;
       langsheet) expect "wavy-sheet" "${SCREEN}_$SZ" ;;
       miniplayer) expect "wavy-mini-player" "${SCREEN}_$SZ" ;;
       player)   expect "Ashke" "${SCREEN}_$SZ" ;;
