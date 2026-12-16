@@ -35,6 +35,15 @@ adb shell settings put global wavy_ci_demo 1
 adb shell settings put global wavy_ci_card 1
 adb shell cmd statusbar collapse
 
+# sign in once, the way settings-shots.sh does it: the demo_login route on the first launch of the activity, before
+# anything else touches the app. Without this every capture is the welcome screen.
+adb logcat -c
+adb shell am force-stop $P >/dev/null 2>&1; sleep 2
+adb shell am start -n com.wavy.app/com.wavy.music.wavy.WavyActivity --es wavy_widget_route demo_login --es demo_email "$DEMO_EMAIL" --es demo_pass "$DEMO_PASS" >/dev/null 2>&1
+sleep 30
+ensureLogin || echo "preflight: still signed out after three attempts"
+adb logcat -d 2>/dev/null | grep -aiE "WavyAuth|WavyLogin|demo_login|signIn|invalid|password" | tail -40 > "$D/login.txt"
+
 for SZ in $SIZES; do
   adb shell wm size "$SZ" >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 4
   for SCREEN in home search podcasts songpage settings wizard1 wizard2 card; do

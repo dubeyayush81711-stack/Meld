@@ -41,6 +41,8 @@ try:
 except Exception:
     pass
 
+# the wizard steps and the result card are full-screen: they carry no nav pill by design
+NO_PILL = ("wizard1", "wizard2", "card")
 gaps = {}
 failed = 0
 names = sorted(f[:-4] for f in os.listdir(d) if f.endswith(".png"))
@@ -64,7 +66,9 @@ for name in names:
     else:
         fails.append("no accessibility dump")
     bt = bar_top(os.path.join(d, name + ".bar"))
-    if pill is None:
+    if pill is None and name.split("_")[0] in NO_PILL:
+        pill = None  # nothing to check here
+    elif pill is None:
         fails.append("nav pill not found")
     elif bt is None:
         fails.append("system bar position not read")
