@@ -119,9 +119,15 @@ for name in names:
             if not any(cd == "wavy-equalizer" for tx, b, cd in nodes):
                 fails.append("the equalizer page is not on screen")
     elif scr in ("songmenu", "songmenu_end", "playeroptions", "langsheet"):
+            # Each sheet carries its own marker. They all used to say "wavy-sheet", so a capture of the player-options
+            # sheet could be counted as the language sheet or the equalizer and prove nothing (16 Dec).
+            want = {"songmenu": "wavy-song-sheet", "songmenu_end": "wavy-song-sheet",
+                    "playeroptions": "wavy-player-options", "langsheet": "wavy-lang-sheet"}.get(scr)
+            if want and not any(cd == want for tx, b, cd in nodes):
+                fails.append("this is not the %s sheet" % scr)
             # The song menu has to open part-way with its handle in view, and its last row has to be reachable above the
             # system bar. Ayush photographed it slamming open to full height with the last row cut off (16 Dec).
-            sheet = next((b for tx, b, cd in nodes if cd in ("wavy-song-sheet", "wavy-sheet")), None)
+            sheet = next((b for tx, b, cd in nodes if cd in ("wavy-song-sheet", "wavy-player-options", "wavy-lang-sheet")), None)
             handle = next((b for tx, b, cd in nodes if cd == "wavy-sheet-handle"), None)
             if sheet is None:
                 fails.append("the song sheet is not on screen")
@@ -140,6 +146,12 @@ for name in names:
                         low = max((b[3] for b in rows), default=0)
                         if low > bt:
                             fails.append("the last row still ends at y=%d, under the system bar at %d" % (low, bt))
+    elif scr == "search":
+            if not any(cd == "wavy-search-page" for tx, b, cd in nodes):
+                fails.append("the search field is not on screen")
+    elif scr == "player":
+            if not any(tx.strip().lower().startswith("playing from") for tx, b, cd in nodes):
+                fails.append("the player header is not on screen")
     elif px is not None and pill is not None:
         if scr in PILL_SCREENS and size not in WIDE:
             if bt is None:

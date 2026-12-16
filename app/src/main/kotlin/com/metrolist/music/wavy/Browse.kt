@@ -8,6 +8,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -211,7 +213,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                 if (!page && hpEnh()) Text("Search", Modifier.padding(bottom = 10.dp), style = ts(30, FontWeight.Bold))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (page && q.isEmpty()) { Icon(painterResource(R.drawable.wi_back), null, Modifier.padding(end = 12.dp).size(28.dp).clickable { page = false; q = ""; submitted = null }, tint = Color.White) }
-                    Row(Modifier.weight(1f).height(56.dp).graphicsLayer { val k = 1f + 0.015f * focusA; scaleX = k; scaleY = k }.glass(RoundedCornerShape(50), 1f + 0.8f * focusA).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { page = true; focusReq.requestFocus() }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).height(56.dp).semantics { contentDescription = "wavy-search-page" }.graphicsLayer { val k = 1f + 0.015f * focusA; scaleX = k; scaleY = k }.glass(RoundedCornerShape(50), 1f + 0.8f * focusA).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { page = true; focusReq.requestFocus() }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.wi_search), null, Modifier.size(24.dp), tint = Color.White)
                         Spacer(Modifier.width(12.dp))
                         Box(Modifier.weight(1f)) {

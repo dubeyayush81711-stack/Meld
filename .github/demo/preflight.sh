@@ -90,17 +90,17 @@ for SZ in $SIZES; do
     snap "${SCREEN}_$SZ"; dumpx "${SCREEN}_$SZ"; bars "${SCREEN}_$SZ"
     case $SCREEN in
       home) expect "Liked Songs" "${SCREEN}_$SZ" ;;
-      search) expect "Search" "${SCREEN}_$SZ" ;;
+      search) expect "wavy-search-page" "${SCREEN}_$SZ" ;;
       podcasts) expect "Stories and Horror" "${SCREEN}_$SZ" ;;
       songpage) expect "Follow" "${SCREEN}_$SZ" ;;
       songmenu) expect "wavy-song-sheet" "${SCREEN}_$SZ" ;;
       songmenu_end) expect "wavy-song-sheet" "${SCREEN}_$SZ" ;;
-      playeroptions) expect "wavy-sheet" "${SCREEN}_$SZ" ;;
+      playeroptions) expect "wavy-player-options" "${SCREEN}_$SZ" ;;
       queue)    expect "wavy-queue" "${SCREEN}_$SZ" ;;
       equalizer) expect "wavy-equalizer" "${SCREEN}_$SZ" ;;
-      langsheet) expect "wavy-sheet" "${SCREEN}_$SZ" ;;
+      langsheet) expect "wavy-lang-sheet" "${SCREEN}_$SZ" ;;
       miniplayer) expect "wavy-mini-player" "${SCREEN}_$SZ" ;;
-      player)   expect "Ashke" "${SCREEN}_$SZ" ;;
+      player)   expect "Playing from" "${SCREEN}_$SZ" ;;
       lyricsA)  expect "alpha" "${SCREEN}_$SZ" ;;
       lyricsB)  expect "beta" "${SCREEN}_$SZ" ;;
       settings) expect "Search settings" "${SCREEN}_$SZ" ;;
