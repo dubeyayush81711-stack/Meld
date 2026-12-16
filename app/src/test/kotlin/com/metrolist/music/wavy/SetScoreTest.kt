@@ -96,4 +96,13 @@ class SetScoreTest {
         assertEquals(4, result.cues.size)
         assertEquals(3, result.tier)
     }
+
+    @Test fun tempoClassFoldsHalfAndDoubleTimeIntoOneGroove() {
+        assertEquals(SetScore.tempoClass(72.0), SetScore.tempoClass(144.0))
+        assertEquals(SetScore.tempoClass(90.0), SetScore.tempoClass(180.0))
+        assertNull(SetScore.tempoClass(null))
+        assertNull(SetScore.tempoClass(0.0))
+        // two songs 30 BPM apart in the same octave are far apart, which is what the queue needs to see
+        assertTrue(kotlin.math.abs(SetScore.tempoClass(120.0)!! - SetScore.tempoClass(150.0)!!) >= 30)
+    }
 }

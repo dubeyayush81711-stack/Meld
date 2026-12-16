@@ -45,7 +45,7 @@ internal object LangEditorial {
         "marathi" to listOf("Marathi songs", "Marathi hits"),
     )
     private const val KEY = "dc_lang_editorial_v1_"
-    private const val MAX_AGE_MS = 7L * 24 * 3_600_000L
+    private const val MAX_AGE_MS = Refresh.EDITORIAL_MS
 
     private fun contains(title: String, word: String): Boolean =
         Regex("(?i)\\b${Regex.escape(word)}\\b").containsMatchIn(title)

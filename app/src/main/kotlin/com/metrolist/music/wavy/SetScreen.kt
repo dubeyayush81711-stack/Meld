@@ -407,6 +407,13 @@ object SetPlan {
             "south" in selected -> (selected - "south") + southern
             else -> selected
         }.toList()
+        // Refresh what he actually plays, in the background, at most every six hours and never on mobile data.
+        if (Refresh.mayWarm(ctx)) {
+            val warm = langs.take(3)
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                warm.forEach { lang -> runCatching { LangPool.ensure(lang) } }
+            }
+        }
         // A pool already on the phone is used as it is. Only an explicit pick, or the two languages the app opens on,
         // pays for a fresh chart: a cold "Any language" used to wait on seven charts before it could pick a song.
         val mayFetch = if (explicit) langs.toSet() else setOf("hindi", "punjabi")
@@ -429,19 +436,56 @@ object SetPlan {
         val candidates = (0 until (ranked.maxOfOrNull { it.size } ?: 0)).flatMap { i -> ranked.mapNotNull { it.getOrNull(i) } }
         val played = Played.ids()
         val moment = SetAdmission.key(answer.occasion)
-        // A mood the chart never carries, such as aarti, is sourced from the playlists that name it: the chart has no
-        // devotional row at all, while a label aarti collection is a curated list of exactly those songs.
+        // The chart is thin next to what the playlists hold: Hindi has 83 proven chart and curated songs, while the
+        // playlist that names each kind carries 90-300 more (measured, 16 Dec). So every requested kind also draws
+        // from the playlists that name it, and the songs it brings are marked as belonging to that kind.
         val extra = ArrayList<Track>()
+        val extraListed = HashMap<Pair<String, String>, MutableSet<String>>()
         if (kinds.isNotEmpty() || moment.isNotBlank()) {
-            val asked = (kinds.mapNotNull { raw -> SetAdmission.key(raw.substringAfter('|')) } +
-                listOfNotNull(moment.takeIf { it.isNotBlank() })).distinct()
-                .filter { it !in setOf("party", "dance", "gym / workout", "birthday", "hip-hop") }
-            for (kind in asked) for (lang in langs.take(2)) {
+            val asked = (kinds.mapNotNull { raw ->
+                raw.substringBefore('|').let { l -> LangGuard.canonical(l) to SetAdmission.key(raw.substringAfter('|')) }
+            } + langs.map { it to moment.takeIf { m -> m.isNotBlank() } })
+                .filter { it.second != null }.map { it.first to it.second!! }.distinct().take(4)
+            for ((lang, kind) in asked) {
                 val got = SetMoodEvidence.tracks(lang, kind)
                 if (got.isNotEmpty()) {
                     LangGuard.rememberChart(lang, got)
-                    extra += got.filter { it.id !in played }
+                    extra += got.filter { it.id !in played && !Refresh.Dead.isDead(it.id) }
+                    extraListed.getOrPut(lang to kind) { HashSet() } += got.map { it.id }
                 }
+            }
+        }
+        // The guest list is supply, not a filter. A singer's famous songs live on their own page, not in the chart:
+        // of the ten Punjabi artists picked on 16 Dec, the chart and curated pool carried six of their 966 top songs,
+        // which is why picking artists used to shrink the set instead of filling it. So every picked artist is read
+        // from their page, most played first, and those songs join the pool for the language the artist belongs to.
+        val artistPicked = HashSet<String>()
+        if (answer.artists.isNotEmpty()) {
+            val want = answer.artists.toList().take(6)
+            val fetched = kotlinx.coroutines.coroutineScope {
+                val limit = kotlinx.coroutines.sync.Semaphore(3)
+                want.map { name -> async {
+                    limit.acquire()
+                    try { name to ArtistSupply.tracks(name) }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (e: Exception) { name to emptyList<Track>() }
+                    finally { limit.release() }
+                } }.map { it.await() }
+            }
+            for ((name, list) in fetched) {
+                if (list.isEmpty()) { android.util.Log.i("WavySet", "artist=$name supply=0"); continue }
+                // The artist's language is read from his own songs first: whichever picked language they already
+                // verify to. With a single language picked there is nothing to read, so that is the answer.
+                val lang = langs.firstOrNull { l -> list.any { LangGuard.verifiedLanguage(it) == l } }
+                    ?: langs.firstOrNull() ?: "punjabi"
+                // A song whose own title says another language (a Hindi film track by a Punjabi singer) is not
+                // relabelled: it is left out of this artist's supply instead.
+                val usable = list.filter { t -> LangGuard.verifiedLanguage(t)?.let { it == lang } ?: true }
+                if (usable.isEmpty()) { android.util.Log.i("WavySet", "artist=$name supply=${list.size} usable=0"); continue }
+                LangGuard.rememberChart(lang, usable)
+                extra += usable.filter { it.id !in played && !Refresh.Dead.isDead(it.id) }
+                artistPicked += usable.map { it.id }
+                android.util.Log.i("WavySet", "artist=$name lang=$lang supply=${list.size} usable=${usable.size}")
             }
         }
         // The cheap gates run first, so audio is only ever measured for a song that could actually be played.
@@ -480,19 +524,28 @@ object SetPlan {
                 }
             }
         }
-        val result = SetAdmission.select(available, answer, kinds, played, profiles, membership, TasteSignals::signals)
+        val listed = membership.toMutableMap()
+        extraListed.forEach { (pair, ids) -> listed[pair] = listed[pair].orEmpty() + ids }
+        // A mix or a set is never handed over short: the floor is thirty songs, the target forty, and the engine
+        // widens the pool (audio, then the repeat window, then the kind) before it says there is not enough.
+        val result = SetAdmission.select(available, answer, kinds, played, profiles, listed,
+            TasteSignals::signals, SetAdmission.FLOOR, artistPicked)
         lastNote = result.note
         val picks = result.cues
         langs.forEach { lang ->
             val group = available.filter { LangGuard.verifiedLanguage(it) == lang }
             android.util.Log.i("WavySet", "lang=$lang famous=${group.size} energy=${group.count { it.id in profiles }} occasion=$moment selected=${picks.count { LangGuard.verifiedLanguage(it.track) == lang }}")
         }
-        android.util.Log.i("WavySet", "plan songs=" + picks.size + " tier=" + result.tier +
+        android.util.Log.i("WavySet", "plan songs=" + picks.size + " tier=" + result.tier + " stage=" + result.stage + " floor=" + SetAdmission.FLOOR + " target=" + SetAdmission.TARGET +
             " ms=" + (System.currentTimeMillis() - started) +
             " pools=" + (tPools - started) + " evidence=" + (tEvidence - tPools) + " audio=" + (System.currentTimeMillis() - tEvidence) +
             " candidates=" + candidates.size + " survivors=" + available.size + " measured=" + profiles.size +
             " membership=" + membership.size + (if (result.note.isBlank()) "" else " note=" + result.note))
-        return picks.map { p -> SetDeck.Cue(p.track, 0L, 0L, p.energy, p.reason) }
+        // The order the set is played in: tempo classes climb, a singer's songs run together, hits come early.
+        val flowing = Flow.order(picks)
+        android.util.Log.i("WavySet", "flow bands=" + flowing.map { Flow.band(it.energy) }.joinToString("") +
+            " artists=" + flowing.map { QueueSeed.artistKey(it.track.artist) }.distinct().size)
+        return flowing.map { p -> SetDeck.Cue(p.track, 0L, 0L, p.energy, p.reason) }
     }
 }
 

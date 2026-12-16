@@ -73,7 +73,7 @@ class SetAdmissionTest {
             mapOf(("hindi" to "party") to ids(6), ("hindi" to "wedding") to emptySet()))
         assertTrue(result.cues.isEmpty())
         assertTrue(result.note, result.note.contains("wedding playlist"))
-        assertTrue(result.note, result.note.contains("A set needs three"))
+        assertTrue(result.note, result.note.contains("A set needs at least 3 songs"))
     }
 
     @Test fun survivorsDropPlayedSongsAndKeepTheGuestList() {

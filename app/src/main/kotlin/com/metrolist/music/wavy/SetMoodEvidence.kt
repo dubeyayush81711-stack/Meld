@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -41,7 +42,7 @@ internal object SetMoodEvidence {
         val label = languageLabel[lang] ?: lang
         val cache = "dc_set_membership_v3_${lang}_$kind"
         val saved = runCatching { JSONObject(S.s(cache)) }.getOrNull()
-        if (saved != null && System.currentTimeMillis() - saved.optLong("at") < 24 * 3_600_000L) {
+        if (saved != null && System.currentTimeMillis() - saved.optLong("at") < Refresh.MOOD_MS) {
             val ids = saved.optJSONArray("ids") ?: JSONArray()
             return@withContext (0 until ids.length()).map { ids.optString(it) }.toSet()
         }
@@ -68,6 +69,9 @@ internal object SetMoodEvidence {
         ids
     }
 
+    /** The measured tempo of a song, or null when it was never measured or the clip had no clear pulse. */
+    fun bpm(id: String): Int? = cached(id)?.bpm?.let { it.roundToInt().takeIf { v -> v in 40..220 } }
+
     /**
      * The songs themselves, from playlists that name this mood. A devotional set cannot come from the pop chart: the
      * chart carries no aarti at all, while a label aarti collection is a curated list of exactly those songs
@@ -77,8 +81,8 @@ internal object SetMoodEvidence {
         val label = languageLabel[lang] ?: lang
         val cache = "dc_set_mood_tracks_v1_${lang}_$kind"
         val saved = runCatching { JSONObject(S.s(cache)) }.getOrNull()
-        if (saved != null && System.currentTimeMillis() - saved.optLong("at") < 24 * 3_600_000L) {
-            return@withContext decodeTracks(saved.toString())
+        if (saved != null && System.currentTimeMillis() - saved.optLong("at") < Refresh.MOOD_MS) {
+            return@withContext decodeTracks(saved)
         }
         val term = terms[kind] ?: kind
         val aliases = (term.split(' ') + kind.split(' ')).filter { it.length >= 4 }.distinct()
@@ -124,6 +128,8 @@ internal object SetMoodEvidence {
 
     fun cached(id: String): SetAdmission.Profile? = try {
         val o = JSONObject(S.s("dc_set_energy_v1_$id"))
+        val at = o.optLong("at", 0L)
+        if (at > 0L && System.currentTimeMillis() - at > Refresh.ENERGY_MS) return null
         val rms = o.optDouble("rms")
         val pulse = o.optDouble("pulse")
         if (rms.isFinite() && pulse.isFinite()) SetAdmission.Profile(o.optDouble("bpm").takeIf { it.isFinite() }, rms, pulse) else null
@@ -138,11 +144,13 @@ internal object SetMoodEvidence {
         try {
             cached(track.id)?.let { return@withContext it }
             val started = System.currentTimeMillis()
-            val file = DjMix.tempAudio(ctx, track, CLIP_SECONDS) ?: return@withContext null
+            // The source would not serve it: remember that, so it stops being offered instead of failing in his hand.
+            val file = DjMix.tempAudio(ctx, track, CLIP_SECONDS) ?: run { Refresh.Dead.add(track.id); return@withContext null }
             try {
                 val pcm = DjMix.decodePcm(file, CLIP_SECONDS) ?: return@withContext null
                 val p = SetAdmission.profile(pcm.first, pcm.second) ?: return@withContext null
-                S.put("dc_set_energy_v1_${track.id}", JSONObject().put("bpm", p.bpm).put("rms", p.rms).put("pulse", p.pulse).toString())
+                S.put("dc_set_energy_v1_${track.id}", JSONObject().put("bpm", p.bpm).put("rms", p.rms).put("pulse", p.pulse)
+                    .put("at", System.currentTimeMillis()).toString())
                 android.util.Log.i("WavySet", "measured " + track.id + " ms=" + (System.currentTimeMillis() - started))
                 p
             } finally { file.delete() }

@@ -1,5 +1,7 @@
 package com.wavy.music.wavy
 
+import kotlin.math.roundToInt
+
 /**
  * The score behind every song Wavy recommends on this phone.
  *
@@ -64,11 +66,11 @@ internal object SetScore {
         }?.coerceIn(0.0, 1.0) ?: 0.6
     }
 
-    /** True when the song must not appear at all, whatever its score. */
-    fun blocked(s: Signals): Boolean {
+    /** True when the song must not appear at all, whatever its score. [repeatDays] is the no-repeat window. */
+    fun blocked(s: Signals, repeatDays: Double = REPEAT_DAYS): Boolean {
         val days = s.daysSince ?: return false
         return when {
-            days <= REPEAT_DAYS -> true
+            days <= repeatDays -> true
             s.skips >= 3 && days <= SKIP_THREE_DAYS -> true
             s.skips >= 2 && s.completions == 0 && days <= SKIP_TWO_DAYS -> true
             else -> false
@@ -109,6 +111,18 @@ internal object SetScore {
         if (s.added) parts.add("on your playlist")
         if (s.sameHour) parts.add("your hour")
         return parts.joinToString(" · ")
+    }
+
+    /**
+     * Tempo folded into one octave, for ordering a queue: a tempo detector reads the same groove at 72 and at 144, so
+     * the two must compare as equal. Returns null when the tempo is unknown, which means "no opinion", never zero.
+     */
+    fun tempoClass(bpm: Double?): Int? {
+        if (bpm == null || !bpm.isFinite() || bpm <= 0) return null
+        var v = bpm
+        while (v < 70.0) v *= 2
+        while (v >= 140.0) v /= 2
+        return v.roundToInt()
     }
 
     /** The artist cap for a set of this size. */

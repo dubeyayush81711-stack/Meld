@@ -17,7 +17,7 @@ object LangPool {
         private set(v) { versionState.intValue = v }
     // v7: the fame gate moved from the top 50 to the top 100, so a v6 pool is short by construction.
     private const val KEY = "dc_lang_pool_v7_"
-    private const val MAX_AGE_MS = 7L * 24 * 3_600_000L
+    private const val MAX_AGE_MS = Refresh.CHART_MS
     const val WANT = 100
     /**
      * The floor for showing a language at all. It was 40, which hid Bhojpuri at 39 verified hits and every southern

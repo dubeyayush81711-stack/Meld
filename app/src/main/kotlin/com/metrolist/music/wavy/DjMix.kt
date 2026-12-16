@@ -387,7 +387,15 @@ fun DjMixSheet(pc: com.wavy.music.playback.PlayerConnection?, onClose: () -> Uni
                             scope.launch {
                                 val tracks = try { loadPlaylistTracks(id) } catch (e: Exception) { emptyList() }
                                 if (tracks.isEmpty()) { progress = "That playlist is empty."; busy = false; return@launch }
-                                val take = tracks.take(12)
+                                // A mix is never handed over five songs long: below the floor the answer is a
+                                // sentence, and above it the mix runs to the target (Ayush, 16 Dec).
+                                if (tracks.size < SetAdmission.FLOOR) {
+                                    progress = "That list has " + tracks.size + " songs. A mix needs at least " +
+                                        SetAdmission.FLOOR + ", so pick a longer list or build a set first."
+                                    busy = false
+                                    return@launch
+                                }
+                                val take = tracks.take(SetAdmission.TARGET)
                                 val infos = HashMap<String, DjMix.Info>()
                                 take.forEachIndexed { i, t ->
                                     progress = "Preparing mix ${i + 1}/${take.size}"
