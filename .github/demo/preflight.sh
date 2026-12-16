@@ -55,11 +55,11 @@ for SZ in $SIZES; do
     adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
     case $SCREEN in
       home)     route main; sleep 8; dismiss ;;
-      search)   route main; sleep 8; dismiss; route demo_page --es wavy_tab 1; sleep 6 ;;
-      podcasts) route main; sleep 8; dismiss; route demo_page --es wavy_tab 2; sleep 7; tapOn "Podcasts"; sleep 6 ;;
-      songpage) route main; sleep 8; dismiss; route demo_page --es wavy_tab 2; sleep 8 ;;
+      search)   route main; sleep 8; dismiss; route demo_page --ei wavy_tab 1; sleep 6 ;;
+      podcasts) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2; sleep 7; tapOn "Podcasts"; sleep 6 ;;
+      songpage) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2; sleep 8 ;;
       miniplayer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 12 ;;
-      lyrics)   route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --es wavy_full true; sleep 12 ;;
+      lyrics)   route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 12 ;;
       settings) route demo_page --es wavy_page "set:hub"; sleep 7 ;;
       wizard1)  route langpick; sleep 8 ;;
       wizard2)  route kindpick; sleep 8 ;;

@@ -142,7 +142,7 @@ fun WavyApp(pc: PlayerConnection?) {
         if (hits.isNotEmpty()) {
             if (CiPlay.loadOnly.value) {
                 // load, do not start: the mini player and the player page render from the media item alone
-                pc?.player?.setMediaItem(hits.first().toMediaItem())
+                pc?.player?.setMediaItem(hits.first().toMeta().toMediaItem())
                 pc?.player?.prepare()
                 android.util.Log.i("WavyCiPlay", "loaded only: " + hits.first().title + " | " + hits.first().artist)
             } else playTracks(pc, listOf(hits.first()), 0, "CiPlay")
