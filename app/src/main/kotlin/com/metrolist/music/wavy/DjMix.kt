@@ -369,7 +369,9 @@ fun DjMixSheet(pc: com.wavy.music.playback.PlayerConnection?, onClose: () -> Uni
         androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth().padding(20.dp)) {
             androidx.compose.material3.Text("Remix", style = ts(22, FontWeight.Bold))
             androidx.compose.material3.Text(
-                if (busy) progress else "Pick a playlist. Wavy cuts each song at its hook and blends into the next one by itself.",
+                // the refusal and the result both live in progress: it used to be shown only while busy, so the
+                // sentence that says why a list is too short was written and immediately hidden (16 Dec)
+                if (busy || progress.isNotBlank()) progress else "Pick a playlist. Wavy cuts each song at its hook and blends into the next one by itself.",
                 androidx.compose.ui.Modifier.padding(top = 6.dp, bottom = 8.dp), style = ts(13, color = W.Dim),
             )
             // manual control: how long the blend runs (the same engine, no second mixer)
