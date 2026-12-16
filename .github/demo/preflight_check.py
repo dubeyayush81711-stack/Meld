@@ -111,8 +111,16 @@ for name in names:
             # track title appeared twice, one over the other (Ayush spotted it in the queue screenshot, 16 Dec). One
             # title on screen is the rule.
             titles = [b for tx, b, cd in nodes if tx.strip().lower() == "ashke"]
-            if len(titles) != 1:
-                fails.append("the track title is on screen %d times" % len(titles))
+            if not titles:
+                fails.append("no track title on the queue")
+            # Two titles are correct here (the now-playing header and the row itself). What is not correct is two of
+            # them drawn on top of each other, which is what the see-through panel produced (16 Dec).
+            for i in range(len(titles)):
+                for j in range(i + 1, len(titles)):
+                    a, b2 = titles[i], titles[j]
+                    if a[0] < b2[2] and b2[0] < a[2] and a[1] < b2[3] and b2[1] < a[3]:
+                        fails.append("two track titles are drawn over each other")
+                        break
     elif scr == "equalizer":
             # The player-options sheet carries "wavy-sheet" too, so asking for that let a capture of the options sheet
             # pass as the equalizer. The page has its own marker now (16 Dec).
