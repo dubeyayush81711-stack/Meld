@@ -833,6 +833,9 @@ fun Cover(url: String?, size: androidx.compose.ui.unit.Dp, radius: Int = 10, mod
 
 @Composable
 fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Unit, onProfile: () -> Unit, onParty: () -> Unit = {}, onSettings: () -> Unit = {}, onUpdates: () -> Unit = onSettings, onPlaylist: (Long, String) -> Unit = { _, _ -> }) {
+    // read here, in the composable body: the feed load below runs inside a LaunchedEffect, where a composable call
+    // like LocalContext.current is a compile error
+    val homeCtx = androidx.compose.ui.platform.LocalContext.current
     var feed by remember { mutableStateOf<Feed?>(HomeMem.feed) }
     // the cached Home is parsed off the main thread so opening the app does not stall
     LaunchedEffect(Unit) { if (HomeMem.feed != null) return@LaunchedEffect; val c = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { S.s("home_feed_cache_" + Api.uid, "").takeIf { it.length > 20 }?.let { parseFeed(JSONObject(it)) } } catch (e: Exception) { null } }; if (feed == null) { feed = c; HomeMem.feed = c } }
@@ -856,10 +859,8 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
             // that takes a moment longer instead of a Home that fails (pre-flight emulator, 16 Dec: four 57014s).
             // It never fires with no network: there the first failure is certain to repeat, and a retry only doubles
             // the wait before the same error. The retry is logged once per Home load so its frequency is measurable.
-            // the context is read outside the try: a composable call inside try/catch is a compile error here
-            val netCtx = androidx.compose.ui.platform.LocalContext.current
             val online = try {
-                val cm = netCtx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                val cm = homeCtx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
                 cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
             } catch (e: Exception) { true }
             val raw = try { Api.rpc("home_feed") as JSONObject } catch (e: Exception) {
