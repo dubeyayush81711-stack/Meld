@@ -2,6 +2,7 @@
 package com.wavy.music.wavy
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,5 +36,15 @@ class LangGuardTest {
     fun noSelectionFailsClosed() {
         val pool = listOf(bhojpuri, hindi, punjabi, unknown)
         assertEquals(0, LangGuard.strictFilter(pool, emptyList()).size)
+    }
+
+    @Test fun anEditorialListIsTheLanguageEvidenceForASharedScript() {
+        // Rajasthani shares Devanagari with Hindi: this title carries no marker of its own and the singer is not one
+        // of the known Rajasthani names, so nothing inside the song can say which language it is.
+        val t = Track("edtest00001", "केसरिया बालम आओ नी", "Some Folk Singer", null, 200, null, null)
+        assertNull(LangGuard.verifiedLanguage(t))
+        // a chart or an editorial playlist that names the language is that evidence, and only when it names one
+        LangGuard.rememberChart("rajasthani", listOf(t))
+        assertEquals("rajasthani", LangGuard.verifiedLanguage(t))
     }
 }

@@ -33,19 +33,19 @@ import org.json.JSONObject
 /** Per-song listening stats on this phone: plays, skips, completions and total time listened. Measurement only; feeds skip-rate numbers and stats screens later. Never leaves the phone. */
 object SongStats {
     private const val KEY = "song_stats_v1"
-    private class St(var p: Int, var s: Int, var c: Int, var ms: Long)
+    private class St(var p: Int, var s: Int, var c: Int, var ms: Long, var at: Long = 0L)
     private var mem: LinkedHashMap<String, St>? = null
     @Synchronized private fun load(): LinkedHashMap<String, St> = mem ?: LinkedHashMap<String, St>().also { m ->
-        S.s(KEY).split("\n").forEach { l -> val p = l.split("|"); if (p.size >= 5) m[p[0]] = St(p[1].toIntOrNull() ?: 0, p[2].toIntOrNull() ?: 0, p[3].toIntOrNull() ?: 0, p[4].toLongOrNull() ?: 0L) }
+        S.s(KEY).split("\n").forEach { l -> val p = l.split("|"); if (p.size >= 5) m[p[0]] = St(p[1].toIntOrNull() ?: 0, p[2].toIntOrNull() ?: 0, p[3].toIntOrNull() ?: 0, p[4].toLongOrNull() ?: 0L, p.getOrNull(5)?.toLongOrNull() ?: 0L) }
         mem = m
     }
-    @Synchronized private fun save() { val m = load(); while (m.size > 300) m.remove(m.keys.first()); val snap = m.entries.joinToString("\n") { (k, v) -> k + "|" + v.p + "|" + v.s + "|" + v.c + "|" + v.ms }; Thread { S.put(KEY, snap) }.start() }
+    @Synchronized private fun save() { val m = load(); while (m.size > 300) m.remove(m.keys.first()); val snap = m.entries.joinToString("\n") { (k, v) -> k + "|" + v.p + "|" + v.s + "|" + v.c + "|" + v.ms + "|" + v.at }; Thread { S.put(KEY, snap) }.start() }
 
     /** One finished listen: skipped (<30% heard) or completed (>=80%) or partial. */
     @Synchronized fun record(id: String, listenedMs: Long, durMs: Long) {
         if (id.isBlank() || id.startsWith("local:")) return
         val m = load(); val st = m.getOrPut(id) { St(0, 0, 0, 0L) }
-        st.p++; st.ms += listenedMs.coerceAtLeast(0L)
+        st.p++; st.ms += listenedMs.coerceAtLeast(0L); st.at = System.currentTimeMillis()
         val frac = if (durMs > 0) listenedMs.toDouble() / durMs else 0.5
         if (listenedMs < 20000 || frac < 0.3) st.s++ else if (frac >= 0.8) st.c++
         m.remove(id); m[id] = st   // newest last
@@ -58,6 +58,13 @@ object SongStats {
     @Synchronized fun completionRate(): Float? { val m = load(); val p = m.values.sumOf { it.p }; if (p < 20) return null; return m.values.sumOf { it.c }.toFloat() / p }
     /** Share of this song's listens that were skips (0..1), or 0 when unmeasured. */
     @Synchronized fun skipRatio(id: String): Float { val st = load()[id] ?: return 0f; return if (st.p < 2) 0f else st.s.toFloat() / st.p }
+    /** Days since this song last stopped playing, or null when it was never heard. Drives the no-repeat window. */
+    @Synchronized fun daysSince(id: String): Double? {
+        val st = load()[id] ?: return null
+        if (st.at <= 0L) return null
+        return (System.currentTimeMillis() - st.at) / 86_400_000.0
+    }
+
     /** Plays, finishes and skips for one song, for the queue planner. Null when the song was never measured. */
     @Synchronized fun of(id: String): Counts? { val st = load()[id] ?: return null; return Counts(st.p, st.s, st.c, st.ms) }
     data class Counts(val plays: Int, val skips: Int, val completions: Int, val ms: Long)
@@ -90,6 +97,7 @@ object TasteProfile {
     private val artists = LinkedHashMap<String, A>()
     private val good = ArrayList<Track>()
     private val terms = ArrayList<Pair<String, Long>>()
+    private val adds = LinkedHashSet<String>()
     private val seen = HashMap<String, Track>()
     private var loaded = false
     private var cache: Pair<Long, List<Track>>? = null
@@ -106,6 +114,7 @@ object TasteProfile {
             j.optJSONArray("a")?.let { arr -> for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); val b = o.optJSONArray("b"); val a = A(o.getString("n"), o.optString("i").ifBlank { null }, o.optDouble("w"), o.optLong("t"), IntArray(4) { k -> b?.optInt(k) ?: 0 }); artists[key(a.n)] = a } }
             j.optJSONArray("g")?.let { arr -> for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); good.add(Track(o.getString("i"), o.optString("t"), o.optString("a"), o.optString("c").ifBlank { null }, o.optInt("d"), o.optString("x").ifBlank { null }, null)) } }
             j.optJSONArray("s")?.let { arr -> for (i in 0 until arr.length()) { val o = arr.getJSONObject(i); terms.add(o.getString("q") to o.optLong("t")) } }
+            j.optJSONArray("p")?.let { arr -> for (i in 0 until arr.length()) adds.add(arr.optString(i)) }
         } catch (e: Exception) { }
     }
 
@@ -116,7 +125,8 @@ object TasteProfile {
             val a = JSONArray(); artists.values.forEach { a.put(JSONObject().put("n", it.n).put("i", it.id ?: "").put("w", it.w).put("t", it.t).put("b", JSONArray(it.b.toList()))) }
             val g = JSONArray(); good.take(40).forEach { g.put(JSONObject().put("i", it.id).put("t", it.title).put("a", it.artist).put("c", it.cover ?: "").put("d", it.dur).put("x", it.artistId ?: "")) }
             val s = JSONArray(); terms.take(40).forEach { s.put(JSONObject().put("q", it.first).put("t", it.second)) }
-            S.put(KEY, JSONObject().put("a", a).put("g", g).put("s", s).toString())
+            val p = JSONArray(); adds.forEach { p.put(it) }
+            S.put(KEY, JSONObject().put("a", a).put("g", g).put("s", s).put("p", p).toString())
         } catch (e: Exception) { }
     }
 
@@ -159,6 +169,28 @@ object TasteProfile {
         cache = null; save()
     }
 
+    /** The artist's weight without the hour bonus, so the hour can be scored as its own term. */
+    fun rawAffinity(artist: String): Double { load(); val a = artists[key(artist)] ?: return 0.0; return eff(a) }
+
+    /** True when this artist is one he mostly plays at this hour. */
+    fun sameHour(artist: String): Boolean {
+        load(); val a = artists[key(artist)] ?: return false
+        val sum = a.b.sum()
+        return sum >= 3 && a.b[bucket()].toDouble() / sum > 0.5
+    }
+
+    /** A song he added to one of his own playlists: a stronger signal than a play, weaker than a like. */
+    @Synchronized fun addedToPlaylist(t: Track) {
+        load(); adds.add(t.id); adds.add("k:" + normKey(t))
+        while (adds.size > 400) adds.remove(adds.first())
+        bump(t, 1.0, true); save()
+    }
+
+    fun hasAdded(t: Track): Boolean { load(); return t.id in adds || ("k:" + normKey(t)) in adds }
+
+    /** True when this song is in the recent enjoyed list: finished or liked on this phone. */
+    fun recentlyEnjoyed(t: Track): Boolean { load(); return good.any { it.id == t.id } }
+
     /** Affinity of an artist: positive = likes, negative = skips. */
     fun affinity(artist: String): Double {
         load(); val a = artists[key(artist)] ?: return 0.0
@@ -174,7 +206,7 @@ object TasteProfile {
     fun invalidate() { cache = null }
 
     /** New account on this phone: forget everything the previous user taught the profile. */
-    @Synchronized fun reset() { artists.clear(); good.clear(); terms.clear(); seen.clear(); loaded = false; cache = null }
+    @Synchronized fun reset() { artists.clear(); good.clear(); terms.clear(); seen.clear(); adds.clear(); loaded = false; cache = null }
     fun hasHistory(): Boolean { load(); return good.isNotEmpty() }
 
     /** First-run picks: the top songs of the artists chosen in the picker (YouTube Music artist page, popular songs), 4 per artist, interleaved. Empty if none were chosen. */
@@ -291,5 +323,27 @@ fun ForYouShelf(pc: PlayerConnection?) {
         val quick = list.drop(10)
         if (quick.size >= 3) { Spacer(Modifier.height(24.dp)); PagedTracks("Fast picks", quick, pc, null) }
         Spacer(Modifier.height(28.dp))
+    }
+}
+
+/**
+ * One song's signals in the shape the scorer wants, read from this phone: plays, finishes, skips, when it was last
+ * heard, whether it was liked or added to a playlist, the artist's weight and the hour he usually plays them.
+ */
+internal object TasteSignals {
+    fun signals(t: Track): SetScore.Signals {
+        val c = SongStats.of(t.id)
+        return SetScore.Signals(
+            fame = SetScore.fameOf(t),
+            mood = 0.0,
+            plays = c?.plays ?: 0,
+            skips = c?.skips ?: 0,
+            completions = c?.completions ?: 0,
+            liked = TasteProfile.recentlyEnjoyed(t),
+            added = TasteProfile.hasAdded(t),
+            affinity = TasteProfile.rawAffinity(t.artist),
+            sameHour = TasteProfile.sameHour(t.artist),
+            daysSince = SongStats.daysSince(t.id),
+        )
     }
 }

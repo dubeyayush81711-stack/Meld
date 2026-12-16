@@ -15,10 +15,16 @@ object LangPool {
     var version: Int
         get() = versionState.intValue
         private set(v) { versionState.intValue = v }
-    private const val KEY = "dc_lang_pool_v6_"
+    // v7: the fame gate moved from the top 50 to the top 100, so a v6 pool is short by construction.
+    private const val KEY = "dc_lang_pool_v7_"
     private const val MAX_AGE_MS = 7L * 24 * 3_600_000L
     const val WANT = 100
-    const val MIN_GOOD = 40
+    /**
+     * The floor for showing a language at all. It was 40, which hid Bhojpuri at 39 verified hits and every southern
+     * language, so the wizard offered five languages out of seventeen (Ayush, 16 Dec). Three songs make a set, so
+     * ten verified hits is the point where a language can actually be played and not a number on a card.
+     */
+    const val MIN_GOOD = 10
     private const val PER_ARTIST = 4
 
     private fun key(lang: String) = KEY + LangGuard.canonical(lang)
@@ -54,13 +60,17 @@ object LangPool {
                 .put("p_limit", 100).put("p_offset", p * 100)
             if (code in south) args.put("p_sublang", code)
             val rows = Api.rpc("language_top", args) as? JSONArray ?: break
+            var past = false
             for (index in 0 until rows.length()) {
                 val row = rows.optJSONObject(index) ?: continue
                 val track = row.toTrack()
                 LangGuard.rememberChart(row.optString("sublang").ifBlank { code }, listOf(track))
-                out.add(PoolQuality.Evidence(track, row.optInt("rank").takeIf { it > 0 }))
+                val rank = row.optInt("rank").takeIf { it > 0 }
+                // the rows arrive in chart order, so once a rank is past the fame gate nothing later can qualify
+                if (rank != null && rank > PoolQuality.FAME_RANK) { past = true; break }
+                out.add(PoolQuality.Evidence(track, rank))
             }
-            if (rows.length() < 100) break
+            if (past || rows.length() < 100) break
         }
         return out
     }
@@ -71,14 +81,27 @@ object LangPool {
             val verifiedCurated = async { Curated.verifiedFamous(code) }
             liveChart.await() to verifiedCurated.await()
         }
-        val ranked = PoolQuality.select(chart + curated, code, want) { t ->
+        fun rank(list: List<PoolQuality.Evidence>) = PoolQuality.select(list, code, want) { t ->
             val plays = SongStats.of(t.id)
             PoolQuality.Listens(plays?.completions ?: 0, plays?.skips ?: 0)
+        }
+        var ranked = rank(chart + curated)
+        var editorial = 0
+        // The chart mirror carries nothing for Rajasthani, Bengali, Gujarati or Marathi. Editorial playlists for the
+        // language are the only honest source there, and they are consulted only when the chart comes up short.
+        if (ranked.size < MIN_GOOD) {
+            val extra = LangEditorial.tracks(code)
+            if (extra.isNotEmpty()) {
+                LangGuard.rememberChart(code, extra)
+                val merged = rank(chart + curated + extra.map { PoolQuality.Evidence(it, curated = true) })
+                editorial = merged.size - ranked.size
+                ranked = merged
+            }
         }
         val pool = ranked.map { it.track }
         S.put(key(code), encode(pool, System.currentTimeMillis()))
         version++
-        android.util.Log.i("WavyLang", "quality $code total=${pool.size} chart=${ranked.count { it.rank != null }} curated=${ranked.count { it.curated && it.rank == null }} searchOnly=0 visible=${pool.size >= MIN_GOOD}")
+        android.util.Log.i("WavyLang", "quality $code total=${pool.size} chart=${ranked.count { it.rank != null }} curated=${ranked.count { it.curated && it.rank == null }} editorial=$editorial searchOnly=0 visible=${pool.size >= MIN_GOOD}")
         pool
     }
 

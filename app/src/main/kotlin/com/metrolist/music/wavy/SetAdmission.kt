@@ -11,7 +11,18 @@ internal object SetAdmission {
             0.15 * (bpm?.let { ((it - 70) / 100).coerceIn(0.0, 1.0) } ?: 0.0)
     }
     data class Cue(val track: Track, val energy: Int, val reason: String)
+
+    /**
+     * What the set was built on. Tier 3 is the strict build, tier 2 lets a playlist that names the mood stand in for
+     * measured audio, and tier 0 means no honest set reached three songs: the note then says which gate was short
+     * and how many songs each gate had, so the screen can ask for the one change that would fill it.
+     */
+    data class Result(val cues: List<Cue>, val tier: Int, val note: String)
+
     const val MIN_SET = 3
+    /** Moods whose energy can be read from the audio itself: a loud, driving track is a party track. */
+    private val energetic = setOf("party", "dance", "gym / workout")
+    private val south = setOf("tamil", "telugu", "kannada", "malayalam")
 
     fun profile(pcm: FloatArray, sampleRate: Int): Profile? {
         if (sampleRate <= 0 || pcm.size.toLong() < sampleRate * 5L) return null
@@ -37,67 +48,204 @@ internal object SetAdmission {
         return name.isNotBlank() && (" " + RecCheck.norm(b) + " ").contains(" $name ")
     }
 
+    /** The kinds chosen for one language, keyed "lang|kind" and grouped by language. */
+    private fun wanted(kinds: Set<String>): Map<String, List<String>> = kinds.mapNotNull { raw ->
+        raw.split('|', limit = 2).takeIf { it.size == 2 }?.let { LangGuard.canonical(it[0]) to key(it[1]) }
+    }.groupBy({ it.first }, { it.second })
+
+    private fun stylesFor(wanted: Map<String, List<String>>, lang: String): List<String> =
+        wanted[lang].orEmpty() + wanted["any"].orEmpty() +
+            (if (lang in south) wanted["south"].orEmpty() else emptyList())
+
+    /**
+     * The structural gates, with no mood judgement: right language, right guest artist, not already played. The set
+     * planner measures audio for exactly these, instead of spending its budget on songs that could never be used.
+     */
+    fun survivors(input: List<Track>, answer: SetFilter.Answer, played: Set<String>): List<Track> =
+        input.filter { track ->
+            track.id !in played && LangGuard.eligible(track, answer.languages) &&
+                (answer.artists.isEmpty() || answer.artists.any { sameCredit(it, track.artist) }) &&
+                LangGuard.verifiedLanguage(track) != null
+        }
+
+    /** True when a build with these answers needs measured audio before any song can be admitted. */
+    fun needsAudio(answer: SetFilter.Answer, kinds: Set<String>): Boolean {
+        val moment = key(answer.occasion)
+        return moment.isNotBlank() || key(answer.night).isNotBlank() || kinds.isNotEmpty()
+    }
+
+    private data class Candidate(
+        val track: Track, val energy: Double?, val weight: Int, val order: Int, val language: String,
+        val styles: List<String>, val listed: Set<String>, val momentListed: Boolean,
+        val highBar: Double, val lowBar: Double,
+        val highMoment: Boolean, val semanticMoment: Boolean, val lowNight: Boolean, val midNight: Boolean,
+    )
+
+    private fun admitted(c: Candidate, tier: Int): Boolean {
+        if (c.highMoment && c.lowNight) return false
+        // A stage of the night is a claim about the audio itself, so it is only ever read from measured audio.
+        if ((c.midNight || c.lowNight) && (c.energy == null || !inNight(c))) return false
+        val byAudio = c.energy != null && c.energy >= c.highBar
+        val energeticListed = c.listed.any { it in energetic } || (c.highMoment && c.momentListed)
+        // Kinds are a union, the way the chips read: a song that matches any chosen kind belongs in the set, and a song
+        // that matches more of them ranks higher. Requiring every chosen kind at once is what emptied the set when
+        // Punjabi was asked for Party and Wedding together (Ayush, 16 Dec).
+        if (c.styles.isNotEmpty() && c.styles.none { s ->
+                if (s in energetic) byAudio || (tier <= 2 && energeticListed) else s in c.listed
+            }) return false
+        // The occasion is a single choice, so it is required: a wedding set is made of wedding songs.
+        if (c.semanticMoment && !c.momentListed) return false
+        if (c.semanticMoment && tier == 3 && c.energy == null) return false
+        // An energetic occasion still has to sound energetic, from measured audio or a playlist that says so.
+        if (c.highMoment && !byAudio && !(tier <= 2 && energeticListed)) return false
+        return true
+    }
+
+    /** 1.0 for a playlist that names the mood and audio that agrees, down to 0 with no evidence at all. */
+    private fun moodOf(c: Candidate): Double = when {
+        c.weight > 0 && c.energy != null -> 1.0
+        c.weight > 0 -> 0.7
+        c.energy != null -> 0.5
+        else -> 0.0
+    }
+
+    private fun moodLabel(c: Candidate): String = when {
+        c.weight > 0 && c.energy != null -> "playlist and audio match"
+        c.weight > 0 -> "playlist match"
+        c.energy != null -> "audio match"
+        else -> ""
+    }
+
+    private fun inNight(c: Candidate): Boolean = when {
+        c.midNight -> c.energy != null && c.energy in 0.24..0.72
+        c.lowNight -> c.energy != null && c.energy <= minOf(0.60, c.lowBar)
+        else -> true
+    }
+
     fun select(
         input: List<Track>, answer: SetFilter.Answer, kinds: Set<String>, played: Set<String>,
         profiles: Map<String, Profile>, membership: Map<Pair<String, String>, Set<String>>,
-    ): List<Cue> {
-        data class Candidate(val track: Track, val energy: Double?, val playlistWeight: Int, val popularityOrder: Int, val language: String, val highStyle: Boolean)
+        signals: (Track) -> SetScore.Signals = { SetScore.neutral(it) },
+    ): Result {
         val moment = key(answer.occasion)
         val night = key(answer.night)
-        val wanted = kinds.mapNotNull { raw ->
-            raw.split('|', limit = 2).takeIf { it.size == 2 }?.let { LangGuard.canonical(it[0]) to key(it[1]) }
-        }.groupBy({ it.first }, { it.second })
-        val candidates = input.mapIndexedNotNull { i, track ->
+        val wanted = wanted(kinds)
+        val highMoment = moment in setOf("party", "birthday")
+        // Only a wedding is proven by the name of a playlist: YouTube Music publishes no birthday list for these
+        // languages, so a birthday set is proven by the audio alone (measured, 16 Dec).
+        val semanticMoment = moment == "wedding"
+        val lowNight = night == "winding down"
+        val midNight = night == "warming up"
+
+        fun listed(track: Track, lang: String, kind: String) = track.id in membership[lang to kind].orEmpty()
+
+        val drafts = input.mapIndexedNotNull { i, track ->
             if (track.id in played || !LangGuard.eligible(track, answer.languages)) return@mapIndexedNotNull null
             if (answer.artists.isNotEmpty() && answer.artists.none { sameCredit(it, track.artist) }) return@mapIndexedNotNull null
             val lang = LangGuard.verifiedLanguage(track) ?: return@mapIndexedNotNull null
-            val styles = wanted[lang].orEmpty() + wanted["any"].orEmpty() +
-                (if (lang in setOf("tamil", "telugu", "kannada", "malayalam")) wanted["south"].orEmpty() else emptyList())
-            fun listed(kind: String) = track.id in membership[lang to kind].orEmpty()
-            val energy = profiles[track.id]?.energy
-            val needsMood = moment.isNotBlank() || night.isNotBlank() || styles.isNotEmpty()
-            if (needsMood && energy == null) return@mapIndexedNotNull null
-            // Audio can select energetic music; it cannot establish semantic styles such as Wedding, Sufi or Retro.
-            if (styles.isNotEmpty() && styles.none { listed(it) || it in setOf("party", "dance", "gym / workout") }) return@mapIndexedNotNull null
-            if (moment == "wedding" && !listed("wedding")) return@mapIndexedNotNull null
-            if (moment !in setOf("", "party", "wedding", "birthday")) return@mapIndexedNotNull null
-            val weight = (if (moment.isNotBlank() && listed(moment)) 2 else 0) +
-                (if (moment == "birthday" && listed("party")) 1 else 0) + (if (styles.any(::listed)) 1 else 0)
-            Candidate(track, energy, weight, i, lang, styles.any { it in setOf("party", "dance", "gym / workout") })
+            val styles = stylesFor(wanted, lang).distinct()
+            val names = styles.filter { listed(track, lang, it) }.toSet() +
+                listOfNotNull(moment.takeIf { it.isNotBlank() && listed(track, lang, it) })
+            val weight = (if (moment.isNotBlank() && moment in names) 2 else 0) +
+                (if (moment == "birthday" && listed(track, lang, "party")) 1 else 0) +
+                (if (styles.any { it in names }) 1 else 0)
+            Candidate(track, profiles[track.id]?.energy, weight, i, lang, styles, names,
+                moment.isNotBlank() && listed(track, lang, moment), 1.0, 0.0,
+                highMoment, semanticMoment, lowNight, midNight)
         }
-        val highMoment = moment in setOf("party", "birthday") || night in setOf("only bangers", "peak")
-        val low = night == "winding down"
-        val mid = night == "warming up"
-        fun high(c: Candidate) = highMoment || c.highStyle
-        if (highMoment && low) return emptyList()
-        val energyByLanguage = candidates.groupBy { it.language }.mapValues { (_, group) -> group.mapNotNull { it.energy }.sorted() }
-        val eligible = candidates.filter { c ->
-            val energy = c.energy
-            val band = energyByLanguage[c.language].orEmpty()
+        // Each language keeps its own energy scale: a quiet-language pool is not compared with a loud one.
+        val bands = drafts.filter { it.energy != null }.groupBy { it.language }.mapValues { (_, g) -> g.mapNotNull { it.energy }.sorted() }
+        val candidates = drafts.map { c ->
+            val band = bands[c.language].orEmpty()
             val upper = band.getOrNull((band.size / 2).coerceAtMost((band.size - MIN_SET).coerceAtLeast(0)))
             val lower = band.getOrNull(band.size / 2)
-            when {
-                high(c) && low -> false
-                mid && (energy == null || energy !in 0.24..0.72) -> false
-                high(c) -> energy != null && energy >= maxOf(0.43, upper ?: 1.0)
-                low -> energy != null && energy <= minOf(0.60, lower ?: 0.0)
-                else -> true
+            c.copy(highBar = maxOf(0.43, upper ?: 1.0), lowBar = minOf(0.60, lower ?: 0.0))
+        }
+
+        val ordered = candidates.sortedWith(compareByDescending<Candidate> { it.weight }
+            .thenByDescending { c -> if (c.highMoment || c.styles.any { it in energetic }) c.energy ?: -1.0 else 0.0 }
+            .thenBy { c -> if (c.lowNight || c.midNight) c.energy ?: 1.0 else 0.0 }
+            .thenBy { it.order })
+
+        fun build(tier: Int): List<Cue> {
+            // What this phone knows decides the order: fame, mood evidence, taste, freshness and the hour, scored.
+            val scored = ordered.filter { admitted(it, tier) }
+                .map { c -> c to signals(c.track).copy(mood = moodOf(c)) }
+                .filterNot { SetScore.blocked(it.second) }
+                .sortedByDescending { SetScore.score(it.second) }
+            // Diversity: never the same song twice, and no artist more than the cap for a set this size.
+            val seen = played.toMutableSet()
+            val songKeys = hashSetOf<String>()
+            val artists = hashMapOf<String, Int>()
+            val cap = SetScore.artistCap(scored.size)
+            val kept = scored.filter { (c, _) ->
+                val lead = QueueSeed.artistKey(c.track.artist)
+                val song = QueueSeed.songKey(c.track)
+                if (c.track.id in seen || song in songKeys || (artists[lead] ?: 0) >= cap) false
+                else {
+                    seen.add(c.track.id); songKeys.add(song); artists[lead] = (artists[lead] ?: 0) + 1
+                    true
+                }
+            }.toMutableList()
+            // Freshness quota: every fifth slot goes to the best song he has never heard, so the set is not the same
+            // twenty songs forever. Deterministic: the best unheard song, in score order.
+            var i = SetScore.FRESH_EVERY - 1
+            while (i < kept.size) {
+                if (kept[i].second.daysSince != null) {
+                    val k = (i until kept.size).firstOrNull { kept[it].second.daysSince == null }
+                    if (k != null) { val tmp = kept[i]; kept[i] = kept[k]; kept[k] = tmp }
+                }
+                i += SetScore.FRESH_EVERY
             }
-        }.sortedWith(compareByDescending<Candidate> { it.playlistWeight }
-            .thenBy { when { high(it) -> -(it.energy ?: 0.0); low || mid -> it.energy ?: 0.0; else -> 0.0 } }
-            .thenBy { it.popularityOrder })
-        val seen = played.toMutableSet()
-        val songKeys = hashSetOf<String>()
-        val artists = hashMapOf<String, Int>()
-        return eligible.mapNotNull {
-            val t = it.track
-            val lead = QueueSeed.artistKey(t.artist)
-            val song = QueueSeed.songKey(t)
-            if (t.id in seen || song in songKeys || (artists[lead] ?: 0) >= 4) return@mapNotNull null
-            seen.add(t.id); songKeys.add(song); artists[lead] = (artists[lead] ?: 0) + 1
-            val reason = if (it.playlistWeight > 0) "Chart or curated hit · playlist and audio match" else
-                if (it.energy != null) "Chart or curated hit · audio match" else "Chart or curated hit"
-            Cue(t, it.energy?.let { e -> (1 + e * 9).roundToInt().coerceIn(1, 10) } ?: 6, reason)
-        }.takeIf { it.size >= MIN_SET }.orEmpty()
+            return kept.map { (c, s) ->
+                Cue(c.track, c.energy?.let { e -> (1 + e * 9).roundToInt().coerceIn(1, 10) } ?: 6,
+                    SetScore.why(s, moodLabel(c)))
+            }
+        }
+
+        // The relaxed tier is a superset of the strict one, so it is what gets built: a song on a playlist that names
+        // the mood is not thrown away because its audio was never measured. The tier only reports which evidence the
+        // set actually rests on, so a set that needed the playlist says so.
+        val strict = build(3)
+        val relaxed = build(2)
+        if (relaxed.size >= MIN_SET) {
+            val same = strict.size == relaxed.size
+            return Result(relaxed, if (same) 3 else 2,
+                if (same) "" else "Some songs are matched by a playlist, not by measured audio.")
+        }
+        // Never a one- or two-song set: report what each gate had instead of handing over a stub.
+        return Result(emptyList(), 0, shortfall(candidates, moment, kinds, membership, strict.size, relaxed.size))
+    }
+
+    /**
+     * The sentence for a set that cannot be built. It goes on screen, in front of the person who asked, so it names
+     * what is missing, what Wavy does have, and the one change that would fill the set.
+     */
+    private fun shortfall(
+        candidates: List<Candidate>, moment: String, kinds: Set<String>,
+        membership: Map<Pair<String, String>, Set<String>>, strict: Int, relaxed: Int,
+    ): String {
+        if (candidates.isEmpty()) return "Wavy has no proven songs in this language yet, so this set cannot be built."
+        val lang = candidates.map { it.language }.distinct().joinToString(" and ") { label(it) }
+        val asked = (candidates.flatMap { it.styles } + listOfNotNull(moment.takeIf { it.isNotBlank() })).distinct()
+        val counts = asked.map { kind -> kind to candidates.count { c -> c.listed.contains(kind) } }
+        val missing = counts.filter { it.second == 0 }.map { it.first }
+        val best = counts.maxByOrNull { it.second }
+        val opening = if (missing.isNotEmpty())
+            "No " + lang + " song on a " + missing.joinToString(" or ") { label(it).lowercase() } + " playlist is in Wavy's proven list yet."
+        else "Only " + candidates.size + " " + lang + " songs fit this."
+        val middle = " Wavy knows " + candidates.size + " proven " + lang + " songs" +
+            (if (best != null && best.second > 0) ", and " + best.second + " of them are on a " + label(best.first).lowercase() + " playlist" else "") + "."
+        val close = " A set needs three. Try " + (if (missing.isNotEmpty())
+            "leaving " + label(missing.first()) + " out, or adding another language."
+        else "another mood, or adding another language.")
+        return opening + middle + close
+    }
+
+    private fun label(kind: String): String = when (kind) {
+        "hip-hop" -> "Hip-Hop"
+        "gym / workout" -> "Gym / Workout"
+        "international" -> "English"
+        else -> kind.replaceFirstChar { it.uppercase() }
     }
 }

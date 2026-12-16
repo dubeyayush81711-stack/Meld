@@ -390,37 +390,51 @@ object SetPlan {
         get() = forceState.value
         set(v) { forceState.value = v }
 
+    /** What the last build was made of, so the screen can say it in one line instead of only a song count. */
+    @Volatile var lastNote = ""
+
     suspend fun cues(ctx: android.content.Context): List<SetDeck.Cue> {
+        val started = System.currentTimeMillis()
         val answer = Builder.answer()
         val kinds = KindPick.current()
         if (answer.languages.isEmpty()) return emptyList()
         val selected = answer.languages - "any"
         val southern = listOf("tamil", "telugu", "kannada", "malayalam")
         val regional = listOf("hindi", "punjabi", "bhojpuri", "haryanvi") + southern
+        val explicit = selected.isNotEmpty()
         val langs = when {
-            selected.isEmpty() -> regional
+            !explicit -> regional
             "south" in selected -> (selected - "south") + southern
             else -> selected
         }.toList()
+        // A pool already on the phone is used as it is. Only an explicit pick, or the two languages the app opens on,
+        // pays for a fresh chart: a cold "Any language" used to wait on seven charts before it could pick a song.
+        val mayFetch = if (explicit) langs.toSet() else setOf("hindi", "punjabi")
         val ranked = kotlinx.coroutines.coroutineScope {
             val limit = kotlinx.coroutines.sync.Semaphore(3)
             langs.map { lang -> async {
+                val have = LangPool.cached(lang)
+                if (have.size >= SetAdmission.MIN_SET && LangPool.fresh(lang)) return@async have
+                if (lang !in mayFetch) return@async have
                 limit.acquire()
                 try {
-                    kotlinx.coroutines.withTimeoutOrNull(8_000) { LangPool.ensure(lang) } ?: LangPool.cached(lang)
+                    kotlinx.coroutines.withTimeoutOrNull(6_000) { LangPool.ensure(lang) } ?: have
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                catch (e: Exception) { LangPool.cached(lang) }
+                catch (e: Exception) { have }
                 finally { limit.release() }
             } }.map { it.await() }
         }
+        val tPools = System.currentTimeMillis()
         // Preserve each language's evidence order and interleave languages. Tracks never come from outside these pools.
         val candidates = (0 until (ranked.maxOfOrNull { it.size } ?: 0)).flatMap { i -> ranked.mapNotNull { it.getOrNull(i) } }
         val played = Played.ids()
-        val available = candidates.filter { t -> t.id !in played && (answer.artists.isEmpty() || answer.artists.any { SetAdmission.sameCredit(it, t.artist) }) }
+        // The cheap gates run first, so audio is only ever measured for a song that could actually be played.
+        val available = SetAdmission.survivors(candidates, answer, played)
         val profiles = available.mapNotNull { t -> SetMoodEvidence.cached(t.id)?.let { t.id to it } }.toMap().toMutableMap()
         val moment = SetAdmission.key(answer.occasion)
-        val moodNeeded = moment.isNotBlank() || kinds.isNotEmpty() || answer.night.isNotBlank()
+        val moodNeeded = SetAdmission.needsAudio(answer, kinds)
         val membership = if (moodNeeded) kotlinx.coroutines.coroutineScope {
+            val sizes = langs.mapIndexed { i, l -> l to ranked[i].size }.toMap()
             val requested = langs.flatMap { lang ->
                 val styles = kinds.mapNotNull { raw ->
                     val code = LangGuard.canonical(raw.substringBefore('|'))
@@ -428,30 +442,43 @@ object SetPlan {
                 }
                 (styles + listOf(moment) + if (moment == "birthday") listOf("party") else emptyList())
                     .filter { it.isNotBlank() }.distinct().map { lang to it }
-            }
-            val limit = kotlinx.coroutines.sync.Semaphore(3)
+            }.distinct()
+                // the occasion first, then the languages with the most to choose from, and never more than ten lookups
+                .sortedWith(compareBy({ if (it.second == moment) 0 else 1 }, { -(sizes[it.first] ?: 0) }))
+                .take(10)
+            val limit = kotlinx.coroutines.sync.Semaphore(4)
             requested.map { pair -> async {
                 limit.acquire()
                 try { pair to SetMoodEvidence.membership(pair.first, pair.second) } finally { limit.release() }
             } }.map { it.await() }.toMap()
         } else emptyMap()
+        val tEvidence = System.currentTimeMillis()
         if (moodNeeded) {
-            val listed = membership.values.flatten().toSet()
+            // Playlist-listed songs first: they are the ones a mood can still be proven for.
+            val listed = membership.values.flatten().toHashSet()
             val cold = available.filterNot { it.id in profiles }.distinctBy { it.id }
                 .sortedByDescending { it.id in listed }.take(SetMoodEvidence.COLD_LIMIT)
-            kotlinx.coroutines.withTimeoutOrNull(18_000) {
-                for (t in cold) kotlinx.coroutines.withTimeoutOrNull(3_000) { SetMoodEvidence.measure(ctx, t) }
-                    ?.let { profiles[t.id] = it }
+            kotlinx.coroutines.withTimeoutOrNull(9_000) {
+                cold.chunked(3).forEach { group ->
+                    group.map { t -> async { SetMoodEvidence.measure(ctx, t)?.let { t.id to it } } }
+                        .mapNotNull { it.await() }.forEach { (id, p) -> profiles[id] = p }
+                }
             }
         }
-        val picks = SetAdmission.select(available, answer, kinds, played, profiles, membership)
+        val result = SetAdmission.select(available, answer, kinds, played, profiles, membership, TasteSignals::signals)
+        lastNote = result.note
+        val picks = result.cues
         langs.forEach { lang ->
             val group = available.filter { LangGuard.verifiedLanguage(it) == lang }
             android.util.Log.i("WavySet", "lang=$lang famous=${group.size} energy=${group.count { it.id in profiles }} occasion=$moment selected=${picks.count { LangGuard.verifiedLanguage(it.track) == lang }}")
         }
+        android.util.Log.i("WavySet", "plan songs=" + picks.size + " tier=" + result.tier +
+            " ms=" + (System.currentTimeMillis() - started) +
+            " pools=" + (tPools - started) + " evidence=" + (tEvidence - tPools) + " audio=" + (System.currentTimeMillis() - tEvidence) +
+            " candidates=" + candidates.size + " survivors=" + available.size + " measured=" + profiles.size +
+            " membership=" + membership.size + (if (result.note.isBlank()) "" else " note=" + result.note))
         return picks.map { p -> SetDeck.Cue(p.track, 0L, 0L, p.energy, p.reason) }
     }
-
 }
 
 /**

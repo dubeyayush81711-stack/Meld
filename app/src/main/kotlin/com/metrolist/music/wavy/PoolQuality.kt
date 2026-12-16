@@ -3,8 +3,29 @@ package com.wavy.music.wavy
 /** Song-level evidence only. Search relevance and artist fame are not song popularity. */
 internal object PoolQuality {
     data class Evidence(val track: Track, val rank: Int? = null, val curated: Boolean = false)
-    const val FAME_RANK = 50
+    /**
+     * A proven hit is a chart position inside the top 100, or an identified curated hit. The bar was the top 50,
+     * which left a language with barely enough songs to build a set out of (Punjabi had 49, Bhojpuri 39 against a
+     * 40-song floor), so the wizard could offer a combination and then find nothing to play (Ayush, 16 Dec:
+     * "0 matched hits"). A top-100 position is still a chart position, never a search result.
+     */
+    const val FAME_RANK = 100
+    /** The tighter bar the ordering prefers inside that gate. */
+    const val TOP_RANK = 50
     fun strong(e: Evidence): Boolean = e.curated || (e.rank != null && e.rank in 1..FAME_RANK)
+    fun top(e: Evidence): Boolean = e.curated || (e.rank != null && e.rank in 1..TOP_RANK)
+
+    // What the ranker saw, kept so a recommendation can say how famous a song is without re-reading the chart.
+    private val ranks = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val curated = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    internal fun remember(e: Evidence) {
+        e.rank?.let { r -> ranks.merge(e.track.id, r, ::minOf) }
+        if (e.curated) curated.add(e.track.id)
+    }
+
+    fun rankOf(id: String): Int? = ranks[id]
+    fun isCurated(id: String): Boolean = curated.contains(id)
 
     data class Listens(val completions: Int = 0, val skips: Int = 0)
     private val videoId = Regex("[A-Za-z0-9_-]{11}")
@@ -28,6 +49,7 @@ internal object PoolQuality {
         val byId = linkedMapOf<String, Evidence>()
         input.forEach { e ->
             val rank = e.rank?.takeIf { it > 0 }
+            remember(e.copy(rank = rank))
             if (!strong(e.copy(rank = rank)) || !qualifies(e.track, lang)) return@forEach
             val prior = byId[e.track.id]
             byId[e.track.id] = Evidence(prior?.track ?: e.track,

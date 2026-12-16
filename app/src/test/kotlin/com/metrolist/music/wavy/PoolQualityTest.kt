@@ -15,8 +15,17 @@ class PoolQualityTest {
         val foreign = song(5, "Shape of You", "Ed Sheeran")
         val output = PoolQuality.select(listOf(PoolQuality.Evidence(chart, rank = 1),
             PoolQuality.Evidence(curated, curated = true), PoolQuality.Evidence(search),
-            PoolQuality.Evidence(song(6), rank = 51), PoolQuality.Evidence(badId, rank = 2), PoolQuality.Evidence(foreign, rank = 3)), "hindi", 100)
+            PoolQuality.Evidence(song(6), rank = 101), PoolQuality.Evidence(badId, rank = 2), PoolQuality.Evidence(foreign, rank = 3)), "hindi", 100)
         assertEquals(listOf(chart, curated), output.map { it.track })
+    }
+
+    @Test fun aTopHundredPositionIsAProvenHitButAChartRowBelowItIsNot() {
+        val inside = song(1)
+        val edge = song(2)
+        val outside = song(3)
+        val output = PoolQuality.select(listOf(PoolQuality.Evidence(inside, rank = 50), PoolQuality.Evidence(edge, rank = 100),
+            PoolQuality.Evidence(outside, rank = 101)), "hindi", 100)
+        assertEquals(listOf(inside, edge), output.map { it.track })
     }
 
     @Test fun countsChartAndCuratedOnceAndNeverAllowsMoreThanFourFromOneArtist() {

@@ -120,6 +120,9 @@ object LangGuard {
             if (tag != null) return tag.takeIf { hint == null || hint == it }
             // Devanagari is shared. Require a regional title marker, or a native title plus a known artist.
             if (hint != null) return hint
+            // Rajasthani and Marathi share Devanagari with Hindi, so nothing inside the title can tell them apart. A
+            // chart or editorial list that names exactly one of them is the evidence, and nothing else is.
+            chart.singleOrNull()?.let { listed -> if (listed in devanagari) return listed }
             return textLang(t)?.takeIf { it in devanagari }
         }
         if (!latin.containsMatchIn(title) || otherLetter.containsMatchIn(title)) return null
