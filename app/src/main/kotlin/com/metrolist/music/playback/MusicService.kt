@@ -5463,22 +5463,32 @@ class MusicService :
                         }
 
                         else -> {
+                            // One summary before the fallback decides: which routes this track has been through, why Saavn
+                            // declined, and what YouTube said. Every playback failure today had to be reconstructed from
+                            // four separate lines, and this is the line that would have answered it in one (17 Dec).
+                            com.wavy.music.wavy.WavyLog.w("WavyUrl", "route summary media=" + mediaId +
+                                " saavn=" + com.wavy.music.wavy.Saavn.lastReject.replace("\"", "") +
+                                " youtube=" + (throwable.message ?: throwable.javaClass.simpleName).take(90))
                             // YouTube can answer nothing but SABR for a video, and this engine cannot play SABR. That is a
                             // dead route for this video rather than a transient failure, so the alternative source is
                             // asked now instead of spending a retry on a route that cannot work (main, 17 Dec: his log
                             // read "SABR is not supported by this playback engine" and the track then had nothing left).
-                            if (throwable.message.orEmpty().contains("SABR", ignoreCase = true)) {
-                                val altTitle = songTitle.ifBlank { runCatching { player.currentMediaItem?.mediaMetadata?.title?.toString() }.getOrNull().orEmpty() }
-                                val altArtist = runCatching { player.currentMediaItem?.mediaMetadata?.artist?.toString() }.getOrNull().orEmpty()
-                                val altWant = runCatching { (player.duration / 1000L).toInt() }.getOrDefault(0)
-                                val alt = runCatching { runBlocking(Dispatchers.IO) { alternativeFor(mediaId, altTitle, altArtist, altWant) } }.getOrNull()
-                                com.wavy.music.wavy.WavyLog.i("WavyUrl", "sabr dead route media=" + mediaId + " provider=" + (alt?.second ?: "-") +
-                                    " (youtube answered SABR, which this engine cannot play)")
-                                if (alt != null) {
-                                    handedUrls[mediaId] = Handed(alt.first, emptyMap(), alt.second, System.currentTimeMillis())
-                                    logAudioPath("handoff")
-                                    return@Factory dataSpec.withResolvedStream(CachedStreamUrl(url = alt.first, requestHeaders = emptyMap(), clientName = alt.second))
-                                }
+                            // The order is fixed here and nowhere else: Saavn was asked first, YouTube has now refused, so
+                            // the alternative source is asked before the track is called unplayable. A SABR answer is a
+                            // dead route for that video rather than a transient failure, but any YouTube refusal is worth
+                            // one alternative attempt, because YouTube is the route that keeps failing (main, 17 Dec).
+                            val sabr = throwable.message.orEmpty().contains("SABR", ignoreCase = true)
+                            val altTitle = songTitle.ifBlank { runCatching { player.currentMediaItem?.mediaMetadata?.title?.toString() }.getOrNull().orEmpty() }
+                            val altArtist = runCatching { player.currentMediaItem?.mediaMetadata?.artist?.toString() }.getOrNull().orEmpty()
+                            val altWant = runCatching { (player.duration / 1000L).toInt() }.getOrDefault(0)
+                            val alt = runCatching { runBlocking(Dispatchers.IO) { alternativeFor(mediaId, altTitle, altArtist, altWant) } }.getOrNull()
+                            com.wavy.music.wavy.WavyLog.i("WavyUrl", "last route media=" + mediaId + " provider=" + (alt?.second ?: "-") +
+                                (if (sabr) " (youtube answered SABR, which this engine cannot play)" else " (youtube refused: " +
+                                    (throwable.message ?: throwable.javaClass.simpleName).take(60) + ")"))
+                            if (alt != null) {
+                                handedUrls[mediaId] = Handed(alt.first, emptyMap(), alt.second, System.currentTimeMillis())
+                                logAudioPath("handoff")
+                                return@Factory dataSpec.withResolvedStream(CachedStreamUrl(url = alt.first, requestHeaders = emptyMap(), clientName = alt.second))
                             }
                             throw PlaybackException(
                                 getString(R.string.error_unknown),
