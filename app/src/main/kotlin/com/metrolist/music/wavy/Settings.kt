@@ -38,7 +38,7 @@ import com.wavy.music.utils.rememberEnumPreference
 import com.wavy.music.utils.rememberPreference
 
 @Composable
-fun SPage(title: String, onBack: () -> Unit, scroll: ScrollState? = null, compact: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun SPage(title: String, onBack: () -> Unit, scroll: ScrollState? = null, compact: Boolean = false, cat: String? = SettingsNew.categoryOf(title), content: @Composable ColumnScope.() -> Unit) {
     // one scroll state per page, kept across visits: coming back from a sub-page lands where you left, not at the top
     val saved = androidx.compose.runtime.saveable.rememberSaveable("sp_" + title, saver = androidx.compose.foundation.ScrollState.Saver) { ScrollState(0) }
     val st = scroll ?: saved
@@ -54,7 +54,10 @@ fun SPage(title: String, onBack: () -> Unit, scroll: ScrollState? = null, compac
                 }
             }
             // widthIn must come before fillMaxWidth, or the min-width constraint cancels the cap (settings rows were full-width on tablets)
-            Column(Modifier.weight(1f).widthIn(max = 700.dp).fillMaxWidth().align(Alignment.CenterHorizontally).verticalScroll(st).padding(bottom = 120.dp), content = content)   // clears the docked mini player; the bottom bar no longer floats over settings
+            Column(Modifier.weight(1f).widthIn(max = 700.dp).fillMaxWidth().align(Alignment.CenterHorizontally).verticalScroll(st).padding(bottom = 120.dp)) {   // clears the docked mini player; the bottom bar no longer floats over settings
+                // every row under this page knows which hub category it belongs to, so the new-setting dot can find it
+                androidx.compose.runtime.CompositionLocalProvider(SettingsNew.LocalCategory provides cat) { content() }
+            }
         }
     }
 }
@@ -79,8 +82,11 @@ fun dsBool(key: androidx.datastore.preferences.core.Preferences.Key<Boolean>, de
 @Composable
 fun SToggle(title: String, desc: String, state: MutableState<Boolean>) {
     val hap = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).liquidPress().toggleable(value = state.value, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { v -> hapticTick(hap, androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); state.value = v }).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    val cat = SettingsNew.LocalCategory.current
+    val unseen = SettingsNew.isUnseen(cat, title)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).liquidPress().toggleable(value = state.value, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { v -> hapticTick(hap, androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); SettingsNew.clear(cat, title); state.value = v }).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) { Text(title, style = ts(17, FontWeight.Medium)); Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
+        if (unseen) SNewDot()
         Switch2(state.value)
     }
 }
@@ -126,18 +132,24 @@ fun SPick(title: String, desc: String = "", options: List<Pair<String, String>>,
 
 /** Hub row: a small monochrome icon, the title and subtitle, and a chevron, the way the reference's hub reads. */
 @Composable
-fun SNavIcon(icon: Int, title: String, desc: String = "", onClick: () -> Unit) {
+fun SNavIcon(icon: Int, title: String, desc: String = "", cat: String? = null, onClick: () -> Unit) {
+    // cat is set on the nine hub rows: that dot means "something under here is new" and survives opening the category
+    val catDot = cat != null && SettingsNew.categoryHasUnseen(cat)
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).liquidPress().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(21.dp), tint = Color(0xFFC9C4D2))
         Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(title, style = ts(17, FontWeight.Medium)); if (desc.isNotEmpty()) Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
+        if (catDot) SNewDot()
         Icon(painterResource(R.drawable.navigate_next), null, Modifier.size(18.dp), tint = Color(0x59FFFFFF))
     }
 }
 
 @Composable
 fun SNav(title: String, desc: String = "", value: String? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).liquidPress().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    val cat = SettingsNew.LocalCategory.current
+    val unseen = SettingsNew.isUnseen(cat, title)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).glass(RoundedCornerShape(16.dp), 0.8f).liquidPress().clickable { SettingsNew.clear(cat, title); onClick() }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(title, style = ts(17, FontWeight.Medium)); if (desc.isNotEmpty()) Text(desc, style = ts(13, color = Color(0xFFB9B2C4))) }
+        if (unseen) SNewDot()
         if (value != null) Text(value, style = ts(14, FontWeight.Medium, W.Pink))
     }
 }
@@ -208,19 +220,19 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
             }
         }
         SSection("Interface")
-        SNavIcon(R.drawable.palette, "Appearance", "Theme, fonts and player appearance") { go("set:display") }
-        SNavIcon(R.drawable.language, "Content", "Language, feed, discovery") { go("set:content") }
+        SNavIcon(R.drawable.palette, "Appearance", "Theme, fonts and player appearance", cat = "display") { go("set:display") }
+        SNavIcon(R.drawable.language, "Content", "Language, feed, discovery", cat = "content") { go("set:content") }
         SSection("Playback")
-        SNavIcon(R.drawable.play, "Player and audio", "Audio, transitions, queue") { go("set:playback") }
-        SNavIcon(R.drawable.lyrics, "Lyrics", "Lyric fetching and translation") { go("set:lyrics") }
+        SNavIcon(R.drawable.play, "Player and audio", "Audio, transitions, queue", cat = "playback") { go("set:playback") }
+        SNavIcon(R.drawable.lyrics, "Lyrics", "Lyric fetching and translation", cat = "lyrics") { go("set:lyrics") }
         SSection("Privacy and security")
-        SNavIcon(R.drawable.security, "Privacy", "History, screenshot restrictions") { go("set:privacy") }
+        SNavIcon(R.drawable.security, "Privacy", "History, screenshot restrictions", cat = "privacy") { go("set:privacy") }
         SSection("Storage and data")
-        SNavIcon(R.drawable.storage, "Storage", storageLine.ifBlank { "Downloads, cache and the space Wavy uses" }) { go("set:data") }
-        SNavIcon(R.drawable.restore, "Backup and import", "Back up your library or import it from other apps") { go("set:backup") }
+        SNavIcon(R.drawable.storage, "Storage", storageLine.ifBlank { "Downloads, cache and the space Wavy uses" }, cat = "data") { go("set:data") }
+        SNavIcon(R.drawable.restore, "Backup and import", "Back up your library or import it from other apps", cat = "backup") { go("set:backup") }
         SSection("Application and about")
-        SNavIcon(R.drawable.link, "Open supported links", "Choose which links open in Wavy") { go("set:links") }
-        SNavIcon(R.drawable.info, "About Wavy", "Developer, community links and licenses") { go("set:about") }
+        SNavIcon(R.drawable.link, "Open supported links", "Choose which links open in Wavy", cat = "links") { go("set:links") }
+        SNavIcon(R.drawable.info, "About Wavy", "Developer, community links and licenses", cat = "about") { go("set:about") }
         }
 
     }
