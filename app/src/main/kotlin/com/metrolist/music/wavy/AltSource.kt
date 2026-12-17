@@ -106,8 +106,12 @@ object AltSource {
         // a player that has not loaded yet reports a few milliseconds, and a catalogue sometimes reports 0: neither is
         // evidence of a different song, so only a real length is used as a gate
         if (wantSec <= 30 || gotMillis <= 0L) return true
-        // 8 seconds, not 15: a 166 s match for a longer track is a different recording (Main, 16 Dec)
-        return kotlin.math.abs(gotMillis / 1000L - wantSec) <= 8L
+        // A fixed 8 seconds was too tight at the top of the range: his own log shows a 165 s match refused for a 174 s
+        // track, which is the same song with a slightly different edit, and because YouTube then answered SABR the track
+        // had nothing left to play (17 Dec). Twelve seconds or twelve percent, whichever is larger, still refuses the
+        // real mismatches: a 63 s recording for a 237 s song is 174 s out, and no tolerance reaches that.
+        val tolerance = maxOf(12L, (wantSec * 12L) / 100L)
+        return kotlin.math.abs(gotMillis / 1000L - wantSec) <= tolerance
     }
 
     private fun get(url: String, timeoutMs: Int = 6_000): Pair<Int, String> {
