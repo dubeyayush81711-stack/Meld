@@ -40,7 +40,11 @@ waitLoaded(){ local i u; for i in $(seq 1 10); do adb shell uiautomator dump /sd
 # wm size prints two lines once an override is set ("Physical size: 2560x1800" and "Override size: 588x1280").
 # Reading the whole output made H "1280 2560x1800", and a bad number inside $(( )) does not just fail the swipe:
 # it aborted the script, so every size after the first was never photographed (16 Dec). Take the last WxH only.
-scrollSheet(){ local sz W H; sz=$(adb shell wm size 2>/dev/null | grep -o '[0-9][0-9]*x[0-9][0-9]*' | tail -1); [ -n "$sz" ] || return 0; W=${sz%x*}; H=${sz#*x}; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/2)) 300; }
+scrollSheet(){ local sz W H; sz=$(adb shell wm size 2>/dev/null | grep -o '[0-9][0-9]*x[0-9][0-9]*' | tail -1); [ -n "$sz" ] || return 0; W=${sz%x*}; H=${sz#*x}; adb shell input swipe $((W/2)) $((H*7/8)) $((W/2)) $((H/2)) 500; }
+# A 300 ms swipe from three quarters down flung a short sheet away instead of scrolling it, and the end-state
+# capture then showed home (17 Dec, songmenu_end at 1280x800). Slower and from lower down fixes the fling; if the
+# sheet still goes, open it again so the end state is the sheet rather than whatever was behind it.
+sheetBack(){ rm -f /tmp/u.xml; adb shell rm -f /sdcard/u.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; grep -q 'wavy-song-sheet' /tmp/u.xml && return 0; route demo_sheet --es wavy_sheet songmenu; sleep 5; }
 # A track row is what the song-menu step taps, and on a wide screen the rows sit below the tiles: scroll the page up
 # before looking for one, or the step fails with "not on screen" on every landscape size (16 Dec).
 scrollPage(){ local sz W H; sz=$(adb shell wm size 2>/dev/null | grep -o '[0-9][0-9]*x[0-9][0-9]*' | tail -1); [ -n "$sz" ] || return 0; W=${sz%x*}; H=${sz#*x}; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 260; sleep 1; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 260; sleep 2; }
@@ -77,7 +81,7 @@ for SZ in $SIZES; do
       podcasts) route main; sleep 8; dismiss; route demo_page --es wavy_cat "Podcasts"; sleep 8 ;;
       songpage) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2; sleep 8 ;;
       songmenu) route demo_sheet --es wavy_sheet songmenu; sleep 8 ;;
-      songmenu_end) route demo_sheet --es wavy_sheet songmenu; sleep 6; scrollSheet; sleep 2 ;;
+      songmenu_end) route demo_sheet --es wavy_sheet songmenu; sleep 6; scrollSheet; sleep 2; sheetBack ;;
       playeroptions) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 10; tapOn "Player options"; sleep 4 ;;
       queue)    route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 10; route demo_sheet --es wavy_sheet queue; sleep 6 ;;
       equalizer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 10; route demo_sheet --es wavy_sheet eq; sleep 6 ;;
