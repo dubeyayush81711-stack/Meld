@@ -74,6 +74,17 @@ import kotlinx.coroutines.delay
 
 fun fmt(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
 
+/**
+ * Player style, from the community screenshot he forwarded on 17 Dec (settings > player style > classic, with the top
+ * centre empty and "now playing" wanted there). Three looks of our own, not a copy of anyone's artwork:
+ * wavy is the glass player he has now, classic is flat and plain, modern puts a vinyl disc behind the cover.
+ */
+fun playerStyle(): String = S.s("player_style", "").ifBlank { "wavy" }
+fun playerStyleLabel(): String = when (playerStyle()) { "classic" -> "Classic"; "modern" -> "Modern"; else -> "Wavy" }
+
+/** How much of the width the artwork takes on the player: s leaves room around it, m is the size it opens with today, l is edge to edge. */
+fun playerCoverSize(): String = S.s("player_cover", "").ifBlank { "m" }
+
 /** The player backdrop picked from a 3-dot menu (Ayush Dec 4): tint is the unchanged default; falls back to the older Display toggle. */
 fun playerBgMode(): String = S.s("player_bg", "").ifBlank { if (S.b("player_cover_bg")) "cover" else "tint" }
 fun playerBgLabel(): String = when (playerBgMode()) { "black" -> "Plain black"; "ambient" -> "Ambient light"; "cover" -> "Song cover"; else -> "Colour tint" }
@@ -105,6 +116,23 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     val shuffle by pc.shuffleModeEnabled.collectAsState()
     val qTitle by pc.queueTitle.collectAsState()
     val m = meta
+    val style = playerStyle()
+    val coverSize = playerCoverSize()
+    // Classic draws no glass at all: every control that is a glass pill in the other two styles is plain here.
+    fun pg(shape: androidx.compose.ui.graphics.Shape): Modifier = if (style == "classic") Modifier else Modifier.glass(shape)
+    // The disc keeps its angle across tracks (remembered here, not keyed on the song) and only turns while a song is
+    // really playing: paused, reduced motion, or any other style leaves it still where it stopped.
+    val discAngle = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(playing, style) {
+        if (style != "modern" || !playing || Reduce.on) return@LaunchedEffect
+        var last = 0L
+        while (true) {
+            androidx.compose.runtime.withFrameNanos { now ->
+                if (last != 0L) discAngle.floatValue = (discAngle.floatValue + (now - last) / 1_000_000_000f * 9f) % 360f
+                last = now
+            }
+        }
+    }
     var pos by remember { mutableLongStateOf(0L) }
     var drag by remember { mutableStateOf<Float?>(null) }
     var showQueue by remember { mutableStateOf(false) }
@@ -197,7 +225,13 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     val coverBg = boolPref("player_cover_bg", false)
     val bgMode = playerBgMode()
     // "black" swaps only the backdrop; everything above it (glass, text, art) is identical to the default tint look
-    val bgBrush = if (bgMode == "black") Brush.verticalGradient(listOf(Color(0xFF101010), Color(0xFF0A0A0A), Color(0xFF050505))) else Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base))
+    // Classic is a flat look of its own: the song's colour is still there, but only as a whisper at the top of a dark
+    // screen, with no radial glow and no glass anywhere on the controls.
+    val bgBrush = when {
+        bgMode == "black" -> Brush.verticalGradient(listOf(Color(0xFF101010), Color(0xFF0A0A0A), Color(0xFF050505)))
+        style == "classic" -> Brush.verticalGradient(listOf(bg.copy(alpha = 0.34f).compositeOver(Color(0xFF0B0B0D)), Color(0xFF08080A), Color(0xFF050506)))
+        else -> Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.55f).compositeOver(W.Base), W.Base))
+    }
     // the player follows the finger when pulled down, then closes into the mini player past 160 px, or springs back
     val pullY = remember { androidx.compose.animation.core.Animatable(0f) }
     val pullScope = rememberCoroutineScope()
@@ -236,7 +270,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         // Record only the backdrop, never the controls that replay it. This avoids recursive layers.
         Box(Modifier.fillMaxSize().layerBackdrop(pBackdrop).then(if (lensOn) Modifier.drawWithContent {
             playerBackdrop.record { this@drawWithContent.drawContent() }; drawLayer(playerBackdrop)
-        } else Modifier).background(bgBrush).then(if (bgMode == "black") Modifier else Modifier.background(Brush.radialGradient(listOf(bg2.copy(alpha = 0.55f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(900f, 1500f), radius = 1100f)).background(Brush.radialGradient(listOf(bg.copy(alpha = 0.5f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(100f, 300f), radius = 900f)).grain())) {
+        } else Modifier).background(bgBrush).then(if (bgMode == "black" || style == "classic") Modifier else Modifier.background(Brush.radialGradient(listOf(bg2.copy(alpha = 0.55f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(900f, 1500f), radius = 1100f)).background(Brush.radialGradient(listOf(bg.copy(alpha = 0.5f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(100f, 300f), radius = 900f)).grain())) {
             // the theme background (a chosen photo or the theme's own art) is the base, not a lid over the cover:
             // it used to be drawn last, which hid the song cover completely whenever a wallpaper was set
             WallpaperLayer("player")
@@ -264,9 +298,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - qA; val sc = if (hpEnh()) 1f - 0.04f * qA else 1f; scaleX = sc; scaleY = sc }.then(if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) Modifier.padding(horizontal = androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= 900) ((it.screenWidthDp - 1040) / 2).coerceAtLeast(40).dp else 40.dp }) else Modifier).then(androidx.compose.ui.platform.LocalConfiguration.current.let { if (it.screenWidthDp >= Breakpoints.MEDIUM && it.screenWidthDp <= it.screenHeightDp) Modifier.padding(horizontal = ((it.screenWidthDp - 600) / 2).dp) else Modifier }).then(if ((showOpts || showAdv || fullLy != null) && !Reduce.on && !GlassBlur.full) Modifier.blur(20.dp) else Modifier).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).statusBarsPadding().navigationBarsPadding().verticalScroll(scroll).padding(horizontal = 14.dp)) {
             Box(Modifier.fillMaxWidth().height(36.dp).pointerInput(Unit) { detectTapGestures { showQueue = false } }.pointerInput(Unit) { var dy = 0f; detectVerticalDragGestures(onDragStart = { dy = 0f }, onVerticalDrag = { c, d -> c.consume(); dy += d }, onDragEnd = { if (dy > 40f) showQueue = false }, onDragCancel = { }) }, contentAlignment = Alignment.TopCenter) { Box(Modifier.padding(top = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 8.dp).size(44.dp, 5.dp).clip(RoundedCornerShape(50)).background(Color(0x66FFFFFF))) }
             Row(Modifier.fillMaxWidth().padding(vertical = if (androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }) 4.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.wi_down), null, Modifier.size(44.dp).glass(CircleShape).clickable(onClick = onClose).padding(7.dp), tint = Color.White)
+                Icon(painterResource(R.drawable.wi_down), null, Modifier.size(44.dp).then(pg(CircleShape)).clickable(onClick = onClose).padding(7.dp), tint = Color.White)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Playing from", style = ts(11, color = Color(0xCCFFFFFF)), maxLines = 1)
+                    Text("Now playing", style = ts(11, color = Color(0xCCFFFFFF)), maxLines = 1)
                     Text(qTitle ?: "Wavy", style = ts(14, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.size(44.dp))   // the "..." menu lives on the title row now, like his reference
@@ -276,9 +310,25 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             // Apple Music behaviour: the art shrinks a little when paused and springs back to full size on play
             val artScale by androidx.compose.animation.core.animateFloatAsState(if (playing) 1f else 0.88f, androidx.compose.animation.core.spring(0.55f, 260f), label = "artScale")
             val land = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+            val artRadius = if (style == "classic") 8.dp else 22.dp
             val artBlock: @Composable (Modifier) -> Unit = { am ->
-            Box(am.graphicsLayer { scaleX = artScale; scaleY = artScale }.shadow(28.dp, RoundedCornerShape(22.dp), ambientColor = Color.Black, spotColor = Color.Black)) {
-                androidx.compose.animation.Crossfade(hiRes(m?.thumbnailUrl), animationSpec = androidx.compose.animation.core.tween(300), label = "art") { u -> AsyncImage(u, null, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(22.dp)).background(W.Card), contentScale = ContentScale.Crop) }
+            Box(am.graphicsLayer { scaleX = artScale; scaleY = artScale }) {
+                // Modern: a vinyl disc the same size as the artwork sits behind it and is pushed right, so a slice of
+                // disc shows past the cover's edge and the disc peeks above and below it. It turns while the song plays
+                // and holds its angle when it stops, so it never snaps back to the top between tracks.
+                if (style == "modern") {
+                    Box(Modifier.fillMaxSize().align(Alignment.CenterEnd).graphicsLayer { rotationZ = discAngle.floatValue }.clip(CircleShape).background(Color(0xFF0D0A10))) {
+                        AsyncImage(hiRes(m?.thumbnailUrl), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.92f }, contentScale = ContentScale.Crop)
+                        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                            val r = size.minDimension / 2f
+                            for (i in 1..8) drawCircle(Color(0x33000000), radius = r * (0.50f + 0.058f * i), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.3f))
+                        }
+                        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.Transparent, Color(0x66000000)))))
+                    }
+                }
+                Box(Modifier.align(Alignment.CenterStart).fillMaxWidth(if (style == "modern") 0.86f else 1f).aspectRatio(1f).shadow(28.dp, RoundedCornerShape(artRadius), ambientColor = Color.Black, spotColor = Color.Black)) {
+                    androidx.compose.animation.Crossfade(hiRes(m?.thumbnailUrl), animationSpec = androidx.compose.animation.core.tween(300), label = "art") { u -> AsyncImage(u, null, Modifier.fillMaxSize().clip(RoundedCornerShape(artRadius)).background(W.Card), contentScale = ContentScale.Crop) }
+                }
             }
             }
             val titleBlock: @Composable () -> Unit = {
@@ -292,7 +342,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     Text((m?.artists?.joinToString { it.name } ?: "") + (dislikeN?.let { "  \u00B7  ${YtExtras.compact(it)} dislikes" } ?: ""), style = ts(16, color = Color(0xFFD6CCD3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 // like and add-to-playlist live inside this menu now (Ayush Dec 4: "sab 3dot me dal dena")
-                Icon(painterResource(R.drawable.wi_dots), "Player options", Modifier.padding(start = 12.dp).size(44.dp).glass(CircleShape).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
+                Icon(painterResource(R.drawable.wi_dots), "Player options", Modifier.padding(start = 12.dp).size(44.dp).then(pg(CircleShape)).clickable { showOpts = true }.padding(10.dp), tint = Color.White)
             }
             }
             // seek bar: elapsed on the left, REMAINING on the right like the reference player Ayush sent (Dec 4)
@@ -316,14 +366,16 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 Spacer(Modifier.width(cGap))
                 // the ring is gone (Ayush, 17 Dec): the tap target keeps its size, and a faint scrim under the icon does
                 // the contrast work the glass circle used to do, so a light cover cannot swallow a white play button
-                Box(Modifier.size(cMain).then(if (hpEnh()) Modifier.background(Color.Black.copy(alpha = 0.18f), CircleShape) else Modifier).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
+                Box(Modifier.size(cMain).then(if (hpEnh() && style != "classic") Modifier.background(Color.Black.copy(alpha = 0.18f), CircleShape) else Modifier).clip(CircleShape).clickable { pc.togglePlayPause() }.padding(10.dp)) { androidx.compose.animation.Crossfade(playing, animationSpec = androidx.compose.animation.core.tween(160), label = "pp") { pl -> Icon(painterResource(if (pl) R.drawable.ap_pause else R.drawable.ap_play), if (pl) "Pause" else "Play", Modifier.fillMaxSize(), tint = Color.White) } }
                 Spacer(Modifier.width(cGap))
                 Icon(painterResource(R.drawable.ap_ff), "Next song", Modifier.size(cSide).clip(CircleShape).clickable { pc.seekToNext() }.padding(6.dp), tint = Color.White)
             }
             }
             // Ayush 12:16 landscape reference: big art on the left, title/seek/controls stacked on the right
             if (land) {
-                val ah = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 250).coerceAtLeast(150)
+                // cover size also sets how much room the art takes in landscape, where the height is what is scarce
+                val ahMul = when (coverSize) { "s" -> 0.82f; "l" -> 1.08f; else -> 1f }
+                val ah = (((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 250).coerceAtLeast(150)) * ahMul).toInt().coerceAtLeast(140)
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { artBlock(Modifier.sizeIn(maxWidth = ah.dp, maxHeight = ah.dp).fillMaxWidth().aspectRatio(1f)) }
                     Column(Modifier.weight(1f).padding(start = 22.dp)) {
@@ -336,7 +388,15 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 }
                 Spacer(Modifier.height(6.dp))
             } else {
-                artBlock(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= Breakpoints.MEDIUM) Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(0.82f) else Modifier.fillMaxWidth().padding(horizontal = 30.dp))
+                // Cover size from Appearance. Medium is exactly the size the player has always opened with, so nobody
+                // who never opens the setting sees the player change.
+                val wideArt = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= Breakpoints.MEDIUM
+                val artMod = when (coverSize) {
+                    "s" -> Modifier.fillMaxWidth(if (wideArt) 0.62f else 0.66f)
+                    "l" -> Modifier.fillMaxWidth(if (wideArt) 0.94f else 1f).padding(horizontal = if (wideArt) 0.dp else 6.dp)
+                    else -> if (wideArt) Modifier.fillMaxWidth(0.82f) else Modifier.fillMaxWidth().padding(horizontal = 30.dp)
+                }
+                artBlock(if (wideArt) artMod.align(Alignment.CenterHorizontally) else artMod)
                 Spacer(Modifier.height(26.dp))
                 titleBlock()
                 Spacer(Modifier.height(22.dp))
@@ -349,21 +409,21 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             // bottom row like his reference: lyrics left, output/cast in the middle, queue on the right
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 val dev by WavyFx.device
-                Icon(painterResource(R.drawable.lyrics), "Lyrics", Modifier.size(44.dp).glass(CircleShape).clickable {
+                Icon(painterResource(R.drawable.lyrics), "Lyrics", Modifier.size(44.dp).then(pg(CircleShape)).clickable {
                     val mm = m ?: return@clickable
                     scope.launch {
                         val l = fetchLyrics(ctx, mm.id, mm.title, mm.artists.joinToString { it.name }, mm.duration ?: 0, mm.album?.title)
                         fullLy = l
                     }
                 }.padding(10.dp), tint = Color.White)
-                Row(Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50)).clickable {
+                Row(Modifier.then(pg(RoundedCornerShape(50))).clickable {
                     val ok = try { ctx.startActivity(Intent("com.android.settings.panel.action.MEDIA_OUTPUT").putExtra("com.android.settings.panel.extra.PACKAGE_NAME", ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: Exception) { false }
                     if (!ok) try { ctx.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
                 }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(if (dev.first == "earbuds") R.drawable.bluetooth else R.drawable.cast), null, Modifier.size(22.dp), tint = if (dev.first == "earbuds") W.Pink else Color.White)
                     Text(dev.second, Modifier.padding(start = 8.dp), style = ts(13, FontWeight.Medium, if (dev.first == "earbuds") W.Pink else Color(0xFFE9E4EE)), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                Icon(painterResource(R.drawable.wi_queue), "Queue", Modifier.size(44.dp).glass(CircleShape).clickable { showQueue = true }.padding(10.dp), tint = Color.White)
+                Icon(painterResource(R.drawable.wi_queue), "Queue", Modifier.size(44.dp).then(pg(CircleShape)).clickable { showQueue = true }.padding(10.dp), tint = Color.White)
             }
             if (m != null) PlayerDetails(pc, m.id, m.title, m.artists.joinToString { it.name }, m.artists.map { it.name to it.id }, m.thumbnailUrl, m.album?.title, (m.duration ?: 0)) { fullLy = it }
         }
@@ -460,7 +520,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                     Icon(painterResource(R.drawable.ap_ff), "Next song", Modifier.size(64.dp).clip(CircleShape).clickable { pc.seekToNext() }.padding(6.dp), tint = Color.White)
                 }
                 Row(Modifier.fillMaxWidth().padding(bottom = 28.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.lyrics), "Lyrics", Modifier.size(44.dp).glass(CircleShape).clickable {
+                    Icon(painterResource(R.drawable.lyrics), "Lyrics", Modifier.size(44.dp).then(pg(CircleShape)).clickable {
                         val mm = m ?: return@clickable
                         scope.launch {
                             val l = fetchLyrics(ctx, mm.id, mm.title, mm.artists.joinToString { it.name }, mm.duration ?: 0, mm.album?.title)
@@ -468,7 +528,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                         }
                     }.padding(10.dp), tint = Color.White)
                     val devQ by WavyFx.device
-                    Row(Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50)).clickable {
+                    Row(Modifier.then(pg(RoundedCornerShape(50))).clickable {
                         val ok = try { ctx.startActivity(Intent("com.android.settings.panel.action.MEDIA_OUTPUT").putExtra("com.android.settings.panel.extra.PACKAGE_NAME", ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: Exception) { false }
                         if (!ok) try { ctx.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
                     }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

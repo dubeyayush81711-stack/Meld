@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
@@ -122,6 +123,24 @@ fun DisplaySettings(onBack: () -> Unit, go: (String) -> Unit = {}) {
         SSection("Font")
         Theming.fonts.forEach { (id, name) ->
             SRadio(name, "The quick brown fox jumps over the lazy dog", font == id) { Theming.setFont(id) }
+        }
+        SSection("Player style")
+        run {
+            // the community screenshot he forwarded (17 Dec): three player looks, each with "Now playing" at the top
+            // centre, and the cover size beside them. Our own three looks, not a copy of another app's artwork.
+            var tick by remember { mutableIntStateOf(0) }
+            val st = remember(tick) { playerStyle() }
+            SRadio("Wavy", "Glass controls and the song's own colour behind them. The player you have now.", st == "wavy") { S.put("player_style", "wavy"); tick++ }
+            SRadio("Classic", "Flat and plain: square corners, thin seek line, no glass anywhere. The song's colour is only a whisper at the top.", st == "classic") { S.put("player_style", "classic"); tick++ }
+            SRadio("Modern", "The cover sits in front of a vinyl disc that turns while the song plays.", st == "modern") { S.put("player_style", "modern"); tick++ }
+        }
+        SSection("Cover size")
+        run {
+            var tick2 by remember { mutableIntStateOf(0) }
+            val cs2 = remember(tick2) { playerCoverSize() }
+            SRadio("Small", "Leaves room around the cover.", cs2 == "s") { S.put("player_cover", "s"); tick2++ }
+            SRadio("Medium", "The size the player opens with today.", cs2 == "m") { S.put("player_cover", "m"); tick2++ }
+            SRadio("Large", "As wide as the screen allows.", cs2 == "l") { S.put("player_cover", "l"); tick2++ }
         }
         SSection("Player")
         SToggle("Full glass blur", when {
