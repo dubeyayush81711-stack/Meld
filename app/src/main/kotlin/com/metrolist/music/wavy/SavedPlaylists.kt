@@ -54,9 +54,18 @@ fun SavedPlaylistScreen(p: SavedPlaylist, pc: PlayerConnection?, fromYouTube: Bo
     var error by remember(p.id) { mutableStateOf(false) }
     var retry by remember(p.id) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    // "Downloaded only" (Main, 17 Dec): a playlist is often wanted offline, and the phone's own downloads are the
+    // honest list of what will really play without a network. The filter never changes what the playlist is, only what
+    // this screen shows and what Play all starts from.
+    var onlyDl by remember(p.id) { mutableStateOf(false) }
+    val dlsNow by (WDl.util?.downloads ?: kotlinx.coroutines.flow.MutableStateFlow(emptyMap())).collectAsState()
+    val doneNow = WDl.doneIds(dlsNow)
+    val shown = if (onlyDl) songs.filter { it.id in doneNow } else songs
     fun play(index: Int) {
-        val track = songs.getOrNull(index)?.asTrack() ?: return
+        val track = shown.getOrNull(index)?.asTrack() ?: return
         if (PartyState.active && PartyState.pid != null) PartyBridge.route(track)
+        // with the filter on, the queue has to be the filtered list, or the index would point at a different song
+        else if (onlyDl) playTracks(pc, shown.mapNotNull { it.asTrack() }, index, p.name + " (downloaded)")
         else pc?.playQueue(YouTubePlaylistQueue(p.id, p.name, songs, continuation, index))
     }
     LaunchedEffect(p.id, retry) {
@@ -80,11 +89,19 @@ fun SavedPlaylistScreen(p: SavedPlaylist, pc: PlayerConnection?, fromYouTube: Bo
                 }
             } }
             if (songs.isNotEmpty()) item {
-                Text("Play all", Modifier.padding(18.dp).clipForPlaylist().clickable {
-                    play(0)
-                }.padding(18.dp, 10.dp), style = ts(15, FontWeight.SemiBold))
+                Row(Modifier.padding(18.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("Play all", Modifier.clipForPlaylist().clickable {
+                        play(0)
+                    }.padding(18.dp, 10.dp), style = ts(15, FontWeight.SemiBold))
+                    if (doneNow.isNotEmpty()) {
+                        Text(if (onlyDl) "Downloaded only" else "Downloaded", Modifier.padding(start = 10.dp)
+                            .then(if (onlyDl) Modifier.background(W.Pink, RoundedCornerShape(50)) else Modifier.border(1.dp, W.Pink, RoundedCornerShape(50)))
+                            .clickable { onlyDl = !onlyDl }.padding(16.dp, 8.dp), style = ts(14, FontWeight.SemiBold))
+                    }
+                }
+                if (onlyDl && shown.isEmpty()) Text("Nothing in this playlist is downloaded yet.", Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = ts(14, color = W.Dim))
             }
-            itemsIndexed(songs, key = { i, s -> s.id + i }) { i, song ->
+            itemsIndexed(shown, key = { i, s -> s.id + i }) { i, song ->
                 song.asTrack()?.let { t -> TrackRow(t, pc) {
                     play(i)
                 } }
