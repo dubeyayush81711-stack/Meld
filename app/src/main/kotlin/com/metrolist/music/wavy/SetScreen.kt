@@ -81,14 +81,21 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
     LaunchedEffect(buildTry) {
         building = true
         buildError = ""
+        var timedOut = false
         cues = try {
-            kotlinx.coroutines.withTimeoutOrNull(35_000) { SetPlan.cues(ctx) }.orEmpty()
+            val built = kotlinx.coroutines.withTimeoutOrNull(35_000) { SetPlan.cues(ctx) }
+            if (built == null) { timedOut = true; emptyList() } else built
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Exception) { emptyList() }
-        android.util.Log.i("WavySet", "set built with " + cues.size + " songs try=" + buildTry)
+        android.util.Log.i("WavySet", "set built with " + cues.size + " songs try=" + buildTry + " timedOut=" + timedOut)
         // A set that cannot reach the floor says what was short and how many songs it needs, in the engine's own
         // words, instead of a generic line: the sentence names the floor (30) and the next thing to try (Main, 16 Dec).
-        if (cues.isEmpty()) buildError = SetPlan.lastNote.ifBlank { emptyMessage }
+        // A build that ran out of time is not a build that found nothing. Saying "no proven hits" when nothing was ever
+        // proven or rejected is a claim that is not true, and it sends him to change his mood for no reason (main, 17 Dec).
+        if (cues.isEmpty()) buildError = when {
+            timedOut -> "Building the set took longer than 35 seconds, so nothing was ready in time. Try again, or pick fewer languages."
+            else -> SetPlan.lastNote.ifBlank { emptyMessage }
+        }
         building = false
         // the list opens at once and the hooks fill in behind it, so nobody waits for thirty analyses before seeing the set
         if (cues.isNotEmpty()) {

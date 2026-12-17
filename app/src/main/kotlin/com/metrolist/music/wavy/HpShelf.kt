@@ -146,7 +146,9 @@ fun CoverFlowHero(
         // Ayush Dec 9: only the cover ring and the title stay (no label, counter, watermark, arrows or hint)
         val cardW = if (landscape) kotlin.math.min(cw.value * (if (wide) 0.36f else 0.56f), 360f).dp else if (wide) 230.dp else 190.dp
         val cardH = if (landscape) cardW else cardW * 1.5f
-        val pagerH = cardH + if (landscape) 30.dp else 44.dp
+        // portrait carries the book's tilt room (14dp above it) and two lines of title below, so the page is taller than
+        // the card by enough for both
+        val pagerH = cardH + if (landscape) 30.dp else 62.dp
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(top = 14.dp)) {
             val drag by st.interactionSource.collectIsDraggedAsState()
             LaunchedEffect(drag, items.size) {
@@ -189,7 +191,11 @@ fun CoverFlowHero(
                         val sway by androidx.compose.animation.core.rememberInfiniteTransition(label = "sway").animateFloat(-3f, 3f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3600, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "swayV")
                         val signed = ((pi - st.currentPage) - st.currentPageOffsetFraction)   // right of centre = positive
                         val yaw = 16f + (signed * -30f).coerceIn(-70f, 70f) + lean + (if (a < 0.5f) sway else 0f)
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        // The book is drawn into a canvas and tilted, so its top edge leaves the canvas and the pager
+                        // clipped it: the centre card's artwork and title were cut at the top edge (main, 17 Dec). The
+                        // canvas now sits a little inside the page and the title follows it, which gives the tilt room
+                        // without shrinking the card on the phone.
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 14.dp)) {
                             Book3D(items[i].art, yaw, 7f - (if (down) 4f else 0f), Modifier.size(cardW, cardH).graphicsLayer { val lift = if (down) 1.05f else 1f; scaleX = lift; scaleY = lift }.clickable(interactionSource = src, indication = null) { if (pi == st.currentPage) onOpen(items[i]) else sc.launch { st.animateScrollToPage(pi, animationSpec = hpTween(420)) } })
                             Text(items[i].name, Modifier.width(cardW).padding(top = 4.dp), style = ts(12, FontWeight.SemiBold, Color.White.copy(alpha = (1f - 0.45f * a).coerceIn(0.3f, 1f))), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
