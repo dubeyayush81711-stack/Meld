@@ -229,6 +229,9 @@ class WavyActivity : ComponentActivity() {
                 if (i.hasExtra("wavy_cat")) com.wavy.music.wavy.CiOpen.cat = i.getStringExtra("wavy_cat").orEmpty().ifBlank { null }
                 if (i.hasExtra("wavy_full")) com.wavy.music.wavy.CiOpen.full =
                     (i.getStringExtra("wavy_full")?.trim()?.toBooleanStrictOrNull() ?: i.getBooleanExtra("wavy_full", false))
+                // CI only: force a player style for this launch, so the pre-flight can photograph Classic and Modern
+                // without anyone tapping through Appearance first. Memory only, never written to the saved settings.
+                if (i.hasExtra("wavy_style")) com.wavy.music.wavy.CiOpen.style = i.getStringExtra("wavy_style").orEmpty().ifBlank { null }
                 com.wavy.music.wavy.CiOpen.tick.intValue++
             }
             // CI only: open the Identifying Songs page so its result card can be photographed in portrait. The card

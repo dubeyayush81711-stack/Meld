@@ -72,7 +72,7 @@ adb logcat -d 2>/dev/null | grep -aiE "WavyAuth|WavyLogin|demo_login|signIn|inva
 
 for SZ in $SIZES; do
   adb shell wm size "$SZ" >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 4
-  for SCREEN in home search podcasts songpage songmenu songmenu_end playeroptions equalizer langsheet queue miniplayer player lyricsA lyricsB settings wizard1 wizard2 wizard3 wizard4 wizard5 card; do
+  for SCREEN in home search podcasts songpage songmenu songmenu_end playeroptions equalizer langsheet queue miniplayer player playerc playerm lyricsA lyricsB settings wizard1 wizard2 wizard3 wizard4 wizard5 card; do
     adb shell am force-stop $P >/dev/null 2>&1; sleep 2
     adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
     case $SCREEN in
@@ -88,6 +88,8 @@ for SZ in $SIZES; do
       langsheet) route main; sleep 8; dismiss; route demo_page --ei wavy_tab 2; sleep 8; tapOn "wavy-language-chip"; sleep 4 ;;
       miniplayer) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 12 ;;
       player)   route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 12 ;;
+      playerc)  route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true --es wavy_style classic; sleep 12 ;;
+      playerm)  route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true --es wavy_style modern; sleep 12 ;;
       lyricsA)  route main; sleep 8; dismiss; route demo_lyrics --es wavy_lyrics a; sleep 14 ;;
       lyricsB)  route main; sleep 8; dismiss; route demo_lyrics --es wavy_lyrics b; sleep 14 ;;
       settings) route demo_page --es wavy_page "set:hub"; sleep 7 ;;
@@ -111,7 +113,9 @@ for SZ in $SIZES; do
       equalizer) expect "wavy-equalizer" "${SCREEN}_$SZ" ;;
       langsheet) expect "wavy-lang-sheet" "${SCREEN}_$SZ" ;;
       miniplayer) expect "wavy-mini-player" "${SCREEN}_$SZ" ;;
-      player)   expect "Playing from" "${SCREEN}_$SZ" ;;
+      player)   expect "Now playing" "${SCREEN}_$SZ" ;;
+      playerc)  expect "Now playing" "${SCREEN}_$SZ" ;;
+      playerm)  expect "Now playing" "${SCREEN}_$SZ" ;;
       lyricsA)  expect "alpha" "${SCREEN}_$SZ" ;;
       lyricsB)  expect "beta" "${SCREEN}_$SZ" ;;
       settings) expect "Search settings" "${SCREEN}_$SZ" ;;

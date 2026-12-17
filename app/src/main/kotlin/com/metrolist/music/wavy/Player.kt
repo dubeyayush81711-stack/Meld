@@ -79,7 +79,7 @@ fun fmt(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02
  * centre empty and "now playing" wanted there). Three looks of our own, not a copy of anyone's artwork:
  * wavy is the glass player he has now, classic is flat and plain, modern puts a vinyl disc behind the cover.
  */
-fun playerStyle(): String = S.s("player_style", "").ifBlank { "wavy" }
+fun playerStyle(): String = CiOpen.style ?: S.s("player_style", "").ifBlank { "wavy" }
 fun playerStyleLabel(): String = when (playerStyle()) { "classic" -> "Classic"; "modern" -> "Modern"; else -> "Wavy" }
 
 /** How much of the width the artwork takes on the player: s leaves room around it, m is the size it opens with today, l is edge to edge. */

@@ -1406,7 +1406,7 @@ object BottomChrome {
 object JamNav { var open: (() -> Unit)? = null }
 object RecentNav { var open: (() -> Unit)? = null }
 /** CI only: the page the pre-flight asks for, by its internal route, so it can photograph any screen directly. */
-object CiOpen { var page: String? = null; var tab: Int? = null; var full: Boolean? = null; var cat: String? = null; var sheet: String? = null; val tick = androidx.compose.runtime.mutableIntStateOf(0) }
+object CiOpen { var page: String? = null; var tab: Int? = null; var full: Boolean? = null; var cat: String? = null; var sheet: String? = null; var style: String? = null; val tick = androidx.compose.runtime.mutableIntStateOf(0) }
 
 /** Opened from the player's three-dot menu and from Settings: the same report screen either way. */
 /** The last Home feed, kept in memory so returning to Home shows it at once instead of rebuilding it. */
