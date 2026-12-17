@@ -260,7 +260,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     val playerBackdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val lensOn = GlassBlur.active && CanBlur && LensBudget.allowed && pullY.value == 0f
     val sheetHaze = dev.chrisbanes.haze.rememberHazeState()
-    Box(Modifier.fillMaxSize().nestedScroll(pullNsc)
+    Box(Modifier.fillMaxSize().semantics { contentDescription = "wavy-player" }.nestedScroll(pullNsc)
         .pointerInput(Unit) { detectTapGestures { if (S.b("beh_bg_tap_close", false) && !(showQueue || showOpts || showAdv || showEq || fullLy != null)) onClose() } }
         .graphicsLayer { translationY = pullY.value; val f = (pullY.value / 900f).coerceIn(0f, 1f); scaleX = 1f - 0.14f * f; scaleY = 1f - 0.14f * f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f); shape = androidx.compose.foundation.shape.RoundedCornerShape((28f * f).dp); clip = f > 0f; alpha = (1f - pullY.value / 1400f).coerceIn(0.4f, 1f) }.background(bgBrush)
         .pointerInput(showQueue || showOpts || showAdv || fullLy != null) { if (!(showQueue || showOpts || showAdv || fullLy != null)) detectVerticalDragGestures(

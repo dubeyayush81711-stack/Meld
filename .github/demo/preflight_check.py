@@ -93,10 +93,23 @@ def over_bar(png_path, ref, bt, h):
     band = bar_band(png_path, bt, h)
     if band is None:
         return None
+    # The system draws its own buttons on the bar and shades them differently from screen to screen: home came back
+    # with them at grey 102 and settings at 141 on 17 Dec, which made twenty screens look like app content drawn over
+    # the bar. Only the bar's empty surface is compared, so a button's own shading cannot fail a screen while anything
+    # the app draws across the bar still can.
+    fill = {}
+    for row in ref:
+        for v in row:
+            fill[v] = fill.get(v, 0) + 1
+    if not fill:
+        return None
+    bar_fill = max(fill.items(), key=lambda kv: kv[1])[0]
     diff = total = 0
     for y in range(min(len(band), len(ref))):
         row, ref_row = band[y], ref[y]
         for x in range(0, min(len(row), len(ref_row)), 2):
+            if abs(ref_row[x] - bar_fill) > 6:
+                continue   # one of the system's own buttons, not empty bar
             total += 1
             if abs(row[x] - ref_row[x]) > 10:
                 diff += 1
@@ -244,8 +257,10 @@ for name in names:
     elif scr == "search":
             if not any(cd == "wavy-search-page" for tx, b, cd in nodes):
                 fails.append("the search field is not on screen")
-    elif scr == "player":
-            if not any(tx.strip().lower().startswith("playing from") for tx, b, cd in nodes):
+    elif scr in ("player", "playerc", "playerm"):
+            # the label reads "Now playing" since 17 Dec; the old wording is still accepted so an older build's
+            # captures are not failed for a rename
+            if not any(tx.strip().lower().startswith("now playing") or tx.strip().lower().startswith("playing from") for tx, b, cd in nodes):
                 fails.append("the player header is not on screen")
     elif px is not None and pill is not None:
         if scr in PILL_SCREENS and size not in WIDE:
