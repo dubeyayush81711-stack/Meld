@@ -75,8 +75,11 @@ fun PlayerOptions(pc: PlayerConnection, onBoost: () -> Unit, onEq: () -> Unit = 
     if (cutOpen) RingtoneCutter(t, pc) { cutOpen = false }
     val sd = rememberSheetDrag(onClose)
     Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = sd.dismiss)) {
-        // part-way, not most of the screen: the same shape the song menu now uses (Sheet.kt carries the rule)
-        Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.66f).glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().semantics { contentDescription = "wavy-player-options" }.padding(top = 10.dp)) {
+        // Tall enough for its own list (Main, 17 Dec: the last rows were against the bottom of the screen on his phone).
+        // It is sized by its content up to 0.82 of the height, so a short list does not open a tall empty panel and a
+        // long one still scrolls inside itself. 0.82 keeps the sheet part-way down the screen, which the gate checks.
+        val optsCap = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.82f
+        Column(Modifier.align(Alignment.BottomCenter).then(sd.mod).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = optsCap).glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().semantics { contentDescription = "wavy-player-options" }.padding(top = 10.dp)) {
             Box(Modifier.align(Alignment.CenterHorizontally).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)).semantics { contentDescription = "wavy-sheet-handle" })
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Cover(t.cover, 56.dp, 10)

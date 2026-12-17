@@ -1333,7 +1333,9 @@ fun TrackRow(t: Track, pc: PlayerConnection?, onRemove: (() -> Unit)? = null, fo
                         // very top, and the last row was cut off by the system bar (Ayush, 16 Dec: "slam open, weird").
                         // It now opens part-way with the handle in view and scrolls inside itself, so the rest is a
                         // drag away and the final row can always come fully into view above the system bar.
-                        val sheetCap = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.62f)
+                        // 0.80 rather than 0.62: the same reason as the player options sheet, this list is long and
+                        // the bottom rows were against the system bar. Still part-way down, which the gate checks.
+                        val sheetCap = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.80f)
                         Column(Modifier.align(Alignment.BottomCenter).then(sdM.mod).widthIn(max = 560.dp).fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).clickable(enabled = false) {}.navigationBarsPadding().semantics { contentDescription = "wavy-song-sheet" }) {
                             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(width = 44.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x55FFFFFF)).semantics { contentDescription = "wavy-sheet-handle" })
                             Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
