@@ -3090,6 +3090,19 @@ class MusicService :
         if (playbackState == Player.STATE_READY) {
             qualityRestore?.let { if (player.currentMediaItem?.mediaId == it.first) qualityRestore = null }
         }
+        // When a track ends or the player gives up, record what the player believed the track was and where it stopped, with
+        // the route that served it. His report of a song that "does not play fully" came with no numbers, and this is the
+        // line that turns the next report into an answer instead of a guess (main, 17 Dec).
+        if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
+            runCatching {
+                val mid = player.currentMediaItem?.mediaId.orEmpty()
+                val dur = (player.duration / 1000L).toInt()
+                val pos = (player.currentPosition / 1000L).toInt()
+                val route = handedUrls[mid]?.client ?: "-"
+                com.wavy.music.wavy.WavyLog.i("WavyStop", (if (playbackState == Player.STATE_ENDED) "ended" else "idle") +
+                    " media=" + mid + " pos=" + pos + "s dur=" + dur + "s route=" + route)
+            }
+        }
         updateInitialBufferRecovery(playbackState)
         // the rule lives in PlaybackRules and is unit-tested: never while playing, never while preparing
         if (com.wavy.music.wavy.PlaybackRules.shouldArmIdle(playbackState, player.playWhenReady, player.isPlaying)) armIdleStop()
@@ -4121,13 +4134,17 @@ class MusicService :
      * played to fill a gap.
      */
     /** Saavn first (Main, 16 Dec): the full song from JioSaavn is asked before YouTube is touched at all. */
-    private suspend fun saavnFirst(mediaId: String, title: String, artist: String): String? = withContext(Dispatchers.IO) {
+    private suspend fun saavnFirst(mediaId: String, title: String, artist: String, wantSec: Int = 0): String? = withContext(Dispatchers.IO) {
         if (title.isBlank()) return@withContext null
         val t0 = android.os.SystemClock.elapsedRealtime()
-        val url = try { com.wavy.music.wavy.Saavn.find(title, artist, 0) } catch (e: Exception) { null }
+        // The length is passed through so Saavn's own 8-second gate can do its job. It was called with 0, which the gate
+        // reads as "no length known" and lets anything through, so a 63-second recording of a four-minute song matched and
+        // the player stopped a minute in, which is exactly what he reported (main, 17 Dec).
+        val url = try { com.wavy.music.wavy.Saavn.find(title, artist, wantSec) } catch (e: Exception) { null }
         com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=saavn first media=" + mediaId + " found=" + !url.isNullOrBlank() +
             " http=" + com.wavy.music.wavy.Saavn.lastHttp + " results=" + com.wavy.music.wavy.Saavn.lastCount +
             " reject=" + com.wavy.music.wavy.Saavn.lastReject + " tried=\"" + com.wavy.music.wavy.Saavn.lastTried + "\"" +
+            " want=" + wantSec + "s" +
             " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
         url?.takeIf { it.isNotBlank() }
     }
@@ -5353,7 +5370,7 @@ class MusicService :
                 if (song?.isVideo == true) {
                     com.wavy.music.wavy.WavyLog.i("WavyUrl", "route=youtube media=" + mediaId + " (video item: saavn not asked)")
                     null
-                } else saavnFirst(mediaId, title, artist)
+                } else saavnFirst(mediaId, title, artist, song?.duration ?: 0)
             }
             if (saavnFirstUrl != null) {
                 handedUrls[mediaId] = Handed(saavnFirstUrl, emptyMap(), "saavn-full", System.currentTimeMillis())
