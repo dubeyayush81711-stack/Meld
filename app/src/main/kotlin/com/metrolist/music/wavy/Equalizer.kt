@@ -103,7 +103,9 @@ fun EqualizerPage(pc: PlayerConnection?, onClose: () -> Unit) {
             }
 
             // preset chips
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Wrapped, not scrolled: a horizontally scrolling row cut the last preset at the screen edge, and a cut
+            // word reads as a defect rather than as "scroll me" (Ayush spotted "HIP H" at 588 wide, 17 Dec).
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 EQ_PRESETS.forEach { (name, _) ->
                     val on = preset == name
                     Text(name, Modifier
@@ -132,11 +134,21 @@ fun EqualizerPage(pc: PlayerConnection?, onClose: () -> Unit) {
                 if (n == 0) {
                     Text("Start a song first so the equalizer can attach to it.", style = ts(14, color = Color(0xFFC9C1D3)))
                 } else if (!curveView) {
-                    val row: @Composable () -> Unit = {
-                        bands.forEachIndexed { i, (_, hz) -> BandSlider(vals[i], hz) { setBand(i, it) } }
+                    // Ten 40dp sliders do not fit a phone's width, and the old answer was a scrolling row that cut the
+                    // last band and its label ("50" instead of "500 Hz", 17 Dec). On a narrow screen the bands wrap into
+                    // rows of five instead, so nothing is cut and every label is readable.
+                    val wideBands = Breakpoints.wide(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp)
+                    if (n <= 7 || wideBands) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            bands.forEachIndexed { i, (_, hz) -> BandSlider(vals[i], hz) { setBand(i, it) } }
+                        }
+                    } else {
+                        bands.indices.chunked(5).forEach { group ->
+                            Row(Modifier.fillMaxWidth().padding(top = if (group.first() == 0) 0.dp else 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                group.forEach { i -> BandSlider(vals[i], bands[i].second) { setBand(i, it) } }
+                            }
+                        }
                     }
-                    if (n <= 7) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { row() }
-                    else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) { row() }
                 } else {
                     ResponseCurve(vals)
                     Spacer(Modifier.height(10.dp))
@@ -243,9 +255,10 @@ private fun ArcDial(title: String, on: Boolean, value: Float, onToggle: (Boolean
             Text("${(value * 100).roundToInt()}%", Modifier.align(Alignment.Center), style = ts(17, FontWeight.Bold))
         }
         Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = ts(14, FontWeight.Medium))
-            Box(Modifier.clickable { onToggle(!on) }) { Switch2(on) }
-        }
+        // The label sits above the switch, on the full width of the dial: beside the switch it had about 120dp and broke
+        // inside the word ("Bass boos / t", "Virtual / izer"), which reads as a broken layout (17 Dec).
+        Text(title, Modifier.fillMaxWidth(), style = ts(14, FontWeight.Medium), maxLines = 2)
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.clickable { onToggle(!on) }) { Switch2(on) }
     }
 }

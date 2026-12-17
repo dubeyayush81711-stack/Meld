@@ -122,6 +122,20 @@ for name in names:
                         fails.append("two track titles are drawn over each other")
                         break
     elif scr == "equalizer":
+            # Text that is cut by its container does not show up in the bounds: the node keeps its own box and the parent
+            # clips it. What does show up is the width. "500 Hz" arrived 17px wide next to "250 Hz" at 74px, so a label
+            # narrower than a third of what its own character count needs is being clipped (calibrated on the 84 dumps
+            # of the 84/84 gate, 17 Dec: one true hit here, and the same rule on every screen flags 23 screens of which
+            # most are content hidden behind an overlay, so it stays scoped to this page until it can see z-order).
+            widths = [((b[2] - b[0]) / len(tx)) for tx, b, cd in nodes if tx and (b[2] - b[0]) > 0 and len(tx) >= 3]
+            if widths:
+                med = sorted(widths)[len(widths) // 2]
+                for tx, b, cd in nodes:
+                    if not tx or len(tx) < 4 or (b[2] - b[0]) <= 0:
+                        continue
+                    if (b[2] - b[0]) < 0.35 * len(tx) * med:
+                        fails.append("the label \"%s\" is cut to %dpx" % (tx[:24], b[2] - b[0]))
+                        break
             # The player-options sheet carries "wavy-sheet" too, so asking for that let a capture of the options sheet
             # pass as the equalizer. The page has its own marker now (16 Dec).
             if not any(cd == "wavy-equalizer" for tx, b, cd in nodes):
