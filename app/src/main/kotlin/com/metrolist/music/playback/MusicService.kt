@@ -4017,6 +4017,10 @@ class MusicService :
 
     /** How many routes one track may try before the error is real: one resolve plus at most two retries. */
     private val staleUrlAttempts = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    // when the last recovery for a track happened: a track that played healthily for a while and then died is a new
+    // failure, not the fifth route of the first one (main, 17 Dec: two different songs both stopped about a minute in,
+    // with the app saying every route had been tried, because the budget was spent at load time and never renewed)
+    private val staleAttemptAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val MAX_STALE_URL_ATTEMPTS = com.wavy.music.wavy.PlaybackRules.MAX_STALE_ROUTES
     /** The track a retry is already pending for, so a second error cannot open a second retry and inflate the count. */
     @Volatile private var retryMediaId: String? = null
@@ -4033,6 +4037,14 @@ class MusicService :
             com.wavy.music.wavy.WavyLog.i("WavyUrl", "error ignored media=" + mediaId + ": a retry for this track is already pending")
             return
         }
+        val now = android.os.SystemClock.elapsedRealtime()
+        val lastAt = staleAttemptAt[mediaId] ?: 0L
+        if (lastAt > 0L && now - lastAt > 20_000L && (staleUrlAttempts[mediaId] ?: 0) > 0) {
+            com.wavy.music.wavy.WavyLog.i("WavyUrl", "budget renewed media=" + mediaId + ": played " + ((now - lastAt) / 1000L) +
+                "s since the last recovery, so this is a new failure and not another route of the old one")
+            staleUrlAttempts[mediaId] = 0
+        }
+        staleAttemptAt[mediaId] = now
         val attempt = (staleUrlAttempts[mediaId] ?: 0) + 1
         staleUrlAttempts[mediaId] = attempt
         val atMs = try { player.currentPosition } catch (e: Exception) { 0L }
@@ -4153,6 +4165,16 @@ class MusicService :
             " reject=" + com.wavy.music.wavy.Saavn.lastReject + " tried=\"" + com.wavy.music.wavy.Saavn.lastTried + "\"" +
             " want=" + wantSec + "s" +
             " took=" + (android.os.SystemClock.elapsedRealtime() - t0) + "ms")
+        // A Saavn URL carries its own expiry in the query and the app never looked at it, so nobody could say how long the
+        // route had. It is now recorded, in minutes from now, so a short window is visible instead of inferred later.
+        if (!url.isNullOrBlank()) {
+            val exp = runCatching {
+                val q = url.substringAfter('?', "")
+                q.split('&').firstOrNull { it.startsWith("expires=") }?.substringAfter('=')?.toLongOrNull()
+            }.getOrNull()
+            if (exp != null) com.wavy.music.wavy.WavyLog.i("WavyUrl", "saavn expiry media=" + mediaId +
+                " in=" + ((exp * 1000L - System.currentTimeMillis()) / 60_000L) + "min")
+        }
         url?.takeIf { it.isNotBlank() }
     }
 
