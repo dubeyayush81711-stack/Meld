@@ -66,7 +66,45 @@ try:
 except Exception:
     pass
 
+def bar_band(png_path, bt, h):
+    """The pixels of the system navigation bar, as grey levels."""
+    try:
+        im = Image.open(png_path).convert("L")
+        px = im.load()
+        return [[px[x, y] for x in range(im.size[0])] for y in range(bt + 2, h)]
+    except Exception:
+        return None
+
+
+def bar_reference(d, size, h):
+    """The bar as it looks on a screen with nothing behind it. Home is captured first and its bar is the system's own."""
+    ref_png = os.path.join(d, "home_" + size + ".png")
+    ref_bar = os.path.join(d, "home_" + size + ".bar")
+    bt = bar_top(ref_bar, h) if os.path.exists(ref_bar) else None
+    return bar_band(ref_png, bt, h) if bt is not None else None
+
+
+def over_bar(png_path, ref, bt, h):
+    """Share of the bar's pixels that differ from the clean bar: anything above a hair means app content is drawn over
+    the system bar. The equalizer's frequency labels sat right across it while their text nodes reported bounds above the
+    bar, so a rectangle test on the tree could not see it and a pixel comparison can (main, 17 Dec)."""
+    if ref is None or bt is None:
+        return None
+    band = bar_band(png_path, bt, h)
+    if band is None:
+        return None
+    diff = total = 0
+    for y in range(min(len(band), len(ref))):
+        row, ref_row = band[y], ref[y]
+        for x in range(0, min(len(row), len(ref_row)), 2):
+            total += 1
+            if abs(row[x] - ref_row[x]) > 10:
+                diff += 1
+    return (100.0 * diff / total) if total else None
+
+
 gaps = {}
+bar_refs = {}
 failed = 0
 names = sorted(f[:-4] for f in os.listdir(d) if f.endswith(".png"))
 for name in names:
@@ -98,6 +136,13 @@ for name in names:
         im, px, W, H = None, None, 0, 0
         fails.append("picture unreadable: %s" % e)
     bt = bar_top(os.path.join(d, name + ".bar"), H) if H else None
+    if bt is not None and W:
+        size_key = "%dx%d" % (W, H)
+        if size_key not in bar_refs:
+            bar_refs[size_key] = bar_reference(d, size_key, H)
+        share = over_bar(os.path.join(d, name + ".png"), bar_refs[size_key], bt, H)
+        if share is not None and share > 0.1:
+            fails.append("%.2f%% of the navigation bar has app content drawn over it" % share)
 
     if scr == "queue":
             # The queue is a full-height view inside the player, not a bottom sheet, so the sheet geometry below does not

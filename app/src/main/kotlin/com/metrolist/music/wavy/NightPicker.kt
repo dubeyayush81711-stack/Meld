@@ -78,7 +78,7 @@ fun NightPickerScreen(onBack: () -> Unit, onDone: () -> Unit) {
         val cols = if (maxWidth >= 768.dp) 2 else 1
 
         // the system bar is at the foot of a phone: without this the last card sat under it (pre-flight 588x1280, 16 Dec)
-        Column(Modifier.fillMaxSize().padding(horizontal = pad).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().padding(horizontal = pad).navigationBarsPadding().verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Wavy", style = TextStyle(fontFamily = Anton, fontSize = 30.sp, letterSpacing = 5.sp, color = accent))
                 Spacer(Modifier.weight(1f))

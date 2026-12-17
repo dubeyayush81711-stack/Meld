@@ -86,7 +86,10 @@ fun EqualizerPage(pc: PlayerConnection?, onClose: () -> Unit) {
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp)) {
+        // The insets come BEFORE the scroll: applied after it they pad the content instead of the viewport, so the
+        // scrolling area still ran to the bottom of the window and its labels were drawn over the navigation bar
+        // (main measured it on the 10:37 screenshot, 17 Dec). Before the scroll, the viewport itself ends above the bar.
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             // top bar: back, title, view toggle, power
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).glass(RoundedCornerShape(50)).clickable { onClose() }, contentAlignment = Alignment.Center) {
