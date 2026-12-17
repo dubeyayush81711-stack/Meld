@@ -5345,7 +5345,15 @@ class MusicService :
                 var title = song?.title.orEmpty()
                 if (title.isBlank()) title = runCatching { player.currentMediaItem?.mediaMetadata?.title?.toString() }.getOrNull().orEmpty()
                 val artist = runCatching { player.currentMediaItem?.mediaMetadata?.artist?.toString() }.getOrNull().orEmpty()
-                saavnFirst(mediaId, title, artist)
+                // A video item is a YouTube item by definition, so it never enters the Saavn path (main, 17 Dec: video
+                // tracks stopped playing when Saavn was put in front of every track). Asking another catalogue to serve
+                // it could only answer with a different recording, or with a URL the isAudio guard rightly refuses, and
+                // either way the track came back unavailable. The guard itself is untouched: everything that does go to
+                // Saavn is still proved to serve audio first.
+                if (song?.isVideo == true) {
+                    com.wavy.music.wavy.WavyLog.i("WavyUrl", "route=youtube media=" + mediaId + " (video item: saavn not asked)")
+                    null
+                } else saavnFirst(mediaId, title, artist)
             }
             if (saavnFirstUrl != null) {
                 handedUrls[mediaId] = Handed(saavnFirstUrl, emptyMap(), "saavn-full", System.currentTimeMillis())
