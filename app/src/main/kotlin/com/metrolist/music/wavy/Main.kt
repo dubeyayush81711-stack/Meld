@@ -821,7 +821,9 @@ fun MiniPlayer(pc: PlayerConnection, haze: dev.chrisbanes.haze.HazeState? = null
             }
         }
         Row(Modifier.fillMaxSize().padding(start = 9.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(m.thumbnailUrl?.let { u -> if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w192-h192-l90-rj" else u }, null, Modifier.size(44.dp).graphicsLayer { rotationZ = spin }.clip(CircleShape).background(W.Card), contentScale = ContentScale.Crop)
+            // the cover toggles play and pause; the rest of the row still opens the player, so neither tap is swallowed
+            // (main, 17 Dec: he asked for the cover to act like the cover does elsewhere)
+            AsyncImage(m.thumbnailUrl?.let { u -> if ((u.contains("googleusercontent.com") || u.contains("ggpht.com")) && u.contains("=")) u.substringBeforeLast("=") + "=w192-h192-l90-rj" else u }, null, Modifier.size(44.dp).graphicsLayer { rotationZ = spin }.clip(CircleShape).background(W.Card).clickable { pc.togglePlayPause() }.semantics { contentDescription = "Play or pause" }, contentScale = ContentScale.Crop)
             Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
                 Text(m.title, style = ts(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(m.artists.joinToString { it.name }, style = ts(11, color = Color(0xB0FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
