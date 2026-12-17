@@ -188,7 +188,9 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
             for (i in 0 until (arr?.length() ?: 0)) arr?.optJSONObject(i)?.optString("name")?.takeIf { it.isNotBlank() }?.let { found.add(it) }
         } catch (e: Exception) { android.util.Log.i("WavySet", "artist search rpc failed: " + (e.message ?: "?")) }
         // 2. the chips already loaded, which are already in the chosen languages
-        all.filter { it.contains(term, true) }.take(10).forEach { found.add(it) }
+        // the chips already loaded, matched on the stored spelling and on its Latin reading, so "ilaiyaraja" finds
+        // an artist the catalogue stores as இளையராஜா
+        all.filter { ArtistAlias.matches(term, it) }.take(10).forEach { found.add(it) }
         // 3. nothing in these languages? then say so, and offer the names that do exist so he can tap one himself
         if (found.isEmpty() && chosen.isNotEmpty()) {
             try {
@@ -277,7 +279,10 @@ fun ArtistPickScreen(onBack: () -> Unit, onDone: () -> Unit, onClose: () -> Unit
                     }
                 }
             } else if (names.isEmpty() && q.isNotBlank()) {
-                Text("No artist found for \"" + searched + "\". Check the spelling, or pick from the list.",
+                // Say what was actually searched. Step 1 matches the stored spelling and its Latin reading on this
+                // phone; the catalogue itself still stores one spelling, so a name romanised differently can be missed
+                // until it does (step 2). The line stays until then.
+                Text("No artist found for \"" + searched + "\". Wavy matched the stored spelling and its Latin reading; a name romanised differently may still be missed.",
                     style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White.copy(alpha = 0.6f)))
             } else if (names.isEmpty()) {
                 Text("No names yet. The catalogue is still loading.", style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Color.White.copy(alpha = 0.5f)))
