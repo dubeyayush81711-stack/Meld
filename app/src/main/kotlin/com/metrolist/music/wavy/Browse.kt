@@ -13,6 +13,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+
+/** Shuffle for a library list (Main, 17 Dec): the list itself is shuffled and starts at its first song, and the
+ *  player's own shuffle mode is switched off, so the order cannot be reshuffled underneath him after it starts. */
+private fun playShuffled(pc: PlayerConnection?, list: List<Track>, title: String) {
+    if (list.isEmpty()) return
+    runCatching { pc?.player?.shuffleModeEnabled = false }
+    playTracks(pc, list.shuffled(), 0, title + " \u00B7 Shuffle")
+}
+
+/** The pill beside Play all. Outlined rather than filled, so the two read as one control with Play all leading. */
+@Composable
+private fun ShufflePill(onClick: () -> Unit) {
+    Text("Shuffle", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).border(1.dp, W.Pink, RoundedCornerShape(50))
+        .clickable(onClick = onClick).padding(18.dp, 8.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
+}
 import androidx.compose.foundation.lazy.grid.items as gitems
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -584,6 +599,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${cl.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
                         Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, cl, 0, "Top 50 India") }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold))
+                        ShufflePill { playShuffled(pc, cl, "Top 50 India") }
                     }
                     cl.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, cl, i, "Top 50 India") } }
                 }
@@ -597,6 +613,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${tl.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
                         Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, tl, 0, chip) }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold))
+                        ShufflePill { playShuffled(pc, tl, chip) }
                     }
                     tl.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, tl, i, chip) } }
                 }
@@ -630,6 +647,7 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${tl.size} downloaded", Modifier.weight(1f), style = ts(14, color = W.Dim))
                         Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, tl, 0, "Downloads") }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold))
+                        ShufflePill { playShuffled(pc, tl, "Downloads") }
                     }
                     tl.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, tl, i, "Downloads") } }
                 }
