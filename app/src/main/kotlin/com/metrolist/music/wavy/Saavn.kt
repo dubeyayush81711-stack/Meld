@@ -167,8 +167,13 @@ object Saavn {
                     lastReject = "not_audio \"" + name + "\""
                     continue
                 }
+                // Main, 17 Dec: when the length passes only because of the tolerance rather than an exact match, say so.
+                // The tolerance is what lets a shorter edit of the same song through, so a wrong recording has to be
+                // findable in the log afterwards instead of being a mystery.
+                val durGap = if (wantSec > 30 && dur > 0) kotlin.math.abs(dur - wantSec) else 0
                 WavyLog.i("WavySaavn", "matched title=\"" + name + "\" credits=\"" + credits + "\" dur=" + dur + "s urlLen=" + best.length +
-                    " host=" + runCatching { java.net.URI(best).host ?: "-" }.getOrDefault("-"))
+                    " host=" + runCatching { java.net.URI(best).host ?: "-" }.getOrDefault("-") +
+                    (if (durGap > 2) " by_tolerance=" + durGap + "s (want=" + wantSec + "s got=" + dur + "s, accepted by the 12s/12% rule)" else " exact_length"))
                 return@withContext best
             }
         }
