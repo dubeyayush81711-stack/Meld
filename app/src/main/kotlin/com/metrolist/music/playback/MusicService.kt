@@ -5463,6 +5463,23 @@ class MusicService :
                         }
 
                         else -> {
+                            // YouTube can answer nothing but SABR for a video, and this engine cannot play SABR. That is a
+                            // dead route for this video rather than a transient failure, so the alternative source is
+                            // asked now instead of spending a retry on a route that cannot work (main, 17 Dec: his log
+                            // read "SABR is not supported by this playback engine" and the track then had nothing left).
+                            if (throwable.message.orEmpty().contains("SABR", ignoreCase = true)) {
+                                val altTitle = songTitle.ifBlank { runCatching { player.currentMediaItem?.mediaMetadata?.title?.toString() }.getOrNull().orEmpty() }
+                                val altArtist = runCatching { player.currentMediaItem?.mediaMetadata?.artist?.toString() }.getOrNull().orEmpty()
+                                val altWant = runCatching { (player.duration / 1000L).toInt() }.getOrDefault(0)
+                                val alt = runCatching { runBlocking(Dispatchers.IO) { alternativeFor(mediaId, altTitle, altArtist, altWant) } }.getOrNull()
+                                com.wavy.music.wavy.WavyLog.i("WavyUrl", "sabr dead route media=" + mediaId + " provider=" + (alt?.second ?: "-") +
+                                    " (youtube answered SABR, which this engine cannot play)")
+                                if (alt != null) {
+                                    handedUrls[mediaId] = Handed(alt.first, emptyMap(), alt.second, System.currentTimeMillis())
+                                    logAudioPath("handoff")
+                                    return@Factory dataSpec.withResolvedStream(CachedStreamUrl(url = alt.first, requestHeaders = emptyMap(), clientName = alt.second))
+                                }
+                            }
                             throw PlaybackException(
                                 getString(R.string.error_unknown),
                                 throwable,
