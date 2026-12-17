@@ -50,7 +50,9 @@ object WEq {
 
 @Composable
 private fun OptRow(icon: Int, title: String, sub: String? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+    // 10dp rather than 13: the sheet is content-sized up to 0.82 of the height, and the last row of this list was
+    // still below the fold on his phone size with the taller padding (17 Dec).
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(24.dp), tint = Color(0xFFE9E4EE))
         Column(Modifier.padding(start = 20.dp)) {
             Text(title, style = ts(16, FontWeight.Medium))
