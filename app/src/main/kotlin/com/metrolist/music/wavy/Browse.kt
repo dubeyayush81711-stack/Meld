@@ -14,20 +14,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 
-/** Shuffle for a library list (Main, 17 Dec): the list itself is shuffled and starts at its first song, and the
- *  player's own shuffle mode is switched off, so the order cannot be reshuffled underneath him after it starts. */
-private fun playShuffled(pc: PlayerConnection?, list: List<Track>, title: String) {
-    if (list.isEmpty()) return
-    runCatching { pc?.player?.shuffleModeEnabled = false }
-    playTracks(pc, list.shuffled(), 0, title + " \u00B7 Shuffle")
-}
-
-/** The pill beside Play all. Outlined rather than filled, so the two read as one control with Play all leading. */
-@Composable
-private fun ShufflePill(onClick: () -> Unit) {
-    Text("Shuffle", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).border(1.dp, W.Pink, RoundedCornerShape(50))
-        .clickable(onClick = onClick).padding(18.dp, 8.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
-}
 import androidx.compose.foundation.lazy.grid.items as gitems
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -63,6 +49,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
+/** Shuffle for a library list (Main, 17 Dec): the list itself is shuffled and starts at its first song, and the
+ *  player's own shuffle mode is switched off, so the order cannot be reshuffled underneath him after it starts. */
+private fun playShuffled(pc: PlayerConnection?, list: List<Track>, title: String) {
+    if (list.isEmpty()) return
+    runCatching { pc?.player?.shuffleModeEnabled = false }
+    playTracks(pc, list.shuffled(), 0, title + " \u00B7 Shuffle")
+}
+
+/** The pill beside Play all. Outlined rather than filled, so the two read as one control with Play all leading. */
+@Composable
+private fun ShufflePill(onClick: () -> Unit) {
+    Text("Shuffle", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).border(1.dp, W.Pink, RoundedCornerShape(50))
+        .clickable(onClick = onClick).padding(18.dp, 8.dp), style = ts(14, FontWeight.SemiBold, W.Pink))
+}
 
 data class LangTile(val lang: String, val title: String, val count: Int, val top: String)
 
