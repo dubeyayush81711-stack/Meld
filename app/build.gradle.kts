@@ -16,6 +16,18 @@ val buildCommit =
         ?.takeIf { it.matches(Regex("[0-9a-fA-F]{7,40}")) }
         ?.take(7)
         ?.lowercase()
+// Every APK has to name a version of its own. The old formula read a "dev-N" marker in Theme.kt, but the build writes a
+// test marker ("t-616") that the pattern does not match, so every release shipped as version code 28 and Android could not
+// tell two builds apart, nor could Ayush tell which build he was on (main, 17 Dec). The CI run number moves once per
+// build and only upward; the commit count covers a build made outside CI, and 1 keeps a bare local build valid. The base
+// of 1000 keeps every new code above the 28s already installed on his phone.
+val wavyBuildNo: Int =
+    System.getenv("GITHUB_RUN_NUMBER")?.trim()?.toIntOrNull()
+        ?: runCatching {
+            providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }
+                .standardOutput.asText.get().trim().toInt()
+        }.getOrNull()
+        ?: 1
 val debugKeystorePathOverride = System.getenv("METROLIST_DEBUG_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
 val debugKeystorePassword = System.getenv("METROLIST_DEBUG_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() } ?: "android"
 val debugKeyAlias = System.getenv("METROLIST_DEBUG_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "androiddebugkey"
@@ -56,8 +68,8 @@ android {
         applicationId = applicationIdOverride ?: "com.meld.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 28 + (Regex("WAVY_BUILD = \"dev-(\\d+)\"").find(file("src/main/kotlin/com/metrolist/music/wavy/Theme.kt").readText())?.groupValues?.get(1)?.toInt() ?: 0)
-        versionName = "0.9." + (Regex("WAVY_BUILD = \"dev-(\\d+)\"").find(file("src/main/kotlin/com/metrolist/music/wavy/Theme.kt").readText())?.groupValues?.get(1) ?: "0")
+        versionCode = 1000 + wavyBuildNo
+        versionName = "1.0." + wavyBuildNo
         val baseVersionName = requireNotNull(versionName)
         buildConfigField("String", "ACOUSTID_KEY", "\"${project.findProperty("acoustidKey") ?: System.getenv("ACOUSTID_KEY") ?: ""}\"")
         buildConfigField("String", "BASE_VERSION_NAME", "\"$baseVersionName\"")

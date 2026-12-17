@@ -6,21 +6,20 @@ package com.wavy.music.wavy
  * which rows a launch marks unseen, how a row is keyed, and which hub category a page belongs to. The Compose side
  * (state, storage, the dot itself) lives in SettingsNew.
  *
- * Releases are counted by hand because the app's versionCode is pinned: the build marker in Theme.kt is a test marker
- * ("t-616"), which the versionCode formula does not read, so every build ships as 28 and comparing it would never see an
- * update. RELEASE goes up by one in the build that adds settings rows.
+ * The key is the app's versionCode, which now moves with every build (app/build.gradle.kts derives it from the CI run
+ * number), so a row added in a release shows up on the first launch after that release is installed.
  */
 object SettingsNewRules {
 
     /** A row that is new in some release, and the hub category it sits under. */
     data class Row(val key: String, val category: String)
 
-    /** Bump this in the build that adds settings, and add that number to [byRelease] with the rows it brought. */
-    const val RELEASE = 1
-
-    /** Release number -> the rows that release added. Empty until a release adds settings; that is not an error. */
-    val byRelease: Map<Int, List<Row>> = mapOf(
-        // 2 to listOf(Row("display/accent-colour", "display")),
+    /**
+     * versionCode -> the rows that version added. Add an entry in the same commit that adds the setting, using the
+     * versionCode that build will carry (the CI run number plus 1000); until then this stays empty, which is not an error.
+     */
+    val byVersion: Map<Int, List<Row>> = mapOf(
+        // 6012 to listOf(Row("display/accent-colour", "display")),
     )
 
     /** The nine hub rows, by the key the pages below them report. */
@@ -53,13 +52,13 @@ object SettingsNewRules {
      * including the one running now. A user with no record (fresh install, or the first build carrying this feature) gets
      * nothing, and is simply moved to the current release.
      */
-    fun due(lastRelease: Int, currentRelease: Int): List<Row> = dueIn(byRelease, lastRelease, currentRelease)
+    fun due(lastVersion: Int, currentVersion: Int): List<Row> = dueIn(byVersion, lastVersion, currentVersion)
 
     /** The same choice over a supplied table, so the rule can be checked without waiting for a release to ship. */
-    fun dueIn(table: Map<Int, List<Row>>, lastRelease: Int, currentRelease: Int): List<Row> {
-        if (lastRelease <= 0) return emptyList()
-        if (currentRelease <= lastRelease) return emptyList()
-        return table.filterKeys { it > lastRelease && it <= currentRelease }
+    fun dueIn(table: Map<Int, List<Row>>, lastVersion: Int, currentVersion: Int): List<Row> {
+        if (lastVersion <= 0) return emptyList()
+        if (currentVersion <= lastVersion) return emptyList()
+        return table.filterKeys { it > lastVersion && it <= currentVersion }
             .toSortedMap().values.flatten()
     }
 

@@ -103,6 +103,28 @@ def over_bar(png_path, ref, bt, h):
     return (100.0 * diff / total) if total else None
 
 
+def edge_sliver(png_path):
+    """A stray 1-2px vertical line hugging a screen edge, as on the player where a thin white line sits under the header
+    (main, 17 Dec). Looks for a run of at least 24 rows where the outermost columns are much brighter than the same row a
+    few pixels in, which is what a sliver looks like and what a page background, a cover or the system bar do not."""
+    try:
+        im = Image.open(png_path).convert("L")
+        px = im.load()
+        w, h = im.size
+        for x, inward in ((0, 6), (1, 6), (2, 7), (w - 1, w - 7), (w - 2, w - 7), (w - 3, w - 8)):
+            run = 0
+            for y in range(h):
+                if px[x, y] - px[inward, y] > 40:
+                    run += 1
+                    if run >= 24:
+                        return (x, y - run + 1, y)
+                else:
+                    run = 0
+    except Exception:
+        return None
+    return None
+
+
 gaps = {}
 bar_refs = {}
 failed = 0
@@ -143,6 +165,9 @@ for name in names:
         share = over_bar(os.path.join(d, name + ".png"), bar_refs[size_key], bt, H)
         if share is not None and share > 0.1:
             fails.append("%.2f%% of the navigation bar has app content drawn over it" % share)
+        sliver = edge_sliver(os.path.join(d, name + ".png"))
+        if sliver is not None:
+            fails.append("a %dpx sliver is drawn at the screen edge, column %d, rows %d to %d" % (1, sliver[0], sliver[1], sliver[2]))
 
     if scr == "queue":
             # The queue is a full-height view inside the player, not a bottom sheet, so the sheet geometry below does not

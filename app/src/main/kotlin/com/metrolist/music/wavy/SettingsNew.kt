@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
  */
 object SettingsNew {
 
-    private const val K_RELEASE = "sn_release"
+    private const val K_VERSION = "sn_version"
     private const val K_SEEN = "sn_seen_install"
     private const val K_UNSEEN = "sn_unseen"
 
@@ -37,6 +37,9 @@ object SettingsNew {
     private var unseen by mutableStateOf<Set<String>>(emptySet())
 
     fun categoryOf(pageTitle: String): String? = SettingsNewRules.categoryOf(pageTitle)
+
+    /** The version of the app that is running now: the key the new-row table is written against. */
+    private fun currentVersionCode(): Int = runCatching { com.wavy.music.BuildConfig.VERSION_CODE }.getOrDefault(0)
 
     /**
      * Called once from S.init, before any settings screen composes, and again when the account changes. Writing the
@@ -50,14 +53,15 @@ object SettingsNew {
         runCatching {
             if (!S.b(K_SEEN, false)) {
                 // first run of this feature: no dots, just a starting point
-                S.putAllRaw(mapOf(K_RELEASE to SettingsNewRules.RELEASE.toString(), K_SEEN to true, K_UNSEEN to ""))
+                S.putAllRaw(mapOf(K_VERSION to currentVersionCode().toString(), K_SEEN to true, K_UNSEEN to ""))
                 return@runCatching
             }
-            val last = S.s(K_RELEASE, "0").toIntOrNull() ?: 0
+            val running = currentVersionCode()
+            val last = S.s(K_VERSION, "0").toIntOrNull() ?: 0
             val already = S.s(K_UNSEEN, "").split(',').filter { it.isNotBlank() }.toSet()
-            val now = SettingsNewRules.nextUnseen(already, SettingsNewRules.due(last, SettingsNewRules.RELEASE))
+            val now = SettingsNewRules.nextUnseen(already, SettingsNewRules.due(last, running))
             val w = mutableMapOf<String, Any>(K_UNSEEN to now.joinToString(","))
-            if (SettingsNewRules.RELEASE > last) w[K_RELEASE] = SettingsNewRules.RELEASE.toString()
+            if (running > last) w[K_VERSION] = running.toString()
             S.putAllRaw(w)
             unseen = now
         }
