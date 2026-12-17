@@ -319,7 +319,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 // disc shows past the cover's edge and the disc peeks above and below it. It turns while the song plays
                 // and holds its angle when it stops, so it never snaps back to the top between tracks.
                 if (style == "modern") {
-                    Box(Modifier.fillMaxSize().align(Alignment.CenterEnd).graphicsLayer { rotationZ = discAngle.floatValue }.clip(CircleShape).background(Color(0xFF0D0A10))) {
+                    // the disc is the cover's own size, not the whole block: a record that is bigger than its sleeve
+                    // reads as a circle behind a square, which is what the first capture showed
+                    Box(Modifier.fillMaxWidth(0.86f).aspectRatio(1f).align(Alignment.CenterEnd).graphicsLayer { rotationZ = discAngle.floatValue }.clip(CircleShape).background(Color(0xFF0D0A10))) {
                         AsyncImage(hiRes(m?.thumbnailUrl), null, Modifier.fillMaxSize().graphicsLayer { alpha = 0.92f }, contentScale = ContentScale.Crop)
                         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                             val r = size.minDimension / 2f

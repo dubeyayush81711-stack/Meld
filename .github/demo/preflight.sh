@@ -35,6 +35,9 @@ expect(){ if ! grep -q "$1" "$D/$2.xml" 2>/dev/null; then echo "$2: wrong screen
 # with "Loading podcasts...", "Getting your songs ready..." and "counting...", which is the emulator being slow rather
 # than a broken layout, and a false red is as bad as a false green. Wait for the loading text to clear, then capture
 # anyway, so a screen that is genuinely stuck still fails and still says which text it was stuck on.
+# A dump taken a moment too early holds the previous screen's tree while the picture already shows the new one: the
+# player capture at four sizes failed that way on 17 Dec while its own picture read "Now playing". Dump again.
+redump(){ local n="$1" sz="$2" i; for i in 1 2 3; do sleep 2; rm -f /tmp/u.xml; adb shell rm -f /sdcard/u.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > "$D/$n_$sz.xml" 2>/dev/null; grep -q "Now playing" "$D/$n_$sz.xml" && return 0; done; return 0; }
 waitLoaded(){ local i u; for i in $(seq 1 10); do adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; u=$(adb shell cat /sdcard/w.xml 2>/dev/null); case "$u" in *"Loading podcasts"*|*"Getting your songs ready"*|*"counting"*|*"Building the set"*|*"Picking the songs"*) sleep 4 ;; *) return 0 ;; esac; done; return 0; }
 # drag the open sheet's list towards its end, at whatever size the emulator is running
 # wm size prints two lines once an override is set ("Physical size: 2560x1800" and "Override size: 588x1280").
@@ -113,9 +116,9 @@ for SZ in $SIZES; do
       equalizer) expect "wavy-equalizer" "${SCREEN}_$SZ" ;;
       langsheet) expect "wavy-lang-sheet" "${SCREEN}_$SZ" ;;
       miniplayer) expect "wavy-mini-player" "${SCREEN}_$SZ" ;;
-      player)   expect "Now playing" "${SCREEN}_$SZ" ;;
-      playerc)  expect "Now playing" "${SCREEN}_$SZ" ;;
-      playerm)  expect "Now playing" "${SCREEN}_$SZ" ;;
+      player)   expect "Now playing" "${SCREEN}_$SZ" || { redump "$SCREEN" "$SZ"; expect "Now playing" "${SCREEN}_$SZ"; } ;;
+      playerc)  expect "Now playing" "${SCREEN}_$SZ" || { redump "$SCREEN" "$SZ"; expect "Now playing" "${SCREEN}_$SZ"; } ;;
+      playerm)  expect "Now playing" "${SCREEN}_$SZ" || { redump "$SCREEN" "$SZ"; expect "Now playing" "${SCREEN}_$SZ"; } ;;
       lyricsA)  expect "alpha" "${SCREEN}_$SZ" ;;
       lyricsB)  expect "beta" "${SCREEN}_$SZ" ;;
       settings) expect "Search settings" "${SCREEN}_$SZ" ;;
