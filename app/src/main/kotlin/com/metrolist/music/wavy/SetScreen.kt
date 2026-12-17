@@ -78,8 +78,19 @@ fun SetScreen(onChange: () -> Unit, onClose: () -> Unit) {
     val requestEmpty = androidx.compose.ui.res.stringResource(com.wavy.music.R.string.wavy_famous_request_empty)
     var buildError by remember { mutableStateOf("") }
     var buildTry by remember { mutableStateOf(0) }
+    // While the build runs, the songs that already passed the cheap gates are shown as they arrive, so the screen fills
+    // from the top instead of holding skeletons until the last analysis finishes (main, 17 Dec).
+    LaunchedEffect(buildTry) {
+        repeat(120) {
+            if (cues.isNotEmpty()) return@LaunchedEffect
+            val p = SetPlan.partial
+            if (p.isNotEmpty()) { cues = p; return@LaunchedEffect }
+            kotlinx.coroutines.delay(500)
+        }
+    }
     LaunchedEffect(buildTry) {
         building = true
+        SetPlan.partial = emptyList()
         buildError = ""
         var timedOut = false
         cues = try {
@@ -402,6 +413,13 @@ object SetPlan {
     /** What the last build was made of, so the screen can say it in one line instead of only a song count. */
     @Volatile var lastNote = ""
 
+    /**
+     * Songs the build already knows are playable, published as soon as the cheap gates have run and before the audio work
+     * finishes. The screen shows these instead of skeletons while the rest of the build runs, so a slow build gives him a
+     * usable partial set rather than a spinner and then nothing (main, 17 Dec).
+     */
+    @Volatile var partial: List<SetDeck.Cue> = emptyList()
+
     suspend fun cues(ctx: android.content.Context): List<SetDeck.Cue> {
         val started = System.currentTimeMillis()
         val answer = Builder.answer()
@@ -504,6 +522,8 @@ object SetPlan {
         }
         // The cheap gates run first, so audio is only ever measured for a song that could actually be played.
         val available = SetAdmission.survivors((candidates + extra.distinctBy { it.id }), answer, played)
+        // published before the audio work starts: these songs passed every cheap gate, so they are the honest partial
+        partial = available.take(40).map { SetDeck.Cue(it, 0L, 0L, 0) }
         val profiles = available.mapNotNull { t -> SetMoodEvidence.cached(t.id)?.let { t.id to it } }.toMap().toMutableMap()
         val moodNeeded = SetAdmission.needsAudio(answer, kinds)
         val membership = if (moodNeeded) kotlinx.coroutines.coroutineScope {
