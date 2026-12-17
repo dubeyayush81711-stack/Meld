@@ -82,30 +82,14 @@ fun localTokenScore(q: String, title: String, artist: String): Int {
     return if (toks.all { hay.contains(it) }) 1 else 0
 }
 
-private val VERSION_WORDS = listOf("remix", "lyric", "karaoke", "slowed", "reverb", "sped up", "8d", "cover", "instrumental", "mashup")
 
 /**
- * YouTube Music already fixes typos and knows what people mean, so its own order stays the base (85%).
- * We only nudge: an exact or whole-word title match moves up a little, and remixes, lyric uploads and the like sink unless asked for.
- * (Measured on 50 real queries: the older 65% text-match weight pushed typo searches such as "kesaria" and "pasuri" down to 10th-15th.)
+ * The order the results are shown in. It is the ranker in SearchRank: exact title and artist first, then the exact
+ * title by someone else, then similar titles and the right artist, then everything else, with covers, remixes,
+ * sped-up, lo-fi and 8D versions last. Nothing is dropped, and a query that matches nothing exactly keeps the
+ * source's own order, which is what makes a typo search still work (measured on 50 real queries, 16 Dec).
  */
-fun rankTyped(q: String, items: List<YTItem>): List<YTItem> {
-    val want = fold(q); if (want.isEmpty()) return items
-    val words = want.split(' ')
-    fun rel(x: YTItem): Double {
-        val t = fold(x.title)
-        val all = t + " " + fold(x.sub())
-        return when {
-            t == want -> 1.0
-            t.startsWith(want) -> 0.9
-            words.all { t.contains(it) } -> 0.8
-            words.all { all.contains(it) } -> 0.75
-            else -> 0.0
-        }
-    }
-    fun cover(x: YTItem): Double { val t = fold(x.title); return if (VERSION_WORDS.any { t.contains(it) && !want.contains(it) }) 0.5 else 0.0 }
-    return items.withIndex().sortedByDescending { (i, x) -> rel(x) * 0.15 + 0.85 / (1 + i * 0.3) - cover(x) }.map { it.value }
-}
+fun rankTyped(q: String, items: List<YTItem>): List<YTItem> = SearchRank.rank(q, items)
 
 private fun phon(x: String) = fold(x).replace(Regex("[^a-z0-9 ]"), "").replace(Regex("(.)\\1+"), "$1").replace(Regex("h(?=\\b|[aeiou])"), "").replace(Regex("[aeiouy]"), "")
 
