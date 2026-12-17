@@ -199,6 +199,13 @@ fun WavyApp(pc: PlayerConnection?) {
     val d0 = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d0.density, minOf(d0.fontScale, 1f))) {
     androidx.compose.runtime.LaunchedEffect(Unit) { try { com.wavy.music.wavy.TapSound.init(ctx0) } catch (e: Exception) { } }
+    // The curated set builds itself once, off the main thread and only when signed in: every song is resolved through the
+    // deck's own path first, and whatever does not resolve is dropped and counted instead of being added to make the
+    // number up. Idempotent, so a second launch is a no-op (main, 17 Dec).
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(20_000)
+        try { com.wavy.music.wavy.CuratedSet.ensure(ctx0) } catch (e: Exception) { }
+    }
     androidx.compose.runtime.key(SettingsSync.epoch) {
     Box(Modifier.fillMaxSize().background(W.Bg)) {
         // the builder is a sequence of answers, so it moves sideways: forward slides in from the right, back from the

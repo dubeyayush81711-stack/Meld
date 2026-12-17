@@ -209,7 +209,9 @@ object SetDeck {
     }
 
     /** A direct audio url for a song, using the same route the rest of the app uses. */
-    private suspend fun streamUrl(ctx: Context, t: Track): String? = withContext(Dispatchers.IO) {
+    // internal, not private: the curated set builds itself through this same resolve path before it writes anything, so a
+    // song it cannot resolve is dropped and counted rather than added to make the number up (main, 17 Dec)
+    internal suspend fun streamUrl(ctx: Context, t: Track): String? = withContext(Dispatchers.IO) {
         try {
             val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
             // a song that only played from another upload last time goes straight there
