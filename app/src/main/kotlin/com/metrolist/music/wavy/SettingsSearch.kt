@@ -21,7 +21,7 @@ object SettingsSearch {
     SEntry("Sound profiles", "set:playback", "Player and audio"),
     SEntry("About Wavy", "set:about", "About Wavy"),
 
-    SEntry("Start songs at the best part", "set:content", "Content"),
+    SEntry("Start songs at the best part", "set:playback", "Player and audio"),
     SEntry("Song videos", "set:content", "Content"),
     SEntry("Languages for music", "set:content", "Content"),
     SEntry("Allow explicit content", "set:content", "Content"),

@@ -261,9 +261,7 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
         }
         SDivider()
         SSection("Videos")
-        SToggle("Start songs at the best part", "On: a song you have heard before starts at its hook instead of the beginning. Off: every song starts at 0:00.", boolPref("hook_play", false))
-        SToggle("Start songs at the best part", "On: a song you have heard before starts at its hook instead of the beginning. Off: every song starts at 0:00.", boolPref("hook_play", false))
-    SToggle("Song videos", "Play the music video behind the song in the Music tab and the big player. Off by default.", boolPref("reel_video", false))
+        SToggle("Song videos", "Play the music video behind the song in the Music tab and the big player. Off by default.", boolPref("reel_video", false))
         SNote("When off, Music tab plays audio only.")
         SDivider()
         SSection("Home")
@@ -368,6 +366,7 @@ fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -
         SToggle("Stop after the current song when the sleep timer ends", "The sleep timer lets the song finish before it stops.", dsBool(SleepTimerStopAfterCurrentSongKey, false))
         SDivider()
         SSection("Listening controls")
+        SToggle("Start songs at the best part", "On: a song you have heard before starts at its hook instead of the beginning. Off: every song starts at 0:00.", boolPref("hook_play", false))
         run {
             var stopOnClear by rememberPreference(StopMusicOnTaskClearKey, false)
             SToggle("Keep playing after closing", "If off, removing Wavy from recents stops playback.", object : MutableState<Boolean> {
