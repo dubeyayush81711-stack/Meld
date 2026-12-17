@@ -153,6 +153,8 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
     }
     var summary by remember { mutableStateOf<List<SSection>?>(null) }
     var typed by remember { mutableStateOf<List<com.metrolist.innertube.models.YTItem>?>(null) }
+    // Official only: off unless he turns it on, and the one place a search result may be hidden (Main, 17 Dec).
+    var official by remember { mutableStateOf(SearchRank.official()) }
     var nextTok by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var showMic by remember { mutableStateOf(false) }
@@ -338,12 +340,26 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
             } else {
                 col {
                     Row(Modifier.padding(bottom = 14.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(if (official) "OFFICIAL ONLY \u00b7 ON" else "OFFICIAL ONLY",
+                            Modifier.then(if (official) Modifier.clip(RoundedCornerShape(50)).background(Color.White) else Modifier.glass(RoundedCornerShape(50)))
+                                .clickable { official = !official; SearchRank.setOfficial(official) }
+                                .padding(horizontal = 16.dp, vertical = 9.dp),
+                            style = ts(15, FontWeight.Medium, if (official) Color.Black else Color.White), maxLines = 1, softWrap = false)
                         listOf("All", "Songs", "Videos", "Albums", "Artists", "Playlists").forEach { f ->
                             Text(f, Modifier.then(if (f == filter) Modifier.clip(RoundedCornerShape(50)).background(Color.White) else Modifier.glass(RoundedCornerShape(50))).clickable { filter = f }.padding(horizontal = 18.dp, vertical = 9.dp), style = ts(15, FontWeight.Medium, if (f == filter) Color.Black else Color.White), maxLines = 1, softWrap = false)
                         }
                     }
                 }
-                val sm = summary?.map { SSection(it.title, byViews(dedupeItems(it.items), vscores)) }; val ty = typed?.let { byViews(dedupeItems(it), vscores) }
+                val keepOfficial = { items: List<com.metrolist.innertube.models.YTItem> ->
+                    if (official) SearchRank.officialOnly(submitted ?: "", items) else items
+                }
+                val sm = summary?.map { SSection(it.title, byViews(keepOfficial(dedupeItems(it.items)), vscores)) }
+                val ty = typed?.let { byViews(keepOfficial(dedupeItems(it)), vscores) }
+                // The filter can empty a list, so it has to say what it hid instead of showing nothing.
+                val hidAll = official && when {
+                    filter == "All" -> summary.orEmpty().any { it.items.isNotEmpty() } && sm.orEmpty().all { it.items.isEmpty() }
+                    else -> typed.orEmpty().isNotEmpty() && ty.orEmpty().isEmpty()
+                }
                 if (filter == "All" && sm != null) {
                     if (localSongs.isNotEmpty()) {
                         col { Text("On this phone", Modifier.padding(top = 6.dp, bottom = 2.dp), style = ts(20, FontWeight.SemiBold)) }
@@ -360,11 +376,13 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                         col { Text(sec.title, Modifier.padding(top = 14.dp, bottom = 6.dp), style = ts(20, FontWeight.SemiBold)) }
                         sec.items.forEach { it0 -> col { ResultRow(it0, pc, songsAll, onArtist = { n -> go(n); filter = "Songs" }) } }
                     }
+                    if (hidAll) col { Text("No official upload found for this search. Turn Official only off to see the other results.", Modifier.padding(vertical = 14.dp), style = ts(15, color = W.Dim)) }
                     if (sm.isEmpty() && !busy) col { Text(err ?: "No results.", style = ts(15, color = W.Dim)) }
                 } else if (ty != null) {
                     val songsAll = ty.mapNotNull { it.asTrack() }
                     ty.forEach { it0 -> col { ResultRow(it0, pc, songsAll, onArtist = { n -> go(n); filter = "Songs" }) } }
                     if (nextTok != null) col { Text("Load more", Modifier.padding(vertical = 14.dp).clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50)).clickable { val tk = nextTok; nextTok = null; if (tk != null) scopeS.launch { val p = wavySearchMore(tk); typed = (typed.orEmpty() + p.items).distinctBy { it.id }; nextTok = p.next } }.padding(horizontal = 22.dp, vertical = 10.dp), style = ts(14, FontWeight.Medium)) }
+                    if (hidAll) col { Text("No official upload found for this search. Turn Official only off to see the other results.", Modifier.padding(vertical = 14.dp), style = ts(15, color = W.Dim)) }
                     if (ty.isEmpty()) col { Text(err ?: "No results.", style = ts(15, color = W.Dim)) }
                 }
                 if (busy) col { Text("Searching...", Modifier.padding(vertical = 16.dp), style = ts(14, color = W.Dim)) }
