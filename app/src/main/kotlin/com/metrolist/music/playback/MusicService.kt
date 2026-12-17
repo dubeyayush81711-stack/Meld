@@ -5570,8 +5570,12 @@ class MusicService :
                 currentStreamClient.value = servedBy
                 handedUrls[mediaId] = Handed(streamUrl, nonNullPlayback.streamHeaders, servedBy, System.currentTimeMillis())
                 // the URL is handed to the player and nowhere else: no cache entry, no expiry bookkeeping (Main, 15 Dec)
+                // One line that says which routes this track went through and why the ones that failed were refused, so a
+                // report about a song that would not play can be read instead of reconstructed from four log lines hours
+                // later. Saavn's own reason is already recorded by Saavn.find in lastReject.
                 com.wavy.music.wavy.WavyLog.i("WavyUrl", "handing url to the player media=" + mediaId + " client=" + servedBy +
-                    " len=" + streamUrl.length + " expires=" + nonNullPlayback.streamExpiresInSeconds + "s")
+                    " len=" + streamUrl.length + " expires=" + nonNullPlayback.streamExpiresInSeconds + "s" +
+                    " route=" + servedBy + " saavn=" + com.wavy.music.wavy.Saavn.lastReject.replace("\"", ""))
                 logAudioPath("handoff")
 
                 nonNullPlayback.playbackTracking?.videostatsPlaybackUrl?.baseUrl?.let {
