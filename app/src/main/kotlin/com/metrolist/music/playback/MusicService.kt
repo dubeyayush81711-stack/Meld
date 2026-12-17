@@ -3101,6 +3101,13 @@ class MusicService :
                 val route = handedUrls[mid]?.client ?: "-"
                 com.wavy.music.wavy.WavyLog.i("WavyStop", (if (playbackState == Player.STATE_ENDED) "ended" else "idle") +
                     " media=" + mid + " pos=" + pos + "s dur=" + dur + "s route=" + route)
+                // A track that ends well before its own length is the report he keeps sending with no numbers, and a clean
+                // early end raises no error, so nothing was ever uploaded. This sends that one case itself, with the whole
+                // log ring, so he does not have to do anything for us to see it (main, 17 Dec).
+                if (playbackState == Player.STATE_ENDED && dur > 0 && pos + 15 < dur) {
+                    com.wavy.music.wavy.DiagUp.onPlaybackFailure(this, "stopped early " + pos + "s of " + dur + "s",
+                        "media=" + mid + " route=" + route + " pos=" + pos + "s dur=" + dur + "s", mid)
+                }
             }
         }
         updateInitialBufferRecovery(playbackState)
@@ -5370,7 +5377,14 @@ class MusicService :
                 if (song?.isVideo == true) {
                     com.wavy.music.wavy.WavyLog.i("WavyUrl", "route=youtube media=" + mediaId + " (video item: saavn not asked)")
                     null
-                } else saavnFirst(mediaId, title, artist, song?.duration ?: 0)
+                } else {
+                    // The catalogue row's own length first, then what the player already knows. SongEntity.duration
+                    // defaults to -1, and a negative or tiny value reads as "no length known" to the gate, so a missing
+                    // row must not silently disable it again (main, 17 Dec: his song still stopped partway).
+                    val want = (song?.duration ?: 0).takeIf { it > 30 }
+                        ?: ((runCatching { player.currentMediaItem?.mediaMetadata?.durationMs }.getOrNull() ?: 0L) / 1000L).toInt()
+                    saavnFirst(mediaId, title, artist, want)
+                }
             }
             if (saavnFirstUrl != null) {
                 handedUrls[mediaId] = Handed(saavnFirstUrl, emptyMap(), "saavn-full", System.currentTimeMillis())
