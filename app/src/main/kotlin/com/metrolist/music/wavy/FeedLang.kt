@@ -175,6 +175,10 @@ suspend fun Feed.withLanguageCharts(): Feed {
     // A song whose language cannot be read from its text is kept: a wrong guess must never empty a shelf.
     val clean = (listOf(daily, regional) + extra + sections.filter { it.type != "made_for_you" && it.type != "trending" })
         .map { sec -> if (sec.tracks.isEmpty()) sec else sec.copy(tracks = LangGuard.filter(sec.tracks)) }
-        .filter { it.tracks.size >= 3 || it.type == "made_for_you" }
+        // A shelf used to be deleted when the language filter left fewer than three songs on it, which is how the feed
+        // lost shelf after shelf: the filter is right to drop a song it cannot prove, but dropping the whole row hides
+        // everything the row still had (main, 17 Dec: the home feed came back with By occasion, the mood chips and Hot
+        // for you, and little else). A shelf now goes only when nothing on it survives the filter.
+        .filter { it.tracks.isNotEmpty() || it.type == "made_for_you" }
     return copy(sections = clean)
 }
