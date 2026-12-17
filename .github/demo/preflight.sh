@@ -31,6 +31,11 @@ ensureLogin(){
 # a screenshot of the wrong screen is worse than no screenshot: say which marker was missing
 expectNotWelcome(){ if grep -q 'Get Started' "$D/$1.xml" 2>/dev/null; then echo "$1: wrong screen, welcome page" >> "$D/wrongscreen.txt"; fi; }
 expect(){ if ! grep -q "$1" "$D/$2.xml" 2>/dev/null; then echo "$2: wrong screen, no '$1'" >> "$D/wrongscreen.txt"; fi; }
+# A capture must not be taken while the screen still says it is loading. The 12:51 gates failed four captures at 588x1280
+# with "Loading podcasts...", "Getting your songs ready..." and "counting...", which is the emulator being slow rather
+# than a broken layout, and a false red is as bad as a false green. Wait for the loading text to clear, then capture
+# anyway, so a screen that is genuinely stuck still fails and still says which text it was stuck on.
+waitLoaded(){ local i u; for i in $(seq 1 10); do adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; u=$(adb shell cat /sdcard/w.xml 2>/dev/null); case "$u" in *"Loading podcasts"*|*"Getting your songs ready"*|*"counting"*|*"Building the set"*|*"Picking the songs"*) sleep 4 ;; *) return 0 ;; esac; done; return 0; }
 # drag the open sheet's list towards its end, at whatever size the emulator is running
 # wm size prints two lines once an override is set ("Physical size: 2560x1800" and "Override size: 588x1280").
 # Reading the whole output made H "1280 2560x1800", and a bad number inside $(( )) does not just fail the swipe:
@@ -89,7 +94,7 @@ for SZ in $SIZES; do
       wizard5)  route crowdpick; sleep 8 ;;
       card)     route demo_card; sleep 8 ;;
     esac
-    snap "${SCREEN}_$SZ"; dumpx "${SCREEN}_$SZ"; bars "${SCREEN}_$SZ"
+    waitLoaded; snap "${SCREEN}_$SZ"; dumpx "${SCREEN}_$SZ"; bars "${SCREEN}_$SZ"
     case $SCREEN in
       home) expect "wavy-home" "${SCREEN}_$SZ" ;;
       search) expect "wavy-search-page" "${SCREEN}_$SZ" ;;
