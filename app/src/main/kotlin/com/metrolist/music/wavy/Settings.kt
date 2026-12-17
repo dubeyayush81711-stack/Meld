@@ -261,7 +261,9 @@ fun ContentSettings(onBack: () -> Unit, onLanguages: () -> Unit = {}) {
         }
         SDivider()
         SSection("Videos")
-        SToggle("Song videos", "Play the music video behind the song in the Music tab and the big player. Off by default.", boolPref("reel_video", false))
+        SToggle("Start songs at the best part", "On: a song you have heard before starts at its hook instead of the beginning. Off: every song starts at 0:00.", boolPref("hook_play", false))
+        SToggle("Start songs at the best part", "On: a song you have heard before starts at its hook instead of the beginning. Off: every song starts at 0:00.", boolPref("hook_play", false))
+    SToggle("Song videos", "Play the music video behind the song in the Music tab and the big player. Off by default.", boolPref("reel_video", false))
         SNote("When off, Music tab plays audio only.")
         SDivider()
         SSection("Home")

@@ -2964,8 +2964,11 @@ class MusicService :
             if (mediaItem == null) {
                 com.wavy.music.wavy.WavyLog.i("WavyPlay", "queue emptied reason=" + reason + " playing=" + player.isPlaying)
             } else {
+                // the position reported at a transition can still belong to the item that just ended, so it is
+                // labelled as such: it read like a resume offset and sent me chasing the wrong cause on 17 Dec
                 com.wavy.music.wavy.WavyLog.i("WavyPlay", "begin media=" + mediaItem.mediaId +
-                    " start-offset=" + player.currentPosition + "ms reason=" + reason)
+                    " start-offset=" + player.currentPosition + "ms reason=" + reason +
+                    (if (reason == androidx.media3.common.Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == androidx.media3.common.Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) " (may be the previous item's position at a transition)" else ""))
             }
         }
         // Ayush, Dec 14: the volume the player really has at the start of every song, so "no sound" can be proven

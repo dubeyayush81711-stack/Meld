@@ -164,7 +164,9 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
         val mm = m ?: return@LaunchedEffect
         val id = mm.id
         if (id.isBlank()) return@LaunchedEffect
-        if (!S.b("hook_play", true)) return@LaunchedEffect
+        // Off by default (Main, 17 Dec): a fresh track starts at 0:00, and starting at the best part is something he
+        // turns on. It used to be on, which is why songs he had heard before appeared to begin partway in.
+        if (!S.b("hook_play", false)) return@LaunchedEffect
         if (Hook.isPlayFull(id)) return@LaunchedEffect
         val known = Hook.cached(ctx, id)
         if (known != null) {

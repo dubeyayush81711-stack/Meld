@@ -77,22 +77,47 @@ object InnerTubeXPlayer {
                     allowSabr = true,
                     allowBoundedRange = allowBoundedRange,
                 )
-            val excludedClients = failedStreamClients(videoId)
-            val stream =
-                requireNotNull(
-                    bundle().extractor.extract(
-                        videoId = videoId,
-                        hints = hints,
-                        excludedClients = excludedClients,
-                        audioQuality = audioQuality.toInnerTubeX(connectivityManager),
-                        clientPlaybackNonce = generateClientPlaybackNonce(),
-                    ),
-                ) { "InnerTubeX returned no playable stream" }
-            check(stream.sabrBootstrap == null) { "SABR is not supported by this playback engine" }
+            val excludedClients = failedStreamClients(videoId).toMutableSet()
+            // A client that answers SABR has not failed in a way the extractor knows about: it returns a stream, just
+            // one this engine cannot play. Until 17 Dec that ended the track on the spot, and his log showed every
+            // song dying on the first client ("resolve threw ... SABR is not supported"). Now the client that answered
+            // SABR is remembered for this video and the extractor is asked again without it, up to four times, so a
+            // second client can still hand over a normal stream. Every attempt is logged by name.
+            var attempt = 0
+            var stream: ExtractedStream? = null
+            while (stream == null) {
+                val candidate =
+                    requireNotNull(
+                        bundle().extractor.extract(
+                            videoId = videoId,
+                            hints = hints,
+                            excludedClients = excludedClients,
+                            audioQuality = audioQuality.toInnerTubeX(connectivityManager),
+                            clientPlaybackNonce = generateClientPlaybackNonce(),
+                        ),
+                    ) { "InnerTubeX returned no playable stream" }
+                if (candidate.sabrBootstrap == null) {
+                    stream = candidate
+                } else {
+                    val client = candidate.clientName
+                    markStreamClientFailed(videoId, client)
+                    excludedClients += client
+                    attempt++
+                    com.wavy.music.wavy.WavyLog.w("WavyUrl", "sabr video=" + videoId + " client=" + client +
+                        " answered SABR, which this engine cannot play; asking again without it (attempt " + attempt + ")")
+                    if (attempt >= 4) {
+                        throw IllegalStateException(
+                            "SABR is not supported by this playback engine (tried " + attempt + " clients: " +
+                                excludedClients.joinToString(",") + ")",
+                        )
+                    }
+                }
+            }
             // the one line that answers "why is there no URL": what the extractor produced, from which client, over
             // which transport, and what the URL actually looks like (Main, 15 Dec)
+            val chosen = requireNotNull(stream)
             run {
-                val pd = stream.toPlaybackData()
+                val pd = chosen.toPlaybackData()
                 val u = pd.streamUrl
                 val host = runCatching { java.net.URI(u).host ?: "-" }.getOrDefault("-")
                 com.wavy.music.wavy.WavyLog.i("WavyUrl", "extract ok video=" + videoId + " client=" + pd.streamClient +
