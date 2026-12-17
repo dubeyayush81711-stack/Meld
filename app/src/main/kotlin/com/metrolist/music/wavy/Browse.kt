@@ -559,7 +559,8 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     // Portrait keeps the classic list (Ayush: vertical pehle jaisa); landscape defaults to the grid; a manual toggle persists.
     var plList by remember { mutableStateOf(S.b("pl_list", !(cfgL.screenWidthDp > cfgL.screenHeightDp && cfgL.screenWidthDp >= Breakpoints.MEDIUM))) }
     val q = query.trim().lowercase()
-    Box(Modifier.fillMaxSize().background(if (true) Color.Black else W.Bg)) {
+    // a marker only this screen has, so the gate can prove the library rather than a screenshot that might be Home
+    Box(Modifier.fillMaxSize().semantics { contentDescription = "wavy-library" }.background(if (true) Color.Black else W.Bg)) {
         WallpaperLayer("library")
         LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = if (cfgL.screenWidthDp >= Breakpoints.EXPANDED && cfgL.screenWidthDp > cfgL.screenHeightDp) 1080.dp else 800.dp).fillMaxSize().statusBarsPadding().edgeFade(), contentPadding = PaddingValues(bottom = BottomChrome.pad), flingBehavior = hpFling()) {
             col { Row(Modifier.padding(16.dp, 12.dp, 16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
