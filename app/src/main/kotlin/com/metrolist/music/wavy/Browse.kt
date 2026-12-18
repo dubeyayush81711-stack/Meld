@@ -592,7 +592,8 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                     // the screen. The pills are the least important thing in this row, so on a narrow screen they go
                     // and the title keeps the room.
                     val narrowLib = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 420
-                    Text("Your Library", Modifier.padding(start = 14.dp).weight(1f), style = ts(24, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // 20sp on a narrow screen: one line still cut "Your Library" to "Your Libr..." at 24sp (18 Dec)
+                    Text("Your Library", Modifier.padding(start = 14.dp).weight(1f), style = ts(if (narrowLib) 20 else 24, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (!narrowLib) Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { BrandPill(true, SpAuth.connected) { onSpSignIn() }; BrandPill(false, YtAuth.connected) { onYtSignIn() } }
                     Icon(painterResource(R.drawable.wi_search), null, Modifier.size(30.dp).clickable { searching = true }, tint = Color.White)
                     Icon(painterResource(R.drawable.wi_add), if (chip == "Artists" || chip == "Following") "Add artists" else "New playlist", Modifier.padding(start = 22.dp).size(32.dp).clickable { if (chip == "Artists" || chip == "Following") onAddArtists() else if (true) createSheet = true else newDlg = true }, tint = Color.White)
