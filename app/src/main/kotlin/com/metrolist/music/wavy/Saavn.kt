@@ -157,8 +157,16 @@ object Saavn {
                     lastReject = "decrypt_failed \"" + name + "\""
                     continue
                 }
-                // ask for the best the catalogue has: the 96 kbps file and the 320 kbps file share a name
-                val best = if (mi?.optString("320kbps") == "true") clear.replace("_96.mp4", "_320.mp4") else clear
+                // ask for the best the catalogue has: the 96 kbps file and the 320 kbps file share a name, and the
+                // catalogue only admits to the 320 file when its own flag says so. Main, 19 Dec: a vocal cracked on one
+                // song, and the audio chain was clean (eqEnabled=false, gains 0, spatial 1.00) - the stream was 96 kbps.
+                // So the 320 file is tried first whenever the name has the 96 suffix, and the 96 file is kept only if the
+                // 320 one does not serve audio.
+                var best = clear
+                var kbps = 96
+                val hi = clear.replace("_96.mp4", "_320.mp4")
+                if (hi != clear && isAudio(hi)) { best = hi; kbps = 320 }
+                else if (mi?.optString("320kbps") == "true") { best = hi; kbps = 320 }
                 // A decrypted Saavn URL is not proof of audio: his phone took one, handed it to the player and the
                 // decoder answered ERROR_CODE_PARSING_CONTAINER_MALFORMED (16 Dec, 20:30 IST), which means the CDN sent
                 // something that is not an audio container. Ask for the first bytes of the URL we are about to play and
@@ -171,7 +179,7 @@ object Saavn {
                 // The tolerance is what lets a shorter edit of the same song through, so a wrong recording has to be
                 // findable in the log afterwards instead of being a mystery.
                 val durGap = if (wantSec > 30 && dur > 0) kotlin.math.abs(dur - wantSec) else 0
-                WavyLog.i("WavySaavn", "matched title=\"" + name + "\" credits=\"" + credits + "\" dur=" + dur + "s urlLen=" + best.length +
+                WavyLog.i("WavySaavn", "matched title=\"" + name + "\" credits=\"" + credits + "\" dur=" + dur + "s kbps=" + kbps + " urlLen=" + best.length +
                     " host=" + runCatching { java.net.URI(best).host ?: "-" }.getOrDefault("-") +
                     (if (durGap > 2) " by_tolerance=" + durGap + "s (want=" + wantSec + "s got=" + dur + "s, accepted by the 12s/12% rule)" else " exact_length"))
                 return@withContext best
