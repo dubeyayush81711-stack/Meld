@@ -570,8 +570,13 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
                         textStyle = ts(16), cursorBrush = SolidColor(Color.White))
                     Icon(painterResource(R.drawable.wi_close), null, Modifier.padding(start = 12.dp).size(28.dp).clickable { query = ""; searching = false }, tint = Color.White)
                 } else {
-                    Text("Your Library", Modifier.padding(start = 14.dp).weight(1f), style = ts(24, FontWeight.Bold))
-                    if (true) Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { BrandPill(true, SpAuth.connected) { onSpSignIn() }; BrandPill(false, YtAuth.connected) { onYtSignIn() } }
+                    // One line, never wrapped (18 Dec): at 588 wide the avatar, two brand pills, the search and the add
+                    // button left the title about one character of room, and it stacked "Yo / ur / Lib / rar / y" down
+                    // the screen. The pills are the least important thing in this row, so on a narrow screen they go
+                    // and the title keeps the room.
+                    val narrowLib = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 420
+                    Text("Your Library", Modifier.padding(start = 14.dp).weight(1f), style = ts(24, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (!narrowLib) Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { BrandPill(true, SpAuth.connected) { onSpSignIn() }; BrandPill(false, YtAuth.connected) { onYtSignIn() } }
                     Icon(painterResource(R.drawable.wi_search), null, Modifier.size(30.dp).clickable { searching = true }, tint = Color.White)
                     Icon(painterResource(R.drawable.wi_add), if (chip == "Artists" || chip == "Following") "Add artists" else "New playlist", Modifier.padding(start = 22.dp).size(32.dp).clickable { if (chip == "Artists" || chip == "Following") onAddArtists() else if (true) createSheet = true else newDlg = true }, tint = Color.White)
                 }
