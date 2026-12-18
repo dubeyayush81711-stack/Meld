@@ -221,6 +221,11 @@ fun SettingsHub(onBack: () -> Unit, onSignOut: () -> Unit = {}, go: (String) -> 
                 storageLine = mb(sz.app + sz.cache) + " used  ·  " + mb(sz.free) + " free"
             }
         }
+        // Ultron AI and Advanced options sit at the top, each opening its own page (Main, 19 Dec). The extras live inside
+        // Advanced, not on this list, so the hub stays short and every switch has exactly one home.
+        SSection("Wavy")
+        SNavIcon(R.drawable.discover_tune, "Ultron AI", "Chat, voice reply, how it talks") { go("set:ultron") }
+        SNavIcon(R.drawable.tune, "Advanced options", "Audio and playback extras, and the experimental ones") { go("set:adv") }
         SSection("Interface")
         SNavIcon(R.drawable.palette, "Appearance", "Theme, fonts and player appearance", cat = "display") { go("set:display") }
         SNavIcon(R.drawable.language, "Content", "Language, feed, discovery", cat = "content") { go("set:content") }
