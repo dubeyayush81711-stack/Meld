@@ -76,6 +76,36 @@ object DiagUp {
         }
     }
 
+    /**
+     * One row per launch, at most one an hour (18 Dec). He reported a failure on 1.0.1610 and the server had no row for
+     * that build at all, so there was no way to tell "the build is broken" from "he never opened it". The ping carries
+     * the build, the sha and the device and nothing else; the app says nothing about it on screen.
+     */
+    fun launchPing(ctx: Context?) {
+        try {
+            val c = ctx?.applicationContext ?: return
+            val now = System.currentTimeMillis()
+            val last = S.s("diag_launch_at", "").toLongOrNull() ?: 0L
+            if (last > 0L && now - last < 60 * 60_000L) return
+            S.put("diag_launch_at", now.toString())
+            Thread {
+                try {
+                    val body = org.json.JSONObject()
+                        .put("build", versionOf(c))
+                        .put("device", (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).trim())
+                        .put("android", android.os.Build.VERSION.SDK_INT)
+                        .put("reason", "launch")
+                        .put("detail", "sha=" + com.wavy.music.BuildConfig.GIT_SHA)
+                    post(c, body)
+                    WavyLog.i("WavyDiag", "launch ping sent build=" + versionOf(c))
+                } catch (t: Throwable) {
+                    WavyLog.w("WavyDiag", "launch ping not sent: " + (t.message ?: t.javaClass.simpleName))
+                }
+            }.apply { isDaemon = true; name = "wavy-diag-launch" }.start()
+        } catch (t: Throwable) {
+        }
+    }
+
     private fun versionOf(c: Context): String = runCatching {
         val pi = c.packageManager.getPackageInfo(c.packageName, 0)
         val code = if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
