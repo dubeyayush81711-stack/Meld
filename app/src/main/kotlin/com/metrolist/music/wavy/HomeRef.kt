@@ -294,18 +294,21 @@ fun LibTiles(favId: Long?, onPlaylist: (Long, String) -> Unit, setChip: (String)
     data class T(val n: String, val sub: String, val icon: Int, val go: () -> Unit)
     val all = buildList {
         if (favId != null) add(T("Liked songs", "Your favourites", R.drawable.wi_heart_filled) { onPlaylist(favId, "Favourites") })
-        add(T("Downloaded", "Plays offline", R.drawable.library_music) { setChip("Downloads") })
-        add(T("Top 50 India", "Daily chart", R.drawable.trending_up) { setChip("India50") })
-        add(T("My most played", "Top 50 on this phone", R.drawable.shuffle) { setChip("Top 50") })
+        add(T("Downloads", "Plays offline", R.drawable.library_music) { setChip("Downloads") })
+        add(T("Top 50", "India chart", R.drawable.trending_up) { setChip("India50") })
+        add(T("Most played", "On this phone", R.drawable.shuffle) { setChip("Top 50") })
         add(T("History", "Recently played", R.drawable.history) { setChip("History") })
     }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         all.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { t ->
-                    Row(Modifier.weight(1f).glass(RoundedCornerShape(12.dp), 0.8f).clickable(onClick = t.go).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(W.Grad), contentAlignment = Alignment.Center) { Icon(painterResource(t.icon), null, Modifier.size(22.dp), tint = Color.White) }
-                        Column(Modifier.padding(start = 10.dp)) { Text(t.n, style = ts(14, FontWeight.SemiBold), maxLines = 1); Text(t.sub, style = ts(11, color = Color(0xB3FFFFFF)), maxLines = 1) }
+                    Row(Modifier.weight(1f).glass(RoundedCornerShape(12.dp), 0.8f).clickable(onClick = t.go).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(W.Grad), contentAlignment = Alignment.Center) { Icon(painterResource(t.icon), null, Modifier.size(19.dp), tint = Color.White) }
+                        Column(Modifier.padding(start = 8.dp)) {
+                            Text(t.n, style = ts(13, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(t.sub, style = ts(10, color = Color(0xB3FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
