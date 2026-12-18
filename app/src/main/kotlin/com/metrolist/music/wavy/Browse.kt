@@ -535,6 +535,8 @@ fun LibraryScreen(pc: PlayerConnection?, onProfile: () -> Unit, onPlaylist: (Lon
     var playlistError by remember { mutableStateOf(false) }
     var artists by remember { mutableStateOf<List<ArtistItem>>(emptyList()) }
     var chip by remember { mutableStateOf("Playlists") }
+    // CI only: open a named library chip, because the chip can sit off the edge of a phone
+    LaunchedEffect(CiOpen.tick.intValue) { CiOpen.libChip?.let { c -> chip = c; CiOpen.libChip = null } }
     androidx.activity.compose.BackHandler(enabled = chip != "Playlists") { chip = "Playlists" }
     val ctx = LocalContext.current
     val orderPrefs = remember { ctx.getSharedPreferences("wavy_order", 0) }

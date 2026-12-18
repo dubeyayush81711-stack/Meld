@@ -18,8 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,7 +38,7 @@ fun StatsTab(pc: PlayerConnection?) {
     val rl = Recent.list
     val played = rl.filter { PlayCount.of(it.id) > 0 }
     if (played.isEmpty()) {
-        Text("Play some songs and your stats show up here.", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
+        Text("Play some songs and your stats show up here.", Modifier.padding(24.dp).semantics { contentDescription = "wavy-stats" }, style = ts(15, color = W.Dim))
         return
     }
     // sort: how the two lists are ordered. Plays by default; recent follows the order you actually played them in; time weighs each song by its length.
@@ -63,14 +67,15 @@ fun StatsTab(pc: PlayerConnection?) {
         }
     }
     val topArtists = artistScore.entries.sortedByDescending { it.value }.take(5)
-    Column(Modifier.padding(horizontal = 16.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp).semantics { contentDescription = "wavy-stats" }) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatBox("Plays", plays.toString(), Modifier.weight(1f))
             StatBox("Songs", played.size.toString(), Modifier.weight(1f))
             StatBox("Minutes", "~$mins", Modifier.weight(1f))
         }
         Text("Minutes counts every play as the full song length, so it is approximate. Based on songs played on this phone.", Modifier.padding(top = 8.dp), style = ts(12, color = W.Dim))
-        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // scrolls sideways rather than clipping: three labels do not fit a 346dp phone side by side
+        Row(Modifier.padding(top = 14.dp).horizontalScroll(rememberScrollState()).semantics { contentDescription = "wavy-stats-sort" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SortPill("Most played", sort.value == "plays") { pick("plays") }
             SortPill("Recently played", sort.value == "recent") { pick("recent") }
             SortPill("Longest played", sort.value == "time") { pick("time") }

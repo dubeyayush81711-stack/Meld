@@ -227,6 +227,7 @@ class WavyActivity : ComponentActivity() {
                 if (i.hasExtra("wavy_tab")) com.wavy.music.wavy.CiOpen.tab =
                     (i.getStringExtra("wavy_tab")?.trim()?.toIntOrNull() ?: i.getIntExtra("wavy_tab", 0))
                 if (i.hasExtra("wavy_cat")) com.wavy.music.wavy.CiOpen.cat = i.getStringExtra("wavy_cat").orEmpty().ifBlank { null }
+                if (i.hasExtra("wavy_libchip")) com.wavy.music.wavy.CiOpen.libChip = i.getStringExtra("wavy_libchip").orEmpty().ifBlank { null }
                 if (i.hasExtra("wavy_full")) com.wavy.music.wavy.CiOpen.full =
                     (i.getStringExtra("wavy_full")?.trim()?.toBooleanStrictOrNull() ?: i.getBooleanExtra("wavy_full", false))
                 // CI only: force a player style for this launch, so the pre-flight can photograph Classic and Modern

@@ -72,7 +72,7 @@ adb logcat -d 2>/dev/null | grep -aiE "WavyAuth|WavyLogin|demo_login|signIn|inva
 
 for SZ in $SIZES; do
   adb shell wm size "$SZ" >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 4
-  for SCREEN in home library search podcasts songpage songmenu songmenu_end playeroptions equalizer langsheet queue miniplayer player playerc playerm lyricsA lyricsB settings wizard1 wizard2 wizard3 wizard4 wizard5 card; do
+  for SCREEN in home library search podcasts songpage songmenu songmenu_end playeroptions equalizer langsheet queue miniplayer player playerc playerm lyricsA lyricsB settings wizard1 wizard2 wizard3 wizard4 wizard5 card stats; do
     adb shell am force-stop $P >/dev/null 2>&1; sleep 2
     adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
     case $SCREEN in
@@ -100,11 +100,13 @@ for SZ in $SIZES; do
       wizard4)  route nightpick; sleep 8 ;;
       wizard5)  route crowdpick; sleep 8 ;;
       card)     route demo_card; sleep 8 ;;
+      stats)    route main; sleep 8; dismiss; route demo_page --ei wavy_tab 3 --es wavy_libchip "Stats"; sleep 8 ;;
     esac
     waitLoaded; snap "${SCREEN}_$SZ"; dumpx "${SCREEN}_$SZ"; bars "${SCREEN}_$SZ"
     case $SCREEN in
       home) expect "wavy-home" "${SCREEN}_$SZ" ;;
       library) expect "wavy-library" "${SCREEN}_$SZ" ;;
+      stats)   expect "wavy-stats" "${SCREEN}_$SZ" ;;
       search) expect "wavy-search-page" "${SCREEN}_$SZ" ;;
       podcasts) expect "Stories and Horror" "${SCREEN}_$SZ" ;;
       songpage) expect "Follow" "${SCREEN}_$SZ" ;;
