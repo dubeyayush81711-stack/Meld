@@ -3968,6 +3968,21 @@ class MusicService :
                 return
             }
 
+            // A stream that dies mid-track gets one re-resolve at the position it died at, whatever the code says.
+            // His phone lost a Saavn stream 38 s in (3001 malformed container) and another at 5 m 31 s (2000 IO), and
+            // both times the next resolve worked a second later - so the track should not have been given up on (19 Dec).
+            isMalformedContainerError(error) -> {
+                Timber.tag(TAG).d("Malformed container, re-resolving at the same position instead of skipping")
+                recoverStaleUrl(mediaId, failedStreamClient)
+                return
+            }
+
+            error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED && player.currentPosition > 5_000L -> {
+                Timber.tag(TAG).d("IO error mid-track, re-resolving at the same position instead of skipping")
+                recoverStaleUrl(mediaId, failedStreamClient)
+                return
+            }
+
             isRemotePlaybackError(error) -> {
                 Timber.tag(TAG).d("Remote playback error detected (${error.errorCode}), refreshing stream URL")
                 handleExpiredUrlError(mediaId, failedStreamClient)
