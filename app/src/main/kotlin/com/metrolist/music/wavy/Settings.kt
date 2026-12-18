@@ -20,6 +20,8 @@ import kotlinx.coroutines.withContext
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -379,7 +381,9 @@ fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -
                     }
                 } catch (e: Exception) { listOf("" to "Liked songs") }
             }
-            SPick("Heart saves to", "Where the heart puts a song. Liked songs by default, or any playlist you made.", heartOpts, "heart_pl", "")
+            Column(Modifier.semantics { contentDescription = "wavy-heart-target" }) {
+                SPick("Heart saves to", "Where the heart puts a song. Liked songs by default, or any playlist you made.", heartOpts, "heart_pl", "")
+            }
         }
         run {
             var stopOnClear by rememberPreference(StopMusicOnTaskClearKey, false)

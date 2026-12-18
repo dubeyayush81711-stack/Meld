@@ -81,7 +81,7 @@ fun StatsTab(pc: PlayerConnection?) {
             SortPill("Longest played", sort.value == "time") { pick("time") }
         }
         Text("Top artists", Modifier.padding(top = 20.dp, bottom = 8.dp), style = ts(22, FontWeight.Bold))
-        topArtists.forEachIndexed { i, e -> StatLine((i + 1).toString(), e.key, if (sort.value == "time") "${e.value / 60} min" else "${e.value} plays") }
+        topArtists.forEachIndexed { i, e -> StatLine((i + 1).toString(), e.key, if (sort.value == "time") "${e.value / 60} min" else if (e.value == 1L) "1 play" else "${e.value} plays") }
     }
     Text(if (sort.value == "recent") "Last played" else "Top songs", Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp), style = ts(22, FontWeight.Bold))
     topSongs.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, topSongs, i, "Top songs") } }

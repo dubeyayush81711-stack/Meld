@@ -35,6 +35,8 @@ expect(){ if ! grep -q "$1" "$D/$2.xml" 2>/dev/null; then echo "$2: wrong screen
 # with "Loading podcasts...", "Getting your songs ready..." and "counting...", which is the emulator being slow rather
 # than a broken layout, and a false red is as bad as a false green. Wait for the loading text to clear, then capture
 # anyway, so a screen that is genuinely stuck still fails and still says which text it was stuck on.
+# scroll a long settings page until a marker appears: the marker decides, not a fixed number of swipes
+scrollTo(){ local i u; for i in 1 2 3 4 5 6 7 8; do adb shell uiautomator dump /sdcard/s.xml >/dev/null 2>&1; u=$(adb shell cat /sdcard/s.xml 2>/dev/null); case "$u" in *"$1"*) return 0 ;; esac; adb shell input swipe 294 1000 294 400 300 >/dev/null 2>&1; sleep 2; done; return 0; }
 waitLoaded(){ local i u; for i in $(seq 1 10); do adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; u=$(adb shell cat /sdcard/w.xml 2>/dev/null); case "$u" in *"Loading podcasts"*|*"Getting your songs ready"*|*"counting"*|*"Building the set"*|*"Picking the songs"*) sleep 4 ;; *) return 0 ;; esac; done; return 0; }
 # drag the open sheet's list towards its end, at whatever size the emulator is running
 # wm size prints two lines once an override is set ("Physical size: 2560x1800" and "Override size: 588x1280").
@@ -72,7 +74,7 @@ adb logcat -d 2>/dev/null | grep -aiE "WavyAuth|WavyLogin|demo_login|signIn|inva
 
 for SZ in $SIZES; do
   adb shell wm size "$SZ" >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 4
-  for SCREEN in home library search podcasts songpage songmenu songmenu_end playeroptions equalizer langsheet queue miniplayer player playerc playerm lyricsA lyricsB settings wizard1 wizard2 wizard3 wizard4 wizard5 card stats; do
+  for SCREEN in home library search podcasts songpage songmenu songmenu_end playeroptions equalizer langsheet queue miniplayer player playerc playerm lyricsA lyricsB settings wizard1 wizard2 wizard3 wizard4 wizard5 card stats settings_playback; do
     adb shell am force-stop $P >/dev/null 2>&1; sleep 2
     adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
     case $SCREEN in
@@ -101,12 +103,14 @@ for SZ in $SIZES; do
       wizard5)  route crowdpick; sleep 8 ;;
       card)     route demo_card; sleep 8 ;;
       stats)    route main; sleep 8; dismiss; route demo_page --ei wavy_tab 3 --es wavy_libchip "Stats"; sleep 8 ;;
+      settings_playback) route demo_page --es wavy_page "set:playback"; sleep 8; scrollTo "wavy-heart-target" ;;
     esac
     waitLoaded; snap "${SCREEN}_$SZ"; dumpx "${SCREEN}_$SZ"; bars "${SCREEN}_$SZ"
     case $SCREEN in
       home) expect "wavy-home" "${SCREEN}_$SZ" ;;
       library) expect "wavy-library" "${SCREEN}_$SZ" ;;
       stats)   expect "wavy-stats" "${SCREEN}_$SZ" ;;
+      settings_playback) expect "wavy-heart-target" "${SCREEN}_$SZ" ;;
       search) expect "wavy-search-page" "${SCREEN}_$SZ" ;;
       podcasts) expect "Stories and Horror" "${SCREEN}_$SZ" ;;
       songpage) expect "Follow" "${SCREEN}_$SZ" ;;
