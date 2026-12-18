@@ -386,7 +386,7 @@ fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -
             }
         }
         run {
-            var stopOnClear by rememberPreference(StopMusicOnTaskClearKey, false)
+            var stopOnClear by rememberPreference(StopMusicOnTaskClearKey, true)
             SToggle("Keep playing after closing", "If off, removing Wavy from recents stops playback.", object : MutableState<Boolean> {
                 override var value: Boolean get() = !stopOnClear; set(v) { stopOnClear = !v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })
         }
