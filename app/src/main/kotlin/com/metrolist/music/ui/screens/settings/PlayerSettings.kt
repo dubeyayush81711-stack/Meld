@@ -102,7 +102,9 @@ fun PlayerSettings(
     )
     val (crossfadeEnabled, onCrossfadeEnabledChange) = rememberPreference(
         CrossfadeEnabledKey,
-        defaultValue = true   // songs blend by default, the same 2.6 s the set has always used (Ayush, 14 Dec)
+        // Off until he turns it on (Main, 19 Dec: every extra audio feature starts off). This used to default to true here
+        // while MusicService read the same key with a default of false, so the switch showed on and nothing blended.
+        defaultValue = false
     )
     val (crossfadeDuration, onCrossfadeDurationChange) = rememberPreference(
         CrossfadeDurationKey,
