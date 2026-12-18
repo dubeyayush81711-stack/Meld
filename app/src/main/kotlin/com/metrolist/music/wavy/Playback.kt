@@ -27,6 +27,22 @@ object CiPlay {
     val loadOnly = androidx.compose.runtime.mutableStateOf(false)
 }
 
+/**
+ * The name of every track the app has queued, kept by id.
+ *
+ * The player can be asked for a track before it knows anything about it: the item arrives as a bare id, the phone's
+ * songs table has no row for it because it came from the online feed, and the current item's metadata is not readable
+ * yet. On 18 Dec that left the resolver with an empty title, so Saavn and iTunes were asked with "" and his tap died
+ * on "This track is unavailable" while the prefetcher, which had the name, matched the same song on Saavn in the same
+ * second. Every queue path records the name here, and the resolver reads it before it gives up on a track.
+ */
+object PlayNames {
+    private val m = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
+    fun put(id: String, title: String, artist: String) { if (id.isNotBlank() && title.isNotBlank()) m[id] = title to artist }
+    fun title(id: String): String = m[id]?.first.orEmpty()
+    fun artist(id: String): String = m[id]?.second.orEmpty()
+}
+
 fun Track.toMeta() = MediaMetadata(
     id = id, title = title,
     artists = listOf(MediaMetadata.Artist(artistId, artist)),
@@ -52,6 +68,7 @@ fun playTracks(pc: PlayerConnection?, list: List<Track>, index: Int, title: Stri
         PlaybackHealth.failed("This list has no songs that can be played.", "title=" + (title ?: "-") + " given=" + list.size)
         return PlayResult.EmptyList
     }
+    playable.forEach { PlayNames.put(it.id, it.title, it.artist) }
     val i = PlaybackRules.startIndex(playable.size, index)
     if (PartyState.active && PartyState.pid != null && title != "Party" && !PartyState.local) { PartyState.pick = PartyPick(playable, i, title); return PlayResult.Started(playable.size, playable[i].id) }
     // the room decides what comes next; a radio tail here would let the phone wander off to songs the room never chose

@@ -5393,7 +5393,26 @@ class MusicService :
                 val song = runCatching { database.songEntity(mediaId) }.getOrNull()
                 var title = song?.title.orEmpty()
                 if (title.isBlank()) title = runCatching { player.currentMediaItem?.mediaMetadata?.title?.toString() }.getOrNull().orEmpty()
-                val artist = runCatching { player.currentMediaItem?.mediaMetadata?.artist?.toString() }.getOrNull().orEmpty()
+                var artist = song?.artist.orEmpty()
+                if (artist.isBlank()) artist = runCatching { player.currentMediaItem?.mediaMetadata?.artist?.toString() }.getOrNull().orEmpty()
+                // The queue recorded this track's name when it was played; the player may not know it yet (18 Dec: an
+                // empty name here is why Saavn was asked with "" and his song never played).
+                if (title.isBlank()) title = com.wavy.music.wavy.PlayNames.title(mediaId)
+                if (artist.isBlank()) artist = com.wavy.music.wavy.PlayNames.artist(mediaId)
+                // Last and best source: the queue item for this very id. currentMediaItem is the wrong item here - the
+                // resolver runs as the next track starts loading, before the player has moved on (18 Dec: his tap
+                // reached Saavn with an empty name while the queue item beside it carried the title).
+                if (title.isBlank() || artist.isBlank()) {
+                    val item = runCatching {
+                        (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }.firstOrNull { it.mediaId == mediaId }
+                    }.getOrNull()
+                    if (item != null) {
+                        if (title.isBlank()) title = item.mediaMetadata.title?.toString().orEmpty()
+                        if (artist.isBlank()) artist = item.mediaMetadata.artist?.toString().orEmpty()
+                        if (title.isNotBlank()) com.wavy.music.wavy.PlayNames.put(mediaId, title, artist)
+                    }
+                }
+                if (title.isNotBlank() && !com.wavy.music.wavy.PlayNames.title(mediaId).equals(title)) com.wavy.music.wavy.PlayNames.put(mediaId, title, artist)
                 // A video item is a YouTube item by definition, so it never enters the Saavn path (main, 17 Dec: video
                 // tracks stopped playing when Saavn was put in front of every track). Asking another catalogue to serve
                 // it could only answer with a different recording, or with a URL the isAudio guard rightly refuses, and
