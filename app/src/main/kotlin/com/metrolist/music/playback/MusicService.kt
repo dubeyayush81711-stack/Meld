@@ -5393,8 +5393,7 @@ class MusicService :
                 val song = runCatching { database.songEntity(mediaId) }.getOrNull()
                 var title = song?.title.orEmpty()
                 if (title.isBlank()) title = runCatching { player.currentMediaItem?.mediaMetadata?.title?.toString() }.getOrNull().orEmpty()
-                var artist = song?.artist.orEmpty()
-                if (artist.isBlank()) artist = runCatching { player.currentMediaItem?.mediaMetadata?.artist?.toString() }.getOrNull().orEmpty()
+                var artist = runCatching { player.currentMediaItem?.mediaMetadata?.artist?.toString() }.getOrNull().orEmpty()
                 // The queue recorded this track's name when it was played; the player may not know it yet (18 Dec: an
                 // empty name here is why Saavn was asked with "" and his song never played).
                 if (title.isBlank()) title = com.wavy.music.wavy.PlayNames.title(mediaId)
