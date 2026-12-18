@@ -1562,6 +1562,15 @@ class MusicService :
                             com.wavy.music.wavy.WavyLog.i("WavyPlay", "restore index=" + playerState.currentMediaItemIndex +
                                 " saved-position=" + playerState.currentPosition + "ms dropped, starting at 0")
                             player.seekTo(playerState.currentMediaItemIndex, 0)
+                            // The item had already begun resolving before this reset, and the reset cancels that resolve:
+                            // his row at 00:35 on 19 Dec shows the begin, the SABR answer, then this line, then a player
+                            // error with url=none and no provider ever asked. Ask for the load again, and once more a
+                            // moment later in case the first ask landed while the cancel was still in flight.
+                            runCatching { player.prepare() }
+                            scope.launch {
+                                delay(2500)
+                                if (player.playerError != null) runCatching { player.prepare() }
+                            }
                         }
                     }
                 }.onFailure { error ->
