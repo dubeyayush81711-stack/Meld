@@ -368,6 +368,20 @@ fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -
         SSection("Listening controls")
         SToggle("Start songs at the best part", "On: a song you have heard before starts at its hook instead of the beginning. Off: every song starts at 0:00.", boolPref("hook_play", false))
         run {
+            // the heart's destination: Liked songs by default, or any playlist he made. The list is his own, from the server.
+            var heartOpts by remember { mutableStateOf(listOf("" to "Liked songs")) }
+            LaunchedEffect(Unit) {
+                heartOpts = try {
+                    val a = (Api.rpc("profile_stats") as? org.json.JSONObject)?.optJSONArray("playlists")
+                    listOf("" to "Liked songs") + (0 until (a?.length() ?: 0)).mapNotNull { i ->
+                        val o = a!!.getJSONObject(i)
+                        if (o.optBoolean("is_favourite")) null else o.optLong("id").toString() to o.optString("name")
+                    }
+                } catch (e: Exception) { listOf("" to "Liked songs") }
+            }
+            SPick("Heart saves to", "Where the heart puts a song. Liked songs by default, or any playlist you made.", heartOpts, "heart_pl", "")
+        }
+        run {
             var stopOnClear by rememberPreference(StopMusicOnTaskClearKey, false)
             SToggle("Keep playing after closing", "If off, removing Wavy from recents stops playback.", object : MutableState<Boolean> {
                 override var value: Boolean get() = !stopOnClear; set(v) { stopOnClear = !v }; override fun component1() = value; override fun component2(): (Boolean) -> Unit = { value = it } })

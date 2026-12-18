@@ -646,20 +646,28 @@ fun QueueSheet(pc: PlayerConnection, onClose: () -> Unit) {
 }
 
 
-private suspend fun favId(): Long? = try {
+internal suspend fun favId(): Long? = try {
     val pls = (Api.rpc("profile_stats") as? JSONObject)?.optJSONArray("playlists")
     (0 until (pls?.length() ?: 0)).map { pls!!.getJSONObject(it) }.firstOrNull { it.optBoolean("is_favourite") }?.optLong("id")
 } catch (e: Exception) { null }
 
+/** Where the heart saves: the playlist picked in Settings, or the favourite playlist when none is picked. */
+suspend fun heartPlaylistId(): Long? = S.s("heart_pl", "").toLongOrNull() ?: favId()
+
 /** null when the server could not be asked. */
 suspend fun isLiked(id: String): Boolean? = try {
-    val f = favId()
+    val f = heartPlaylistId()
     if (f == null) null else ((Api.get("playlist_tracks?playlist_id=eq.$f&track_id=eq." + java.net.URLEncoder.encode(id, "UTF-8") + "&select=track_id") as? JSONArray)?.length() ?: 0) > 0
 } catch (e: Exception) { null }
 
 suspend fun unlikeTrack(id: String): Boolean = try {
-    val f = favId()
-    if (f == null) false else { Api.delete("playlist_tracks?playlist_id=eq.$f&track_id=eq." + java.net.URLEncoder.encode(id, "UTF-8")); SpSync.liked(id, false); true }
+    val f = heartPlaylistId()
+    if (f == null) false else {
+        Api.delete("playlist_tracks?playlist_id=eq.$f&track_id=eq." + java.net.URLEncoder.encode(id, "UTF-8"))
+        // the like signal only belongs to the favourite playlist; a chosen playlist is just a playlist
+        if (f == favId()) SpSync.liked(id, false)
+        true
+    }
 } catch (e: Exception) { false }
 
 /** A playlist row points at tracks(yt_video_id). Songs that came from live YouTube are not in that table yet, so save them first. */
