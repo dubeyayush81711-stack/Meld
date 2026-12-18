@@ -36,6 +36,21 @@ object CiPlay {
  * on "This track is unavailable" while the prefetcher, which had the name, matched the same song on Saavn in the same
  * second. Every queue path records the name here, and the resolver reads it before it gives up on a track.
  */
+/**
+ * The URL a provider already matched for a track, kept by id for a quarter of an hour.
+ *
+ * Main, 18 Dec: resolve the track before it becomes a queue item. The prefetcher matches Saavn while a set is being
+ * built, and until now that result was thrown away, so the player asked the network again at the moment of play and
+ * sometimes asked it with no name at all. What the prefetcher finds is now kept here, and the resolver hands it over
+ * directly when it is fresh.
+ */
+object PlayUrls {
+    private const val FRESH_MS = 15 * 60_000L
+    private val m = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
+    fun put(id: String, url: String, client: String) { if (id.isNotBlank() && url.isNotBlank()) m[id] = url to System.currentTimeMillis() }
+    fun fresh(id: String): String? = m[id]?.let { (u, at) -> u.takeIf { System.currentTimeMillis() - at < FRESH_MS } }
+}
+
 object PlayNames {
     private val m = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
     fun put(id: String, title: String, artist: String) { if (id.isNotBlank() && title.isNotBlank()) m[id] = title to artist }

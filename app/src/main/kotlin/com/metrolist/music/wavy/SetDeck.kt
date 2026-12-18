@@ -247,6 +247,9 @@ object SetDeck {
                 " reject=" + com.wavy.music.wavy.Saavn.lastReject)
             if (!saavn.isNullOrBlank()) {
                 com.wavy.music.wavy.WavyLog.i("WavyPlay", "provider=saavn served " + t.id + " (full song)")
+                // keep it: the player asks again at the moment of play, and it may not even know the track's name then
+                com.wavy.music.wavy.PlayUrls.put(t.id, saavn, "saavn-full")
+                com.wavy.music.wavy.PlayNames.put(t.id, t.title, t.artist)
                 lastClient = "saavn-full"
                 return@withContext saavn
             }

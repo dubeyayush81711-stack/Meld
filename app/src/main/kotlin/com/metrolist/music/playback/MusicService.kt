@@ -5389,6 +5389,15 @@ class MusicService :
             // Saavn first (Main, 16 Dec): YouTube answers SABR that this extractor cannot use, so it is not the primary
             // source any more. JioSaavn is asked for the full song first; YouTube stays the fallback and the iTunes
             // preview stays last. Nothing reaches the player unless a provider really matched this track.
+            // A provider that already matched this track while the set was being built: hand that URL over instead of
+            // asking the network again, which is both faster and immune to the player not knowing the track's name yet.
+            val earlyUrl = com.wavy.music.wavy.PlayUrls.fresh(mediaId)
+            if (earlyUrl != null) {
+                com.wavy.music.wavy.WavyLog.i("WavyUrl", "provider=saavn cached media=" + mediaId + " len=" + earlyUrl.length +
+                    " (matched while the set was built)")
+                handedUrls[mediaId] = Handed(earlyUrl, emptyMap(), "saavn-full", System.currentTimeMillis())
+                return@Factory dataSpec.withResolvedStream(CachedStreamUrl(url = earlyUrl, requestHeaders = emptyMap(), clientName = "saavn-full"))
+            }
             val saavnFirstUrl = runBlocking {
                 val song = runCatching { database.songEntity(mediaId) }.getOrNull()
                 var title = song?.title.orEmpty()
