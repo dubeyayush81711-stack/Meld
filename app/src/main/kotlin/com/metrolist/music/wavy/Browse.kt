@@ -57,6 +57,14 @@ private fun playShuffled(pc: PlayerConnection?, list: List<Track>, title: String
     playTracks(pc, list.shuffled(), 0, title + " \u00B7 Shuffle")
 }
 
+/** The Downloaded switch beside Play all: filled when it is on, outlined when it is off. */
+@Composable
+private fun DownloadedPill(on: Boolean, onClick: () -> Unit) {
+    Text(if (on) "Downloaded only" else "Downloaded", Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50))
+        .then(if (on) Modifier.background(W.Pink) else Modifier.border(1.dp, W.Pink, RoundedCornerShape(50)))
+        .clickable(onClick = onClick).padding(16.dp, 8.dp), style = ts(14, FontWeight.SemiBold, if (on) Color.White else W.Pink))
+}
+
 /** The pill beside Play all. Outlined rather than filled, so the two read as one control with Play all leading. */
 @Composable
 private fun ShufflePill(onClick: () -> Unit) {
@@ -450,6 +458,11 @@ fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, pl
     val cacheKey = "tl:" + title + ":" + (plId ?: 0)
     var list by remember { mutableStateOf<List<Track>?>(ListCache.get(cacheKey)) }
     var err by remember { mutableStateOf<String?>(null) }
+    // Downloaded only (Main, 17 Dec): the same switch the saved-playlist screen has, for Liked Songs and the user's
+    // own playlists. It only changes what this screen shows and what Play all starts from.
+    var onlyDl by remember(cacheKey) { mutableStateOf(false) }
+    val dlsNow by (WDl.util?.downloads ?: kotlinx.coroutines.flow.MutableStateFlow(emptyMap())).collectAsState()
+    val doneNow = WDl.doneIds(dlsNow)
     val scope = rememberCoroutineScope(); val ctx = LocalContext.current
     LaunchedEffect(cacheKey) {
         try { val fresh = load(); list = fresh; ListCache.put(cacheKey, fresh) } catch (e: ApiError) { if (list == null) err = humanErr(e) }
@@ -461,22 +474,26 @@ fun TrackListScreen(title: String, pc: PlayerConnection?, onBack: () -> Unit, pl
             if (l == null) { if (err != null) Text(err!!, Modifier.padding(24.dp), style = ts(15, color = W.Dim)) else ListSkeleton() }
             else if (l.isEmpty()) Text("Nothing here yet.", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
             else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val shown = if (onlyDl) l.filter { it.id in doneNow } else l
                 val twoPane = maxWidth >= Breakpoints.EXPANDED_DP
                 Row(Modifier.fillMaxSize().then(if (twoPane) Modifier.widthIn(max = 1180.dp).align(Alignment.TopCenter) else Modifier), horizontalArrangement = Arrangement.Center) {
                     if (twoPane) Column(Modifier.width(320.dp).padding(24.dp, 12.dp, 8.dp, 0.dp)) {
                         Cover(l.firstOrNull()?.cover, 272.dp, 18)
                         Text(title, Modifier.padding(top = 16.dp), style = ts(24, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("${l.size} songs", Modifier.padding(top = 4.dp), style = ts(14, color = W.Dim))
-                        Text("Play all", Modifier.padding(top = 16.dp).clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, l, 0, title) }.padding(28.dp, 11.dp), style = ts(15, FontWeight.SemiBold))
+                        Text("${shown.size} songs" + (if (onlyDl) " downloaded" else ""), Modifier.padding(top = 4.dp), style = ts(14, color = W.Dim))
+                        Text("Play all", Modifier.padding(top = 16.dp).clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, shown, 0, title) }.padding(28.dp, 11.dp), style = ts(15, FontWeight.SemiBold))
+                        if (doneNow.isNotEmpty()) Row(Modifier.padding(top = 10.dp)) { DownloadedPill(onlyDl) { onlyDl = !onlyDl } }
                     }
                     LazyColumn(Modifier.then(if (twoPane) Modifier.weight(1f) else Modifier.widthIn(max = 800.dp).fillMaxWidth()).fillMaxHeight().edgeFade(), contentPadding = PaddingValues(bottom = BottomChrome.pad), flingBehavior = hpFling()) {
                         if (title == "Favourites" && pc != null) col { FavPlayer(pc) }
                         if (!twoPane) col { Row(Modifier.padding(16.dp, 4.dp, 16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${l.size} songs", Modifier.weight(1f), style = ts(14, color = W.Dim))
-                            Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, l, 0, title) }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold)) } }
-                        l.forEachIndexed { i, t -> col {
+                            Text("${shown.size} songs" + (if (onlyDl) " downloaded" else ""), Modifier.weight(1f), style = ts(14, color = W.Dim))
+                            Text("Play all", Modifier.clip(RoundedCornerShape(50)).background(W.Pink).clickable { playTracks(pc, shown, 0, title) }.padding(20.dp, 9.dp), style = ts(14, FontWeight.SemiBold))
+                            if (doneNow.isNotEmpty()) DownloadedPill(onlyDl) { onlyDl = !onlyDl } } }
+                        if (onlyDl && shown.isEmpty()) col { Text("Nothing in this list is downloaded yet.", Modifier.padding(20.dp), style = ts(14, color = W.Dim)) }
+                        shown.forEachIndexed { i, t -> col {
                     val rm: (() -> Unit)? = if (plId == null) null else ({ scope.launch { try { Api.delete("playlist_tracks?playlist_id=eq.$plId&track_id=eq.${t.id}"); list = list?.filter { it.id != t.id } } catch (e: Exception) { Toast.makeText(ctx, "Could not remove. Try again.", Toast.LENGTH_SHORT).show() } } })
-                            TrackRow(t, pc, rm) { playTracks(pc, l, i, title) }
+                            TrackRow(t, pc, rm) { playTracks(pc, shown, i, title) }
                         } }
                     }
                 }
