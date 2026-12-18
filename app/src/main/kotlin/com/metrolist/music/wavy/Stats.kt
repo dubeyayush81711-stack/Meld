@@ -13,10 +13,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,12 +37,32 @@ fun StatsTab(pc: PlayerConnection?) {
         Text("Play some songs and your stats show up here.", Modifier.padding(24.dp), style = ts(15, color = W.Dim))
         return
     }
+    // sort: how the two lists are ordered. Plays by default; recent follows the order you actually played them in; time weighs each song by its length.
+    var sort = remember { mutableStateOf(S.s("stats_sort", "plays")) }
+    fun pick(v: String) { sort.value = v; S.put("stats_sort", v) }
+    val byRecency = { t: Track -> rl.indexOfFirst { it.id == t.id }.let { if (it < 0) 999 else it } }
+    val byTime = { t: Track -> PlayCount.of(t.id).toLong() * t.dur }
+    val topSongs = when (sort.value) {
+        "recent" -> played.sortedBy { byRecency(it) }
+        "time" -> played.sortedByDescending { byTime(it) }
+        else -> played.sortedByDescending { PlayCount.of(it.id) }
+    }.take(10)
     val plays = played.sumOf { PlayCount.of(it.id) }
     val mins = played.sumOf { PlayCount.of(it.id).toLong() * it.dur } / 60
-    val topSongs = played.sortedByDescending { PlayCount.of(it.id) }.take(5)
-    val artistPlays = HashMap<String, Int>()
-    played.forEach { t -> val a = t.artist.split(",", "&").firstOrNull()?.trim().orEmpty(); if (a.isNotEmpty()) artistPlays[a] = (artistPlays[a] ?: 0) + PlayCount.of(t.id) }
-    val topArtists = artistPlays.entries.sortedByDescending { it.value }.take(5)
+    // artists carry the same measure as the songs: plays, the most recent song you played by them, or their total minutes
+    val artistScore = HashMap<String, Long>()
+    played.forEach { t ->
+        val a = t.artist.split(",", "&").firstOrNull()?.trim().orEmpty()
+        if (a.isNotEmpty()) {
+            val v = when (sort.value) {
+                "recent" -> (1000 - byRecency(t)).toLong()
+                "time" -> byTime(t)
+                else -> PlayCount.of(t.id).toLong()
+            }
+            artistScore[a] = (artistScore[a] ?: 0L) + v
+        }
+    }
+    val topArtists = artistScore.entries.sortedByDescending { it.value }.take(5)
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatBox("Plays", plays.toString(), Modifier.weight(1f))
@@ -47,11 +70,25 @@ fun StatsTab(pc: PlayerConnection?) {
             StatBox("Minutes", "~$mins", Modifier.weight(1f))
         }
         Text("Minutes counts every play as the full song length, so it is approximate. Based on songs played on this phone.", Modifier.padding(top = 8.dp), style = ts(12, color = W.Dim))
-        Text("Top artists", Modifier.padding(top = 24.dp, bottom = 8.dp), style = ts(22, FontWeight.Bold))
-        topArtists.forEachIndexed { i, e -> StatLine((i + 1).toString(), e.key, "${e.value} plays") }
+        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SortPill("Most played", sort.value == "plays") { pick("plays") }
+            SortPill("Recently played", sort.value == "recent") { pick("recent") }
+            SortPill("Longest played", sort.value == "time") { pick("time") }
+        }
+        Text("Top artists", Modifier.padding(top = 20.dp, bottom = 8.dp), style = ts(22, FontWeight.Bold))
+        topArtists.forEachIndexed { i, e -> StatLine((i + 1).toString(), e.key, if (sort.value == "time") "${e.value / 60} min" else "${e.value} plays") }
     }
-    Text("Top songs", Modifier.padding(start = 16.dp, top = 24.dp, bottom = 4.dp), style = ts(22, FontWeight.Bold))
+    Text(if (sort.value == "recent") "Last played" else "Top songs", Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp), style = ts(22, FontWeight.Bold))
     topSongs.forEachIndexed { i, t -> TrackRow(t, pc) { playTracks(pc, topSongs, i, "Top songs") } }
+}
+
+/** One sort choice on the stats screen. The chosen one is pink, the rest glass. */
+@Composable
+private fun SortPill(label: String, on: Boolean, onClick: () -> Unit) {
+    Text(label, Modifier.clip(RoundedCornerShape(50))
+        .then(if (on) Modifier.background(W.Pink) else Modifier.glass(RoundedCornerShape(50), 0.8f))
+        .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
+        style = ts(13, FontWeight.Medium), maxLines = 1)
 }
 
 @Composable
