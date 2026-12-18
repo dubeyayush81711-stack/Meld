@@ -589,12 +589,12 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             // a set that is playing keeps its own bar here, so leaving the set player never hides the music: tapping it
             // goes straight back to where the set is (Ayush, 14 Dec: reopening the app must not lose the player)
             val setBar = SetDeck.playing
-            if (setBar && !PartyPlayerState.open) Box(Modifier.fillMaxWidth().then(if (!barShown) Modifier.navigationBarsPadding() else Modifier), contentAlignment = Alignment.Center) {
+            if (setBar && !PartyPlayerState.open) Box(Modifier.fillMaxWidth().then(if (!barShown) Modifier.navigationBarsPadding().padding(bottom = 8.dp) else Modifier), contentAlignment = Alignment.Center) {
                 Box(Modifier.widthIn(max = if (wide && !flushNav) 440.dp else Dp.Unspecified)) {
                     SetMiniBar(onOpen = { PartyPlayerState.open = true })
                 }
             }
-            if (miniShown) Box(Modifier.fillMaxWidth().then(if (!barShown) Modifier.navigationBarsPadding() else Modifier), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide && !flushNav) 440.dp else Dp.Unspecified)) { MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null, docked = flushNav) { full = true } } }
+            if (miniShown) Box(Modifier.fillMaxWidth().then(if (!barShown) Modifier.navigationBarsPadding().padding(bottom = 8.dp) else Modifier), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide && !flushNav) 440.dp else Dp.Unspecified)) { MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null, docked = flushNav) { full = true } } }
 if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = Dp.Unspecified)) { NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } } } }
         } }
         if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
