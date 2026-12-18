@@ -36,7 +36,9 @@ expect(){ if ! grep -q "$1" "$D/$2.xml" 2>/dev/null; then echo "$2: wrong screen
 # than a broken layout, and a false red is as bad as a false green. Wait for the loading text to clear, then capture
 # anyway, so a screen that is genuinely stuck still fails and still says which text it was stuck on.
 # scroll a long settings page until a marker appears: the marker decides, not a fixed number of swipes
-scrollTo(){ local i u; for i in 1 2 3 4 5 6 7 8; do adb shell uiautomator dump /sdcard/s.xml >/dev/null 2>&1; u=$(adb shell cat /sdcard/s.xml 2>/dev/null); case "$u" in *"$1"*) return 0 ;; esac; adb shell input swipe 294 1000 294 400 300 >/dev/null 2>&1; sleep 2; done; return 0; }
+# scroll a long settings page until a marker appears, then one more short swipe so the marked row is fully on screen.
+# the swipe follows the screen it is running on: the first version used fixed y values and failed on both landscape sizes (18 Dec).
+scrollTo(){ local i u; for i in 1 2 3 4 5 6 7 8; do adb shell uiautomator dump /sdcard/s.xml >/dev/null 2>&1; u=$(adb shell cat /sdcard/s.xml 2>/dev/null); case "$u" in *"$1"*) adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/2)) 250 >/dev/null 2>&1; sleep 2; return 0 ;; esac; adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 300 >/dev/null 2>&1; sleep 2; done; return 0; }
 waitLoaded(){ local i u; for i in $(seq 1 10); do adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; u=$(adb shell cat /sdcard/w.xml 2>/dev/null); case "$u" in *"Loading podcasts"*|*"Getting your songs ready"*|*"counting"*|*"Building the set"*|*"Picking the songs"*) sleep 4 ;; *) return 0 ;; esac; done; return 0; }
 # drag the open sheet's list towards its end, at whatever size the emulator is running
 # wm size prints two lines once an override is set ("Physical size: 2560x1800" and "Override size: 588x1280").
@@ -73,7 +75,7 @@ ensureLogin || echo "preflight: still signed out after three attempts"
 adb logcat -d 2>/dev/null | grep -aiE "WavyAuth|WavyLogin|demo_login|signIn|invalid|password" | tail -40 > "$D/login.txt"
 
 for SZ in $SIZES; do
-  adb shell wm size "$SZ" >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 4
+  adb shell wm size "$SZ" >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 4; SW=${SZ%x*}; SH=${SZ#*x}
   for SCREEN in home library search podcasts songpage songmenu songmenu_end playeroptions equalizer langsheet queue miniplayer player playerc playerm lyricsA lyricsB settings wizard1 wizard2 wizard3 wizard4 wizard5 card stats settings_playback; do
     adb shell am force-stop $P >/dev/null 2>&1; sleep 2
     adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
