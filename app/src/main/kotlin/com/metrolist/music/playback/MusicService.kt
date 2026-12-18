@@ -3122,8 +3122,13 @@ class MusicService :
                 val dur = if (rawDur <= 0L || rawDur == androidx.media3.common.C.TIME_UNSET) 0 else (rawDur / 1000L).toInt()
                 val pos = (player.currentPosition / 1000L).toInt()
                 val route = handedUrls[mid]?.client ?: "-"
+                // the stream itself, so "this song sounds bad" can be answered with a codec and a rate instead of an
+                // opinion (Main, 19 Dec)
+                val af = runCatching { player.audioFormat }.getOrNull()
+                val fmt = if (af == null) "-" else (af.sampleMimeType ?: "-").substringAfterLast("/") + "/" + af.sampleRate + "Hz/" +
+                    (if (af.bitrate > 0) (af.bitrate / 1000).toString() + "kbps" else "kbps-") + "/" + af.channelCount + "ch"
                 com.wavy.music.wavy.WavyLog.i("WavyStop", (if (playbackState == Player.STATE_ENDED) "ended" else "idle") +
-                    " media=" + mid + " pos=" + pos + "s dur=" + dur + "s route=" + route)
+                    " media=" + mid + " pos=" + pos + "s dur=" + dur + "s route=" + route + " fmt=" + fmt)
                 // A track that ends well before its own length is the report he keeps sending with no numbers, and a clean
                 // early end raises no error, so nothing was ever uploaded. This sends that one case itself, with the whole
                 // log ring, so he does not have to do anything for us to see it (main, 17 Dec).
