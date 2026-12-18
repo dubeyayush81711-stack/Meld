@@ -3099,7 +3099,11 @@ class MusicService :
         if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
             runCatching {
                 val mid = player.currentMediaItem?.mediaId.orEmpty()
-                val dur = (player.duration / 1000L).toInt()
+                // player.duration is C.TIME_UNSET (a huge negative) while a track has no stream, and dividing it by 1000
+                // and casting to Int produced "dur=1511828489s" on his phone on 18 Dec - a 48-year track in the log and in
+                // the diagnostics row. Unknown is 0 here, never a number nobody can believe.
+                val rawDur = runCatching { player.duration }.getOrDefault(0L)
+                val dur = if (rawDur <= 0L || rawDur == androidx.media3.common.C.TIME_UNSET) 0 else (rawDur / 1000L).toInt()
                 val pos = (player.currentPosition / 1000L).toInt()
                 val route = handedUrls[mid]?.client ?: "-"
                 com.wavy.music.wavy.WavyLog.i("WavyStop", (if (playbackState == Player.STATE_ENDED) "ended" else "idle") +
@@ -5433,8 +5437,15 @@ class MusicService :
                     // The catalogue row's own length first, then what the player already knows. SongEntity.duration
                     // defaults to -1, and a negative or tiny value reads as "no length known" to the gate, so a missing
                     // row must not silently disable it again (main, 17 Dec: his song still stopped partway).
+                    // The queue item for this id, not currentMediaItem: the resolver runs while the next track is
+                    // loading, so currentMediaItem is the previous song and its length would gate the wrong track (his
+                    // log on 18 Dec said "want=0s" on every Saavn call, which turns the length gate off entirely).
+                    val qiMs = runCatching {
+                        (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
+                            .firstOrNull { it.mediaId == mediaId }?.mediaMetadata?.durationMs
+                    }.getOrNull() ?: 0L
                     val want = (song?.duration ?: 0).takeIf { it > 30 }
-                        ?: ((runCatching { player.currentMediaItem?.mediaMetadata?.durationMs }.getOrNull() ?: 0L) / 1000L).toInt()
+                        ?: (qiMs / 1000L).toInt()
                     saavnFirst(mediaId, title, artist, want)
                 }
             }
