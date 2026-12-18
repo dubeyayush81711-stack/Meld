@@ -303,9 +303,9 @@ fun LibTiles(favId: Long?, onPlaylist: (Long, String) -> Unit, setChip: (String)
         all.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { t ->
-                    Row(Modifier.weight(1f).glass(RoundedCornerShape(12.dp), 0.8f).clickable(onClick = t.go).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(W.Grad), contentAlignment = Alignment.Center) { Icon(painterResource(t.icon), null, Modifier.size(19.dp), tint = Color.White) }
-                        Column(Modifier.padding(start = 8.dp)) {
+                    Row(Modifier.weight(1f).glass(RoundedCornerShape(12.dp), 0.8f).clickable(onClick = t.go).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(W.Grad), contentAlignment = Alignment.Center) { Icon(painterResource(t.icon), null, Modifier.size(16.dp), tint = Color.White) }
+                        Column(Modifier.padding(start = 6.dp)) {
                             Text(t.n, style = ts(13, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(t.sub, style = ts(10, color = Color(0xB3FFFFFF)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
