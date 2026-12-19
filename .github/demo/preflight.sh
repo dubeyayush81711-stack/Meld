@@ -107,7 +107,16 @@ for SZ in $SIZES; do
       stats)    route main; sleep 8; dismiss; route demo_page --ei wavy_tab 3 --es wavy_libchip "Stats"; sleep 8 ;;
       # A sheet left over from the previous screen can sit on top of this page and the capture then proves the sheet
       # (19 Dec gate: "Add to playlist" over Player and audio, read as "wrong screen"). Back closes any sheet first.
-      settings_playback) adb shell input keyevent 4 >/dev/null 2>&1; sleep 1; route demo_page --es wavy_page "set:playback"; sleep 8; scrollTo "wavy-heart-target" ;;
+      # This one keeps coming back with the "Add to playlist" sheet restored on top of the page (two gates in a row).
+      # The page opens, then the app's restore puts a sheet over it. So: route, check the page title is really there,
+      # and if it is not, close whatever is on top and route again. Only then is the picture taken.
+      settings_playback) for _pb in 1 2 3; do
+          adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+          route demo_page --es wavy_page "set:playback"; sleep 6
+          adb shell uiautomator dump /sdcard/pb.xml >/dev/null 2>&1
+          adb shell cat /sdcard/pb.xml 2>/dev/null | grep -q "Player and audio" && break
+          echo "preflight: Player and audio not on screen at $SZ (attempt $_pb), closing what is on top"
+        done; scrollTo "wavy-heart-target" ;;
     esac
     # The app has to be in the foreground when the picture is taken. In the 19 Dec gate one capture (stats at
     # 1280x588) landed on the Android launcher: the dump named nexuslauncher, the picture was the home screen, and the
