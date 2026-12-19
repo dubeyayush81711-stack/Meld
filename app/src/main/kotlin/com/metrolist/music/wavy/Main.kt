@@ -572,7 +572,10 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
         }
         val chat = page == "agent" || page == "support"
         val authPage = page == "yt_signin" || page == "sp_signin" || page == "picker"   // Google sign-in WebView: no nav bar or mini player over the form
-        val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage
+        // In a party room the bottom mini player steps aside for the island at the top (Ayush, 26 Nov), so the room
+        // and the song it is playing stay in sight on every tab, not just on the party screen.
+        val inRoom = PartyState.active && page != "party"
+        val miniShown = meta != null && pc != null && tab != 2 && !chat && page != "party" && !authPage && !inRoom
         val barShown = !railNav && !chat && page != "party" && !authPage && !settingsPage   // the bottom bar is the phone (narrow) navigation; wide screens use the rail; settings pages get neither
         LaunchedEffect(tab) { ErrorLog.screen = listOf("home", "search", "music", "library", "profile").getOrElse(tab) { "tab" + tab } }
         if (pc != null) LaunchedEffect(pc) { pc.error.collect { e -> if (e != null) ErrorLog.report("playback", "Playback error " + e.errorCodeName, e) } }
@@ -597,7 +600,7 @@ fun Shell(pc: PlayerConnection?, onSignOut: () -> Unit) {
             if (miniShown) Box(Modifier.fillMaxWidth().then(if (!barShown) Modifier.navigationBarsPadding().padding(bottom = 8.dp) else Modifier), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = if (wide && !flushNav) 440.dp else Dp.Unspecified)) { MiniPlayer(pc, if (GlassBlur.active && CanBlur) haze else null, docked = flushNav) { full = true } } }
 if (barShown) { if (miniShown) Spacer(Modifier.height((3 + sep * 6).dp)); Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Box(Modifier.widthIn(max = Dp.Unspecified)) { NavBar(tab, if (GlassBlur.active && CanBlur) haze else null, onDouble = { if (tabs[it].first == "Music") MusicRefresh.n++ }) { page = null; full = false; tab = it } } } }
         } }
-        if (meta != null && pc != null && tab != 2 && !full && (page == "agent" || page == "support")) IslandPill(pc) { page = null; full = false; tab = 2 }
+        if (meta != null && pc != null && !full && (inRoom || (tab != 2 && (page == "agent" || page == "support")))) IslandPill(pc) { if (PartyState.active) { page = "party"; full = false } else { page = null; full = false; tab = 2 } }
         SideEffect { PartyState.foreground = (page == "party") }
         if (PartyState.active && page != "party") { Box(Modifier.size(0.dp)) { PartyScreen(pc) { page = null } } }
         PartyChooser(pc)

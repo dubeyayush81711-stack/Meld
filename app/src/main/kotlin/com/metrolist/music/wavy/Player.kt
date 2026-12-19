@@ -390,10 +390,16 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             }
             }
             // Ayush 12:16 landscape reference: big art on the left, title/seek/controls stacked on the right
-            if (land) {
+            // A tablet held upright gets the same two-column player as a phone on its side (Ayush, 2 Dec): cover on the
+            // left, words and controls on the right, instead of one wide cover stretched across the middle.
+            val cfgNow = androidx.compose.ui.platform.LocalConfiguration.current
+            val tabletUp = !land && cfgNow.screenWidthDp >= Breakpoints.MEDIUM
+            if (land || tabletUp) {
                 // cover size also sets how much room the art takes in landscape, where the height is what is scarce
                 val ahMul = when (coverSize) { "s" -> 0.82f; "l" -> 1.08f; else -> 1f }
-                val ah = (((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 250).coerceAtLeast(150)) * ahMul).toInt().coerceAtLeast(140)
+                val hCap = ((cfgNow.screenHeightDp - 250).coerceAtLeast(150)) * ahMul
+                // upright, the height is plentiful and the width is not, so the cover is capped by half the width
+                val ah = (if (tabletUp) minOf(hCap, cfgNow.screenWidthDp * 0.5f - 60f) else hCap).toInt().coerceAtLeast(140)
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { artBlock(Modifier.sizeIn(maxWidth = ah.dp, maxHeight = ah.dp).fillMaxWidth().aspectRatio(1f)) }
                     Column(Modifier.weight(1f).padding(start = 22.dp)) {
