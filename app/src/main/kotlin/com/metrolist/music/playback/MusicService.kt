@@ -5438,7 +5438,10 @@ class MusicService :
                 handedUrls[mediaId] = Handed(earlyUrl, emptyMap(), "saavn-full", System.currentTimeMillis())
                 return@Factory dataSpec.withResolvedStream(CachedStreamUrl(url = earlyUrl, requestHeaders = emptyMap(), clientName = "saavn-full"))
             }
-            val saavnFirstUrl = runBlocking {
+            // A route that throws must not escape this factory: on his phone (19 Dec 07:17) a track never got a URL
+            // and the player reported "2005 FILE_NOT_FOUND url=none" with nothing in the log to say which route died.
+            // Wrapped, a throw here becomes a logged null and the next route is asked, which is the whole point of it.
+            val saavnFirstUrl = runCatching { runBlocking {
                 val song = runCatching { database.songEntity(mediaId) }.getOrNull()
                 var title = song?.title.orEmpty()
                 if (title.isBlank()) title = runCatching { player.currentMediaItem?.mediaMetadata?.title?.toString() }.getOrNull().orEmpty()
@@ -5484,6 +5487,9 @@ class MusicService :
                         ?: (qiMs / 1000L).toInt()
                     saavnFirst(mediaId, title, artist, want)
                 }
+            } }.getOrElse { t ->
+                com.wavy.music.wavy.WavyLog.w("WavyUrl", "saavn route threw media=" + mediaId + ": " + t.javaClass.simpleName + " " + (t.message ?: "-"))
+                null
             }
             if (saavnFirstUrl != null) {
                 handedUrls[mediaId] = Handed(saavnFirstUrl, emptyMap(), "saavn-full", System.currentTimeMillis())
