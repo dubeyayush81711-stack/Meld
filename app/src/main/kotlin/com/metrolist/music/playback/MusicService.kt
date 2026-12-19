@@ -3811,6 +3811,20 @@ class MusicService :
             com.wavy.music.wavy.WavyLog.w("WavyPlay", "player error code=" + error.errorCode + " name=" + error.errorCodeName +
                 " msg=" + (error.message ?: "-") + " media=" + (mediaId ?: "-") + " pos=" + player.currentPosition +
                 " urlAge=" + ageSec + "s client=" + (h?.client ?: "-") + " url=" + (if (h == null) "none" else "fresh-handover"))
+            // An unexpected runtime error (code 1000) is ExoPlayer wrapping somebody else's exception, and the cause is
+            // the only thing that says whose. Without it a 1000 reads as "something happened" (19 Dec: a tablet died
+            // mid-transition two minutes in, with nothing in the log to name the thrower).
+            var cause: Throwable? = error.cause
+            var depth = 0
+            while (cause != null && depth < 3) {
+                val frames = cause.stackTrace.take(3).joinToString(" | ") {
+                    it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber
+                }
+                com.wavy.music.wavy.WavyLog.w("WavyPlay", "cause " + depth + ": " + cause.javaClass.name + ": " +
+                    (cause.message ?: "-") + " @ " + frames)
+                cause = cause.cause
+                depth++
+            }
             // B: ask the resolved URL itself what it answers, with the player's own headers
             if (h != null && mediaId != null) {
                 scope.launch(kotlinx.coroutines.Dispatchers.IO) {
