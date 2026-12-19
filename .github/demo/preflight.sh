@@ -105,7 +105,9 @@ for SZ in $SIZES; do
       wizard5)  route crowdpick; sleep 8 ;;
       card)     route demo_card; sleep 8 ;;
       stats)    route main; sleep 8; dismiss; route demo_page --ei wavy_tab 3 --es wavy_libchip "Stats"; sleep 8 ;;
-      settings_playback) route demo_page --es wavy_page "set:playback"; sleep 8; scrollTo "wavy-heart-target" ;;
+      # A sheet left over from the previous screen can sit on top of this page and the capture then proves the sheet
+      # (19 Dec gate: "Add to playlist" over Player and audio, read as "wrong screen"). Back closes any sheet first.
+      settings_playback) adb shell input keyevent 4 >/dev/null 2>&1; sleep 1; route demo_page --es wavy_page "set:playback"; sleep 8; scrollTo "wavy-heart-target" ;;
     esac
     # The app has to be in the foreground when the picture is taken. In the 19 Dec gate one capture (stats at
     # 1280x588) landed on the Android launcher: the dump named nexuslauncher, the picture was the home screen, and the
