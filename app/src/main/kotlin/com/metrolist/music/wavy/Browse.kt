@@ -155,14 +155,20 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
     var liveSongs by remember { mutableStateOf<List<Track>>(emptyList()) }
     LaunchedEffect(q) {
         if (q.trim().length < 2) { liveSongs = emptyList(); return@LaunchedEffect }
-        delay(300)
+        // He asked for results while he types, not after he stops (20 Dec). 300 ms was a pause he could feel, so it is
+        // 120 ms now, and the previous results stay on screen while the new query runs instead of blanking the list.
+        delay(120)
         val qq = q.trim()
+        val started = android.os.SystemClock.elapsedRealtime()
         val got = withContext(Dispatchers.IO) {
             try {
                 val items = com.metrolist.innertube.YouTube.search(qq, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty()
                 rankTyped(qq, items).mapNotNull { it.asTrack() }.filter { LangGuard.ok(it) && TasteProfile.affinity(it.artist) >= -2.5 }.distinctBy { normKey(it) }.take(10)
             } catch (e: Exception) { emptyList<Track>() }
         }
+        // One line per search with the time it took, so "faster" is a number in his log and not a feeling.
+        com.wavy.music.wavy.WavyLog.i("WavySearch", "typed=\"" + qq + "\" songs=" + got.size + " ms=" +
+            (android.os.SystemClock.elapsedRealtime() - started) + " results=" + if (got.isEmpty()) "empty" else "shown")
         liveSongs = got
     }
     var submitted by remember { mutableStateOf<String?>(null) }
