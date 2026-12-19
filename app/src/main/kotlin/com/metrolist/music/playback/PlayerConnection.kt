@@ -448,6 +448,63 @@ class PlayerConnection(
         }
     }
 
+    /**
+     * DJ blend: the next song starts at its hook, and the current one blends into it. The analysis is DjMix's - the same
+     * engine the Remix sheet uses - so there is no second mixer in the app. If DjMix has no honest answer for a track,
+     * the item is left exactly as it was and the transition stays a plain one rather than guessing (Main, 19 Dec).
+     */
+    private val djScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
+    fun armDjBlend() {
+        try {
+            if (!com.wavy.music.wavy.S.b("dj_blend", false)) return
+            val next = player.currentMediaItemIndex + 1
+            if (next < 0 || next >= player.mediaItemCount) return
+            val item = player.getMediaItemAt(next)
+            val id = item.mediaId
+            if (id.isBlank()) return
+            if (item.clippingConfiguration.startPositionMs > 0L) return   // already armed for this item
+            val md = item.mediaMetadata
+            val t = com.wavy.music.wavy.Track(
+                id,
+                md.title?.toString().orEmpty(),
+                md.artist?.toString().orEmpty(),
+                md.artworkUri?.toString(),
+                ((md.durationMs ?: 0L) / 1000L).toInt(),
+                null,
+                md.albumTitle?.toString(),
+            )
+            djScope.launch {
+                val ctx = com.wavy.music.wavy.AppCtx.ctx ?: return@launch
+                val info = com.wavy.music.wavy.DjMix.analyzeTrack(ctx, t)
+                if (info == null || info.hookEndMs <= info.hookStartMs + 5_000L) {
+                    com.wavy.music.wavy.WavyLog.i("WavyMix", "dj blend: no hook for " + id + ", plain transition")
+                    return@launch
+                }
+                val ok = clipToHook(next, id, info.hookStartMs, info.hookEndMs)
+                com.wavy.music.wavy.WavyLog.i("WavyMix", "dj blend armed " + id + " hook=" + info.hookStartMs + "-" + info.hookEndMs + "ms ok=" + ok)
+            }
+        } catch (e: Exception) {
+            com.wavy.music.wavy.WavyLog.w("WavyMix", "dj blend could not arm: " + (e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    /** Clips one queued item to its hook, but only if the queue has not moved under us. */
+    private fun clipToHook(index: Int, id: String, startMs: Long, endMs: Long): Boolean = try {
+        if (index >= player.mediaItemCount || player.getMediaItemAt(index).mediaId != id) false
+        else {
+            val clipped = player.getMediaItemAt(index).buildUpon()
+                .setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(startMs)
+                        .setEndPositionMs(endMs)
+                        .build(),
+                ).build()
+            player.replaceMediaItem(index, clipped)
+            true
+        }
+    } catch (e: Exception) { false }
+
     fun seekToNext() {
         try {
             // When casting, use Cast skip instead of local player
@@ -669,6 +726,8 @@ class PlayerConnection(
         currentMediaItemIndex.value = player.currentMediaItemIndex
         currentWindowIndex.value = player.getCurrentQueueIndex()
         updateCanSkipPreviousAndNext()
+        // DJ blend, when he has turned it on: analyse the next song now, while this one plays, and clip it to its hook
+        armDjBlend()
     }
 
     override fun onTimelineChanged(

@@ -373,6 +373,7 @@ fun PlaybackSettings(onBack: () -> Unit, askMic: () -> Unit = {}, go: (String) -
         SToggle("Stop after the current song when the sleep timer ends", "The sleep timer lets the song finish before it stops.", dsBool(SleepTimerStopAfterCurrentSongKey, false))
         SDivider()
         SSection("Listening controls")
+        SToggle("DJ blend", "The next song starts at its hook and blends in, using the same engine as Remix. Off by default. If Wavy cannot find the beat, it says so and plays a plain transition instead of guessing.", boolPref("dj_blend", false))
         SToggle("Start songs at the best part", "On: a song you have heard before starts at its hook instead of the beginning. Off: every song starts at 0:00.", boolPref("hook_play", false))
         run {
             // the heart's destination: Liked songs by default, or any playlist he made. The list is his own, from the server.
