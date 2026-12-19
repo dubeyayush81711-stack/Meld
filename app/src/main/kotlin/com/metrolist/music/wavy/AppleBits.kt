@@ -54,16 +54,24 @@ fun AppleBar(frac: Float, onSeekTo: (Float) -> Unit, onDrag: (Float?) -> Unit, m
             }
     ) {
         Canvas(Modifier.fillMaxWidth().height(28.dp)) {
-            val h = (if (dragging) 4.dp else 2.5.dp).toPx()
+            // The thin line he asked for twice (9 Dec: "the thin line in the big player that moves with the song").
+            // It was here but faint - a 2.5dp track at 30% white, which reads as nothing on a dark cover. It is now
+            // unmistakable: a full-width 3dp track at 42%, the played part in Wavy's pink at full strength, and the
+            // dot always drawn rather than only while dragging.
+            val h = (if (dragging) 5.dp else 3.dp).toPx()
             val y = (size.height - h) / 2f
-            drawRoundRect(color.copy(alpha = 0.3f), Offset(0f, y), Size(size.width, h), CornerRadius(h / 2f))
+            drawRoundRect(Color.White.copy(alpha = 0.42f), Offset(0f, y), Size(size.width, h), CornerRadius(h / 2f))
             val w = size.width * frac.coerceIn(0f, 1f)
-            drawRoundRect(color.copy(alpha = 0.9f), Offset(0f, y), Size(w, h), CornerRadius(h / 2f))
+            val played = if (color == Color.White) Color(0xFFFF6B8A) else color
+            drawRoundRect(played.copy(alpha = 1f), Offset(0f, y), Size(w.coerceAtLeast(h), h), CornerRadius(h / 2f))
             if (dragging) {
                 val tw = 34.dp.toPx(); val th = 22.dp.toPx(); val tl = (w - tw / 2f).coerceIn(0f, size.width - tw); val ty = (size.height - th) / 2f
                 drawRoundRect(Color.White.copy(alpha = 0.30f), Offset(tl, ty), Size(tw, th), CornerRadius(th / 2f))
                 drawRoundRect(Color.White.copy(alpha = 0.75f), Offset(tl, ty), Size(tw, th), CornerRadius(th / 2f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
-            } else drawCircle(color, 3.5.dp.toPx(), Offset(w, size.height / 2f))
+            } else {
+                drawCircle(played, 4.5.dp.toPx(), Offset(w, size.height / 2f))
+                drawCircle(Color.White, 2.dp.toPx(), Offset(w, size.height / 2f))
+            }
         }
     }
 }
