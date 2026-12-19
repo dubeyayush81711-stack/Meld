@@ -855,6 +855,18 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
     LaunchedEffect(reload) {
         // coming back to Home must not refetch: a fresh memory cache is shown as is (Ayush, Dec 11)
         if (reload == 0 && HomeMem.feed != null && System.currentTimeMillis() - HomeMem.at < 120_000L) { refreshing = false; return@LaunchedEffect }
+        // A cold launch reuses the feed already stored on this phone when it is younger than half an hour. The server's
+        // payload is about 220 KB and it was being pulled on every single launch - his phone, and 104 times per gate on
+        // the emulator - which is the bulk of this project's Supabase egress (Main, 19 Dec). Pull-to-refresh and any
+        // return after 30 minutes still fetch, so the feed stays current.
+        if (reload == 0 && feed != null) {
+            val cachedAt = S.s("home_feed_at_" + Api.uid, "").toLongOrNull() ?: 0L
+            if (cachedAt > 0L && System.currentTimeMillis() - cachedAt < 30 * 60_000L) {
+                com.wavy.music.wavy.WavyLog.i("WavyFeed", "home feed from this phone, " + ((System.currentTimeMillis() - cachedAt) / 60_000L) + " min old, not fetched again")
+                refreshing = false
+                return@LaunchedEffect
+            }
+        }
         err = null
         try {
             // a dead network must not leave Home on its shimmer forever: the whole load gets a hard deadline
@@ -884,7 +896,10 @@ fun HomeScreen(pc: PlayerConnection?, onSearch: () -> Unit, onSignOut: () -> Uni
             feed = built
             HomeMem.feed = built; HomeMem.at = System.currentTimeMillis()
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                try { val s = raw.toString(); if (s.length < 400_000) S.put("home_feed_cache_" + Api.uid, s) } catch (_: Exception) { }
+                try {
+                    val s = raw.toString()
+                    if (s.length < 400_000) { S.put("home_feed_cache_" + Api.uid, s); S.put("home_feed_at_" + Api.uid, System.currentTimeMillis().toString()) }
+                } catch (_: Exception) { }
             }
             name = nameJob.await().ifBlank { Api.email.substringBefore("@") }
             true
