@@ -6716,17 +6716,35 @@ class MusicService :
         }
     }
 
+    /**
+     * True when DJ blend has already clipped the next item to its hook. DJ blend is a transition of its own: the next
+     * song starts at its hook, and a hard cut at that point is not a blend, so the same two-player crossfade runs for
+     * that transition with a short window of its own - without touching the crossfade setting he chose.
+     */
+    private fun nextItemIsHookClipped(): Boolean = try {
+        val next = player.nextMediaItemIndex
+        next != C.INDEX_UNSET && player.getMediaItemAt(next).clippingConfiguration.startPositionMs > 0L
+    } catch (e: Exception) { false }
+
     private fun scheduleCrossfade() {
         crossfadeMessage?.cancel()
         crossfadeMessage = null
-        
-        val mediaCrossfadeDuration = crossfadeDuration.toLong()
 
-        if (!crossfadeEnabled || crossfadeDuration <= 0f || player.duration == C.TIME_UNSET || player.duration <= mediaCrossfadeDuration) return
+        val djBlend = com.wavy.music.wavy.S.b("dj_blend", false) && nextItemIsHookClipped()
+        val enabled = crossfadeEnabled || djBlend
+        val window = if (djBlend && !crossfadeEnabled) 4_000f else crossfadeDuration
+        val mediaCrossfadeDuration = window.toLong()
+
+        // A hook-clipped item reports its own end, but read it from the clip so the window is measured against the
+        // point the song will really stop at, not against the whole track's length.
+        val clipEnd = try { player.currentMediaItem?.clippingConfiguration?.endPositionMs ?: Long.MIN_VALUE } catch (e: Exception) { Long.MIN_VALUE }
+        val endMs = if (clipEnd > 0L) clipEnd else player.duration
+
+        if (!enabled || window <= 0f || endMs == C.TIME_UNSET || endMs <= mediaCrossfadeDuration) return
         if (crossfadeGapless && isNextItemGapless()) return
         if (!player.hasNextMediaItem() && player.repeatMode != REPEAT_MODE_ONE) return
 
-        val triggerTime = player.duration - mediaCrossfadeDuration
+        val triggerTime = endMs - mediaCrossfadeDuration
         val mediaTimeRemaining = triggerTime - player.currentPosition
         if (mediaTimeRemaining <= 0) return
 
