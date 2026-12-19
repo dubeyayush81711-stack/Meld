@@ -233,6 +233,13 @@ fun FullLyrics(pc: PlayerConnection, title: String, artist: String, lines: List<
     }
     val bg by androidx.compose.animation.animateColorAsState(tint, androidx.compose.animation.core.tween(500), label = "lybg")
     val synced = lines.any { it.t >= 0 }
+    // One line per opening, naming the document this page is showing. "One document at a time" is asserted in the
+    // fixture at four sizes, but his phone has never said anything about this page, so nothing proves it for him
+    // (Main, 19 Dec). After this, his own log answers it: the id, how many lines, and whether they are his own text.
+    LaunchedEffect(title, lines.size) {
+        com.wavy.music.wavy.WavyLog.i("WavyLyrics", "lyrics page doc=" + (pc.player.currentMediaItem?.mediaId ?: "-") +
+            " lines=" + lines.size + " synced=" + synced + " own=" + (lines.isNotEmpty() && lines.none { it.t >= 0 }))
+    }
     // Hold on the last line whose timestamp has actually passed: during an instrumental the highlight stays put and never runs ahead.
     val cur = if (synced) lines.indexOfLast { it.t in 0..(pos - LyricOff.ms) }.coerceAtLeast(0) else -1
     val st = rememberLazyListState()
