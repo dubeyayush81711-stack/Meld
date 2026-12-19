@@ -107,6 +107,15 @@ for SZ in $SIZES; do
       stats)    route main; sleep 8; dismiss; route demo_page --ei wavy_tab 3 --es wavy_libchip "Stats"; sleep 8 ;;
       settings_playback) route demo_page --es wavy_page "set:playback"; sleep 8; scrollTo "wavy-heart-target" ;;
     esac
+    # The app has to be in the foreground when the picture is taken. In the 19 Dec gate one capture (stats at
+    # 1280x588) landed on the Android launcher: the dump named nexuslauncher, the picture was the home screen, and the
+    # same screen passed at the other three sizes. That reads as "wrong screen" and is not a layout defect, so the
+    # foreground is checked here and the app is brought back once before anything is captured.
+    for _try in 1 2; do
+      case "$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)" in *$P*) break ;; esac
+      echo "preflight: $SCREEN at $SZ was not in the app, bringing it back"
+      adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
+    done
     waitLoaded; snap "${SCREEN}_$SZ"; dumpx "${SCREEN}_$SZ"; bars "${SCREEN}_$SZ"
     case $SCREEN in
       home) expect "wavy-home" "${SCREEN}_$SZ" ;;
