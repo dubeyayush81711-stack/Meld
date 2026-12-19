@@ -1637,8 +1637,6 @@ class MusicService :
                     createMediaSourceFactory(normalizationProcessor) { createdPlayer },
                 )
                 .setRenderersFactory(createRenderersFactory(normalizationProcessor, eqProcessor, silenceProcessor, useAudioTrackPlaybackParams, djProcessor))
-                // A dropped read or a wrong 404 from a CDN edge retries a couple of times before the song dies.
-                .setLoadErrorHandlingPolicy(com.wavy.music.wavy.WavyLoadErrorPolicy())
                 .setLoadControl(
                     // Start playback once ~750ms is buffered so first audio is audible a touch sooner.
                     // After a stall wait for 5s of audio before resuming (media3's default is 2s), so a slow
@@ -5715,6 +5713,9 @@ class MusicService :
                 arrayOf(MatroskaExtractor(), FragmentedMp4Extractor(), Mp4Extractor())
             },
         )
+            // A dropped read or a wrong 404 from a CDN edge retries a couple of times before the song dies. The policy
+            // lives on the media source factory in media3, not on the player builder.
+            .setLoadErrorHandlingPolicy(com.wavy.music.wavy.WavyLoadErrorPolicy())
 
     private fun createRenderersFactory(
         normalizationProcessor: VolumeNormalizationAudioProcessor,
