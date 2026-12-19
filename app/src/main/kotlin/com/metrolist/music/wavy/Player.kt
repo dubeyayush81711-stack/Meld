@@ -156,6 +156,20 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
     // next to the new track's lyrics.
     val lyTrackId = pc.mediaMetadata.collectAsState().value?.id
     LaunchedEffect(lyTrackId) { if (fullLy != null) fullLy = null }
+    // A small cover on the left with the song's own words beside it, controls under them (Ayush, 2 Dec). Fetched
+    // quietly for the song that is playing, once per song. A song with no timed words keeps the big cover exactly as
+    // it is today, so nothing on this page is ever an empty box pretending to be lyrics.
+    var sideLy by remember { mutableStateOf<List<LyricLine>?>(null) }
+    LaunchedEffect(lyTrackId) {
+        sideLy = null
+        val id = lyTrackId ?: return@LaunchedEffect
+        val mm = m ?: return@LaunchedEffect
+        sideLy = try {
+            fetchLyrics(ctx, id, mm.title, mm.artists.joinToString { it.name }, mm.duration ?: 0, mm.album?.title).filter { it.t >= 0 }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+        // one line per song, so his own phone can say whether the words actually arrived for what he played
+        com.wavy.music.wavy.WavyLog.i("WavyLyrics", "side lyrics id=" + id + " lines=" + (sideLy?.size ?: 0))
+    }
     val scope = rememberCoroutineScope()
     LaunchedEffect(m?.id) { while (true) { pos = pc.player.currentPosition; delay(if (pc.player.isPlaying) 400 else 1000) } }
     // start a song at its best part: the number is already cached for anything heard once, and a song the listener
@@ -395,6 +409,17 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 // Cover size from Appearance. Medium is exactly the size the player has always opened with, so nobody
                 // who never opens the setting sees the player change.
                 val wideArt = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= Breakpoints.MEDIUM
+                val side = sideLy
+                if (side != null && side.isNotEmpty()) {
+                    // cover small on the left, the words on the right, controls under them (Ayush, 2 Dec). Tapping the
+                    // words opens the full lyrics page, so the small view is a window, not a dead end.
+                    val sci = side.indexOfLast { it.t in 0..(pos - LyricOff.ms) }.coerceAtLeast(0)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(0.38f)) { artBlock(Modifier.fillMaxWidth().aspectRatio(1f)) }
+                        Box(Modifier.weight(0.62f).padding(start = 18.dp).clickable { fullLy = side }) { LyricsView(side, sci, pos, 0, Modifier.fillMaxWidth()) }
+                    }
+                    Spacer(Modifier.height(22.dp))
+                } else {
                 val artMod = when (coverSize) {
                     "s" -> Modifier.fillMaxWidth(if (wideArt) 0.62f else 0.66f)
                     "l" -> Modifier.fillMaxWidth(if (wideArt) 0.94f else 1f).padding(horizontal = if (wideArt) 0.dp else 6.dp)
@@ -402,6 +427,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
                 }
                 artBlock(if (wideArt) artMod.align(Alignment.CenterHorizontally) else artMod)
                 Spacer(Modifier.height(26.dp))
+                }
                 titleBlock()
                 Spacer(Modifier.height(22.dp))
                 seekBlock()
