@@ -873,6 +873,22 @@ fun PlayerMenu(
                             ),
                         )
 
+                        // DJ blend, the same switch as Settings > Player and audio (Main, 19 Dec: both blend switches
+                        // belong in the player as well as in the settings, so the one he turns on is where he listens)
+                        add(
+                            Material3MenuItemData(
+                                title = { Text(if (com.wavy.music.wavy.S.b("dj_blend")) "DJ blend: on" else "DJ blend: off") },
+                                description = { Text("The next song starts at its hook and blends in. Same switch as Settings > Player and audio") },
+                                icon = { Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                onClick = {
+                                    val on = !com.wavy.music.wavy.S.b("dj_blend")
+                                    com.wavy.music.wavy.S.put("dj_blend", on)
+                                    Toast.makeText(context, if (on) "DJ blend on" else "DJ blend off", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
+                                },
+                            ),
+                        )
+
                         // 8D audio quick switch, same state as Settings > Pro audio > 8D audio (Ayush, Dec 11)
                         add(
                             Material3MenuItemData(
