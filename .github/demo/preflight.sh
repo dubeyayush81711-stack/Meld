@@ -38,7 +38,10 @@ expect(){ if ! grep -q "$1" "$D/$2.xml" 2>/dev/null; then echo "$2: wrong screen
 # scroll a long settings page until a marker appears: the marker decides, not a fixed number of swipes
 # scroll a long settings page until a marker appears, then one more short swipe so the marked row is fully on screen.
 # the swipe follows the screen it is running on: the first version used fixed y values and failed on both landscape sizes (18 Dec).
-scrollTo(){ local i u; for i in 1 2 3 4 5 6 7 8; do adb shell uiautomator dump /sdcard/s.xml >/dev/null 2>&1; u=$(adb shell cat /sdcard/s.xml 2>/dev/null); case "$u" in *"$1"*) adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/2)) 250 >/dev/null 2>&1; sleep 2; return 0 ;; esac; adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 300 >/dev/null 2>&1; sleep 2; done; return 0; }
+scrollTo(){ local i u; for i in 1 2 3 4 5 6 7 8; do adb shell uiautomator dump /sdcard/s.xml >/dev/null 2>&1; u=$(adb shell cat /sdcard/s.xml 2>/dev/null); case "$u" in *"$1"*) adb shell input swipe $((SW/2)) $((SH*5/8)) $((SW/2)) $((SH/2)) 250 >/dev/null 2>&1; sleep 2; return 0 ;; esac; adb shell input swipe $((SW/2)) $((SH*5/8)) $((SW/2)) $((SH/4)) 300 >/dev/null 2>&1; sleep 2; done
+  # Overshooting is as bad as not reaching: the row can pass between two dumps (20 Dec, heart target at 588x1280 was
+  # already above the fold when the loop gave up). Come back up in small steps before giving up.
+  for i in 1 2 3 4; do adb shell input swipe $((SW/2)) $((SH/2)) $((SW/2)) $((SH*7/10)) 400 >/dev/null 2>&1; sleep 1; adb shell uiautomator dump /sdcard/s.xml >/dev/null 2>&1; u=$(adb shell cat /sdcard/s.xml 2>/dev/null); case "$u" in *"$1"*) return 0 ;; esac; done; return 0; }
 waitLoaded(){ local i u; for i in $(seq 1 10); do adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1; u=$(adb shell cat /sdcard/w.xml 2>/dev/null); case "$u" in *"Loading podcasts"*|*"Getting your songs ready"*|*"counting"*|*"Building the set"*|*"Picking the songs"*) sleep 4 ;; *) return 0 ;; esac; done; return 0; }
 # drag the open sheet's list towards its end, at whatever size the emulator is running
 # wm size prints two lines once an override is set ("Physical size: 2560x1800" and "Override size: 588x1280").
