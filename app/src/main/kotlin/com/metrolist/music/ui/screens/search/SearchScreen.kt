@@ -64,7 +64,6 @@ import com.wavy.music.constants.SearchSourceKey
 import com.wavy.music.db.entities.SearchHistory
 import com.wavy.music.playback.queues.YouTubeQueue
 import com.wavy.music.ui.component.HideOnScrollFAB
-import com.wavy.music.ui.component.VoiceSearchAction
 import com.wavy.music.utils.SearchRoutes
 import com.wavy.music.utils.rememberEnumPreference
 import com.wavy.music.utils.rememberPreference
@@ -224,13 +223,9 @@ fun SearchScreen(
                                         }
                                         innerTextField()
                                     }
-                                    VoiceSearchAction(
-                                        onPartialText = { query = TextFieldValue(it) },
-                                        onResult = { text ->
-                                            query = TextFieldValue(text)
-                                            onSearch(text)
-                                        },
-                                    )
+                                    // The mic is gone from the search bar (Ayush, 11 Dec and again on 20 Dec: "mic section
+                                    // hta do"). Searching is typed; the song finder that listens to a room stays in the
+                                    // song menu, where it belongs to a track rather than to the bar.
                                 }
                             },
                             keyboardOptions =
