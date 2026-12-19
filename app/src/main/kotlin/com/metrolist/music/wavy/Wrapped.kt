@@ -27,10 +27,17 @@ import java.util.Calendar
 
 /** Wavy Wrapped: opt-in listening log kept in the user's own account (play_events, readable and deletable only by them). */
 object WrappedLog {
+    @Volatile private var warned = false
     fun on(): Boolean = S.b("wrapped_on", false) && !S.b("private_listening")
     suspend fun log(id: String, title: String, artist: String, artistId: String?, durSec: Int) {
         if (!on() || Api.uid.isEmpty()) return
-        try { Api.post("play_events", JSONObject().put("track_id", id).put("title", title.take(200)).put("artist", artist.take(200)).put("artist_id", artistId ?: JSONObject.NULL).put("dur_s", durSec.coerceIn(0, 7200))) } catch (_: Exception) { }
+        // A refused insert used to vanish here, so the listening log could stay empty for weeks without a trace
+        // (19 Dec: every insert was denied 42501 because the table's grant was missing). The first failure now says so.
+        try {
+            Api.post("play_events", JSONObject().put("track_id", id).put("title", title.take(200)).put("artist", artist.take(200)).put("artist_id", artistId ?: JSONObject.NULL).put("dur_s", durSec.coerceIn(0, 7200)))
+        } catch (e: Exception) {
+            if (!warned) { warned = true; com.wavy.music.wavy.WavyLog.w("WavyWrapped", "play_events refused: " + (e.message ?: e.javaClass.simpleName)) }
+        }
     }
 }
 
