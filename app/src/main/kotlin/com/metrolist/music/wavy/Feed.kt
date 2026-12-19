@@ -219,7 +219,22 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
                 // a refresh must bring songs that are not on screen already; otherwise look deeper and try again
                 val curIds = feed.map { it.id }.toHashSet()
                 if (refreshN > 0 && got.isNotEmpty() && got.count { it.id !in curIds } < 3) { FeedRot.next(); attempt++; if (attempt >= 4) { note = "No new songs right now. Try again in a minute."; break }; delay(600L); continue }
-                if (got.isNotEmpty()) { if (refreshN > 0) { first = null; feedGen++; note = "Songs updated" }; feed = got; err = null; saveFeedCache(langs.joinToString(","), got); break }
+                // A one- or two-song answer is not a loaded tab: it cannot scroll, and the next launch asks again
+                // (19 Dec: "music tab has only 1 song(s) after a load" on his phone, three times in one gate). A thin
+                // answer now looks deeper on the next slice and keeps the best it saw if the budget runs out.
+                if (got.isNotEmpty()) {
+                    if (got.size >= 5 || attempt >= 3) {
+                        if (refreshN > 0) { first = null; feedGen++; note = "Songs updated" }
+                        if (refreshN > 0 || feed.isEmpty() || got.size >= feed.size) feed = got
+                        err = null
+                        saveFeedCache(langs.joinToString(","), feed)
+                        break
+                    }
+                    if (feed.size < got.size) feed = got
+                    FeedRot.next(); attempt++
+                    if (attempt >= 4) { err = null; saveFeedCache(langs.joinToString(","), feed); break }
+                    delay(600L); continue
+                }
                 if (feed.isNotEmpty() && refreshN == 0) break
                 if (refreshN > 0) FeedRot.next()   // nothing new in this slice (all already heard): look deeper on the next try instead of repeating the same fetch
             } catch (e: ApiError) { err = humanErr(e) } catch (e: Exception) { err = "No connection. Retrying..." }
