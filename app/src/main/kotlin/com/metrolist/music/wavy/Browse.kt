@@ -163,7 +163,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
         var raw = 0
         var how = "direct"
         val got = withContext(Dispatchers.IO) {
-            fun ask(text: String): List<com.metrolist.innertube.models.YTItem> = try {
+            suspend fun ask(text: String): List<com.metrolist.innertube.models.YTItem> = try {
                 com.metrolist.innertube.YouTube.search(text, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty()
             } catch (e: Exception) { emptyList() }
             fun keep(text: String, items: List<com.metrolist.innertube.models.YTItem>, strict: Boolean): List<Track> =
