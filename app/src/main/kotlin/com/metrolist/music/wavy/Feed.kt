@@ -257,7 +257,16 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
         val head = listOfNotNull(first).filter { LangGuard.eligible(it, langs) }; val hk = head.map { normKey(it) }.toSet()
         val permitted = LangGuard.strictFilter(feed, langs)
         val curKey = permitted.firstOrNull { it.id == curId }?.let { normKey(it) }
-        head + permitted.filter { it.id != first?.id && (it.id == curId || (normKey(it) !in hk && normKey(it) != curKey)) }.distinctBy { if (it.id == curId) "cur:" + it.id else normKey(it) }
+        val strict = head + permitted.filter { it.id != first?.id && (it.id == curId || (normKey(it) !in hk && normKey(it) != curKey)) }.distinctBy { if (it.id == curId) "cur:" + it.id else normKey(it) }
+        // A strict language pick can leave a loaded tab holding one or two songs, because a song whose language cannot
+        // be verified at all is dropped just like a wrong one (a second phone, 18 and 20 Dec: "music tab has only 1
+        // song(s)"). Fill up to six from the songs whose language is merely unknown, never from a known wrong one, so
+        // the tab can scroll while the pick still keeps out everything it can name.
+        if (strict.size >= 6) strict else {
+            val have = strict.map { normKey(it) }.toHashSet()
+            val unknown = feed.filter { LangGuard.quality(it) && LangGuard.verifiedLanguage(it) == null && normKey(it) !in have }
+            strict + unknown.distinctBy { normKey(it) }.take(6 - strict.size)
+        }
     }
     // a very short list cannot scroll: say so in the error log, so a "the tab does not scroll" report has a reason next to it
     LaunchedEffect(tracks.size) { if (tracks.size in 1..2) ErrorLog.report("feed", "music tab has only " + tracks.size + " song(s) after a load (langs=" + langs.joinToString(",") + ")") }
