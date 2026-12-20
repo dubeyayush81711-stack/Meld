@@ -187,7 +187,7 @@ object AltSource {
                 val o = results.optJSONObject(i) ?: return@mapNotNull null
                 o.optString("trackName") + " - " + o.optString("artistName")
             }.joinToString(" | ").take(240)
-            WavyLog.i("WavyAlt", "query=" + lastQuery + " http=" + code + " results=" + lastCount + " top=" + lastTop)
+            WavyLog.i("WavyAlt", "chars=" + lastQuery.length + " http=" + code + " results=" + lastCount + " top=" + lastTop)
             if (results.length() == 0) lastReject = "no_results"
             for (i in 0 until results.length()) {
                 val song = results.optJSONObject(i) ?: continue
@@ -214,7 +214,7 @@ object AltSource {
                 WavyLog.i("WavyAlt", "matched title=" + name + " artist=" + singer + " dur=" + (dur / 1000L) + "s preview=30s")
                 return@withContext preview
             }
-            WavyLog.i("WavyAlt", "no match among " + lastCount + " results for " + lastQuery + ": " + lastReject)
+            WavyLog.i("WavyAlt", "no match among " + lastCount + " results: " + lastReject)
             null
         } catch (e: Exception) {
             WavyLog.w("WavyAlt", "parse failed: " + (e.message ?: e.javaClass.simpleName))

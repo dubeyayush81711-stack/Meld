@@ -167,7 +167,7 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
             } catch (e: Exception) { emptyList<Track>() }
         }
         // One line per search with the time it took, so "faster" is a number in his log and not a feeling.
-        com.wavy.music.wavy.WavyLog.i("WavySearch", "typed=\"" + qq + "\" songs=" + got.size + " ms=" +
+        com.wavy.music.wavy.WavyLog.i("WavySearch", "chars=" + qq.length + " songs=" + got.size + " ms=" +
             (android.os.SystemClock.elapsedRealtime() - started) + " results=" + if (got.isEmpty()) "empty" else "shown")
         liveSongs = got
     }
