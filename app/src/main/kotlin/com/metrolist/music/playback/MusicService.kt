@@ -678,6 +678,11 @@ class MusicService :
     // While a quality-change reload is in flight, an error must restore the same song
     // (same queue index and position) instead of auto-skipping to the next one.
     @Volatile private var qualityRestore: Triple<String, Int, Long>? = null
+    // One same-song reload after a mid-song timeout or a dropped read. A 1003 is a runtime error, not a load error, so
+    // the load policy never sees it and the song simply stopped (his realme, 20 Dec: timeout 73.8 s in, right after a
+    // fresh URL handover). Once per song per 30 s, so a genuinely dead stream still ends instead of looping.
+    @Volatile private var stallReloadId: String? = null
+    @Volatile private var stallReloadAt: Long = 0L
 
     // In-memory negative cache for Qobuz: tracks that recently failed to resolve.
     // Without this, every playback of a YT-native track without a Qobuz match
@@ -3800,6 +3805,31 @@ class MusicService :
         }
 
         val mediaId = player.currentMediaItem?.mediaId
+        // A mid-song timeout or a read that died is worth one more try on the same song with a fresh URL, before the
+        // listener hears the song stop. Nothing else changes: a second failure in 30 s falls through and reports.
+        if (mediaId != null && error.errorCode in setOf(
+                PlaybackException.ERROR_CODE_TIMEOUT,
+                PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+                PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+            ) && !(stallReloadId == mediaId && System.currentTimeMillis() - stallReloadAt < 30_000L)
+        ) {
+            stallReloadId = mediaId
+            stallReloadAt = System.currentTimeMillis()
+            val at = (player.currentPosition - 2_000L).coerceAtLeast(0L)
+            songUrlCache.invalidate(mediaId)
+            com.wavy.music.wavy.WavyLog.w("WavyPlay", "stall reload code=" + error.errorCode + " media=" + mediaId +
+                " at=" + at + "ms (fresh URL, same song, once per 30 s)")
+            try {
+                player.seekTo(player.currentMediaItemIndex, at)
+                player.prepare()
+                player.play()
+                return
+            } catch (t: Throwable) {
+                com.wavy.music.wavy.WavyLog.w("WavyPlay", "stall reload could not start: " + (t.message ?: t.javaClass.simpleName))
+            }
+        }
         val failedStreamClient = mediaId?.let(songUrlCache::clientName)
         Timber
             .tag(TAG)

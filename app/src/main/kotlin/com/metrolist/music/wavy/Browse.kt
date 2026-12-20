@@ -160,14 +160,41 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
         delay(120)
         val qq = q.trim()
         val started = android.os.SystemClock.elapsedRealtime()
+        var raw = 0
+        var how = "direct"
         val got = withContext(Dispatchers.IO) {
+            fun ask(text: String): List<com.metrolist.innertube.models.YTItem> = try {
+                com.metrolist.innertube.YouTube.search(text, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty()
+            } catch (e: Exception) { emptyList() }
+            fun keep(text: String, items: List<com.metrolist.innertube.models.YTItem>, strict: Boolean): List<Track> =
+                rankTyped(text, items).mapNotNull { it.asTrack() }
+                    .filter { if (strict) LangGuard.ok(it) && TasteProfile.affinity(it.artist) >= -2.5 else LangGuard.quality(it) }
+                    .distinctBy { normKey(it) }.take(10)
             try {
-                val items = com.metrolist.innertube.YouTube.search(qq, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty()
-                rankTyped(qq, items).mapNotNull { it.asTrack() }.filter { LangGuard.ok(it) && TasteProfile.affinity(it.artist) >= -2.5 }.distinctBy { normKey(it) }.take(10)
-            } catch (e: Exception) { emptyList<Track>() }
+                val items = ask(qq)
+                raw = items.size
+                var kept = keep(qq, items, true)
+                // A longer, more specific query must never be worse than a shorter one (Main, 20 Dec: 10 characters
+                // found five songs, 17 found none). Two ways that used to happen: the service answers a long phrase
+                // with nothing at all, and our own language and taste filters can empty a list that did come back.
+                if (kept.isEmpty()) {
+                    val words = qq.split(" ").filter { it.isNotBlank() }
+                    if (words.size > 2) {
+                        val shorter = words.take(2).joinToString(" ")
+                        val more = ask(shorter)
+                        val again = keep(shorter, more, true)
+                        if (again.isNotEmpty()) { kept = again; how = "words" }
+                    }
+                }
+                if (kept.isEmpty() && items.isNotEmpty()) {
+                    val loose = keep(qq, items, false)
+                    if (loose.isNotEmpty()) { kept = loose; how = "loose" }
+                }
+                kept
+            } catch (e: Exception) { how = "failed"; emptyList<Track>() }
         }
         // One line per search with the time it took, so "faster" is a number in his log and not a feeling.
-        com.wavy.music.wavy.WavyLog.i("WavySearch", "chars=" + qq.length + " songs=" + got.size + " ms=" +
+        com.wavy.music.wavy.WavyLog.i("WavySearch", "chars=" + qq.length + " raw=" + raw + " songs=" + got.size + " via=" + how + " ms=" +
             (android.os.SystemClock.elapsedRealtime() - started) + " results=" + if (got.isEmpty()) "empty" else "shown")
         liveSongs = got
     }

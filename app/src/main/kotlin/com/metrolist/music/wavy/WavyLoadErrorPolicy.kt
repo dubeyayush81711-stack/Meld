@@ -18,7 +18,14 @@ class WavyLoadErrorPolicy : DefaultLoadErrorHandlingPolicy(3) {
     override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
         val code = (loadErrorInfo.exception as? HttpDataSource.InvalidResponseCodeException)?.responseCode
         val worthAnotherTry = code == null || code == 403 || code == 404 || code == 410 || code >= 500
-        if (!worthAnotherTry || loadErrorInfo.errorCount > 2) return super.getRetryDelayMsFor(loadErrorInfo)
-        return 400L * loadErrorInfo.errorCount
+        if (!worthAnotherTry || loadErrorInfo.errorCount > 2) {
+            // The decision is written down: a failure row now says whether this policy retried or handed the song over.
+            // Without it a mid-song stop could not be told apart from a stop the policy never saw (20 Dec).
+            WavyLog.w("WavyLoad", "giving up attempt=" + loadErrorInfo.errorCount + " code=" + (code ?: -1))
+            return super.getRetryDelayMsFor(loadErrorInfo)
+        }
+        val wait = 400L * loadErrorInfo.errorCount
+        WavyLog.w("WavyLoad", "retry attempt=" + loadErrorInfo.errorCount + " code=" + (code ?: -1) + " wait=" + wait + "ms")
+        return wait
     }
 }

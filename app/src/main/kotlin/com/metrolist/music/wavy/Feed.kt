@@ -241,7 +241,10 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
             attempt++; if (attempt >= 4) {
                 if (refreshN > 0) note = "Could not update. Try again."
                 if (feed.isEmpty()) err = err ?: "Wavy's song lists came back empty. Tap to retry."
-                ErrorLog.report("feed", "music tab still empty after 4 tries (langs=" + langs.joinToString(",") + " shown=" + err + ")")
+                // Say which state it really is: a tab that kept its songs is not an empty tab, and a line that calls it
+                // empty when it is not makes the next person believe something false.
+                ErrorLog.report("feed", if (feed.isEmpty()) "music tab still empty after 4 tries (langs=" + langs.joinToString(",") + " shown=" + err + ")"
+                    else "music tab could not refresh after 4 tries, kept " + feed.size + " songs (langs=" + langs.joinToString(",") + " shown=" + err + ")")
                 break
             }
             delay(1200L * attempt)
