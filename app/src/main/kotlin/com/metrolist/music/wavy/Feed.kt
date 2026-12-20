@@ -260,7 +260,9 @@ fun MusicFeed(pc: PlayerConnection?, onSearch: () -> Unit = {}, active: Boolean 
         head + permitted.filter { it.id != first?.id && (it.id == curId || (normKey(it) !in hk && normKey(it) != curKey)) }.distinctBy { if (it.id == curId) "cur:" + it.id else normKey(it) }
     }
     // a very short list cannot scroll: say so in the error log, so a "the tab does not scroll" report has a reason next to it
-    LaunchedEffect(tracks.size) { if (tracks.size in 1..2) ErrorLog.report("feed", "music tab has only " + tracks.size + " song(s) after a load (langs=" + langs.joinToString(",") + ")") }
+    // Only a finished load counts: before the feed arrives the tab legitimately holds the one song that is playing, and
+    // that was being logged as a one-song tab (his realme, 20 Dec: the same tab held 145 songs a minute later).
+    LaunchedEffect(tracks.size, reloading, feed) { if (!reloading && feed.isNotEmpty() && tracks.size in 1..2) ErrorLog.report("feed", "music tab has only " + tracks.size + " song(s) after a load (langs=" + langs.joinToString(",") + ")") }
     if (tracks.isEmpty()) {
         Box(Modifier.fillMaxSize().background(Color.Black)) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
