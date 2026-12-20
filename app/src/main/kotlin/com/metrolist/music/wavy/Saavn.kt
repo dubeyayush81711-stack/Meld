@@ -128,7 +128,7 @@ object Saavn {
                 val o = results.optJSONObject(i) ?: return@mapNotNull null
                 o.optString("title") + " - " + o.optString("subtitle")
             }.joinToString(" | ").take(300)
-            WavyLog.i("WavySaavn", "query=\"" + q + "\" http=" + code + " results=" + lastCount + " top=" + lastTop)
+            WavyLog.i("WavySaavn", "chars=" + q.length + " http=" + code + " results=" + lastCount + " top=" + lastTop)
             for (i in 0 until results.length()) {
                 val o = results.optJSONObject(i) ?: continue
                 val name = o.optString("title")
