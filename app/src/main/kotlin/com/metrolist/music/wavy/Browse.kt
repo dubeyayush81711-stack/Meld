@@ -186,6 +186,20 @@ fun SearchScreen(pc: PlayerConnection?, onLang: (LangTile) -> Unit, onProfile: (
                         if (again.isNotEmpty()) { kept = again; how = "words" }
                     }
                 }
+                // A thin answer is still a wrong answer: the service returns about twenty songs for a five-letter
+                // query, and his phone showed two, because a song whose language cannot be named is dropped exactly
+                // like a wrong one. Songs the app can name as another language still stay out; the ones it simply
+                // cannot name fill the list up to ten (21 Dec: 5 characters, 2 songs).
+                if (kept.size < 5 && items.isNotEmpty()) {
+                    val have = kept.map { normKey(it) }.toHashSet()
+                    val unknown = rankTyped(qq, items).mapNotNull { it.asTrack() }
+                        .filter { LangGuard.quality(it) && LangGuard.verifiedLanguage(it) == null && normKey(it) !in have }
+                        .distinctBy { normKey(it) }
+                    if (unknown.isNotEmpty()) {
+                        how = if (kept.isEmpty()) "unknown" else "unknown-fill"
+                        kept = (kept + unknown).take(10)
+                    }
+                }
                 if (kept.isEmpty() && items.isNotEmpty()) {
                     val loose = keep(qq, items, false)
                     if (loose.isNotEmpty()) { kept = loose; how = "loose" }
