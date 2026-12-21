@@ -87,7 +87,12 @@ object Saavn {
      * alone. Every candidate that is looked at leaves its verdict in [lastReject], so "found=false" is never the whole
      * story (Main, 15 Dec: the log must say why a provider was rejected).
      */
-    suspend fun find(title: String, artist: String, wantSec: Int = 0): String? = withContext(Dispatchers.IO) {
+    /**
+     * [relaxed] accepts a result that fails only the title/artist comparison. It exists for one case: a stream ended
+     * early (EOF) and the song has to come from somewhere else, so the catalogue match that was refused as "not the
+     * same recording" is better than handing the player the same truncated stream again (Main, 21 Dec).
+     */
+    suspend fun find(title: String, artist: String, wantSec: Int = 0, relaxed: Boolean = false): String? = withContext(Dispatchers.IO) {
         lastCount = -1
         lastHttp = -1
         lastTop = "-"
@@ -143,7 +148,7 @@ object Saavn {
                     lastReject = "wrong_version \"" + name + "\""
                     continue
                 }
-                if (!AltSource.matches(title, artist, name, credits)) {
+                if (!relaxed && !AltSource.matches(title, artist, name, credits)) {
                     lastReject = "title_or_artist_mismatch \"" + name + "\" credits=\"" + credits + "\""
                     continue
                 }
@@ -179,7 +184,7 @@ object Saavn {
                 // The tolerance is what lets a shorter edit of the same song through, so a wrong recording has to be
                 // findable in the log afterwards instead of being a mystery.
                 val durGap = if (wantSec > 30 && dur > 0) kotlin.math.abs(dur - wantSec) else 0
-                WavyLog.i("WavySaavn", "matched title=\"" + name + "\" credits=\"" + credits + "\" dur=" + dur + "s kbps=" + kbps + " urlLen=" + best.length +
+                WavyLog.i("WavySaavn", "matched" + (if (relaxed) " (relaxed: name not compared)" else "") + " title=\"" + name + "\" credits=\"" + credits + "\" dur=" + dur + "s kbps=" + kbps + " urlLen=" + best.length +
                     " host=" + runCatching { java.net.URI(best).host ?: "-" }.getOrDefault("-") +
                     (if (durGap > 2) " by_tolerance=" + durGap + "s (want=" + wantSec + "s got=" + dur + "s, accepted by the 12s/12% rule)" else " exact_length"))
                 return@withContext best
