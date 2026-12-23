@@ -5497,7 +5497,7 @@ class MusicService :
                 // his data to reach the same failure. Within 2.5 s the same handover is reused; a switch to another
                 // source clears that, so the new source is resolved properly.
                 val recent = handedUrls[mediaId]
-                if (recent != null && !com.wavy.music.wavy.SourceSwitch.forced(mediaId) &&
+                if (recent != null && !com.wavy.music.wavy.SourceSwitch.forcedSaavn(mediaId) && !com.wavy.music.wavy.SourceSwitch.forcedYoutube(mediaId) &&
                     System.currentTimeMillis() - recent.atMs < 2_500L) {
                     com.wavy.music.wavy.WavyLog.i("WavyUrl", "reusing the url handed " + (System.currentTimeMillis() - recent.atMs) +
                         "ms ago media=" + mediaId + " client=" + recent.client + " (a retry, not a new source)")
