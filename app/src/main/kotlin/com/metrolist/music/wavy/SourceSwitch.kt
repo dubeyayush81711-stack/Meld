@@ -4,35 +4,56 @@ package com.wavy.music.wavy
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * What a song should do after its stream ended early.
+ * What a song should do when the stream it was given fails in the middle.
  *
- * His phone stops mid-song with java.io.EOFException in SampleQueue.sampleData, which means the file itself ended, not
- * that the network dropped (21 Dec, twice in one evening). Handing the player the same URL again cannot fix that, and
- * the old code did it six or seven times in twenty seconds before giving up. So after an early end:
- *   1. the catalogue match that was refused for a title/artist mismatch is accepted instead, because a different
- *      recording of the right song is better than the same broken file, and
- *   2. the stream client that served the truncated file is not used again for that song.
- * After two switches the song is allowed to fail, so a song nobody can serve ends instead of looping.
+ * Two shapes showed up on his phone. A stream that ends early (java.io.EOFException in SampleQueue.sampleData, 21 Dec):
+ * the file itself stopped, so handing the player the same URL again cannot help. And a stream whose container breaks at
+ * 116 s (ERROR_CODE_PARSING_CONTAINER_MALFORMED from MatroskaExtractor, 24 Dec): the first bytes passed the audio check
+ * and the rest of the file was not what it claimed. In both cases the answer is the other source, not the same one:
+ *   - if the catalogue served the bad file, that song is played from YouTube next,
+ *   - if YouTube served it, the catalogue match that was refused for a name mismatch is accepted instead.
+ * Two switches per play, then the song is allowed to end, so a song nobody can serve stops instead of looping.
  */
 object SourceSwitch {
     private val switches = ConcurrentHashMap<String, Int>()
-    private val forced = ConcurrentHashMap.newKeySet<String>()
+    private val wantSaavn = ConcurrentHashMap.newKeySet<String>()
+    private val wantYoutube = ConcurrentHashMap.newKeySet<String>()
 
     /** True when this song must take the catalogue match even if its name does not match exactly. */
-    fun forced(mediaId: String): Boolean = forced.contains(mediaId)
+    fun forcedSaavn(mediaId: String): Boolean = wantSaavn.contains(mediaId)
 
-    /** How many times this song has already been switched. */
+    /** True when this song must not be served from the catalogue again. */
+    fun forcedYoutube(mediaId: String): Boolean = wantYoutube.contains(mediaId)
+
     fun count(mediaId: String): Int = switches[mediaId] ?: 0
 
-    /** Record an early end and return the switch number, or 0 when this song has had its two tries. */
-    fun noteEarlyEnd(mediaId: String): Int {
+    /**
+     * Record a mid-song failure from [failedClient] and return the switch number, or 0 when this song has had its two
+     * tries. [failedClient] is the client that served the URL, as recorded when it was handed over.
+     */
+    fun noteFailure(mediaId: String, failedClient: String?): Int {
         val n = (switches[mediaId] ?: 0) + 1
         if (n > 2) return 0
         switches[mediaId] = n
-        forced.add(mediaId)
+        if (failedClient != null && failedClient.startsWith("saavn")) {
+            wantYoutube.add(mediaId)
+            wantSaavn.remove(mediaId)
+        } else {
+            wantSaavn.add(mediaId)
+            wantYoutube.remove(mediaId)
+        }
         return n
     }
 
-    /** Forget a song once it plays again from the start, so a later play gets its two tries back. */
-    fun clear(mediaId: String) { switches.remove(mediaId); forced.remove(mediaId) }
+    /** The source this song should come from after a failure, for the log line. */
+    fun target(mediaId: String): String = when {
+        wantYoutube.contains(mediaId) -> "youtube"
+        wantSaavn.contains(mediaId) -> "saavn"
+        else -> "-"
+    }
+
+    /** Forget a song once it starts fresh, so a later play gets its two tries back. */
+    fun clear(mediaId: String) {
+        switches.remove(mediaId); wantSaavn.remove(mediaId); wantYoutube.remove(mediaId)
+    }
 }

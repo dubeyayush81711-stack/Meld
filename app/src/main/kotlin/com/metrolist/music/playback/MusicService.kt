@@ -3810,16 +3810,21 @@ class MusicService :
         val mediaId = player.currentMediaItem?.mediaId
         // An early end is a different animal from a dropped read: the file itself stopped. The same URL cannot fix it,
         // so the song is switched to another source instead, twice at most, and every switch says which way it went.
-        val earlyEnd = mediaId != null && generateSequence(error.cause as Throwable?) { it.cause }.any { it is java.io.EOFException }
-        if (earlyEnd && mediaId != null) {
-            val n = com.wavy.music.wavy.SourceSwitch.noteEarlyEnd(mediaId)
+        // A stream that fails in the middle gets the other source, never the same one again: an early end (the file
+        // stopped) or a container that breaks partway (3001 from the extractor, after the first bytes passed the check).
+        val brokenStream = generateSequence(error.cause as Throwable?) { it.cause }.any {
+            it is java.io.EOFException || it is androidx.media3.common.ParserException
+        } || error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED
+        if (brokenStream && mediaId != null) {
+            val wasClient = songUrlCache.clientName(mediaId)
+            val n = com.wavy.music.wavy.SourceSwitch.noteFailure(mediaId, wasClient)
             if (n > 0) {
-                val wasClient = songUrlCache.clientName(mediaId)
                 wasClient?.let { com.wavy.music.utils.InnerTubeXPlayer.markStreamClientFailed(mediaId, it) }
                 songUrlCache.invalidate(mediaId)
                 val at = (player.currentPosition - 2_000L).coerceAtLeast(0L)
-                com.wavy.music.wavy.WavyLog.w("WavyPlay", "early end media=" + mediaId + " switch=" + n +
-                    " was=" + (wasClient ?: "-") + " at=" + at + "ms: taking the catalogue match even if its name differs, and not this client again")
+                com.wavy.music.wavy.WavyLog.w("WavyPlay", "broken stream media=" + mediaId + " code=" + error.errorCode +
+                    " switch=" + n + " was=" + (wasClient ?: "-") + " now=" + com.wavy.music.wavy.SourceSwitch.target(mediaId) +
+                    " at=" + at + "ms: the other source takes over, not this one again")
                 try {
                     player.seekTo(player.currentMediaItemIndex, at)
                     player.prepare()
@@ -3829,7 +3834,7 @@ class MusicService :
                     com.wavy.music.wavy.WavyLog.w("WavyPlay", "switch could not start media=" + mediaId + ": " + (t.message ?: t.javaClass.simpleName))
                 }
             } else {
-                com.wavy.music.wavy.WavyLog.w("WavyPlay", "early end media=" + mediaId + " switch=3: two sources already failed, letting the song end")
+                com.wavy.music.wavy.WavyLog.w("WavyPlay", "broken stream media=" + mediaId + " switch=3: both sources already failed, letting the song end")
             }
         }
         // A mid-song timeout or a read that died is worth one more try on the same song with a fresh URL, before the
@@ -5554,6 +5559,10 @@ class MusicService :
                 if (song?.isVideo == true) {
                     com.wavy.music.wavy.WavyLog.i("WavyUrl", "route=youtube media=" + mediaId + " (video item: saavn not asked)")
                     null
+                } else if (com.wavy.music.wavy.SourceSwitch.forcedYoutube(mediaId)) {
+                    // the catalogue served a file that broke partway through this song, so it does not get it again
+                    com.wavy.music.wavy.WavyLog.i("WavyUrl", "route=youtube media=" + mediaId + " (the catalogue file broke partway, not asking it again)")
+                    null
                 } else {
                     // The catalogue row's own length first, then what the player already knows. SongEntity.duration
                     // defaults to -1, and a negative or tiny value reads as "no length known" to the gate, so a missing
@@ -5567,7 +5576,7 @@ class MusicService :
                     }.getOrNull() ?: 0L
                     val want = (song?.duration ?: 0).takeIf { it > 30 }
                         ?: (qiMs / 1000L).toInt()
-                    saavnFirst(mediaId, title, artist, want, relaxed = com.wavy.music.wavy.SourceSwitch.forced(mediaId))
+                    saavnFirst(mediaId, title, artist, want, relaxed = com.wavy.music.wavy.SourceSwitch.forcedSaavn(mediaId))
                 }
             } }.getOrElse { t ->
                 com.wavy.music.wavy.WavyLog.w("WavyUrl", "saavn route threw media=" + mediaId + ": " + t.javaClass.simpleName + " " + (t.message ?: "-"))
