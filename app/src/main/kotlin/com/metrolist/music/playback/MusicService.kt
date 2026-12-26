@@ -3821,9 +3821,15 @@ class MusicService :
             if (n > 0) {
                 wasClient?.let { com.wavy.music.utils.InnerTubeXPlayer.markStreamClientFailed(mediaId, it) }
                 songUrlCache.invalidate(mediaId)
+                // The bytes that died are still in the player's cache, so a seek two seconds back lands inside them and
+                // the next read fails at the same offset. On his realme (24 Dec 15:46) the player asked for the same
+                // media eleven times and was handed cached bytes every time. The other source cannot help until those
+                // dead bytes are gone, so they are dropped first. A saved download is never touched here.
+                val cachedBytes = runCatching { playerCache.removeResource(mediaId) }.getOrDefault(false)
                 val at = (player.currentPosition - 2_000L).coerceAtLeast(0L)
                 com.wavy.music.wavy.WavyLog.w("WavyPlay", "broken stream media=" + mediaId + " code=" + error.errorCode +
                     " switch=" + n + " was=" + (wasClient ?: "-") + " now=" + com.wavy.music.wavy.SourceSwitch.target(mediaId) +
+                    " cached=" + (if (cachedBytes) "dropped" else "none") +
                     " at=" + at + "ms: the other source takes over, not this one again")
                 try {
                     player.seekTo(player.currentMediaItemIndex, at)
