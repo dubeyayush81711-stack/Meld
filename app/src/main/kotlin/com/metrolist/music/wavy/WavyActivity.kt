@@ -235,6 +235,10 @@ class WavyActivity : ComponentActivity() {
                 // CI only: force a player style for this launch, so the pre-flight can photograph Classic and Modern
                 // without anyone tapping through Appearance first. Memory only, never written to the saved settings.
                 if (i.hasExtra("wavy_style")) com.wavy.music.wavy.CiOpen.style = i.getStringExtra("wavy_style").orEmpty().ifBlank { null }
+                // CI only: a title override, so the pre-flight can photograph a title that really overflows the row.
+                // Every demo_page sets it, so a page without the extra clears the one before it and it cannot
+                // leak into the next capture. Gated by the same wavy_ci_demo switch as every other demo route.
+                com.wavy.music.wavy.CiOpen.title = i.getStringExtra("wavy_title")?.takeIf { it.isNotBlank() }
                 com.wavy.music.wavy.CiOpen.tick.intValue++
             }
             // CI only: open the Identifying Songs page so its result card can be photographed in portrait. The card

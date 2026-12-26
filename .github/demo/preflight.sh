@@ -79,7 +79,7 @@ adb logcat -d 2>/dev/null | grep -aiE "WavyAuth|WavyLogin|demo_login|signIn|inva
 
 for SZ in $SIZES; do
   adb shell wm size "$SZ" >/dev/null 2>&1; adb shell wm density reset >/dev/null 2>&1; sleep 4; SW=${SZ%x*}; SH=${SZ#*x}
-  for SCREEN in home library search podcasts songpage songmenu songmenu_end playeroptions equalizer langsheet queue miniplayer player playerc playerm lyricsA lyricsB settings wizard1 wizard2 wizard3 wizard4 wizard5 card stats settings_playback; do
+  for SCREEN in home library search podcasts songpage songmenu songmenu_end playeroptions equalizer langsheet queue miniplayer player playerc playerm playertitle playerlong lyricsA lyricsB settings wizard1 wizard2 wizard3 wizard4 wizard5 card stats settings_playback; do
     adb shell am force-stop $P >/dev/null 2>&1; sleep 2
     adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
     case $SCREEN in
@@ -98,6 +98,10 @@ for SZ in $SIZES; do
       player)   route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true; sleep 12 ;;
       playerc)  route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true --es wavy_style classic; sleep 12 ;;
       playerm)  route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true --es wavy_style modern; sleep 12 ;;
+      # A title that really overflows its row, at every size: the exact string from his 26 Dec screenshot, and one
+      # deliberately longer. The gate was green while the long title was cut mid-glyph, because no fixture had one.
+      playertitle) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true --es wavy_title "\"Tu Meri Main Tera Main Tera Tu Meri - Title Track\""; sleep 12 ;;
+      playerlong) route main; sleep 8; dismiss; route demo_load --es demo_q "Ashke"; sleep 10; route demo_page --ez wavy_full true --es wavy_title "\"Tu Meri Main Tera Main Tera Tu Meri - Title Track - Extended Club Mix - Remastered 2026 - From the film Baby John\""; sleep 12 ;;
       lyricsA)  route main; sleep 8; dismiss; route demo_lyrics --es wavy_lyrics a; sleep 14 ;;
       lyricsB)  route main; sleep 8; dismiss; route demo_lyrics --es wavy_lyrics b; sleep 14 ;;
       settings) route demo_page --es wavy_page "set:hub"; sleep 7 ;;
@@ -152,6 +156,8 @@ for SZ in $SIZES; do
       player)   expect "wavy-player" "${SCREEN}_$SZ" ;;
       playerc)  expect "wavy-player" "${SCREEN}_$SZ" ;;
       playerm)  expect "wavy-player" "${SCREEN}_$SZ" ;;
+      playertitle) expect "wavy-player" "${SCREEN}_$SZ" ;;
+      playerlong) expect "wavy-player" "${SCREEN}_$SZ" ;;
       lyricsA)  expect "alpha" "${SCREEN}_$SZ" ;;
       lyricsB)  expect "beta" "${SCREEN}_$SZ" ;;
       settings) expect "Search settings" "${SCREEN}_$SZ" ;;

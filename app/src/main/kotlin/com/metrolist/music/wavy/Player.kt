@@ -356,7 +356,7 @@ fun PlayerScreen(pc: PlayerConnection, onClose: () -> Unit) {
             val dislikeN by produceState<Long?>(null, xId, rydOn) { value = null; if (rydOn && xId.isNotEmpty()) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { YtExtras.dislikes(xId) } }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    androidx.compose.animation.Crossfade(betterT ?: m?.title ?: "", animationSpec = androidx.compose.animation.core.tween(250), label = "tt") { tt -> Text(tt, style = ts(22, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.basicMarquee()) }
+                    androidx.compose.animation.Crossfade(com.wavy.music.wavy.CiOpen.title ?: betterT ?: m?.title ?: "", animationSpec = androidx.compose.animation.core.tween(250), label = "tt") { tt -> Text(tt, style = ts(22, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.basicMarquee()) }
                     Text((m?.artists?.joinToString { it.name } ?: "") + (dislikeN?.let { "  \u00B7  ${YtExtras.compact(it)} dislikes" } ?: ""), style = ts(16, color = Color(0xFFD6CCD3)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 // like and add-to-playlist live inside this menu now (Ayush Dec 4: "sab 3dot me dal dena")
